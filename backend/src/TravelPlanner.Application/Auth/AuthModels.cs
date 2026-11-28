@@ -1,6 +1,6 @@
 namespace TravelPlanner.Application.Auth;
 
-public record UserDto(Guid Id, string Email, string DisplayName, string Locale);
+public record UserDto(Guid Id, string Email, string DisplayName, string Locale, string Role);
 
 public record AuthTokens(
     string AccessToken,

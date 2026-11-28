@@ -21,7 +21,11 @@ Vedi `infra/README.md` per routing (Valhalla/OTP).
 
 ## Autenticazione
 
-Accesso senza password: `POST /api/auth/otp/request` invia un codice di 6 cifre via email (in sviluppo su Mailpit, http://localhost:8025),
+Accesso solo su invito: gli account li crea un amministratore (`/api/admin/users`); il primo amministratore
+si configura con `Auth__BootstrapAdmins__0=<email>` (in sviluppo: `admin@travelplanner.local`) e viene creato all'avvio.
+
+Accesso senza password: `POST /api/auth/otp/request` invia un codice di 6 cifre via email solo agli account registrati e attivi
+(in sviluppo su Mailpit, http://localhost:8025),
 `POST /api/auth/otp/verify` restituisce un access token JWT (15 min) e un refresh token a rotazione (60 giorni).
 I client web passano `"useCookie": true` per ricevere il refresh token in un cookie HttpOnly.
 Esempi in `backend/src/TravelPlanner.Api/TravelPlanner.Api.http`.

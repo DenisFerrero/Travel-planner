@@ -13,7 +13,7 @@ public class UserProfileService(IAppDbContext db)
     public async Task<UserDto?> GetAsync(Guid userId, CancellationToken ct = default) =>
         await db.Users
             .Where(u => u.Id == userId)
-            .Select(u => new UserDto(u.Id, u.Email, u.DisplayName, u.Locale))
+            .Select(u => new UserDto(u.Id, u.Email, u.DisplayName, u.Locale, u.Role.ToString()))
             .FirstOrDefaultAsync(ct);
 
     /// <returns>Il profilo aggiornato, oppure gli errori di validazione per campo.</returns>

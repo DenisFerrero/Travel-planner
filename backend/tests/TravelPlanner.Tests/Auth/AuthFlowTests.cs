@@ -10,12 +10,10 @@ public class AuthFlowTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private readonly HttpClient _client = factory.CreateClient();
 
-    private static string NewEmail() => $"user-{Guid.NewGuid():N}@example.com";
-
     [Fact]
-    public async Task Login_CreatesUserAndReturnsProfile()
+    public async Task Login_RegisteredUser_ReturnsProfile()
     {
-        var email = NewEmail();
+        var email = await factory.RegisterUserAsync();
 
         var auth = await factory.LoginAsync(_client, email.ToUpperInvariant());
 
@@ -39,7 +37,7 @@ public class AuthFlowTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task RequestOtp_WithinCooldown_Returns429()
     {
-        var email = NewEmail();
+        var email = await factory.RegisterUserAsync();
         (await _client.PostAsJsonAsync("/api/auth/otp/request", new { email })).EnsureSuccessStatusCode();
 
         var second = await _client.PostAsJsonAsync("/api/auth/otp/request", new { email });
@@ -51,7 +49,7 @@ public class AuthFlowTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Verify_WrongCode_LocksAfterMaxAttempts()
     {
-        var email = NewEmail();
+        var email = await factory.RegisterUserAsync();
         (await _client.PostAsJsonAsync("/api/auth/otp/request", new { email })).EnsureSuccessStatusCode();
         var code = factory.Emails.LastCodeFor(email);
         var wrong = code == "000000" ? "111111" : "000000";
@@ -69,7 +67,7 @@ public class AuthFlowTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Verify_CodeCannotBeReused()
     {
-        var email = NewEmail();
+        var email = await factory.RegisterUserAsync();
         await factory.LoginAsync(_client, email);
 
         var again = await _client.PostAsJsonAsync("/api/auth/otp/verify", new { email, code = factory.Emails.LastCodeFor(email) });
@@ -80,7 +78,7 @@ public class AuthFlowTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Refresh_RotatesToken_AndReuseRevokesAllSessions()
     {
-        var auth = await factory.LoginAsync(_client, NewEmail());
+        var auth = await factory.LoginAsync(_client, await factory.RegisterUserAsync());
 
         var rotated = await _client.PostAsJsonAsync("/api/auth/refresh", new { refreshToken = auth.RefreshToken });
         rotated.EnsureSuccessStatusCode();
@@ -97,7 +95,7 @@ public class AuthFlowTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Logout_RevokesRefreshToken()
     {
-        var auth = await factory.LoginAsync(_client, NewEmail());
+        var auth = await factory.LoginAsync(_client, await factory.RegisterUserAsync());
 
         var logout = await _client.PostAsJsonAsync("/api/auth/logout", new { refreshToken = auth.RefreshToken });
         Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
@@ -117,7 +115,7 @@ public class AuthFlowTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task UpdateProfile_ValidatesAndPersists()
     {
-        var auth = await factory.LoginAsync(_client, NewEmail());
+        var auth = await factory.LoginAsync(_client, await factory.RegisterUserAsync());
         var client = factory.CreateAuthenticatedClient(auth.AccessToken);
 
         var invalid = await client.PatchAsJsonAsync("/api/me", new { locale = "xx" });
@@ -133,7 +131,7 @@ public class AuthFlowTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task CookieMode_RefreshTokenOnlyInHttpOnlyCookie()
     {
-        var email = NewEmail();
+        var email = await factory.RegisterUserAsync();
         (await _client.PostAsJsonAsync("/api/auth/otp/request", new { email })).EnsureSuccessStatusCode();
 
         var verify = await _client.PostAsJsonAsync("/api/auth/otp/verify",

@@ -11,6 +11,8 @@ using Microsoft.Extensions.Time.Testing;
 using Testcontainers.PostgreSql;
 using TravelPlanner.Api.Endpoints;
 using TravelPlanner.Application.Abstractions;
+using TravelPlanner.Application.Users;
+using TravelPlanner.Domain.Users;
 
 namespace TravelPlanner.Tests.Infrastructure;
 
@@ -32,6 +34,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Jwt:SigningKey", "test-signing-key-0123456789-0123456789");
         builder.UseSetting("Security:HashPepper", "test-hash-pepper-0123456789-0123456789");
         builder.UseSetting("RateLimiting:AuthPermitPerMinute", "10000");
+        builder.UseSetting("Auth:BootstrapAdmins:0", BootstrapAdminEmail);
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IEmailSender>();
@@ -39,6 +42,19 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
         });
+    }
+
+    public const string BootstrapAdminEmail = "admin@example.com";
+
+    /// <summary>Registra un account come farebbe l'amministratore e ne restituisce l'email.</summary>
+    public async Task<string> RegisterUserAsync(string? email = null, UserRole role = UserRole.User)
+    {
+        email ??= $"user-{Guid.NewGuid():N}@example.com";
+        using var scope = Services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<UserAdminService>()
+            .CreateAsync(new CreateUserRequest(email, null, role));
+        Assert.NotNull(result.User);
+        return result.User.Email;
     }
 
     public async Task<AuthResponse> LoginAsync(HttpClient client, string email)

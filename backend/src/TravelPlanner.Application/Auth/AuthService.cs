@@ -24,6 +24,11 @@ public class AuthService(
         if (!EmailAddress.TryNormalize(email, out var normalized))
             return OtpRequestResult.InvalidEmail;
 
+        // Solo gli account creati da un amministratore ricevono il codice. La risposta è la stessa
+        // anche per email non registrate, per non rivelare quali indirizzi hanno un account.
+        if (!await db.Users.AnyAsync(u => u.Email == normalized && u.IsActive, ct))
+            return OtpRequestResult.Sent;
+
         var now = clock.GetUtcNow();
         var oneHourAgo = now.AddHours(-1);
         var recent = await db.OtpCodes
@@ -78,16 +83,12 @@ public class AuthService(
 
         otp.ConsumedAt = now;
 
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == normalized, ct);
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == normalized && u.IsActive, ct);
         if (user is null)
         {
-            user = new User
-            {
-                Email = normalized,
-                DisplayName = normalized.Split('@')[0],
-                CreatedAt = now,
-            };
-            db.Users.Add(user);
+            // Account disattivato dopo l'invio del codice.
+            await db.SaveChangesAsync(ct);
+            return AuthResult.Failure(AuthError.InvalidOrExpiredCode);
         }
         user.LastLoginAt = now;
 
@@ -119,7 +120,7 @@ public class AuthService(
             return AuthResult.Failure(AuthError.InvalidRefreshToken);
         }
 
-        if (!current.IsActive(now))
+        if (!current.IsActive(now) || !current.User.IsActive)
             return AuthResult.Failure(AuthError.InvalidRefreshToken);
 
         var tokens = IssueTokens(current.User, device ?? current.Device, now, out var replacement);
