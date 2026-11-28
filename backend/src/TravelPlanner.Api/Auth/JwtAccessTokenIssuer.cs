@@ -50,6 +50,7 @@ public class JwtAccessTokenIssuer(IOptions<JwtOptions> options, TimeProvider clo
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
                 new Claim(JwtRegisteredClaimNames.Email, user.Email),
                 new Claim(JwtRegisteredClaimNames.Name, user.DisplayName),
+                new Claim(AuthPolicies.RoleClaim, user.Role.ToString()),
             ]),
             SigningCredentials = new SigningCredentials(_options.GetSecurityKey(), SecurityAlgorithms.HmacSha256),
         });

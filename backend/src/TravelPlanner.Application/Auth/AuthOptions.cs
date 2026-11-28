@@ -16,4 +16,7 @@ public class AuthOptions
     public int OtpMaxPerHour { get; set; } = 5;
 
     public TimeSpan RefreshTokenLifetime { get; set; } = TimeSpan.FromDays(60);
+
+    /// <summary>Email degli amministratori creati all'avvio se non esistono: servono a creare il primo accesso.</summary>
+    public string[] BootstrapAdmins { get; set; } = [];
 }

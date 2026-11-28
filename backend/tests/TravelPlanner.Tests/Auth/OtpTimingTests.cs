@@ -12,14 +12,12 @@ public class OtpTimingTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private readonly HttpClient _client = factory.CreateClient();
 
-    private static string NewEmail() => $"user-{Guid.NewGuid():N}@example.com";
-
     private static readonly TimeSpan AfterCooldown = TimeSpan.FromSeconds(61);
 
     [Fact]
     public async Task Verify_ExpiredCode_Returns401()
     {
-        var email = NewEmail();
+        var email = await factory.RegisterUserAsync();
         (await _client.PostAsJsonAsync("/api/auth/otp/request", new { email })).EnsureSuccessStatusCode();
         factory.Clock.Advance(TimeSpan.FromMinutes(11));
 
@@ -31,7 +29,7 @@ public class OtpTimingTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task RequestOtp_NewCodeInvalidatesPrevious()
     {
-        var email = NewEmail();
+        var email = await factory.RegisterUserAsync();
         (await _client.PostAsJsonAsync("/api/auth/otp/request", new { email })).EnsureSuccessStatusCode();
         var firstCode = factory.Emails.LastCodeFor(email);
         factory.Clock.Advance(AfterCooldown);
@@ -51,7 +49,7 @@ public class OtpTimingTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task RequestOtp_HourlyLimit_Returns429()
     {
-        var email = NewEmail();
+        var email = await factory.RegisterUserAsync();
         for (var i = 0; i < 5; i++)
         {
             (await _client.PostAsJsonAsync("/api/auth/otp/request", new { email })).EnsureSuccessStatusCode();
@@ -66,7 +64,7 @@ public class OtpTimingTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Login_TwiceWithSameEmail_ReusesUser()
     {
-        var email = NewEmail();
+        var email = await factory.RegisterUserAsync();
         var first = await factory.LoginAsync(_client, email);
         factory.Clock.Advance(AfterCooldown);
 

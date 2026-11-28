@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -6,6 +7,7 @@ using TravelPlanner.Api.Auth;
 using TravelPlanner.Api.Endpoints;
 using TravelPlanner.Application;
 using TravelPlanner.Application.Abstractions;
+using TravelPlanner.Application.Users;
 using TravelPlanner.Infrastructure;
 using TravelPlanner.Infrastructure.Persistence;
 
@@ -31,7 +33,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ClockSkew = TimeSpan.FromSeconds(30),
         };
     });
-builder.Services.AddAuthorization();
+builder.Services.AddTravelPlannerAuthorization();
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddTravelPlannerRateLimiting(builder.Configuration);
 
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
@@ -50,10 +53,11 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
-if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+using (var scope = app.Services.CreateScope())
 {
-    using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+        await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    await scope.ServiceProvider.GetRequiredService<UserAdminService>().EnsureBootstrapAdminsAsync();
 }
 
 if (app.Environment.IsDevelopment())
@@ -74,6 +78,7 @@ app.MapGet("/api/version", () => new { name = "TravelPlanner.Api", version = typ
 
 app.MapAuthEndpoints();
 app.MapMeEndpoints();
+app.MapAdminUserEndpoints();
 
 app.Run();
 

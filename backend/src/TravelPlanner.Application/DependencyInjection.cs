@@ -13,6 +13,7 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<AuthService>();
         services.AddScoped<UserProfileService>();
+        services.AddScoped<UserAdminService>();
         return services;
     }
 }
