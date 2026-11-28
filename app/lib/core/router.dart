@@ -1,0 +1,58 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../features/admin/admin_users_screen.dart';
+import '../features/auth/application/auth_controller.dart';
+import '../features/auth/presentation/login_screen.dart';
+import '../features/home/account_screen.dart';
+import '../features/home/trips_screen.dart';
+import 'theme/app_theme.dart';
+import 'widgets/app_shell.dart';
+
+final routerProvider = Provider<GoRouter>((ref) {
+  // Ponte tra lo stato Riverpod e go_router: ogni cambio di sessione rivaluta il redirect.
+  final authChanges = ValueNotifier<AuthState>(ref.read(authControllerProvider));
+  ref.listen(authControllerProvider, (_, next) => authChanges.value = next);
+  ref.onDispose(authChanges.dispose);
+
+  return GoRouter(
+    initialLocation: '/trips',
+    refreshListenable: authChanges,
+    redirect: (context, state) {
+      final auth = authChanges.value;
+      final path = state.matchedLocation;
+      return switch (auth) {
+        AuthRestoring() => path == '/splash' ? null : '/splash',
+        Unauthenticated() => path == '/login' ? null : '/login',
+        Authenticated() when path == '/login' || path == '/splash' => '/trips',
+        Authenticated(:final user) when path.startsWith('/admin') && !user.isAdmin => '/trips',
+        Authenticated() => null,
+      };
+    },
+    routes: [
+      GoRoute(path: '/splash', builder: (_, _) => const _SplashScreen()),
+      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      ShellRoute(
+        builder: (context, state, child) => AppShell(location: state.matchedLocation, child: child),
+        routes: [
+          GoRoute(path: '/trips', builder: (_, _) => const TripsScreen()),
+          GoRoute(path: '/admin/users', builder: (_, _) => const AdminUsersScreen()),
+          GoRoute(path: '/account', builder: (_, _) => const AccountScreen()),
+        ],
+      ),
+    ],
+  );
+});
+
+class _SplashScreen extends StatelessWidget {
+  const _SplashScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      backgroundColor: AppColors.ink,
+      body: Center(child: CircularProgressIndicator(color: AppColors.trail)),
+    );
+  }
+}
