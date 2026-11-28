@@ -1,0 +1,130 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:travel_planner/core/api/api_exception.dart';
+import 'package:travel_planner/features/admin/admin_users_repository.dart';
+import 'package:travel_planner/features/auth/application/auth_controller.dart';
+import 'package:travel_planner/features/auth/data/auth_models.dart';
+import 'package:travel_planner/features/auth/data/auth_repository.dart';
+import 'package:travel_planner/features/auth/data/token_storage.dart';
+import 'package:travel_planner/main.dart';
+
+const desktopSize = Size(1440, 900);
+const mobileSize = Size(390, 844);
+
+const adminUser = AppUser(id: 'u-admin', email: 'giulia@example.com', displayName: 'Giulia Bianchi', locale: 'it', role: 'Admin');
+const plainUser = AppUser(id: 'u-plain', email: 'marco@example.com', displayName: 'Marco Rossi', locale: 'it', role: 'User');
+
+/// Carica i font veri (Overpass e icone Material): senza, i test disegnano rettangoli al posto del testo.
+Future<void> loadAppFonts() async {
+  final overpass = FontLoader('Overpass');
+  for (final weight in ['Regular', 'SemiBold', 'ExtraBold']) {
+    overpass.addFont(rootBundle.load('assets/fonts/Overpass-$weight.ttf'));
+  }
+  await overpass.load();
+
+  final iconsFile = File('${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts/materialicons-regular.otf');
+  final icons = FontLoader('MaterialIcons')..addFont(iconsFile.readAsBytes().then((bytes) => ByteData.sublistView(bytes)));
+  await icons.load();
+}
+
+class FakeTokenStorage implements TokenStorage {
+  FakeTokenStorage([this.token]);
+
+  String? token;
+
+  @override
+  Future<String?> readRefreshToken() async => token;
+
+  @override
+  Future<void> writeRefreshToken(String? value) async => token = value;
+}
+
+class FakeAuthRepository implements AuthRepository {
+  FakeAuthRepository({this.user = adminUser, this.validCode = '424242'});
+
+  final AppUser user;
+  final String validCode;
+  final requestedEmails = <String>[];
+
+  AuthSession get _session => AuthSession(accessToken: 'access', refreshToken: 'refresh', user: user);
+
+  @override
+  Future<void> requestOtp(String email) async => requestedEmails.add(email);
+
+  @override
+  Future<AuthSession> verifyOtp(String email, String code) async {
+    if (code != validCode) throw ApiException('Codice non valido o scaduto.', statusCode: 401);
+    return _session;
+  }
+
+  @override
+  Future<AuthSession> refresh(String? refreshToken) async {
+    if (refreshToken == null) throw ApiException('Sessione non valida.', statusCode: 401);
+    return _session;
+  }
+
+  @override
+  Future<void> logout(String? refreshToken) async {}
+}
+
+class FakeAdminUsersRepository implements AdminUsersRepository {
+  final users = <AdminUser>[
+    AdminUser(id: 'u-admin', email: 'giulia@example.com', displayName: 'Giulia Bianchi', isAdmin: true, isActive: true, lastLoginAt: DateTime(2026, 11, 28, 21, 40)),
+    AdminUser(id: 'u-2', email: 'marco.rossi@example.com', displayName: 'Marco Rossi', isAdmin: false, isActive: true, lastLoginAt: DateTime(2026, 11, 27, 9, 5)),
+    const AdminUser(id: 'u-3', email: 'anna.verdi@example.com', displayName: 'Anna Verdi', isAdmin: false, isActive: true),
+    AdminUser(id: 'u-4', email: 'luca.neri@example.com', displayName: 'Luca Neri', isAdmin: false, isActive: false, lastLoginAt: DateTime(2026, 10, 2, 18, 30)),
+  ];
+
+  @override
+  Future<List<AdminUser>> list() async => List.of(users);
+
+  @override
+  Future<AdminUser> create({required String email, String? displayName, required bool isAdmin}) async {
+    if (users.any((u) => u.email == email)) {
+      throw ApiException('Esiste già un account con questa email.', statusCode: 409);
+    }
+    final user = AdminUser(id: 'u-${users.length + 1}', email: email, displayName: displayName ?? email, isAdmin: isAdmin, isActive: true);
+    users.add(user);
+    return user;
+  }
+
+  @override
+  Future<AdminUser> setActive(String id, bool isActive) async {
+    final index = users.indexWhere((u) => u.id == id);
+    final u = users[index];
+    users[index] = AdminUser(id: u.id, email: u.email, displayName: u.displayName, isAdmin: u.isAdmin, isActive: isActive, lastLoginAt: u.lastLoginAt);
+    return users[index];
+  }
+}
+
+/// Avvia l'app completa con dimensione schermo e dipendenze finte.
+Future<void> pumpApp(
+  WidgetTester tester, {
+  required Size size,
+  FakeAuthRepository? auth,
+  FakeTokenStorage? storage,
+  FakeAdminUsersRepository? adminUsers,
+}) async {
+  tester.view.physicalSize = size * 2;
+  tester.view.devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      authRepositoryProvider.overrideWithValue(auth ?? FakeAuthRepository()),
+      tokenStorageProvider.overrideWithValue(storage ?? FakeTokenStorage()),
+      adminUsersRepositoryProvider.overrideWithValue(adminUsers ?? FakeAdminUsersRepository()),
+    ],
+    child: const TravelPlannerApp(),
+  ));
+  await tester.pumpAndSettle();
+}
+
+/// Smonta l'app per annullare timer ancora attivi (es. conto alla rovescia del nuovo codice).
+Future<void> unmountApp(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+}
