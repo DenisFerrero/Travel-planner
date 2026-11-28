@@ -1,6 +1,42 @@
-@TravelPlanner.Api_HostAddress = http://localhost:5147
+@host = http://localhost:5147
+@email = mario@example.com
 
-GET {{TravelPlanner.Api_HostAddress}}/api/version/
-Accept: application/json
+GET {{host}}/health
 
 ###
+# 1. Richiedi il codice: in sviluppo arriva su Mailpit (http://localhost:8025)
+POST {{host}}/api/auth/otp/request
+Content-Type: application/json
+
+{ "email": "{{email}}" }
+
+###
+# 2. Verifica il codice ricevuto
+# @name login
+POST {{host}}/api/auth/otp/verify
+Content-Type: application/json
+
+{ "email": "{{email}}", "code": "000000", "device": "http-client" }
+
+###
+GET {{host}}/api/me
+Authorization: Bearer {{login.response.body.accessToken}}
+
+###
+PATCH {{host}}/api/me
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{ "displayName": "Mario", "locale": "it" }
+
+###
+POST {{host}}/api/auth/refresh
+Content-Type: application/json
+
+{ "refreshToken": "{{login.response.body.refreshToken}}" }
+
+###
+POST {{host}}/api/auth/logout
+Content-Type: application/json
+
+{ "refreshToken": "{{login.response.body.refreshToken}}" }

@@ -1,0 +1,88 @@
+using System.Collections.Concurrent;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Time.Testing;
+using Testcontainers.PostgreSql;
+using TravelPlanner.Api.Endpoints;
+using TravelPlanner.Application.Abstractions;
+
+namespace TravelPlanner.Tests.Infrastructure;
+
+/// <summary>API reale su Postgres/PostGIS in container, con email e orologio finti.</summary>
+public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+{
+    private readonly PostgreSqlContainer _db = new PostgreSqlBuilder("postgis/postgis:17-3.5")
+        .Build();
+
+    public FakeEmailSender Emails { get; } = new();
+
+    public FakeTimeProvider Clock { get; } = new(DateTimeOffset.UtcNow);
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        builder.UseSetting("ConnectionStrings:Default", _db.GetConnectionString());
+        builder.UseSetting("Database:MigrateOnStartup", "true");
+        builder.UseSetting("Jwt:SigningKey", "test-signing-key-0123456789-0123456789");
+        builder.UseSetting("Security:HashPepper", "test-hash-pepper-0123456789-0123456789");
+        builder.UseSetting("RateLimiting:AuthPermitPerMinute", "10000");
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<IEmailSender>(Emails);
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton<TimeProvider>(Clock);
+        });
+    }
+
+    public async Task<AuthResponse> LoginAsync(HttpClient client, string email)
+    {
+        (await client.PostAsJsonAsync("/api/auth/otp/request", new { email })).EnsureSuccessStatusCode();
+        var verify = await client.PostAsJsonAsync("/api/auth/otp/verify", new { email, code = Emails.LastCodeFor(email) });
+        verify.EnsureSuccessStatusCode();
+        return (await verify.Content.ReadFromJsonAsync<AuthResponse>())!;
+    }
+
+    public HttpClient CreateAuthenticatedClient(string accessToken)
+    {
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return client;
+    }
+
+    public Task InitializeAsync() => _db.StartAsync();
+
+    async Task IAsyncLifetime.DisposeAsync()
+    {
+        await base.DisposeAsync();
+        await _db.DisposeAsync();
+    }
+}
+
+public partial class FakeEmailSender : IEmailSender
+{
+    private readonly ConcurrentQueue<EmailMessage> _sent = new();
+
+    public IReadOnlyCollection<EmailMessage> Sent => _sent;
+
+    public Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
+    {
+        _sent.Enqueue(message);
+        return Task.CompletedTask;
+    }
+
+    public string LastCodeFor(string email)
+    {
+        var message = _sent.Last(m => m.To == email.Trim().ToLowerInvariant());
+        return CodeRegex().Match(message.Subject).Value;
+    }
+
+    [GeneratedRegex(@"\d{6}")]
+    private static partial Regex CodeRegex();
+}
