@@ -1,0 +1,18 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using TravelPlanner.Application.Auth;
+using TravelPlanner.Application.Users;
+
+namespace TravelPlanner.Application;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddApplication(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<AuthOptions>(configuration.GetSection(AuthOptions.SectionName));
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<AuthService>();
+        services.AddScoped<UserProfileService>();
+        return services;
+    }
+}
