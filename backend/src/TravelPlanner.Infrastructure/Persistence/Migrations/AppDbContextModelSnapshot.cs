@@ -3,6 +3,7 @@ using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using NetTopologySuite.Geometries;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using TravelPlanner.Infrastructure.Persistence;
 
@@ -118,6 +119,158 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.ToTable("refresh_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("TravelPlanner.Domain.Places.Collection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("color");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_collections");
+
+                    b.HasIndex("OwnerId")
+                        .HasDatabaseName("ix_collections_owner_id");
+
+                    b.ToTable("collections", (string)null);
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Places.Place", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("address");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("category");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("DefaultVisitMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("default_visit_minutes");
+
+                    b.Property<Point>("Location")
+                        .IsRequired()
+                        .HasColumnType("geography (point, 4326)")
+                        .HasColumnName("location");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("OpeningHours")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("opening_hours");
+
+                    b.Property<string>("OsmRef")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("osm_ref");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("phone");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Website")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("website");
+
+                    b.HasKey("Id")
+                        .HasName("pk_places");
+
+                    b.HasIndex("Location")
+                        .HasDatabaseName("ix_places_location");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Location"), "gist");
+
+                    b.HasIndex("OwnerId")
+                        .HasDatabaseName("ix_places_owner_id");
+
+                    b.ToTable("places", (string)null);
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Places.Tag", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tags");
+
+                    b.HasIndex("OwnerId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tags_owner_id_name");
+
+                    b.ToTable("tags", (string)null);
+                });
+
             modelBuilder.Entity("TravelPlanner.Domain.Users.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -169,6 +322,44 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("collection_places", b =>
+                {
+                    b.Property<Guid>("CollectionsId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("collections_id");
+
+                    b.Property<Guid>("PlacesId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("places_id");
+
+                    b.HasKey("CollectionsId", "PlacesId")
+                        .HasName("pk_collection_places");
+
+                    b.HasIndex("PlacesId")
+                        .HasDatabaseName("ix_collection_places_places_id");
+
+                    b.ToTable("collection_places", (string)null);
+                });
+
+            modelBuilder.Entity("place_tags", b =>
+                {
+                    b.Property<Guid>("PlacesId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("places_id");
+
+                    b.Property<Guid>("TagsId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tags_id");
+
+                    b.HasKey("PlacesId", "TagsId")
+                        .HasName("pk_place_tags");
+
+                    b.HasIndex("TagsId")
+                        .HasDatabaseName("ix_place_tags_tags_id");
+
+                    b.ToTable("place_tags", (string)null);
+                });
+
             modelBuilder.Entity("TravelPlanner.Domain.Auth.RefreshToken", b =>
                 {
                     b.HasOne("TravelPlanner.Domain.Users.User", "User")
@@ -179,6 +370,72 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_refresh_tokens_users_user_id");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Places.Collection", b =>
+                {
+                    b.HasOne("TravelPlanner.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_collections_users_owner_id");
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Places.Place", b =>
+                {
+                    b.HasOne("TravelPlanner.Domain.Users.User", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_places_users_owner_id");
+
+                    b.Navigation("Owner");
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Places.Tag", b =>
+                {
+                    b.HasOne("TravelPlanner.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tags_users_owner_id");
+                });
+
+            modelBuilder.Entity("collection_places", b =>
+                {
+                    b.HasOne("TravelPlanner.Domain.Places.Collection", null)
+                        .WithMany()
+                        .HasForeignKey("CollectionsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_collection_places_collections_collections_id");
+
+                    b.HasOne("TravelPlanner.Domain.Places.Place", null)
+                        .WithMany()
+                        .HasForeignKey("PlacesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_collection_places_places_places_id");
+                });
+
+            modelBuilder.Entity("place_tags", b =>
+                {
+                    b.HasOne("TravelPlanner.Domain.Places.Place", null)
+                        .WithMany()
+                        .HasForeignKey("PlacesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_place_tags_places_places_id");
+
+                    b.HasOne("TravelPlanner.Domain.Places.Tag", null)
+                        .WithMany()
+                        .HasForeignKey("TagsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_place_tags_tags_tags_id");
                 });
 #pragma warning restore 612, 618
         }

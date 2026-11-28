@@ -32,6 +32,15 @@ Esempi in `backend/src/TravelPlanner.Api/TravelPlanner.Api.http`.
 
 In produzione vanno impostati come segreti `Jwt__SigningKey`, `Security__HashPepper` (min. 32 caratteri) e la sezione `Smtp`.
 
+## Luoghi, collezioni e tag
+
+Ogni utente salva i propri punti di interesse (`/api/places`), indipendenti dai viaggi, e li organizza in
+collezioni (`/api/collections`) e tag (`/api/tags`). L'elenco dei luoghi si filtra per testo, categoria, tag,
+collezione, area visibile della mappa (bbox) o distanza da un punto (PostGIS, colonna `geography`).
+La ricerca di nuovi luoghi usa OpenStreetMap tramite Photon (`/api/geocoding/search` e `/reverse`):
+in sviluppo l'istanza pubblica `photon.komoot.io` (uso moderato), in produzione un'istanza self-hosted
+(`Geocoding__PhotonBaseUrl`).
+
 ## Test
 
 ```bash

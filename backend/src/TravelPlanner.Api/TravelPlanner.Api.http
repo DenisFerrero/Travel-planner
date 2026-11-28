@@ -40,3 +40,37 @@ POST {{host}}/api/auth/logout
 Content-Type: application/json
 
 { "refreshToken": "{{login.response.body.refreshToken}}" }
+
+### ---------- Luoghi (M2) ----------
+# Ricerca su OpenStreetMap (Photon), privilegiando i risultati vicini al punto
+GET {{host}}/api/geocoding/search?q=Colosseo&lat=41.9&lon=12.5
+Authorization: Bearer {{login.response.body.accessToken}}
+
+###
+# @name collection
+POST {{host}}/api/collections
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{ "name": "Roma", "color": "#F2B134" }
+
+###
+POST {{host}}/api/places
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Colosseo",
+  "latitude": 41.8902,
+  "longitude": 12.4922,
+  "category": "Sight",
+  "openingHours": "Mo-Su 09:00-19:00",
+  "defaultVisitMinutes": 90,
+  "tags": ["antica roma"],
+  "collectionIds": ["{{collection.response.body.id}}"]
+}
+
+###
+# Filtri: q, category, tag, collectionId, bbox (minLon,minLat,maxLon,maxLat), nearLat/nearLon/radiusKm, limit
+GET {{host}}/api/places?nearLat=41.8902&nearLon=12.4922&radiusKm=5
+Authorization: Bearer {{login.response.body.accessToken}}

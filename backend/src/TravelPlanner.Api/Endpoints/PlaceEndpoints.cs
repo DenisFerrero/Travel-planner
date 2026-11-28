@@ -1,0 +1,108 @@
+using System.Security.Claims;
+using TravelPlanner.Api.Auth;
+using TravelPlanner.Application.Abstractions;
+using TravelPlanner.Application.Places;
+using TravelPlanner.Domain.Places;
+
+namespace TravelPlanner.Api.Endpoints;
+
+public static class PlaceEndpoints
+{
+    public static IEndpointRouteBuilder MapPlaceEndpoints(this IEndpointRouteBuilder app)
+    {
+        var places = app.MapGroup("/api/places").WithTags("Luoghi").RequireAuthorization();
+
+        places.MapGet("/", async (
+            ClaimsPrincipal user,
+            PlaceService service,
+            CancellationToken ct,
+            string? q,
+            PlaceCategory? category,
+            string? tag,
+            Guid? collectionId,
+            double? minLon,
+            double? minLat,
+            double? maxLon,
+            double? maxLat,
+            double? nearLat,
+            double? nearLon,
+            double? radiusKm,
+            int? limit) =>
+        {
+            var query = new PlaceQuery(q, category, tag, collectionId, minLon, minLat, maxLon, maxLat, nearLat, nearLon, radiusKm, limit);
+            return (await service.ListAsync(user.GetUserId(), query, ct)).ToHttpResult();
+        });
+
+        places.MapGet("/{id:guid}", async (Guid id, ClaimsPrincipal user, PlaceService service, CancellationToken ct) =>
+            await service.GetAsync(user.GetUserId(), id, ct) is { } place ? Results.Ok(place) : Results.NotFound());
+
+        places.MapPost("/", async (PlaceInput body, ClaimsPrincipal user, PlaceService service, CancellationToken ct) =>
+            (await service.CreateAsync(user.GetUserId(), body, ct)).ToHttpResult(p => Results.Created($"/api/places/{p.Id}", p)));
+
+        places.MapPut("/{id:guid}", async (Guid id, PlaceInput body, ClaimsPrincipal user, PlaceService service, CancellationToken ct) =>
+            (await service.UpdateAsync(user.GetUserId(), id, body, ct)).ToHttpResult());
+
+        places.MapDelete("/{id:guid}", async (Guid id, ClaimsPrincipal user, PlaceService service, CancellationToken ct) =>
+            await service.DeleteAsync(user.GetUserId(), id, ct) ? Results.NoContent() : Results.NotFound());
+
+        var collections = app.MapGroup("/api/collections").WithTags("Collezioni").RequireAuthorization();
+
+        collections.MapGet("/", async (ClaimsPrincipal user, CollectionService service, CancellationToken ct) =>
+            Results.Ok(await service.ListAsync(user.GetUserId(), ct)));
+
+        collections.MapPost("/", async (CollectionInput body, ClaimsPrincipal user, CollectionService service, CancellationToken ct) =>
+            (await service.CreateAsync(user.GetUserId(), body, ct)).ToHttpResult(c => Results.Created($"/api/collections/{c.Id}", c)));
+
+        collections.MapPut("/{id:guid}", async (Guid id, CollectionInput body, ClaimsPrincipal user, CollectionService service, CancellationToken ct) =>
+            (await service.UpdateAsync(user.GetUserId(), id, body, ct)).ToHttpResult());
+
+        collections.MapDelete("/{id:guid}", async (Guid id, ClaimsPrincipal user, CollectionService service, CancellationToken ct) =>
+            await service.DeleteAsync(user.GetUserId(), id, ct) ? Results.NoContent() : Results.NotFound());
+
+        collections.MapPut("/{id:guid}/places/{placeId:guid}", async (Guid id, Guid placeId, ClaimsPrincipal user, CollectionService service, CancellationToken ct) =>
+            await service.AddPlaceAsync(user.GetUserId(), id, placeId, ct) ? Results.NoContent() : Results.NotFound());
+
+        collections.MapDelete("/{id:guid}/places/{placeId:guid}", async (Guid id, Guid placeId, ClaimsPrincipal user, CollectionService service, CancellationToken ct) =>
+            await service.RemovePlaceAsync(user.GetUserId(), id, placeId, ct) ? Results.NoContent() : Results.NotFound());
+
+        var tags = app.MapGroup("/api/tags").WithTags("Tag").RequireAuthorization();
+
+        tags.MapGet("/", async (ClaimsPrincipal user, CollectionService service, CancellationToken ct) =>
+            Results.Ok(await service.ListTagsAsync(user.GetUserId(), ct)));
+
+        tags.MapDelete("/{id:guid}", async (Guid id, ClaimsPrincipal user, CollectionService service, CancellationToken ct) =>
+            await service.DeleteTagAsync(user.GetUserId(), id, ct) ? Results.NoContent() : Results.NotFound());
+
+        var geocoding = app.MapGroup("/api/geocoding").WithTags("Ricerca luoghi").RequireAuthorization();
+
+        geocoding.MapGet("/search", async (string? q, double? lat, double? lon, int? limit, IGeocodingService geocoder, CancellationToken ct) =>
+        {
+            if (string.IsNullOrWhiteSpace(q) || q.Trim().Length < 2)
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["q"] = ["Scrivi almeno 2 caratteri da cercare."] });
+            if ((lat is null) != (lon is null))
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["near"] = ["Specifica sia lat sia lon."] });
+            return await Geocode(async () => Results.Ok(await geocoder.SearchAsync(q.Trim(), lat, lon, Math.Clamp(limit ?? 10, 1, 25), ct)));
+        });
+
+        geocoding.MapGet("/reverse", async (double lat, double lon, IGeocodingService geocoder, CancellationToken ct) =>
+        {
+            if (lat is < -90 or > 90 || lon is < -180 or > 180)
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["coordinates"] = ["Coordinate non valide."] });
+            return await Geocode(async () => await geocoder.ReverseAsync(lat, lon, ct) is { } result ? Results.Ok(result) : Results.NotFound());
+        });
+
+        return app;
+    }
+
+    private static async Task<IResult> Geocode(Func<Task<IResult>> action)
+    {
+        try
+        {
+            return await action();
+        }
+        catch (GeocodingUnavailableException e)
+        {
+            return Results.Problem(title: e.Message, statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+    }
+}

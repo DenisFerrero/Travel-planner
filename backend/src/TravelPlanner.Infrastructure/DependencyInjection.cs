@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Infrastructure.Email;
+using TravelPlanner.Infrastructure.Geocoding;
 using TravelPlanner.Infrastructure.Persistence;
 using TravelPlanner.Infrastructure.Security;
 
@@ -26,6 +28,15 @@ public static class DependencyInjection
 
         services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.SectionName));
         services.AddScoped<IEmailSender, SmtpEmailSender>();
+
+        services.Configure<GeocodingOptions>(configuration.GetSection(GeocodingOptions.SectionName));
+        services.AddHttpClient<IGeocodingService, PhotonGeocodingService>((sp, http) =>
+        {
+            var options = sp.GetRequiredService<IOptions<GeocodingOptions>>().Value;
+            http.BaseAddress = new Uri(options.PhotonBaseUrl.TrimEnd('/') + "/");
+            http.Timeout = options.Timeout;
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("TravelPlanner/1.0");
+        });
 
         return services;
     }

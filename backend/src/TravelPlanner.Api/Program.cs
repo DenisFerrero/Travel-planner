@@ -79,6 +79,7 @@ app.MapGet("/api/version", () => new { name = "TravelPlanner.Api", version = typ
 app.MapAuthEndpoints();
 app.MapMeEndpoints();
 app.MapAdminUserEndpoints();
+app.MapPlaceEndpoints();
 
 app.Run();
 

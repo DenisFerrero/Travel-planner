@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TravelPlanner.Application.Auth;
+using TravelPlanner.Application.Places;
 using TravelPlanner.Application.Users;
 
 namespace TravelPlanner.Application;
@@ -14,6 +15,8 @@ public static class DependencyInjection
         services.AddScoped<AuthService>();
         services.AddScoped<UserProfileService>();
         services.AddScoped<UserAdminService>();
+        services.AddScoped<PlaceService>();
+        services.AddScoped<CollectionService>();
         return services;
     }
 }

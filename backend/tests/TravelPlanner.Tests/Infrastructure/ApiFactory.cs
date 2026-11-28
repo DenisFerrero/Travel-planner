@@ -41,7 +41,18 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<IEmailSender>(Emails);
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
+            services.RemoveAll<IGeocodingService>();
+            services.AddSingleton<IGeocodingService>(Geocoding);
         });
+    }
+
+    public FakeGeocodingService Geocoding { get; } = new();
+
+    /// <summary>Registra un nuovo utente, effettua l'accesso e restituisce un client autenticato.</summary>
+    public async Task<HttpClient> CreateUserClientAsync()
+    {
+        var auth = await LoginAsync(CreateClient(), await RegisterUserAsync());
+        return CreateAuthenticatedClient(auth.AccessToken);
     }
 
     public const string BootstrapAdminEmail = "admin@example.com";
