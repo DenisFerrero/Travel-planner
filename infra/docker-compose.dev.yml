@@ -1,0 +1,64 @@
+name: travelplanner-dev
+
+services:
+  postgres:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-travelplanner}
+      POSTGRES_USER: ${POSTGRES_USER:-travelplanner}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-travelplanner}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-travelplanner}"]
+      interval: 5s
+      retries: 10
+
+  # SMTP finto per gli OTP in sviluppo: UI su http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  # Routing piedi/bici/auto. Al primo avvio scarica l'estratto e costruisce le tile (minuti).
+  valhalla:
+    image: ghcr.io/valhalla/valhalla-scripted:latest
+    profiles: ["routing"]
+    environment:
+      tile_urls: ${VALHALLA_TILE_URLS}
+      serve_tiles: "True"
+      build_admins: "True"
+      build_time_zones: "True"
+    ports:
+      - "8002:8002"
+    volumes:
+      - valhalla-data:/custom_files
+
+  # Costruzione grafo OpenTripPlanner: richiede in infra/data/otp un .osm.pbf e uno o più GTFS .zip
+  otp-build:
+    image: opentripplanner/opentripplanner:2.6.0
+    profiles: ["routing-build"]
+    command: ["--build", "--save"]
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx6g
+    volumes:
+      - ./data/otp:/var/opentripplanner
+
+  # Trasporto pubblico: serve il grafo costruito da otp-build. UI/API su http://localhost:8080
+  otp:
+    image: opentripplanner/opentripplanner:2.6.0
+    profiles: ["routing"]
+    command: ["--load", "--serve"]
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx4g
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data/otp:/var/opentripplanner
+
+volumes:
+  postgres-data:
+  valhalla-data:

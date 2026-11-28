@@ -1,0 +1,6 @@
+@TravelPlanner.Api_HostAddress = http://localhost:5147
+
+GET {{TravelPlanner.Api_HostAddress}}/api/version/
+Accept: application/json
+
+###
