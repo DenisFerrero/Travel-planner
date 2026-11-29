@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:travel_planner/core/map/basemap.dart';
 import 'package:travel_planner/core/api/api_exception.dart';
 import 'package:travel_planner/features/places/data/place_models.dart';
 import 'package:travel_planner/features/places/data/places_repository.dart';
@@ -205,7 +206,10 @@ Leg _leg(Place a, Place b, TravelMode mode, bool isDefault, int option, int seed
 }
 
 class FakeTripsRepository implements TripsRepository {
-  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false, bool withBudget = false, this.expensesUrl}) {
+  /// Basemap pubblicato dal server finto (nullo = solo tile raster, come nei test che non riguardano le mappe).
+  final BasemapConfig? basemapConfig;
+
+  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false, bool withBudget = false, this.expensesUrl, this.basemapConfig}) {
     if (empty) return;
     if (withBudget) _sampleBudget();
     if (withHotel) _lodgings.add(_Lodging('l-1', sampleHotel, DateTime(2027, 4, 10), 3, notes: 'Check-in dalle 14'));
@@ -623,6 +627,9 @@ class FakeTripsRepository implements TripsRepository {
       ..addAll([for (final id in stopIds) byId[id]!]);
     return _changed();
   }
+
+  @override
+  Future<BasemapConfig?> basemap() async => basemapConfig;
 
   @override
   Future<RoutingStatus> routingStatus() async => RoutingStatus(

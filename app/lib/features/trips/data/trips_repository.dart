@@ -5,11 +5,15 @@ import '../../../core/api/api_client.dart';
 import '../../../core/config.dart';
 import '../../../core/formatting.dart';
 import '../../../core/ids.dart';
+import '../../../core/map/basemap.dart';
 import 'trip_models.dart';
 
 final tripsRepositoryProvider = Provider<TripsRepository>((ref) => TripsRepository(ref.watch(apiClientProvider)));
 
 final routingStatusProvider = FutureProvider.autoDispose<RoutingStatus>((ref) => ref.watch(tripsRepositoryProvider).routingStatus());
+
+/// Basemap vettoriale del server (nullo se non configurato: si usano i tile raster).
+final basemapConfigProvider = FutureProvider<BasemapConfig?>((ref) => ref.watch(tripsRepositoryProvider).basemap());
 
 /// Le modifiche restituiscono il viaggio completo aggiornato, già con gli orari ricalcolati.
 class TripsRepository {
@@ -144,6 +148,12 @@ class TripsRepository {
   Future<RoutingStatus> routingStatus() async {
     final response = await callApi(() => _dio.get<Map<String, dynamic>>('/api/routing/status'));
     return RoutingStatus.fromJson(response.data!);
+  }
+
+  Future<BasemapConfig?> basemap() async {
+    final response = await callApi(() => _dio.get<Map<String, dynamic>>('/api/map'));
+    final basemap = response.data!['basemap'] as Map<String, dynamic>?;
+    return basemap == null ? null : BasemapConfig.fromJson(basemap, apiBaseUrl);
   }
 
   Future<Trip> addStopFromPlace(String tripId, String dayId, String placeId) async =>
