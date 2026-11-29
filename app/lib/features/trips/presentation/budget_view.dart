@@ -9,6 +9,7 @@ import '../../auth/application/auth_controller.dart';
 import '../application/budget.dart';
 import '../application/trip_controller.dart';
 import '../data/trip_models.dart';
+import 'documents_view.dart';
 
 /// Spese del viaggio: totale, ripartizione per categoria, saldi tra i partecipanti ed elenco.
 class BudgetView extends StatelessWidget {
@@ -34,6 +35,10 @@ class BudgetView extends StatelessWidget {
       return ListView(
         padding: EdgeInsets.all(compact ? 16 : 24),
         children: [
+          if (trip.expensesUrl != null || trip.role.canEdit) ...[
+            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: ExternalExpensesLink(trip: trip)),
+            const SizedBox(height: 16),
+          ],
           EmptyState(
             icon: Icons.account_balance_wallet_outlined,
             title: 'Nessuna spesa registrata',
@@ -47,6 +52,7 @@ class BudgetView extends StatelessWidget {
     }
 
     final overview = [
+      if (trip.expensesUrl != null || trip.role.canEdit) ...[ExternalExpensesLink(trip: trip), const SizedBox(height: 20)],
       _Total(trip: trip, summary: summary, action: compact ? null : add),
       const SizedBox(height: 24),
       _Categories(trip: trip, summary: summary),
@@ -91,6 +97,178 @@ class BudgetView extends StatelessWidget {
               label: const Text('Spesa'),
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// Nome da mostrare per il gestore di spese esterno: "Tricount" o il sito.
+String expensesServiceName(String url) {
+  final host = Uri.tryParse(url)?.host.replaceFirst(RegExp(r'^www\.'), '') ?? '';
+  return host.contains('tricount') ? 'Tricount' : host;
+}
+
+/// Gestore di spese esterno del gruppo (es. il tricount condiviso): si apre in un'altra scheda o nell'app.
+class ExternalExpensesLink extends ConsumerWidget {
+  const ExternalExpensesLink({super.key, required this.trip});
+
+  final Trip trip;
+
+  Future<void> _open(BuildContext context, WidgetRef ref, String url) async {
+    final opened = await ref.read(documentsPlatformProvider).open(Uri.parse(url));
+    if (!opened && context.mounted) showMessage(context, 'Non è stato possibile aprire il link.');
+  }
+
+  Future<void> _unlink(BuildContext context, WidgetRef ref) async {
+    final error = await ref.read(tripControllerProvider(trip.id).notifier).mutate((r) => r.setExpensesLink(trip.id, null));
+    if (context.mounted) showMessage(context, error ?? 'Link scollegato dal viaggio.');
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final url = trip.expensesUrl;
+    if (url == null) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          key: const Key('link-expenses'),
+          onPressed: () => showExpensesLinkDialog(context, trip),
+          icon: const Icon(Icons.add_link),
+          label: const Text('Collega il tricount del gruppo'),
+        ),
+      );
+    }
+
+    final textTheme = Theme.of(context).textTheme;
+    final name = expensesServiceName(url);
+    final open = FilledButton.tonalIcon(
+      key: const Key('open-expenses'),
+      onPressed: () => _open(context, ref, url),
+      icon: const Icon(Icons.open_in_new, size: 18),
+      label: Text('Apri in $name'),
+    );
+    final menu = trip.role.canEdit
+        ? PopupMenuButton<String>(
+            tooltip: 'Gestisci il link',
+            icon: const Icon(Icons.more_vert),
+            onSelected: (value) => value == 'edit' ? showExpensesLinkDialog(context, trip) : _unlink(context, ref),
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'edit', child: Text('Cambia link')),
+              PopupMenuItem(value: 'unlink', child: Text('Scollega')),
+            ],
+          )
+        : null;
+    Widget title(bool compact) => Row(
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(color: AppColors.water.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
+          child: const Icon(Icons.receipt_long_outlined, size: 20, color: AppColors.water),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Il gruppo divide le spese su $name', style: textTheme.titleSmall),
+              Text('Qui puoi segnarle per vederle insieme al programma.', style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+            ],
+          ),
+        ),
+        if (compact) ?menu,
+      ],
+    );
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+      decoration: BoxDecoration(border: Border.all(color: AppColors.contour), borderRadius: BorderRadius.circular(8)),
+      // In spazi stretti (mobile, colonna del riepilogo su desktop) il pulsante va sotto il testo.
+      child: LayoutBuilder(
+        builder: (context, constraints) => constraints.maxWidth < 600
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [title(true), const SizedBox(height: 10), Padding(padding: const EdgeInsets.only(right: 8), child: open)],
+              )
+            : Row(children: [Expanded(child: title(false)), const SizedBox(width: 12), open, ?menu]),
+      ),
+    );
+  }
+}
+
+Future<void> showExpensesLinkDialog(BuildContext context, Trip trip) => showDialog<void>(context: context, builder: (_) => _ExpensesLinkDialog(trip: trip));
+
+class _ExpensesLinkDialog extends ConsumerStatefulWidget {
+  const _ExpensesLinkDialog({required this.trip});
+
+  final Trip trip;
+
+  @override
+  ConsumerState<_ExpensesLinkDialog> createState() => _ExpensesLinkDialogState();
+}
+
+class _ExpensesLinkDialogState extends ConsumerState<_ExpensesLinkDialog> {
+  late final _url = TextEditingController(text: widget.trip.expensesUrl);
+  var _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _url.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final url = _url.text.trim();
+    if (!url.startsWith('https://') || Uri.tryParse(url)?.host.isNotEmpty != true) {
+      setState(() => _error = 'Incolla il link completo, che inizia con https://');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final error = await ref.read(tripControllerProvider(widget.trip.id).notifier).mutate((r) => r.setExpensesLink(widget.trip.id, url));
+    if (!mounted) return;
+    if (error == null) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() {
+        _busy = false;
+        _error = error;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Collega il tricount del gruppo'),
+      content: SizedBox(
+        width: 440,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'In Tricount apri il tricount del viaggio, scegli di invitare qualcuno e copia il link. '
+              'Tutti i partecipanti lo troveranno qui, nella scheda Spese.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              key: const Key('expenses-url'),
+              controller: _url,
+              autofocus: true,
+              keyboardType: TextInputType.url,
+              decoration: InputDecoration(labelText: 'Link del tricount', hintText: 'https://tricount.com/…', errorText: _error),
+              onSubmitted: (_) => _busy ? null : _save(),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: const Text('Annulla')),
+        FilledButton(key: const Key('save-expenses-url'), onPressed: _busy ? null : _save, child: const Text('Collega')),
       ],
     );
   }

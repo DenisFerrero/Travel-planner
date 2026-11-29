@@ -25,6 +25,7 @@ public record TripDto(
     DateOnly EndDate,
     string TimeZone,
     string Currency,
+    string? ExpensesUrl,
     TripRole Role,
     long Version,
     List<TripMemberDto> Members,
@@ -105,6 +106,9 @@ public record StopDto(
 public record OpeningDto(string Status, string? Hours, int? OpensAt, int? ClosesAt);
 
 public record TripInput(string? Name, string? Description, DateOnly? StartDate, DateOnly? EndDate, string? TimeZone, string? Currency);
+
+/// <summary>Link al gestore di spese esterno; null o vuoto lo toglie.</summary>
+public record ExpensesLinkInput(string? Url);
 
 public record MemberInput(string? Email, TripRole? Role);
 

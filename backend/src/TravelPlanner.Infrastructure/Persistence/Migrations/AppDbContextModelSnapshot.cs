@@ -650,6 +650,11 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("end_date");
 
+                    b.Property<string>("ExpensesUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("expenses_url");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(120)
