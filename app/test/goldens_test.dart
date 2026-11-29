@@ -133,6 +133,54 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/lodgings_$name.png'));
     });
 
+    goldenTest('spese - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'),
+          trips: FakeTripsRepository(withHotel: true, withBudget: true, expensesUrl: 'https://tricount.com/tRomaPrimavera2027'));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Spese'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/budget_$name.png'));
+    });
+
+    goldenTest('spese vuoto - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Spese'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/budget_empty_$name.png'));
+    });
+
+    goldenTest('nuova spesa in altra valuta - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withBudget: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Spese'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('add-expense')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('expense-description')), 'Cioccolata svizzera');
+      await tester.enterText(find.byKey(const Key('expense-amount')), '24,90');
+      await tester.tap(find.byKey(const Key('expense-currency')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('CHF').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('expense-rate')), '1,05');
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Acquisti'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/expense_dialog_$name.png'));
+    });
+
+    goldenTest('documenti - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withBudget: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(size == mobileSize ? 'Documenti' : 'Documenti (3)'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/documents_$name.png'));
+    });
+
     goldenTest('nuovo pernottamento - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true));
       await tester.tap(find.text('Roma in primavera'));

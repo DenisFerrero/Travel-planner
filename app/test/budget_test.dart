@@ -1,0 +1,215 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:travel_planner/core/formatting.dart';
+import 'package:travel_planner/core/offline/offline_edits.dart';
+import 'package:travel_planner/features/trips/application/budget.dart';
+import 'package:travel_planner/features/trips/data/trip_models.dart';
+import 'package:travel_planner/features/trips/presentation/budget_view.dart';
+import 'package:travel_planner/features/trips/presentation/documents_view.dart';
+
+import 'fake_server.dart';
+import 'fakes_trips.dart';
+import 'helpers.dart';
+
+/// Scelta file e apertura link finte.
+class FakeDocumentsPlatform extends DocumentsPlatform {
+  FakeDocumentsPlatform(this.file);
+
+  final PickedFile? file;
+  final opened = <Uri>[];
+
+  @override
+  Future<PickedFile?> pick() async => file;
+
+  @override
+  Future<bool> open(Uri url) async {
+    opened.add(url);
+    return true;
+  }
+}
+
+PersonRef _p(String id) => PersonRef(userId: id, displayName: id);
+
+void main() {
+  group('conti', () {
+    test('le parti uguali tornano al centesimo, i centesimi avanzati sempre agli stessi', () {
+      final parts = BudgetSummary.splitEvenly(1000, [_p('c'), _p('a'), _p('b')]);
+      expect([for (final (p, c) in parts) (p.userId, c)], [('a', 334), ('b', 333), ('c', 333)]);
+      expect(BudgetSummary.splitEvenly(500, const []), isEmpty);
+    });
+
+    test('riepilogo del viaggio di prova: totale, categorie, saldi e pagamenti per pareggiare', () async {
+      final trip = await FakeTripsRepository(withBudget: true).get('t-roma');
+      final summary = BudgetSummary.of(trip);
+
+      expect(summary.totalCents, 87705);
+      expect(summary.byCategory.first, (ExpenseCategory.lodging, 54000));
+      expect(summary.people.fold(0, (sum, b) => sum + b.balanceCents), 0);
+      expect([for (final s in summary.settlements) (s.from.userId, s.to.userId, s.cents)], [('u-3', 'u-admin', 14696), ('u-2', 'u-admin', 14628)]);
+    });
+
+    test('nessun pagamento se i conti sono in pari; chi non partecipa più resta nei conti', () {
+      final a = PersonBalance(_p('a'))..paidCents = 500..shareCents = 500;
+      expect(BudgetSummary.settle([a]), isEmpty);
+
+      final payer = PersonBalance(_p('ex'))..paidCents = 900;
+      final b = PersonBalance(_p('b'))..shareCents = 450;
+      final c = PersonBalance(_p('c'))..shareCents = 450;
+      expect([for (final s in BudgetSummary.settle([payer, b, c])) (s.from.userId, s.to.userId, s.cents)], [('b', 'ex', 450), ('c', 'ex', 450)]);
+    });
+
+    test('importi scritti all’italiana', () {
+      expect([parseCents('12,5'), parseCents('12.50'), parseCents('1.234,56'), parseCents(' 7 '), parseCents('3,456'), parseCents('abc')],
+          [1250, 1250, 123456, 700, null, null]);
+      expect([Fmt.money(123456, 'EUR'), Fmt.money(-990, 'GBP'), Fmt.money(12000, 'SEK')], ['1.234,56 €', '−9,90 £', '120,00 SEK']);
+      expect([Fmt.fileSize(900), Fmt.fileSize(820000), Fmt.fileSize(1468006)], ['900 B', '801 KB', '1,4 MB']);
+    });
+  });
+
+  group('spese offline', () {
+    Map<String, dynamic> trip() => tripJson()
+      ..['members'] = [
+        {'userId': 'u-admin', 'email': 'giulia@example.com', 'displayName': 'Giulia Bianchi', 'role': 'Owner'},
+        {'userId': 'u-2', 'email': 'marco@example.com', 'displayName': 'Marco Rossi', 'role': 'Editor'},
+      ];
+
+    test('si aggiungono con l’id del dispositivo, si modificano e si eliminano', () {
+      final created = applyOffline(trip(), 'POST', '/api/trips/t-1/expenses', {
+        'id': 'e-local', 'description': ' Gelato ', 'category': 'Food', 'amount': 7.5, 'currency': 'EUR', 'paidByUserId': 'u-2', 'splitBetween': <String>[],
+      })!;
+      final expense = (created.trip['expenses'] as List).single as Map;
+      expect((expense['id'], expense['description'], expense['amountInTripCurrency']), ('e-local', 'Gelato', 7.5));
+      expect([for (final p in expense['splitBetween'] as List) p['userId']], ['u-admin', 'u-2']);
+      expect(created.label, 'Nuova spesa “Gelato”');
+      expect(Trip.fromJson(created.trip).expenses.single.paidBy.displayName, 'Marco Rossi');
+
+      final updated = applyOffline(created.trip, 'PUT', '/api/trips/t-1/expenses/e-local', {
+        'description': 'Gelato', 'category': 'Food', 'amount': 10, 'currency': 'chf', 'exchangeRate': 1.05, 'paidByUserId': 'u-2', 'splitBetween': ['u-2'],
+      })!;
+      final changed = (updated.trip['expenses'] as List).single as Map;
+      expect((changed['currency'], changed['amountInTripCurrency'], (changed['splitBetween'] as List).length), ('CHF', 10.5, 1));
+
+      final deleted = applyOffline(updated.trip, 'DELETE', '/api/trips/t-1/expenses/e-local', null)!;
+      expect(deleted.trip['expenses'], isEmpty);
+    });
+
+    test('senza cambio o senza descrizione serve la connessione (il server darebbe errore)', () {
+      final body = {'id': 'x', 'description': 'Taxi', 'category': 'Transport', 'amount': 20, 'currency': 'USD', 'paidByUserId': 'u-admin'};
+      expect(applyOffline(trip(), 'POST', '/api/trips/t-1/expenses', body), isNull);
+      expect(applyOffline(trip(), 'POST', '/api/trips/t-1/expenses', {...body, 'currency': 'EUR', 'description': ' '}), isNull);
+      expect(applyOffline(trip(), 'POST', '/api/trips/t-1/expenses', {...body, 'currency': 'EUR', 'paidByUserId': 'u-sconosciuto'}), isNull);
+    });
+  });
+
+  group('schermate', () {
+    Future<void> openSection(WidgetTester tester, String label) async {
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      // Con il font dei test le sezioni nell'intestazione possono dover scorrere.
+      await tester.ensureVisible(find.text(label));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('aggiungere una spesa aggiorna totale e conti', (tester) async {
+      final trips = FakeTripsRepository();
+      await pumpApp(tester, size: mobileSize, storage: FakeTokenStorage('refresh'), trips: trips);
+      await openSection(tester, 'Spese');
+      expect(find.text('Nessuna spesa registrata'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('add-expense')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('save-expense')));
+      await tester.pumpAndSettle();
+      expect(find.text('Scrivi a cosa si riferisce.'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('expense-description')), 'Cena a Trastevere');
+      await tester.enterText(find.byKey(const Key('expense-amount')), '90');
+      await tester.tap(find.byKey(const Key('save-expense')));
+      await tester.pumpAndSettle();
+
+      final expense = trips.expenses.single;
+      expect((expense.amountCents, expense.paidBy.userId, expense.splitBetween.length), (9000, 'u-admin', 3));
+      expect(find.byKey(const Key('budget-total')), findsOneWidget);
+      expect(tester.widget<Text>(find.byKey(const Key('budget-total'))).data, '90,00 €');
+      expect(find.text('Marco dà a Giulia'), findsOneWidget);
+      expect(find.text('Anna dà a Giulia'), findsOneWidget);
+    });
+
+    testWidgets('collegare il tricount del gruppo e aprirlo', (tester) async {
+      final trips = FakeTripsRepository();
+      final platform = FakeDocumentsPlatform(null);
+      await pumpApp(tester, size: desktopSize, storage: FakeTokenStorage('refresh'), trips: trips,
+          overrides: [documentsPlatformProvider.overrideWithValue(platform)]);
+      await openSection(tester, 'Spese');
+
+      await tester.tap(find.byKey(const Key('link-expenses')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('expenses-url')), 'tricount.com/abc');
+      await tester.tap(find.byKey(const Key('save-expenses-url')));
+      await tester.pumpAndSettle();
+      expect(find.text('Incolla il link completo, che inizia con https://'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('expenses-url')), ' https://tricount.com/tAbc123 ');
+      await tester.tap(find.byKey(const Key('save-expenses-url')));
+      await tester.pumpAndSettle();
+      expect(trips.expensesUrl, 'https://tricount.com/tAbc123');
+
+      await tester.tap(find.byKey(const Key('open-expenses')));
+      await tester.pumpAndSettle();
+      expect(platform.opened.single.toString(), 'https://tricount.com/tAbc123');
+      expect(expensesServiceName('https://www.splitwise.com/join/x'), 'splitwise.com');
+    });
+
+    testWidgets('chi può solo vedere non aggiunge spese né documenti', (tester) async {
+      await pumpApp(tester, size: desktopSize, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(role: TripRole.viewer, withBudget: true));
+      await openSection(tester, 'Spese');
+      expect(find.byKey(const Key('add-expense')), findsNothing);
+      expect(find.byKey(const Key('link-expenses')), findsNothing);
+      await tester.ensureVisible(find.text('Documenti (3)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Documenti (3)'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('upload-attachment')), findsNothing);
+    });
+
+    testWidgets('caricare un documento collegato a una tappa e aprirlo con un link temporaneo', (tester) async {
+      final trips = FakeTripsRepository();
+      final platform = FakeDocumentsPlatform((name: 'Biglietto Pantheon.pdf', bytes: List.filled(2048, 1)));
+      await pumpApp(tester, size: desktopSize, storage: FakeTokenStorage('refresh'), trips: trips,
+          overrides: [documentsPlatformProvider.overrideWithValue(platform)]);
+      await openSection(tester, 'Documenti');
+
+      await tester.tap(find.byKey(const Key('upload-attachment')));
+      await tester.pumpAndSettle();
+      expect(find.text('2 KB'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('attachment-link')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pantheon').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('save-attachment')));
+      await tester.pumpAndSettle();
+
+      expect(trips.uploads.keys, ['Biglietto Pantheon.pdf']);
+      expect((trips.attachments.single.dayId, trips.attachments.single.stopId), ('d-1', 's-4'));
+      expect(find.text('Giorno 1, Pantheon'), findsOneWidget);
+
+      await tester.tap(find.text('Biglietto Pantheon.pdf'));
+      await tester.pumpAndSettle();
+      expect(platform.opened.single.path, '/api/attachments/${trips.attachments.single.id}/content');
+    });
+
+    testWidgets('i file troppo grandi si fermano prima del caricamento', (tester) async {
+      final trips = FakeTripsRepository();
+      final platform = FakeDocumentsPlatform((name: 'video.pdf', bytes: List.filled(maxAttachmentBytes + 1, 0)));
+      await pumpApp(tester, size: desktopSize, storage: FakeTokenStorage('refresh'), trips: trips,
+          overrides: [documentsPlatformProvider.overrideWithValue(platform)]);
+      await openSection(tester, 'Documenti');
+      await tester.tap(find.byKey(const Key('upload-attachment')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('supera 20 MB'), findsOneWidget);
+      expect(trips.uploads, isEmpty);
+    });
+  });
+}

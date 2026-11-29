@@ -1,4 +1,6 @@
 using System.Globalization;
+using Microsoft.EntityFrameworkCore;
+using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Routing;
 using TravelPlanner.Domain.Trips;
 
@@ -6,7 +8,7 @@ namespace TravelPlanner.Application.Trips;
 
 public static class TripMappings
 {
-    public static TripDto ToDto(this Trip trip, TripRole role, List<TripDayDto> days) => new(
+    public static TripDto ToDto(this Trip trip, TripRole role, List<TripDayDto> days, List<ExpenseDto> expenses, List<AttachmentDto> attachments) => new(
         trip.Id,
         trip.Name,
         trip.Description,
@@ -14,6 +16,7 @@ public static class TripMappings
         trip.EndDate,
         trip.TimeZone,
         trip.Currency,
+        trip.ExpensesUrl,
         role,
         trip.Version,
         trip.Members
@@ -22,7 +25,9 @@ public static class TripMappings
             .Select(ToDto)
             .ToList(),
         days,
-        trip.Lodgings.OrderBy(l => l.CheckIn).Select(ToDto).ToList());
+        trip.Lodgings.OrderBy(l => l.CheckIn).Select(ToDto).ToList(),
+        expenses,
+        attachments);
 
     public static LodgingDto ToDto(this Lodging l) =>
         new(l.Id, l.PlaceId, l.Name, l.Location.Y, l.Location.X, l.Address, l.CheckIn, l.Nights, l.CheckOut, l.Notes);
@@ -94,14 +99,40 @@ public static class TripMappings
 }
 
 /// <summary>Costruisce i DTO di viaggi e giornate calcolando le tratte.</summary>
-public class TripDtoBuilder(LegPlanner legs)
+public class TripDtoBuilder(LegPlanner legs, IAppDbContext db)
 {
     public async Task<TripDto> BuildAsync(Trip trip, TripRole role, bool callProviders, CancellationToken ct = default)
     {
         var days = new List<TripDayDto>();
         foreach (var day in trip.Days.OrderBy(d => d.Date))
             days.Add(await DayAsync(day, trip.Lodgings, trip.TimeZone, callProviders, ct));
-        return trip.ToDto(role, days);
+
+        var people = await PeopleAsync(trip, ct);
+        var expenses = trip.Expenses.OrderBy(e => e.CreatedAt).Select(e => ToDto(e, people)).ToList();
+        var attachments = trip.Attachments.OrderBy(a => a.CreatedAt).Select(a => new AttachmentDto(
+            a.Id, a.FileName, a.ContentType, a.Size, a.DayId, a.StopId, a.LodgingId, a.ExpenseId, people(a.UploadedByUserId), a.CreatedAt)).ToList();
+        return trip.ToDto(role, days, expenses, attachments);
+    }
+
+    public static ExpenseDto ToDto(Expense e, Func<Guid, PersonDto> people) => new(
+        e.Id, e.Description, e.Category, e.Amount, e.Currency, e.ExchangeRate, e.AmountInTripCurrency, people(e.PaidByUserId),
+        e.SplitBetween.Select(people).ToList(), e.Date, e.DayId, e.StopId, e.Notes, e.CreatedAt);
+
+    /// <summary>Nomi di chi compare in spese e allegati, anche se non partecipa più al viaggio.</summary>
+    private async Task<Func<Guid, PersonDto>> PeopleAsync(Trip trip, CancellationToken ct)
+    {
+        var members = trip.Members.ToDictionary(m => m.UserId, m => m.User.DisplayName);
+        var others = trip.Expenses.SelectMany(e => e.SplitBetween.Append(e.PaidByUserId))
+            .Concat(trip.Attachments.Select(a => a.UploadedByUserId))
+            .Where(id => !members.ContainsKey(id))
+            .Distinct()
+            .ToList();
+        var former = others.Count == 0
+            ? []
+            : await db.Users.Where(u => others.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName, ct);
+        return id => members.TryGetValue(id, out var name)
+            ? new PersonDto(id, name, true)
+            : new PersonDto(id, former.GetValueOrDefault(id) ?? "Ex partecipante", false);
     }
 
     public async Task<TripDayDto> DayAsync(TripDay day, IReadOnlyList<Lodging> lodgings, string timeZone, bool callProviders, CancellationToken ct = default)

@@ -1,0 +1,199 @@
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using TravelPlanner.Application.Abstractions;
+using TravelPlanner.Application.Common;
+using TravelPlanner.Domain.Trips;
+
+namespace TravelPlanner.Application.Trips;
+
+public class AttachmentOptions
+{
+    public const string SectionName = "Attachments";
+
+    public long MaxBytes { get; set; } = 20 * 1024 * 1024;
+
+    /// <summary>Validità dei link temporanei per aprire o scaricare un file.</summary>
+    public TimeSpan LinkLifetime { get; set; } = TimeSpan.FromMinutes(10);
+}
+
+/// <summary>Contenuto di un allegato da inviare al client.</summary>
+public record AttachmentContent(Stream Content, string ContentType, string FileName);
+
+/// <summary>
+/// Documenti del viaggio (biglietti, prenotazioni, foto). I file stanno in <see cref="IFileStorage"/>; i dati
+/// nel viaggio, così compaiono a tutti in tempo reale e restano consultabili (come elenco) anche offline.
+/// </summary>
+public class AttachmentService(
+    IAppDbContext db,
+    TripService trips,
+    TripMutator mutator,
+    IFileStorage storage,
+    ISecretHasher signer,
+    IOptions<AttachmentOptions> options,
+    TimeProvider clock)
+{
+    /// <summary>Tipi ammessi, riconosciuti dall'estensione (il tipo dichiarato dal browser non è affidabile).</summary>
+    public static readonly IReadOnlyDictionary<string, string> AllowedTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        [".pdf"] = "application/pdf",
+        [".jpg"] = "image/jpeg",
+        [".jpeg"] = "image/jpeg",
+        [".png"] = "image/png",
+        [".webp"] = "image/webp",
+        [".gif"] = "image/gif",
+        [".heic"] = "image/heic",
+        [".txt"] = "text/plain",
+    };
+
+    public async Task<ServiceResult<TripDto>> UploadAsync(Guid userId, Guid tripId, Stream content, string fileName, long size, AttachmentLinks links, CancellationToken ct = default)
+    {
+        var role = await mutator.GetRoleAsync(tripId, userId, ct);
+        if (role is null)
+            return ServiceResult<TripDto>.NotFound();
+        if (role < TripRole.Editor)
+            return ServiceResult<TripDto>.Forbidden();
+
+        var name = CleanFileName(fileName);
+        var errors = new ValidationErrors();
+        errors.Require(AllowedTypes.ContainsKey(Path.GetExtension(name)), "file", "Formato non ammesso: carica PDF, immagini (JPG, PNG, WEBP, GIF, HEIC) o testo.");
+        errors.Require(size > 0, "file", "Il file è vuoto.");
+        errors.Require(size <= options.Value.MaxBytes, "file", $"Il file supera {options.Value.MaxBytes / 1024 / 1024} MB.");
+        if (errors.Any)
+            return ServiceResult<TripDto>.Invalid(errors.ToDictionary());
+
+        var attachment = new Attachment
+        {
+            TripId = tripId,
+            FileName = name,
+            ContentType = AllowedTypes[Path.GetExtension(name)],
+            Size = size,
+            StorageKey = "",
+            UploadedByUserId = userId,
+        };
+        attachment.StorageKey = $"trips/{tripId}/{attachment.Id}";
+        await storage.SaveAsync(attachment.StorageKey, content, ct);
+
+        var result = await trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>
+        {
+            var linkErrors = await ValidateLinksAsync(tripId, links, ct);
+            if (linkErrors.Any)
+                return ServiceResult<bool>.Invalid(linkErrors.ToDictionary());
+            (attachment.DayId, attachment.StopId, attachment.LodgingId, attachment.ExpenseId) = (links.DayId, links.StopId, links.LodgingId, links.ExpenseId);
+            attachment.CreatedAt = m.Now;
+            db.Attachments.Add(attachment);
+            Record(m, attachment);
+            return ServiceResult<bool>.Ok(true);
+        }, ct);
+        if (result.Error is not null)
+            await storage.DeleteAsync(attachment.StorageKey, ct);
+        return result;
+    }
+
+    /// <summary>Cambia i collegamenti (giornata, tappa, pernottamento, spesa).</summary>
+    public Task<ServiceResult<TripDto>> UpdateLinksAsync(Guid userId, Guid tripId, Guid attachmentId, AttachmentLinks links, CancellationToken ct = default) =>
+        trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>
+        {
+            var attachment = await db.Attachments.FirstOrDefaultAsync(a => a.Id == attachmentId && a.TripId == tripId, ct);
+            if (attachment is null)
+                return ServiceResult<bool>.NotFound();
+            var errors = await ValidateLinksAsync(tripId, links, ct);
+            if (errors.Any)
+                return ServiceResult<bool>.Invalid(errors.ToDictionary());
+            (attachment.DayId, attachment.StopId, attachment.LodgingId, attachment.ExpenseId) = (links.DayId, links.StopId, links.LodgingId, links.ExpenseId);
+            Record(m, attachment);
+            return ServiceResult<bool>.Ok(true);
+        }, ct);
+
+    public async Task<ServiceResult<TripDto>> DeleteAsync(Guid userId, Guid tripId, Guid attachmentId, CancellationToken ct = default)
+    {
+        string? key = null;
+        var result = await trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>
+        {
+            var attachment = await db.Attachments.FirstOrDefaultAsync(a => a.Id == attachmentId && a.TripId == tripId, ct);
+            if (attachment is null)
+                return ServiceResult<bool>.NotFound();
+            key = attachment.StorageKey;
+            db.Attachments.Remove(attachment);
+            m.Delete("attachment", attachmentId);
+            return ServiceResult<bool>.Ok(true);
+        }, ct);
+        // Il file si toglie solo dopo che la modifica è salvata.
+        if (result.Error is null && key is not null)
+            await storage.DeleteAsync(key, ct);
+        return result;
+    }
+
+    /// <summary>Contenuto per chi partecipa al viaggio (anche in sola lettura).</summary>
+    public async Task<ServiceResult<AttachmentContent>> OpenAsync(Guid userId, Guid tripId, Guid attachmentId, CancellationToken ct = default)
+    {
+        if (await mutator.GetRoleAsync(tripId, userId, ct) is null)
+            return ServiceResult<AttachmentContent>.NotFound();
+        var attachment = await db.Attachments.AsNoTracking().FirstOrDefaultAsync(a => a.Id == attachmentId && a.TripId == tripId, ct);
+        return await ContentAsync(attachment, ct);
+    }
+
+    /// <summary>Link temporaneo firmato: il browser lo apre in una nuova scheda senza token.</summary>
+    public async Task<ServiceResult<AttachmentLinkDto>> CreateLinkAsync(Guid userId, Guid tripId, Guid attachmentId, CancellationToken ct = default)
+    {
+        if (await mutator.GetRoleAsync(tripId, userId, ct) is null || !await db.Attachments.AnyAsync(a => a.Id == attachmentId && a.TripId == tripId, ct))
+            return ServiceResult<AttachmentLinkDto>.NotFound();
+        var expires = clock.GetUtcNow().Add(options.Value.LinkLifetime);
+        var unix = expires.ToUnixTimeSeconds();
+        var url = $"/api/attachments/{attachmentId}/content?expires={unix}&signature={Uri.EscapeDataString(Sign(attachmentId, unix))}";
+        return ServiceResult<AttachmentLinkDto>.Ok(new AttachmentLinkDto(url, DateTimeOffset.FromUnixTimeSeconds(unix)));
+    }
+
+    public async Task<ServiceResult<AttachmentContent>> OpenSignedAsync(Guid attachmentId, long expires, string? signature, CancellationToken ct = default)
+    {
+        var valid = signature is not null
+            && expires >= clock.GetUtcNow().ToUnixTimeSeconds()
+            && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(Sign(attachmentId, expires)), Encoding.UTF8.GetBytes(signature));
+        if (!valid)
+            return ServiceResult<AttachmentContent>.Forbidden();
+        var attachment = await db.Attachments.AsNoTracking().FirstOrDefaultAsync(a => a.Id == attachmentId, ct);
+        return await ContentAsync(attachment, ct);
+    }
+
+    private string Sign(Guid attachmentId, long expires) => signer.Hash($"attachment:{attachmentId:N}:{expires}");
+
+    private async Task<ServiceResult<AttachmentContent>> ContentAsync(Attachment? attachment, CancellationToken ct)
+    {
+        if (attachment is null || await storage.OpenReadAsync(attachment.StorageKey, ct) is not { } stream)
+            return ServiceResult<AttachmentContent>.NotFound();
+        return ServiceResult<AttachmentContent>.Ok(new AttachmentContent(stream, attachment.ContentType, attachment.FileName));
+    }
+
+    private static void Record(TripMutation m, Attachment a) =>
+        m.Upsert("attachment", a.Id, new { a.FileName, a.ContentType, a.Size, a.DayId, a.StopId, a.LodgingId, a.ExpenseId });
+
+    private async Task<ValidationErrors> ValidateLinksAsync(Guid tripId, AttachmentLinks links, CancellationToken ct)
+    {
+        var errors = new ValidationErrors();
+        if (links.DayId is { } dayId)
+            errors.Require(await db.TripDays.AnyAsync(d => d.Id == dayId && d.TripId == tripId, ct), "dayId", "La giornata non appartiene al viaggio.");
+        if (links.StopId is { } stopId)
+            errors.Require(await db.Stops.AnyAsync(s => s.Id == stopId && db.TripDays.Any(d => d.Id == s.DayId && d.TripId == tripId), ct), "stopId", "La tappa non appartiene al viaggio.");
+        if (links.LodgingId is { } lodgingId)
+            errors.Require(await db.Lodgings.AnyAsync(l => l.Id == lodgingId && l.TripId == tripId, ct), "lodgingId", "Il pernottamento non appartiene al viaggio.");
+        if (links.ExpenseId is { } expenseId)
+            errors.Require(await db.Expenses.AnyAsync(e => e.Id == expenseId && e.TripId == tripId, ct), "expenseId", "La spesa non appartiene al viaggio.");
+        return errors;
+    }
+
+    /// <summary>Solo il nome (senza cartelle) e senza caratteri di controllo; massimo 255 caratteri mantenendo l'estensione.</summary>
+    public static string CleanFileName(string fileName)
+    {
+        var name = Path.GetFileName(fileName.Replace('\\', '/')).Trim();
+        name = new string(name.Where(c => !char.IsControl(c) && c is not ('/' or '"')).ToArray());
+        if (string.IsNullOrEmpty(name))
+            name = "documento";
+        if (name.Length > 255)
+        {
+            var extension = Path.GetExtension(name);
+            name = name[..(255 - extension.Length)] + extension;
+        }
+        return name;
+    }
+}

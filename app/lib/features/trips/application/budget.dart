@@ -1,0 +1,95 @@
+import '../data/trip_models.dart';
+
+/// Quanto ha pagato una persona, quanto le spetta e la differenza (positiva = deve ricevere).
+class PersonBalance {
+  PersonBalance(this.person);
+
+  final PersonRef person;
+  int paidCents = 0;
+  int shareCents = 0;
+
+  int get balanceCents => paidCents - shareCents;
+}
+
+/// Pagamento che pareggia i conti: [from] dà [cents] a [to].
+class Settlement {
+  const Settlement({required this.from, required this.to, required this.cents});
+
+  final PersonRef from;
+  final PersonRef to;
+  final int cents;
+}
+
+/// Riepilogo delle spese nella valuta del viaggio. Si calcola sul dispositivo, così funziona anche offline.
+class BudgetSummary {
+  const BudgetSummary({required this.totalCents, required this.byCategory, required this.people, required this.settlements});
+
+  final int totalCents;
+
+  /// Categorie con spese, dalla più costosa.
+  final List<(ExpenseCategory, int)> byCategory;
+
+  /// Partecipanti attuali (anche senza spese) e poi chi non partecipa più ma compare nelle spese.
+  final List<PersonBalance> people;
+  final List<Settlement> settlements;
+
+  factory BudgetSummary.of(Trip trip) {
+    final people = <String, PersonBalance>{
+      for (final m in trip.members) m.userId: PersonBalance(PersonRef(userId: m.userId, displayName: m.displayName)),
+    };
+    PersonBalance of(PersonRef p) => people.putIfAbsent(p.userId, () => PersonBalance(p));
+
+    var total = 0;
+    final categories = <ExpenseCategory, int>{};
+    for (final e in trip.expenses) {
+      total += e.tripAmountCents;
+      categories.update(e.category, (v) => v + e.tripAmountCents, ifAbsent: () => e.tripAmountCents);
+      of(e.paidBy).paidCents += e.tripAmountCents;
+      for (final (person, cents) in splitEvenly(e.tripAmountCents, e.splitBetween)) {
+        of(person).shareCents += cents;
+      }
+    }
+
+    return BudgetSummary(
+      totalCents: total,
+      byCategory: [for (final c in categories.entries) (c.key, c.value)]..sort((a, b) => b.$2.compareTo(a.$2)),
+      people: people.values.toList(),
+      settlements: settle(people.values.toList()),
+    );
+  }
+
+  /// Parti uguali al centesimo: i centesimi avanzati vanno ai primi in ordine di id, sempre gli stessi.
+  static List<(PersonRef, int)> splitEvenly(int cents, List<PersonRef> people) {
+    if (people.isEmpty) return const [];
+    final sorted = [...people]..sort((a, b) => a.userId.compareTo(b.userId));
+    final base = cents ~/ sorted.length;
+    final remainder = cents % sorted.length;
+    return [for (var i = 0; i < sorted.length; i++) (sorted[i], base + (i < remainder ? 1 : 0))];
+  }
+
+  /// Pochi pagamenti per pareggiare: chi deve di più paga chi deve ricevere di più, finché i conti tornano.
+  static List<Settlement> settle(List<PersonBalance> balances) {
+    final creditors = [for (final b in balances) if (b.balanceCents > 0) (b.person, b.balanceCents)];
+    final debtors = [for (final b in balances) if (b.balanceCents < 0) (b.person, -b.balanceCents)];
+    final result = <Settlement>[];
+    while (creditors.isNotEmpty && debtors.isNotEmpty) {
+      creditors.sort((a, b) => b.$2.compareTo(a.$2));
+      debtors.sort((a, b) => b.$2.compareTo(a.$2));
+      final (to, credit) = creditors.first;
+      final (from, debt) = debtors.first;
+      final cents = credit < debt ? credit : debt;
+      result.add(Settlement(from: from, to: to, cents: cents));
+      if (credit == cents) {
+        creditors.removeAt(0);
+      } else {
+        creditors[0] = (to, credit - cents);
+      }
+      if (debt == cents) {
+        debtors.removeAt(0);
+      } else {
+        debtors[0] = (from, debt - cents);
+      }
+    }
+    return result;
+  }
+}
