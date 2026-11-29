@@ -22,6 +22,8 @@ class AppUser {
         locale: json['locale'] as String,
         role: json['role'] as String,
       );
+
+  Map<String, dynamic> toJson() => {'id': id, 'email': email, 'displayName': displayName, 'locale': locale, 'role': role};
 }
 
 class AuthSession {

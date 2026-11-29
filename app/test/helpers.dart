@@ -2,9 +2,13 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sembast/sembast_memory.dart';
 import 'package:travel_planner/core/api/api_exception.dart';
+import 'package:travel_planner/core/offline/connectivity.dart';
+import 'package:travel_planner/core/offline/offline_store.dart';
 import 'package:travel_planner/features/trips/presentation/day_map.dart';
 import 'package:travel_planner/features/admin/admin_users_repository.dart';
 import 'package:travel_planner/features/auth/application/auth_controller.dart';
@@ -108,6 +112,33 @@ class FakeAdminUsersRepository implements AdminUsersRepository {
   }
 }
 
+/// Archivio offline in memoria, nuovo per ogni test.
+OfflineStore memoryOfflineStore() {
+  final factory = newDatabaseFactoryMemory();
+  return OfflineStore(() => factory.openDatabase('offline.db'));
+}
+
+/// Esegue un'operazione sull'archivio offline dentro il tempo finto del test, facendolo avanzare finché finisce
+/// (l'archivio usa dei timer: con `runAsync` resterebbe legato al tempo reale e l'app non lo vedrebbe finire).
+Future<T> inFakeTime<T>(WidgetTester tester, Future<T> Function() operation) async {
+  var done = false;
+  late T result;
+  Object? error;
+  operation().then((value) {
+    result = value;
+    done = true;
+  }, onError: (Object e) {
+    error = e;
+    done = true;
+  });
+  for (var i = 0; !done && i < 500; i++) {
+    await tester.pump(const Duration(milliseconds: 10));
+  }
+  if (error != null) throw error!;
+  if (!done) throw StateError('Operazione sull’archivio offline non terminata');
+  return result;
+}
+
 /// Avvia l'app completa con dimensione schermo e dipendenze finte.
 Future<void> pumpApp(
   WidgetTester tester, {
@@ -118,6 +149,9 @@ Future<void> pumpApp(
   FakeTripsRepository? trips,
   FakePlacesRepository? places,
   FakeTripRealtime? realtime,
+  OfflineStore? offline,
+  Future<bool> Function()? serverProbe,
+  List<Override> overrides = const [],
 }) async {
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
@@ -131,6 +165,9 @@ Future<void> pumpApp(
       tripsRepositoryProvider.overrideWithValue(trips ?? FakeTripsRepository()),
       placesRepositoryProvider.overrideWithValue(places ?? FakePlacesRepository()),
       tripRealtimeProvider.overrideWithValue(realtime ?? FakeTripRealtime()),
+      offlineStoreProvider.overrideWithValue(offline ?? memoryOfflineStore()),
+      serverProbeProvider.overrideWithValue(serverProbe ?? () async => true),
+      ...overrides,
       // Niente tile dalla rete nei test: la mappa mostra solo tappe e percorsi.
       mapTileUrlProvider.overrideWithValue(null),
     ],

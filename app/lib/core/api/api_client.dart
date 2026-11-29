@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/auth/application/auth_controller.dart';
 import '../config.dart';
+import '../offline/offline_interceptor.dart';
 import 'api_exception.dart';
 import 'http_adapter.dart';
 
@@ -20,6 +21,8 @@ Dio createDio() {
 /// Client per le chiamate autenticate: aggiunge il token e, su 401, rinnova la sessione una volta e riprova.
 final apiClientProvider = Provider<Dio>((ref) {
   final dio = createDio();
+  // Prima dell'autenticazione: da offline le risposte arrivano dai dati sul dispositivo senza chiedere token.
+  dio.interceptors.add(OfflineInterceptor(ref));
   dio.interceptors.add(QueuedInterceptorsWrapper(
     onRequest: (options, handler) {
       final token = ref.read(authControllerProvider.notifier).accessToken;

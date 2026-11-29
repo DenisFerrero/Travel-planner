@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/application/auth_controller.dart';
+import '../../features/trips/presentation/offline_bar.dart';
 import '../theme/app_theme.dart';
 
 class _Destination {
@@ -37,7 +38,7 @@ class AppShell extends ConsumerWidget {
     final width = MediaQuery.sizeOf(context).width;
     if (width < Breakpoints.medium) {
       return Scaffold(
-        body: SafeArea(bottom: false, child: child),
+        body: SafeArea(bottom: false, child: Column(children: [const OfflineBar(), Expanded(child: child)])),
         bottomNavigationBar: NavigationBar(
           selectedIndex: selected,
           onDestinationSelected: onSelect,
@@ -71,7 +72,7 @@ class AppShell extends ConsumerWidget {
             ],
           ),
           const VerticalDivider(width: 1),
-          Expanded(child: child),
+          Expanded(child: Column(children: [const OfflineBar(), Expanded(child: child)])),
         ],
       ),
     );

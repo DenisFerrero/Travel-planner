@@ -3,6 +3,9 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:travel_planner/core/offline/connectivity.dart';
+import 'package:travel_planner/core/offline/offline_interceptor.dart';
 import 'package:travel_planner/main.dart';
 
 import 'package:travel_planner/features/trips/data/trip_realtime.dart';
@@ -87,6 +90,32 @@ void main() {
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_live_$name.png'));
+    });
+
+    goldenTest('giornata offline - $name', (tester) async {
+      final offline = memoryOfflineStore();
+      final today = DateTime.now();
+      await inFakeTime(tester, () => offline.write(tripCacheKey('t-roma'), {'id': 't-roma'}, at: DateTime(today.year, today.month, today.day, 14, 32)));
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), offline: offline, serverProbe: () async => false);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      ProviderScope.containerOf(tester.element(find.byType(TravelPlannerApp))).read(connectivityProvider.notifier).reportOffline();
+      // Due modifiche fatte da offline, in attesa della rete.
+      await inFakeTime(tester, () async {
+        for (final stop in ['Colosseo', 'Fori Imperiali']) {
+          await offline.enqueue(tripId: 't-roma', method: 'PUT', path: '/api/trips/t-roma/stops/x', body: {}, label: 'Modifica della tappa “$stop”');
+        }
+      });
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_offline_$name.png'));
+      await unmountApp(tester);
+    });
+
+    goldenTest('viaggi disponibili offline - $name', (tester) async {
+      final offline = memoryOfflineStore();
+      await inFakeTime(tester, () => offline.write(tripCacheKey('t-roma'), {'id': 't-roma'}));
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), offline: offline);
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trips_offline_$name.png'));
     });
 
     goldenTest('pernottamenti - $name', (tester) async {

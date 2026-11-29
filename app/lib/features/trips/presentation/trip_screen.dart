@@ -3,10 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/formatting.dart';
+import '../../../core/offline/connectivity.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../auth/application/auth_controller.dart';
 import '../application/trip_controller.dart';
+import '../application/offline_sync.dart';
 import '../application/trip_live.dart';
 import '../data/trip_models.dart';
 import '../data/trip_realtime.dart';
@@ -204,7 +206,7 @@ class _TripScreenState extends ConsumerState<TripScreen> {
   }
 }
 
-class _TripHeader extends StatelessWidget {
+class _TripHeader extends ConsumerWidget {
   const _TripHeader({
     required this.trip,
     required this.live,
@@ -225,9 +227,19 @@ class _TripHeader extends StatelessWidget {
   final VoidCallback onLodgings;
   final VoidCallback onDelete;
 
+  /// "Dati delle 14:32" (oggi) oppure "Dati di sab 28 nov, 21:40".
+  static String _savedAt(DateTime at) {
+    final now = DateTime.now();
+    final time = Fmt.clock(at.hour * 60 + at.minute);
+    final today = at.year == now.year && at.month == now.month && at.day == now.day;
+    return today ? 'Dati delle $time' : 'Dati di ${Fmt.shortDate(at)}, $time';
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
+    final offline = ref.watch(connectivityProvider) == NetworkStatus.offline;
+    final savedAt = offline ? ref.watch(tripSavedAtProvider(trip.id)).value : null;
     final menu = PopupMenuButton<String>(
       tooltip: 'Altre azioni',
       icon: const Icon(Icons.more_vert),
@@ -269,7 +281,13 @@ class _TripHeader extends StatelessWidget {
                   children: [
                     InfoChip(icon: Icons.event_outlined, label: Fmt.dateRange(trip.startDate, trip.endDate)),
                     if (!trip.role.canEdit) const InfoChip(icon: Icons.visibility_outlined, label: 'Sola lettura', color: AppColors.water),
-                    LiveStatusChip(status: live.status),
+                    if (savedAt != null)
+                      Tooltip(
+                        message: 'Copia salvata sul dispositivo: le modifiche degli altri arriveranno al ritorno della rete.',
+                        child: InfoChip(icon: Icons.offline_pin_outlined, label: _savedAt(savedAt), color: AppColors.water),
+                      )
+                    else
+                      LiveStatusChip(status: live.status),
                   ],
                 ),
               ],

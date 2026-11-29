@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/offline/offline_store.dart';
 import '../data/auth_models.dart';
 import '../data/auth_repository.dart';
 import '../data/token_storage.dart';
@@ -40,6 +41,10 @@ class AuthController extends Notifier<AuthState> {
 
   AuthRepository get _repository => ref.read(authRepositoryProvider);
   TokenStorage get _storage => ref.read(tokenStorageProvider);
+  OfflineStore get _offline => ref.read(offlineStoreProvider);
+
+  /// Utente dell'ultima sessione, per aprire l'app anche senza rete.
+  static const _userKey = 'auth:user';
 
   @override
   AuthState build() {
@@ -65,6 +70,8 @@ class AuthController extends Notifier<AuthState> {
       // La sessione locale si chiude comunque; il token lato server scade da solo.
     }
     await _storage.writeRefreshToken(null);
+    // Su un dispositivo condiviso i viaggi non devono restare leggibili dopo l'uscita.
+    await _offline.clear();
     _signOutLocally();
   }
 
@@ -79,14 +86,30 @@ class AuthController extends Notifier<AuthState> {
       await _apply(await _repository.refresh(stored));
       return true;
     } on ApiException catch (e) {
-      // Su errore di rete il token resta salvato, così si potrà riprovare.
-      if (e.statusCode != null) await _storage.writeRefreshToken(null);
-      _signOutLocally();
+      if (e.statusCode != null) {
+        // Sessione non più valida: si esce e si dimenticano i dati salvati.
+        await _storage.writeRefreshToken(null);
+        await _offline.clear();
+        _signOutLocally();
+        return false;
+      }
+      // Errore di rete: il token resta salvato per riprovare e si continua con i dati sul dispositivo.
+      if (state is! Authenticated) {
+        final cached = await _offline.read(_userKey);
+        if (cached?.data case final Map<String, Object?> user) {
+          state = Authenticated(AppUser.fromJson(user.cast<String, dynamic>()));
+        } else {
+          _signOutLocally();
+        }
+      }
       return false;
     }
   }
 
   Future<void> _apply(AuthSession session) async {
+    final previous = await _offline.read(_userKey);
+    if (previous != null && (previous.data as Map?)?['id'] != session.user.id) await _offline.clear();
+    await _offline.write(_userKey, session.user.toJson());
     _accessToken = session.accessToken;
     if (session.refreshToken != null) await _storage.writeRefreshToken(session.refreshToken);
     state = Authenticated(session.user);

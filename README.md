@@ -124,6 +124,28 @@ nella query perché i WebSocket del browser non mandano intestazioni). Solo i pa
 
 Senza connessione in tempo reale l'app funziona normalmente (in testata compare "Aggiornamenti dal vivo non attivi").
 
+## Uso offline
+
+L'app salva sul dispositivo le risposte del server (sembast: file privato su Android, IndexedDB sul web) e,
+senza rete, continua a funzionare con quelle.
+
+- **Cosa resta consultabile**: elenco dei viaggi, viaggi aperti almeno una volta e quelli in corso o futuri
+  (scaricati in anticipo dall'elenco, con l'etichetta "Disponibile offline"), luoghi e collezioni. Le tratte già
+  calcolate restano visibili sulla mappa con i loro percorsi.
+- **Avvio senza rete**: si entra con l'ultimo utente che ha fatto l'accesso; il token si rinnova al ritorno della rete.
+- **Modifiche offline**: dettagli di una tappa (nome, durata, orario fisso, note, orari di apertura), titolo, note e
+  ora di partenza della giornata, eliminazione di una tappa. Si applicano subito sul dispositivo (orari ricalcolati
+  a cascata come sul server) e vanno in coda. Aggiunte, spostamenti, mezzi e ottimizzazione richiedono i servizi di
+  percorso: da offline l'app lo spiega.
+- **Ritorno della rete**: un controllo ogni 15 secondi (o "Riprova") ritrova il server; la coda parte nell'ordine
+  con la versione che l'utente aveva davanti (`baseVersion`). Le modifiche in conflitto con quelle di un altro
+  partecipante si scartano e si elencano con il motivo; il viaggio si ricarica con i dati aggiornati.
+- **Uscita dall'account**: i dati sul dispositivo si cancellano (con conferma se ci sono modifiche non inviate);
+  si cancellano anche se accede un altro utente o se la sessione non è più valida.
+- **Mappe**: su Android flutter_map conserva le tile già viste (cache integrata), quindi le zone guardate restano
+  disponibili offline. Lo scaricamento di un'intera zona arriverà con le tile self-hosted (M9): la policy di
+  tile.openstreetmap.org non permette download massivi.
+
 ## Test
 
 ```bash
