@@ -5,11 +5,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/formatting.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
+import '../../auth/application/auth_controller.dart';
 import '../application/trip_controller.dart';
+import '../application/trip_live.dart';
 import '../data/trip_models.dart';
+import '../data/trip_realtime.dart';
 import '../data/trips_repository.dart';
 import 'day_map.dart';
 import 'day_timeline.dart';
+import 'live_widgets.dart';
 import 'lodgings_sheet.dart';
 import 'members_dialog.dart';
 import 'trip_form_dialog.dart';
@@ -36,6 +40,51 @@ class _TripScreenState extends ConsumerState<TripScreen> {
   TripDay _selectedDay(Trip trip) =>
       trip.days.firstWhere((d) => d.id == _selectedDayId, orElse: () => trip.days.first);
 
+  var _joined = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Appena il viaggio è caricato si entra nel canale in tempo reale, dicendo quale giornata si guarda.
+    ref.listenManual(tripControllerProvider(widget.tripId), (_, next) {
+      final trip = next.value;
+      if (_joined || trip == null) return;
+      _joined = true;
+      ref.read(tripLiveProvider(widget.tripId).notifier).join(_selectedDay(trip).id);
+    }, fireImmediately: true);
+  }
+
+  void _select(TripDay day) {
+    setState(() => _selectedDayId = day.id);
+    ref.read(tripLiveProvider(widget.tripId).notifier).viewDay(day.id);
+  }
+
+  void _onLive(TripLive? previous, TripLive next) {
+    final trip = ref.read(tripControllerProvider(widget.tripId)).value;
+    if (next.notice != null && next.notice != previous?.notice && trip != null) {
+      final userId = next.notice!.$2;
+      final name = trip.members.where((m) => m.userId == userId).map((m) => m.displayName).firstOrNull ?? 'Un altro partecipante';
+      showMessage(context, '$name ha aggiornato il viaggio');
+    }
+    if (next.closed != null && previous?.closed == null) _closed(next.closed!);
+  }
+
+  /// Il viaggio è stato eliminato o l'utente non ne fa più parte: si torna all'elenco.
+  Future<void> _closed(String reason) async {
+    ref.invalidate(tripsProvider);
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(reason == 'deleted' ? 'Il viaggio è stato eliminato' : 'Non partecipi più a questo viaggio'),
+        content: Text(reason == 'deleted'
+            ? 'Un proprietario ha eliminato il viaggio con tutte le giornate e le tappe.'
+            : 'Un proprietario ti ha tolto dai partecipanti: il viaggio non è più visibile per te.'),
+        actions: [FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Torna ai viaggi'))],
+      ),
+    );
+    if (mounted) context.go('/trips');
+  }
+
   Future<void> _delete(Trip trip) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -61,6 +110,12 @@ class _TripScreenState extends ConsumerState<TripScreen> {
   @override
   Widget build(BuildContext context) {
     final trip = ref.watch(tripControllerProvider(widget.tripId));
+    final live = ref.watch(tripLiveProvider(widget.tripId));
+    ref.listen(tripLiveProvider(widget.tripId), _onLive);
+    final me = switch (ref.watch(authControllerProvider)) {
+      Authenticated(:final user) => user.id,
+      _ => null,
+    };
     return trip.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, _) => Padding(
@@ -73,6 +128,8 @@ class _TripScreenState extends ConsumerState<TripScreen> {
         final day = _selectedDay(trip);
         final header = _TripHeader(
           trip: trip,
+          live: live,
+          me: me,
           compact: compact,
           onEdit: () => showTripFormDialog(context, trip: trip),
           onMembers: () => showMembersDialog(context, trip.id),
@@ -105,7 +162,7 @@ class _TripScreenState extends ConsumerState<TripScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               header,
-              _DayStrip(trip: trip, selected: day, onSelect: (d) => setState(() => _selectedDayId = d.id)),
+              _DayStrip(trip: trip, viewers: live.viewers, selected: day, onSelect: _select),
               const Divider(),
               Expanded(child: dayView),
             ],
@@ -124,8 +181,9 @@ class _TripScreenState extends ConsumerState<TripScreen> {
                     width: width >= Breakpoints.expanded ? 280 : 220,
                     child: _DayList(
                       trip: trip,
+                      viewers: live.viewers,
                       selected: day,
-                      onSelect: (d) => setState(() => _selectedDayId = d.id),
+                      onSelect: _select,
                       onLodgings: () => showLodgingsSheet(context, trip.id),
                     ),
                   ),
@@ -149,6 +207,8 @@ class _TripScreenState extends ConsumerState<TripScreen> {
 class _TripHeader extends StatelessWidget {
   const _TripHeader({
     required this.trip,
+    required this.live,
+    required this.me,
     required this.compact,
     required this.onEdit,
     required this.onMembers,
@@ -157,6 +217,8 @@ class _TripHeader extends StatelessWidget {
   });
 
   final Trip trip;
+  final TripLive live;
+  final String? me;
   final bool compact;
   final VoidCallback onEdit;
   final VoidCallback onMembers;
@@ -207,13 +269,19 @@ class _TripHeader extends StatelessWidget {
                   children: [
                     InfoChip(icon: Icons.event_outlined, label: Fmt.dateRange(trip.startDate, trip.endDate)),
                     if (!trip.role.canEdit) const InfoChip(icon: Icons.visibility_outlined, label: 'Sola lettura', color: AppColors.water),
+                    LiveStatusChip(status: live.status),
                   ],
                 ),
               ],
             ),
           ),
+          if (compact && live.viewers.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: DayViewers(trip: trip, viewers: live.viewers, radius: 13, message: live.viewers.map((v) => viewerWhere(trip, v)).join('\n')),
+            ),
           if (!compact) ...[
-            _MemberAvatars(members: trip.members),
+            PresenceAvatars(trip: trip, viewers: live.viewers, me: me),
             const SizedBox(width: 12),
             OutlinedButton.icon(onPressed: onMembers, icon: const Icon(Icons.group_outlined, size: 20), label: const Text('Partecipanti')),
           ],
@@ -224,46 +292,12 @@ class _TripHeader extends StatelessWidget {
   }
 }
 
-class _MemberAvatars extends StatelessWidget {
-  const _MemberAvatars({required this.members});
-
-  final List<TripMember> members;
-
-  @override
-  Widget build(BuildContext context) {
-    final shown = members.take(4).toList();
-    return SizedBox(
-      width: 30.0 * shown.length + 6,
-      height: 36,
-      child: Stack(
-        children: [
-          for (var i = 0; i < shown.length; i++)
-            Positioned(
-              left: i * 30.0,
-              child: Tooltip(
-                message: shown[i].displayName,
-                child: CircleAvatar(
-                  radius: 18,
-                  backgroundColor: AppColors.paper,
-                  child: CircleAvatar(
-                    radius: 16,
-                    backgroundColor: i.isEven ? AppColors.water : AppColors.inkSoft,
-                    child: Text(shown[i].initials, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Elenco verticale delle giornate (tablet e desktop), con l'alloggio di ogni notte e i pernottamenti in fondo.
 class _DayList extends StatelessWidget {
-  const _DayList({required this.trip, required this.selected, required this.onSelect, required this.onLodgings});
+  const _DayList({required this.trip, required this.viewers, required this.selected, required this.onSelect, required this.onLodgings});
 
   final Trip trip;
+  final List<Viewer> viewers;
   final TripDay selected;
   final ValueChanged<TripDay> onSelect;
   final VoidCallback onLodgings;
@@ -342,6 +376,7 @@ class _DayList extends StatelessWidget {
                         ],
                       ),
                     ),
+                    DayViewers(trip: trip, viewers: [for (final v in viewers) if (v.dayId == day.id) v]),
                   ],
                 ),
               ),
@@ -355,9 +390,10 @@ class _DayList extends StatelessWidget {
 
 /// Striscia orizzontale delle giornate (mobile).
 class _DayStrip extends StatelessWidget {
-  const _DayStrip({required this.trip, required this.selected, required this.onSelect});
+  const _DayStrip({required this.trip, required this.viewers, required this.selected, required this.onSelect});
 
   final Trip trip;
+  final List<Viewer> viewers;
   final TripDay selected;
   final ValueChanged<TripDay> onSelect;
 
@@ -376,7 +412,8 @@ class _DayStrip extends StatelessWidget {
           final day = trip.days[index];
           final isSelected = day.id == selected.id;
           final foreground = isSelected ? Colors.white : AppColors.ink;
-          return Material(
+          final here = [for (final v in viewers) if (v.dayId == day.id) v];
+          final chip = Material(
             color: isSelected ? AppColors.ink : AppColors.surface,
             shape: RoundedRectangleBorder(
               side: BorderSide(color: isSelected ? AppColors.ink : AppColors.contour),
@@ -400,6 +437,15 @@ class _DayStrip extends StatelessWidget {
                 ),
               ),
             ),
+          );
+          if (here.isEmpty) return chip;
+          // Chi guarda questa giornata: iniziali sull'angolo.
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              chip,
+              Positioned(right: -6, top: -6, child: DayViewers(trip: trip, viewers: here, radius: 8)),
+            ],
           );
         },
       ),

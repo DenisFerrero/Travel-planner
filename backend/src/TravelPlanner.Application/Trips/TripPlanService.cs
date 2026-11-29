@@ -9,7 +9,7 @@ using TravelPlanner.Domain.Trips;
 namespace TravelPlanner.Application.Trips;
 
 /// <summary>Giornate e tappe di un viaggio. Ogni modifica registra la giornata aggiornata nel registro del viaggio.</summary>
-public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder dtos)
+public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder dtos, TripMutator mutator)
 {
     public const int MaxStopsPerDay = 50;
     public const int DefaultStopMinutes = 60;
@@ -31,6 +31,9 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
             if (day is null)
                 return ServiceResult<bool>.NotFound();
 
+            if (await mutator.ConflictAsync(m, input.BaseVersion, "daysettings", day.Id, "questa giornata", ct) is { } conflict)
+                return ServiceResult<bool>.Conflict(conflict);
+
             var lodgings = await LodgingsAsync(tripId, ct);
             var startBefore = DayAnchors.Start(day, lodgings);
             if (input.Start is not null || input.End is not null)
@@ -50,6 +53,7 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
                 day.StartTime = startTime;
             if (input.DefaultMode is { } mode)
                 day.DefaultMode = mode;
+            m.Upsert("daysettings", day.Id, new { day.Title, day.Notes, StartTime = Times.Format(day.StartTime), day.DefaultMode, day.StartAnchor, day.EndAnchor });
             await RecordDayAsync(m, day, ct);
             return ServiceResult<bool>.Ok(true);
         }, ct);
@@ -138,6 +142,9 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
             if (day is null)
                 return ServiceResult<bool>.NotFound();
 
+            if (await mutator.ConflictAsync(m, input.BaseVersion, "stop", stopId, "questa tappa", ct) is { } conflict)
+                return ServiceResult<bool>.Conflict(conflict);
+
             var stop = day.Stops.First(s => s.Id == stopId);
             if (name is not null)
                 stop.Name = name;
@@ -147,6 +154,7 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
             stop.Notes = Text.Clean(input.Notes);
             stop.OpeningHours = Text.Clean(input.OpeningHours);
 
+            RecordStop(m, stop);
             await RecordDayAsync(m, day, ct);
             return ServiceResult<bool>.Ok(true);
         }, ct);
@@ -240,6 +248,9 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
             if (day is null)
                 return ServiceResult<bool>.NotFound();
 
+            if (await mutator.ConflictAsync(m, input.BaseVersion, "stop", stopId, "questa tratta", ct) is { } conflict)
+                return ServiceResult<bool>.Conflict(conflict);
+
             var stop = day.Stops.First(s => s.Id == stopId);
             var modeChanged = stop.ArrivalMode != input.Mode;
             stop.ArrivalMode = input.Mode;
@@ -248,9 +259,23 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
             // Cambiando mezzo o punti di passaggio le alternative precedenti non hanno più senso.
             stop.RouteOption = input.Option ?? (modeChanged || input.Via is not null ? 0 : stop.RouteOption);
 
+            RecordStop(m, stop);
             await RecordDayAsync(m, day, ct);
             return ServiceResult<bool>.Ok(true);
         }, ct);
+
+    /// <summary>Campi modificabili della tappa: servono a riconoscere le modifiche concorrenti alla stessa tappa.</summary>
+    private static void RecordStop(TripMutation m, Stop stop) => m.Upsert("stop", stop.Id, new
+    {
+        stop.Name,
+        stop.DurationMinutes,
+        FixedTime = stop.FixedTime is { } f ? Times.Format(f) : null,
+        stop.Notes,
+        stop.OpeningHours,
+        stop.ArrivalMode,
+        stop.RouteOption,
+        stop.Via,
+    });
 
     private async Task RecordDayAsync(TripMutation m, TripDay day, CancellationToken ct) =>
         m.Upsert("day", day.Id, await dtos.DayAsync(day, await LodgingsAsync(day.TripId, ct), m.TimeZone, callProviders: false, ct));

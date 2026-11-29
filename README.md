@@ -105,6 +105,25 @@ spenti o le tappe sono troppe si usano le stime (`source: "estimate"`). Il tempo
 `Optimization:TimeLimit` (2 s). Nell'app: pulsante "Ottimizza l'ordine" nell'intestazione della giornata
 (da 3 tappe, per chi può modificare).
 
+## Collaborazione in tempo reale
+
+Chi apre un viaggio entra nel canale SignalR `/hubs/trips` (stesso token dell'API, passato come `access_token`
+nella query perché i WebSocket del browser non mandano intestazioni). Solo i partecipanti possono entrare.
+
+- **Modifiche**: si fanno sempre con l'API REST. Dopo ogni salvataggio il server invia `TripChanged`
+  (viaggio, nuova versione, autore, tipi di elementi toccati); chi ha una versione più vecchia ricarica il viaggio
+  e vede l'avviso "X ha aggiornato il viaggio". Dopo una riconnessione l'app ricarica comunque.
+- **Presenza**: `JoinTrip(tripId, dayId)`, `ViewDay`, `LeaveTrip`; il server invia `Presence` con chi è collegato e
+  quale giornata guarda (anello giallo in testata, iniziali accanto alla giornata). La presenza è in memoria:
+  con più istanze dell'API servirebbe un backplane (es. Redis).
+- **Conflitti**: le modifiche a giornata, tappa, tratta e pernottamento possono indicare `baseVersion`, la versione
+  che l'utente aveva davanti. Se nel frattempo un altro ha cambiato lo stesso elemento la risposta è 409 con il nome
+  di chi l'ha fatto; l'app mostra i dati aggiornati e lascia il modulo aperto per salvare di nuovo.
+  Modifiche a elementi diversi non sono conflitti.
+- **Viaggio eliminato o accesso revocato**: `TripDeleted` / `AccessRevoked`; l'app avvisa e torna all'elenco.
+
+Senza connessione in tempo reale l'app funziona normalmente (in testata compare "Aggiornamenti dal vivo non attivi").
+
 ## Test
 
 ```bash

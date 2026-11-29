@@ -3,13 +3,14 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Common;
+using TravelPlanner.Application.Realtime;
 using TravelPlanner.Application.Places;
 using TravelPlanner.Domain.Trips;
 
 namespace TravelPlanner.Application.Trips;
 
 /// <summary>Viaggi dell'utente: creazione, dati generali, date e registro modifiche.</summary>
-public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoBuilder dtos, TimeProvider clock)
+public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoBuilder dtos, TimeProvider clock, ITripNotifier notifier)
 {
     public const int MaxChangesPerPage = 500;
 
@@ -147,6 +148,7 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
         if (role < TripRole.Owner)
             return ServiceResult<bool>.Forbidden();
         await db.Trips.Where(t => t.Id == tripId).ExecuteDeleteAsync(ct);
+        await notifier.TripDeletedAsync(tripId, userId, ct);
         return ServiceResult<bool>.Ok(true);
     }
 

@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Confronti dei riferimenti grafici falliti
+/test/failures/

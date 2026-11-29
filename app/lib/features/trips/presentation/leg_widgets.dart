@@ -151,13 +151,21 @@ class _LegSheet extends ConsumerStatefulWidget {
 
 class _LegSheetState extends ConsumerState<_LegSheet> {
   var _busy = false;
+  int? _baseVersion;
+
+  @override
+  void initState() {
+    super.initState();
+    _baseVersion = ref.read(tripControllerProvider(widget.tripId).notifier).baseVersion;
+  }
 
   Future<void> _update({TravelMode? mode, int? option, bool resetMode = false}) async {
     setState(() => _busy = true);
     final error = await ref
         .read(tripControllerProvider(widget.tripId).notifier)
-        .mutate((r) => r.updateLeg(widget.tripId, widget.stopId, mode: resetMode ? null : mode, option: option));
+        .mutate((r) => r.updateLeg(widget.tripId, widget.stopId, mode: resetMode ? null : mode, option: option, baseVersion: _baseVersion));
     if (!mounted) return;
+    _baseVersion = ref.read(tripControllerProvider(widget.tripId).notifier).baseVersion;
     setState(() => _busy = false);
     if (error != null) showMessage(context, error);
   }

@@ -11,19 +11,39 @@ class TripController extends AsyncNotifier<Trip> {
   TripController(this.tripId);
 
   final String tripId;
+  Future<void>? _reloading;
 
   TripsRepository get _repository => ref.read(tripsRepositoryProvider);
 
   @override
   Future<Trip> build() => ref.watch(tripsRepositoryProvider).get(tripId);
 
+  /// Versione del viaggio che l'utente ha davanti: il server la usa per riconoscere le modifiche concorrenti.
+  int? get baseVersion => state.value?.version;
+
+  /// Ricarica il viaggio dopo una modifica fatta da altri, senza mostrare il caricamento.
+  /// Ricariche ravvicinate si accodano in una sola.
+  Future<void> reload() => _reloading ??= _reload().whenComplete(() => _reloading = null);
+
+  Future<void> _reload() async {
+    try {
+      final trip = await _repository.get(tripId);
+      // Una risposta più vecchia di quanto già mostrato (es. arrivata dopo una propria modifica) si ignora.
+      if (ref.mounted && trip.version >= (state.value?.version ?? 0)) state = AsyncData(trip);
+    } on ApiException {
+      // Si riproverà al prossimo avviso; intanto resta il viaggio mostrato.
+    }
+  }
+
   /// Esegue una modifica; restituisce il messaggio d'errore da mostrare, oppure null.
+  /// Se qualcun altro ha appena modificato lo stesso elemento (409), mostra subito i dati aggiornati.
   Future<String?> mutate(Future<Trip> Function(TripsRepository repository) action) async {
     try {
       state = AsyncData(await action(_repository));
       ref.invalidate(tripsProvider);
       return null;
     } on ApiException catch (e) {
+      if (e.statusCode == 409) await reload();
       return e.message;
     }
   }
@@ -39,11 +59,23 @@ class TripController extends AsyncNotifier<Trip> {
     // Le tratte cambiano con il nuovo ordine: si nascondono finché il server non le ricalcola.
     state = AsyncData(_withDay(
       current,
-      TripDay(id: day.id, date: day.date, title: day.title, notes: day.notes, startTime: day.startTime, defaultMode: day.defaultMode, stops: [for (final s in stops) s.withoutLeg()]),
+      TripDay(
+        id: day.id,
+        date: day.date,
+        title: day.title,
+        notes: day.notes,
+        startTime: day.startTime,
+        defaultMode: day.defaultMode,
+        stops: [for (final s in stops) s.withoutLeg()],
+        start: day.start,
+        end: day.end,
+        startSetting: day.startSetting,
+        endSetting: day.endSetting,
+      ),
     ));
 
     final error = await mutate((r) => r.moveStop(tripId, stop.id, position: newIndex));
-    if (error != null) state = AsyncData(current);
+    if (error != null && state.value?.version == current.version) state = AsyncData(current);
     return error;
   }
 
@@ -58,6 +90,7 @@ class TripController extends AsyncNotifier<Trip> {
         role: trip.role,
         version: trip.version,
         members: trip.members,
+        lodgings: trip.lodgings,
         days: [for (final d in trip.days) d.id == day.id ? day : d],
       );
 }

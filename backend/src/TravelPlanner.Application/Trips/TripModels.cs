@@ -109,7 +109,8 @@ public record MemberInput(string? Email, TripRole? Role);
 public record MemberRoleInput(TripRole? Role);
 
 /// <summary><see cref="Start"/> ed <see cref="End"/> null = invariati.</summary>
-public record DayInput(string? Title, string? Notes, string? StartTime, TravelMode? DefaultMode = null, DayAnchorInput? Start = null, DayAnchorInput? End = null);
+/// <see cref="BaseVersion"/>: versione del viaggio su cui l'utente ha fatto la modifica (per riconoscere i conflitti).
+public record DayInput(string? Title, string? Notes, string? StartTime, TravelMode? DefaultMode = null, DayAnchorInput? Start = null, DayAnchorInput? End = null, long? BaseVersion = null);
 
 /// <summary>
 /// Punto di partenza o arrivo: Auto (consigliato dai pernottamenti), None, Lodging (<see cref="LodgingId"/>)
@@ -126,13 +127,14 @@ public record LodgingInput(
     string? Address,
     DateOnly? CheckIn,
     int? Nights,
-    string? Notes);
+    string? Notes,
+    long? BaseVersion = null);
 
 /// <summary>
 /// Mezzo della tratta verso la tappa (null = quello della giornata), alternativa scelta e punti di passaggio
 /// (<see cref="Via"/> null = invariati, vuoto = nessuno).
 /// </summary>
-public record LegInput(TravelMode? Mode, int? Option, List<WaypointInput>? Via = null);
+public record LegInput(TravelMode? Mode, int? Option, List<WaypointInput>? Via = null, long? BaseVersion = null);
 
 public record WaypointInput(double Latitude, double Longitude);
 
@@ -150,7 +152,7 @@ public record StopCreateInput(
     int? Position);
 
 /// <summary><see cref="OpeningHours"/> nel formato OpenStreetMap (es. "Tu-Su 09:00-19:00"); vuoto = nessun orario.</summary>
-public record StopUpdateInput(string? Name, int? DurationMinutes, string? FixedTime, string? Notes, string? OpeningHours = null);
+public record StopUpdateInput(string? Name, int? DurationMinutes, string? FixedTime, string? Notes, string? OpeningHours = null, long? BaseVersion = null);
 
 /// <summary>Sposta una tappa: <see cref="DayId"/> assente = stessa giornata, <see cref="Position"/> assente = in fondo.</summary>
 public record StopMoveInput(Guid? DayId, int? Position);

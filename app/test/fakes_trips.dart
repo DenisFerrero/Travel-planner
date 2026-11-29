@@ -321,6 +321,23 @@ class FakeTripsRepository implements TripsRepository {
     return _trip();
   }
 
+  int get version => _version;
+
+  /// Un altro partecipante cambia il titolo di una giornata (come se avesse salvato dal suo dispositivo).
+  int remoteRenameDay(String dayId, String title) {
+    _days.firstWhere((d) => d.id == dayId).title = title;
+    return ++_version;
+  }
+
+  /// Un altro partecipante rinomina una tappa: chi salva la stessa tappa partendo da una versione precedente riceve un conflitto.
+  int remoteRenameStop(String stopId, String name, {required String by}) {
+    _dayOf(stopId).stops.firstWhere((s) => s.id == stopId).name = name;
+    _stopEdits[stopId] = (++_version, by);
+    return _version;
+  }
+
+  final _stopEdits = <String, (int, String)>{};
+
   @override
   Future<List<TripSummary>> list() async => [
         if (_days.isNotEmpty)
@@ -353,7 +370,7 @@ class FakeTripsRepository implements TripsRepository {
 
   @override
   Future<Trip> updateDay(String tripId, String dayId,
-      {String? title, String? notes, required String startTime, TravelMode? defaultMode, AnchorSetting? start, AnchorSetting? end}) async {
+      {String? title, String? notes, required String startTime, TravelMode? defaultMode, AnchorSetting? start, AnchorSetting? end, int? baseVersion}) async {
     final day = _days.firstWhere((d) => d.id == dayId);
     day
       ..title = (title?.isEmpty ?? true) ? null : title
@@ -386,7 +403,7 @@ class FakeTripsRepository implements TripsRepository {
   }
 
   @override
-  Future<Trip> updateLodging(String tripId, String lodgingId, {String? placeId, required String name, required DateTime checkIn, required int nights, String? notes}) async {
+  Future<Trip> updateLodging(String tripId, String lodgingId, {String? placeId, required String name, required DateTime checkIn, required int nights, String? notes, int? baseVersion}) async {
     _checkOverlap(lodgingId, checkIn, nights);
     final l = _lodgings.firstWhere((l) => l.id == lodgingId);
     l
@@ -409,7 +426,7 @@ class FakeTripsRepository implements TripsRepository {
   }
 
   @override
-  Future<Trip> updateLeg(String tripId, String stopId, {TravelMode? mode, int? option, List<List<double>>? via}) async {
+  Future<Trip> updateLeg(String tripId, String stopId, {TravelMode? mode, int? option, List<List<double>>? via, int? baseVersion}) async {
     final stop = _dayOf(stopId).stops.firstWhere((s) => s.id == stopId);
     final changed = stop.mode != mode || via != null;
     stop
@@ -517,7 +534,10 @@ class FakeTripsRepository implements TripsRepository {
   }
 
   @override
-  Future<Trip> updateStop(String tripId, String stopId, {required String name, required int durationMinutes, String? fixedTime, String? notes, String? openingHours}) async {
+  Future<Trip> updateStop(String tripId, String stopId, {required String name, required int durationMinutes, String? fixedTime, String? notes, String? openingHours, int? baseVersion}) async {
+    if (_stopEdits[stopId] case (final v, final by) when baseVersion != null && v > baseVersion) {
+      throw ApiException('$by ha appena modificato questa tappa: controlla i dati aggiornati e salva di nuovo.', statusCode: 409);
+    }
     final stop = _dayOf(stopId).stops.firstWhere((s) => s.id == stopId);
     stop
       ..name = name

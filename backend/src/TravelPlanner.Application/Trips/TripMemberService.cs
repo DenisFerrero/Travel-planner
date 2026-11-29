@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Auth;
 using TravelPlanner.Application.Common;
+using TravelPlanner.Application.Realtime;
 using TravelPlanner.Domain.Trips;
 
 namespace TravelPlanner.Application.Trips;
@@ -10,7 +11,7 @@ namespace TravelPlanner.Application.Trips;
 /// Partecipanti di un viaggio. Si possono aggiungere solo persone che hanno già un account
 /// (gli account li crea l'amministratore). Il viaggio deve avere sempre almeno un proprietario.
 /// </summary>
-public class TripMemberService(IAppDbContext db, TripService trips)
+public class TripMemberService(IAppDbContext db, TripService trips, ITripNotifier notifier)
 {
     public Task<ServiceResult<TripDto>> AddAsync(Guid userId, Guid tripId, MemberInput input, CancellationToken ct = default) =>
         trips.MutateAndLoadAsync(userId, tripId, TripRole.Owner, async m =>
@@ -65,7 +66,10 @@ public class TripMemberService(IAppDbContext db, TripService trips)
             m.Delete("member", memberId);
             return ServiceResult<bool>.Ok(true);
         }, ct);
-        return result.Error is null ? ServiceResult<bool>.Ok(true) : new(false, result.Error, result.ValidationErrors, result.Message);
+        if (result.Error is not null)
+            return new(false, result.Error, result.ValidationErrors, result.Message);
+        await notifier.AccessRevokedAsync(tripId, memberId, ct);
+        return ServiceResult<bool>.Ok(true);
     }
 
     private async Task<bool> IsLastOwnerAsync(Guid tripId, CancellationToken ct) =>
