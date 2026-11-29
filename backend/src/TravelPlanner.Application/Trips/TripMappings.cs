@@ -38,10 +38,26 @@ public static class TripMappings
             day.Notes,
             Times.Format(day.StartTime),
             day.DefaultMode,
-            orderedStops.Select((s, i) => s.ToDto(schedule[i], legs[i])).ToList());
+            orderedStops.Select((s, i) => s.ToDto(schedule[i], legs[i], Opening(s, day.Date, schedule[i]))).ToList());
     }
 
-    private static StopDto ToDto(this Stop stop, ScheduledStop time, LegDto? leg) => new(
+    private static OpeningDto? Opening(Stop stop, DateOnly date, ScheduledStop time)
+    {
+        if (OpeningHours.Parse(stop.OpeningHours) is not { } hours)
+            return null;
+        var check = hours.Check(date.DayOfWeek, time.ArrivalMinute, time.DepartureMinute);
+        var status = check.Status switch
+        {
+            OpeningStatus.Open => "open",
+            OpeningStatus.Closed => "closed",
+            OpeningStatus.BeforeOpening => "beforeOpening",
+            OpeningStatus.ClosesDuringVisit => "closesDuringVisit",
+            _ => "afterClosing",
+        };
+        return new OpeningDto(status, check.Hours, check.OpensAt, check.ClosesAt);
+    }
+
+    private static StopDto ToDto(this Stop stop, ScheduledStop time, LegDto? leg, OpeningDto? opening) => new(
         stop.Id,
         stop.DayId,
         stop.PlaceId,
@@ -59,7 +75,8 @@ public static class TripMappings
         time.DepartureMinute,
         time.WaitMinutes,
         time.LateMinutes,
-        leg);
+        leg,
+        opening);
 }
 
 /// <summary>Costruisce i DTO di viaggi e giornate calcolando le tratte.</summary>

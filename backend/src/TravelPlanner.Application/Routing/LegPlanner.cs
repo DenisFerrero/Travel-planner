@@ -29,7 +29,8 @@ public record LegDto(
     List<RouteOptionDto> Options,
     double[][] Path,
     List<TransitStep>? Steps,
-    bool Indicative);
+    bool Indicative,
+    double[][] Via);
 
 /// <summary>
 /// Calcola le tratte di una giornata in ordine: per i mezzi pubblici serve l'ora di partenza, che dipende
@@ -69,7 +70,10 @@ public class LegPlanner(
         var a = new GeoPoint(from.Location.Y, from.Location.X);
         var b = new GeoPoint(to.Location.Y, to.Location.X);
         var service = mode == TravelMode.Transit ? RoutingService.Transit : RoutingService.Valhalla;
-        var key = CacheKey(mode, a, b, mode == TravelMode.Transit ? (day.Date, departureMinute) : null);
+        // OpenTripPlanner non usa i punti di passaggio: restano salvati ma valgono solo per piedi, bici e auto.
+        var via = mode == TravelMode.Transit ? [] : to.Via.Select(w => new GeoPoint(w.Latitude, w.Longitude)).ToList();
+        List<GeoPoint> locations = [a, .. via, b];
+        var key = CacheKey(mode, locations, mode == TravelMode.Transit ? (day.Date, departureMinute) : null);
 
         string source;
         string? reason = null;
@@ -88,7 +92,7 @@ public class LegPlanner(
             {
                 options = service == RoutingService.Transit
                     ? await transit.PlanAsync(a, b, day.Date, day.Date.ToDateTime(TimeOnly.MinValue).AddMinutes(departureMinute), timeZone, ct)
-                    : await street.RouteAsync(mode, a, b, ct);
+                    : await street.RouteAsync(mode, locations, ct);
                 availability.ReportSuccess(service);
                 await db.UpsertRouteCacheAsync(new RouteCacheEntry
                 {
@@ -118,7 +122,7 @@ public class LegPlanner(
         {
             reason ??= "noRoute";
             source = SourceEstimate;
-            options = [RouteEstimator.Estimate(mode, a, b)];
+            options = [RouteEstimator.Estimate(mode, locations)];
         }
 
         var index = Math.Clamp(to.RouteOption, 0, options.Count - 1);
@@ -135,7 +139,8 @@ public class LegPlanner(
             dtos,
             chosen.Path,
             chosen.Steps,
-            chosen.Indicative);
+            chosen.Indicative,
+            via.Select(p => new[] { p.Latitude, p.Longitude }).ToArray());
     }
 
     private static RouteOptionDto ToOptionDto(RouteOption option, int departureMinute)
@@ -148,10 +153,10 @@ public class LegPlanner(
         return new RouteOptionDto(minutes, option.DistanceMeters, option.Summary, option.StartMinute, option.EndMinute, transfers);
     }
 
-    internal static string CacheKey(TravelMode mode, GeoPoint from, GeoPoint to, (DateOnly Date, int Minute)? departure)
+    internal static string CacheKey(TravelMode mode, IReadOnlyList<GeoPoint> locations, (DateOnly Date, int Minute)? departure)
     {
         static string P(GeoPoint p) => string.Create(CultureInfo.InvariantCulture, $"{p.Latitude:F5},{p.Longitude:F5}");
-        var key = $"{mode}|{P(from)}|{P(to)}";
+        var key = $"{mode}|{string.Join('|', locations.Select(P))}";
         return departure is { } d ? key + string.Create(CultureInfo.InvariantCulture, $"|{d.Date:yyyy-MM-dd}|{d.Minute}") : key;
     }
 }
@@ -162,9 +167,12 @@ public static class RouteEstimator
     /// <summary>Le strade non sono dritte: la distanza reale è in media un terzo più lunga.</summary>
     public const double DetourFactor = 1.3;
 
-    public static RouteOption Estimate(TravelMode mode, GeoPoint from, GeoPoint to)
+    public static RouteOption Estimate(TravelMode mode, GeoPoint from, GeoPoint to) => Estimate(mode, [from, to]);
+
+    /// <summary>Stima lungo una spezzata (punti di passaggio compresi).</summary>
+    public static RouteOption Estimate(TravelMode mode, IReadOnlyList<GeoPoint> points)
     {
-        var meters = GeoMath.DistanceMeters(from.Latitude, from.Longitude, to.Latitude, to.Longitude) * DetourFactor;
+        var meters = points.Zip(points.Skip(1), (p, q) => GeoMath.DistanceMeters(p.Latitude, p.Longitude, q.Latitude, q.Longitude)).Sum() * DetourFactor;
         var seconds = mode switch
         {
             TravelMode.Walk => meters / KmhToMs(4.5),
@@ -176,7 +184,7 @@ public static class RouteEstimator
         return new RouteOption(
             (int)Math.Round(seconds),
             (int)Math.Round(meters),
-            [[from.Latitude, from.Longitude], [to.Latitude, to.Longitude]]);
+            points.Select(p => new[] { p.Latitude, p.Longitude }).ToArray());
     }
 
     private static double KmhToMs(double kmh) => kmh / 3.6;

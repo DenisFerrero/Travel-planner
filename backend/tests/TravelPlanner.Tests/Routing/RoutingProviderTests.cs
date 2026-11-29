@@ -43,7 +43,7 @@ public class RoutingProviderTests
         var handler = new StubHandler(HttpStatusCode.OK, body);
         var provider = new ValhallaRoutingProvider(new HttpClient(handler) { BaseAddress = new Uri("http://valhalla.test/") });
 
-        var options = await provider.RouteAsync(TravelMode.Walk, PortaNuova, PiazzaCastello);
+        var options = await provider.RouteAsync(TravelMode.Walk, [PortaNuova, PiazzaCastello]);
 
         Assert.Contains("\"costing\":\"pedestrian\"", handler.LastBody);
         Assert.Equal(2, options.Count);
@@ -58,10 +58,10 @@ public class RoutingProviderTests
     public async Task Valhalla_NoRoute_ReturnsEmpty_ServerError_Throws()
     {
         var noRoute = new ValhallaRoutingProvider(new HttpClient(new StubHandler(HttpStatusCode.BadRequest, "{\"error_code\":442}")) { BaseAddress = new Uri("http://v/") });
-        Assert.Empty(await noRoute.RouteAsync(TravelMode.Car, PortaNuova, PiazzaCastello));
+        Assert.Empty(await noRoute.RouteAsync(TravelMode.Car, [PortaNuova, PiazzaCastello]));
 
         var broken = new ValhallaRoutingProvider(new HttpClient(new StubHandler(HttpStatusCode.ServiceUnavailable, "")) { BaseAddress = new Uri("http://v/") });
-        await Assert.ThrowsAsync<RoutingUnavailableException>(() => broken.RouteAsync(TravelMode.Car, PortaNuova, PiazzaCastello));
+        await Assert.ThrowsAsync<RoutingUnavailableException>(() => broken.RouteAsync(TravelMode.Car, [PortaNuova, PiazzaCastello]));
     }
 
     private static string OtpResponse(DateTimeOffset start, bool withTransit = true)

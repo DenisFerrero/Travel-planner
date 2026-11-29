@@ -57,7 +57,14 @@ public record StopDto(
     int DepartureMinute,
     int WaitMinutes,
     int LateMinutes,
-    LegDto? Leg);
+    LegDto? Leg,
+    OpeningDto? Opening);
+
+/// <summary>
+/// Confronto tra la visita e gli orari di apertura (presente solo se gli orari sono riconosciuti).
+/// <see cref="Status"/>: open, closed, beforeOpening, closesDuringVisit, afterClosing.
+/// </summary>
+public record OpeningDto(string Status, string? Hours, int? OpensAt, int? ClosesAt);
 
 public record TripInput(string? Name, string? Description, DateOnly? StartDate, DateOnly? EndDate, string? TimeZone, string? Currency);
 
@@ -67,8 +74,13 @@ public record MemberRoleInput(TripRole? Role);
 
 public record DayInput(string? Title, string? Notes, string? StartTime, TravelMode? DefaultMode = null);
 
-/// <summary>Mezzo della tratta verso la tappa (null = quello della giornata) e alternativa scelta.</summary>
-public record LegInput(TravelMode? Mode, int? Option);
+/// <summary>
+/// Mezzo della tratta verso la tappa (null = quello della giornata), alternativa scelta e punti di passaggio
+/// (<see cref="Via"/> null = invariati, vuoto = nessuno).
+/// </summary>
+public record LegInput(TravelMode? Mode, int? Option, List<WaypointInput>? Via = null);
+
+public record WaypointInput(double Latitude, double Longitude);
 
 /// <summary>Nuova tappa da un luogo salvato (<see cref="PlaceId"/>) oppure da nome e coordinate.</summary>
 public record StopCreateInput(
@@ -83,7 +95,8 @@ public record StopCreateInput(
     string? Notes,
     int? Position);
 
-public record StopUpdateInput(string? Name, int? DurationMinutes, string? FixedTime, string? Notes);
+/// <summary><see cref="OpeningHours"/> nel formato OpenStreetMap (es. "Tu-Su 09:00-19:00"); vuoto = nessun orario.</summary>
+public record StopUpdateInput(string? Name, int? DurationMinutes, string? FixedTime, string? Notes, string? OpeningHours = null);
 
 /// <summary>Sposta una tappa: <see cref="DayId"/> assente = stessa giornata, <see cref="Position"/> assente = in fondo.</summary>
 public record StopMoveInput(Guid? DayId, int? Position);

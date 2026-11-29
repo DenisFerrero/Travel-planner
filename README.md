@@ -61,6 +61,14 @@ un mezzo predefinito; la singola tratta può cambiarlo e scegliere tra le altern
 **OpenTripPlanner**, calcolati sull'orario reale di partenza dalla tappa precedente (linee, fermate, cambi).
 I percorsi si salvano in cache in `route_cache`.
 
+Per a piedi, bici e auto si possono scegliere le strade: sulla mappa si aggiungono fino a 5 punti di passaggio
+(`via` nella stessa chiamata), da cui Valhalla fa passare il percorso. Se cambia la tappa precedente (riordino,
+spostamento, eliminazione) alternativa e punti di passaggio si azzerano; il mezzo scelto resta.
+
+Orari di apertura nel formato OpenStreetMap (`Tu-Su 09:00-19:00`, più fasce, aperture oltre la mezzanotte):
+la giornata segnala le tappe in cui si arriva prima dell'apertura, dopo la chiusura, nel giorno di chiusura
+o in cui il luogo chiude prima della fine della visita (`opening` nella tappa).
+
 Entrambi i servizi sono **facoltativi**: spenti, disattivati o irraggiungibili, l'API stima la tratta in linea
 d'aria e lo dice (`source: "estimate"`, `estimateReason`). Dettagli e comandi in [infra/README.md](infra/README.md).
 

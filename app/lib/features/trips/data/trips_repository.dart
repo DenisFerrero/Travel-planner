@@ -49,11 +49,13 @@ class TripsRepository {
             'defaultMode': ?defaultMode?.apiName,
           })));
 
-  /// [mode] nullo = mezzo predefinito della giornata; [option] = alternativa scelta.
-  Future<Trip> updateLeg(String tripId, String stopId, {TravelMode? mode, int? option}) async =>
+  /// [mode] nullo = mezzo predefinito della giornata; [option] = alternativa scelta;
+  /// [via] = punti di passaggio [lat, lon] (nullo = invariati, vuoto = nessuno).
+  Future<Trip> updateLeg(String tripId, String stopId, {TravelMode? mode, int? option, List<List<double>>? via}) async =>
       _trip(await callApi(() => _dio.put('/api/trips/$tripId/stops/$stopId/leg', data: {
             'mode': mode?.apiName,
             'option': ?option,
+            'via': ?via?.map((p) => {'latitude': p[0], 'longitude': p[1]}).toList(),
           })));
 
   Future<RoutingStatus> routingStatus() async {
@@ -64,12 +66,13 @@ class TripsRepository {
   Future<Trip> addStopFromPlace(String tripId, String dayId, String placeId) async =>
       _trip(await callApi(() => _dio.post('/api/trips/$tripId/days/$dayId/stops', data: {'placeId': placeId})));
 
-  Future<Trip> updateStop(String tripId, String stopId, {required String name, required int durationMinutes, String? fixedTime, String? notes}) async =>
+  Future<Trip> updateStop(String tripId, String stopId, {required String name, required int durationMinutes, String? fixedTime, String? notes, String? openingHours}) async =>
       _trip(await callApi(() => _dio.put('/api/trips/$tripId/stops/$stopId', data: {
             'name': name,
             'durationMinutes': durationMinutes,
             'fixedTime': fixedTime,
             'notes': notes,
+            'openingHours': openingHours,
           })));
 
   Future<Trip> moveStop(String tripId, String stopId, {String? dayId, int? position}) async =>

@@ -138,6 +138,7 @@ class _DayHeader extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final end = day.stops.isEmpty ? null : day.stops.last.departureMinute;
     final late = day.stops.where((s) => s.lateMinutes > 0).length;
+    final closed = day.stops.where((s) => s.opening?.isProblem ?? false).length;
     final legs = [for (final s in day.stops) ?s.leg];
     final travel = legs.fold(0, (sum, l) => sum + l.durationMinutes);
     final estimated = legs.where((l) => l.isEstimate).length;
@@ -175,6 +176,8 @@ class _DayHeader extends StatelessWidget {
             if (legs.isNotEmpty) InfoChip(icon: Icons.route_outlined, label: '${Fmt.duration(travel)} in movimento${estimated == 0 ? '' : estimated == legs.length ? ' (stimati)' : ' (in parte stimati)'}'),
             if (late > 0)
               InfoChip(icon: Icons.warning_amber_rounded, label: late == 1 ? '1 orario non rispettato' : '$late orari non rispettati', color: AppColors.error),
+            if (closed > 0)
+              InfoChip(icon: Icons.door_front_door_outlined, label: closed == 1 ? '1 tappa fuori orario di apertura' : '$closed tappe fuori orario di apertura', color: AppColors.error),
           ],
         ),
         if (day.notes != null) ...[const SizedBox(height: 12), Text(day.notes!, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted))],
@@ -284,6 +287,10 @@ class _StopRow extends StatelessWidget {
                           if (stop.fixedTime != null) InfoChip(icon: Icons.push_pin_outlined, label: 'Alle ${stop.fixedTime}', color: AppColors.water),
                         ],
                       ),
+                      if (stop.opening case final opening? when opening.isProblem) ...[
+                        const SizedBox(height: 6),
+                        InfoChip(icon: Icons.door_front_door_outlined, label: openingWarning(opening), color: AppColors.error, wrap: true),
+                      ],
                       if (late) ...[
                         const SizedBox(height: 6),
                         InfoChip(
@@ -383,4 +390,15 @@ class _RouteLinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RouteLinePainter old) => old.isFirst != isFirst || old.isLast != isLast;
+}
+
+/// Avviso sugli orari di apertura, es. "Apre alle 14:00 (oggi 14:00–19:00)".
+String openingWarning(OpeningInfo opening) {
+  final hours = opening.hours == null ? '' : ' (orari del giorno: ${opening.hours})';
+  return switch (opening.status) {
+    'closed' => 'Chiuso in questo giorno',
+    'beforeOpening' => 'Si arriva prima dell’apertura: apre alle ${Fmt.clock(opening.opensAt!)}$hours',
+    'closesDuringVisit' => 'Chiude alle ${Fmt.clock(opening.closesAt!)}, prima della fine della visita',
+    _ => 'Si arriva dopo la chiusura$hours',
+  };
 }

@@ -11,18 +11,20 @@ public class ValhallaRoutingProvider(HttpClient http) : IStreetRoutingProvider
 {
     public const int Alternates = 2;
 
-    public async Task<IReadOnlyList<RouteOption>> RouteAsync(TravelMode mode, GeoPoint from, GeoPoint to, CancellationToken ct = default)
+    public async Task<IReadOnlyList<RouteOption>> RouteAsync(TravelMode mode, IReadOnlyList<GeoPoint> locations, CancellationToken ct = default)
     {
         var request = new
         {
-            locations = new[] { new { lat = from.Latitude, lon = from.Longitude }, new { lat = to.Latitude, lon = to.Longitude } },
+            // I punti intermedi sono di passaggio ("through"): niente sosta e nessuna inversione forzata.
+            locations = locations.Select((p, i) => new { lat = p.Latitude, lon = p.Longitude, type = i == 0 || i == locations.Count - 1 ? "break" : "through" }),
             costing = mode switch
             {
                 TravelMode.Bike => "bicycle",
                 TravelMode.Car => "auto",
                 _ => "pedestrian",
             },
-            alternates = Alternates,
+            // Valhalla calcola alternative solo tra due punti.
+            alternates = locations.Count == 2 ? Alternates : 0,
             units = "kilometers",
             language = "it-IT",
             directions_type = "maneuvers",

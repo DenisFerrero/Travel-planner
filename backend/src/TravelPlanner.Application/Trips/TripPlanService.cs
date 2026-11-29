@@ -98,8 +98,9 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
             stop.Notes = Text.Clean(input.Notes);
 
             var ordered = day.Stops.OrderBy(s => s.SortOrder).ToList();
+            var before = Predecessors(ordered);
             ordered.Insert(Math.Clamp(input.Position ?? ordered.Count, 0, ordered.Count), stop);
-            Renumber(ordered);
+            Renumber(ordered, before);
             db.Stops.Add(stop);
             day.Stops.Add(stop);
 
@@ -114,6 +115,9 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
             var name = input.Name?.Trim();
             errors.Require(input.Name is null || !string.IsNullOrEmpty(name) && name.Length <= 200, "name", "Il nome è obbligatorio (massimo 200 caratteri).");
             ValidateStopFields(errors, input.DurationMinutes, input.FixedTime, input.Notes, out var fixedTime);
+            errors.Require(input.OpeningHours is not { Length: > 255 }, "openingHours", "Gli orari possono avere al massimo 255 caratteri.");
+            errors.Require(string.IsNullOrWhiteSpace(input.OpeningHours) || OpeningHours.Parse(input.OpeningHours) is not null, "openingHours",
+                "Orari non riconosciuti: usa il formato di OpenStreetMap, es. \"Tu-Su 09:00-19:00\".");
             if (errors.Any)
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
 
@@ -128,6 +132,7 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
                 stop.DurationMinutes = duration;
             stop.FixedTime = fixedTime;
             stop.Notes = Text.Clean(input.Notes);
+            stop.OpeningHours = Text.Clean(input.OpeningHours);
 
             await RecordDayAsync(m, day, ct);
             return ServiceResult<bool>.Ok(true);
@@ -148,11 +153,18 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
                 return ServiceResult<bool>.Invalid(new() { ["dayId"] = [$"Una giornata può avere al massimo {MaxStopsPerDay} tappe."] });
 
             var stop = source.Stops.First(s => s.Id == stopId);
+            var before = Predecessors(source.Stops.OrderBy(s => s.SortOrder).ToList());
+            if (target != source)
+                foreach (var (id, previous) in Predecessors(target.Stops.OrderBy(s => s.SortOrder).ToList()))
+                    before[id] = previous;
             var sourceOrder = source.Stops.OrderBy(s => s.SortOrder).Where(s => s != stop).ToList();
             var targetOrder = target == source ? sourceOrder : target.Stops.OrderBy(s => s.SortOrder).ToList();
             targetOrder.Insert(Math.Clamp(input.Position ?? targetOrder.Count, 0, targetOrder.Count), stop);
-            Renumber(sourceOrder);
-            Renumber(targetOrder);
+            before.Remove(stop.Id);
+            Renumber(sourceOrder, before);
+            Renumber(targetOrder, before);
+            if (target != source)
+                ResetLeg(stop);
 
             if (target != source)
             {
@@ -173,9 +185,10 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
                 return ServiceResult<bool>.NotFound();
 
             var stop = day.Stops.First(s => s.Id == stopId);
+            var before = Predecessors(day.Stops.OrderBy(s => s.SortOrder).ToList());
             day.Stops.Remove(stop);
             db.Stops.Remove(stop);
-            Renumber(day.Stops.OrderBy(s => s.SortOrder).ToList());
+            Renumber(day.Stops.OrderBy(s => s.SortOrder).ToList(), before);
 
             await RecordDayAsync(m, day, ct);
             return ServiceResult<bool>.Ok(true);
@@ -187,6 +200,10 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
         {
             if (input.Option is < 0 or > 10)
                 return ServiceResult<bool>.Invalid(new() { ["option"] = ["Alternativa non valida."] });
+            if (input.Via is { Count: > MaxWaypoints })
+                return ServiceResult<bool>.Invalid(new() { ["via"] = [$"Al massimo {MaxWaypoints} punti di passaggio per tratta."] });
+            if (input.Via?.Any(w => w.Latitude is < -90 or > 90 || w.Longitude is < -180 or > 180) == true)
+                return ServiceResult<bool>.Invalid(new() { ["via"] = ["Coordinate di un punto di passaggio non valide."] });
 
             var day = await LoadDayOfStopAsync(tripId, stopId, ct);
             if (day is null)
@@ -195,8 +212,10 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
             var stop = day.Stops.First(s => s.Id == stopId);
             var modeChanged = stop.ArrivalMode != input.Mode;
             stop.ArrivalMode = input.Mode;
-            // Cambiando mezzo le alternative precedenti non hanno più senso.
-            stop.RouteOption = input.Option ?? (modeChanged ? 0 : stop.RouteOption);
+            if (input.Via is not null)
+                stop.Via = input.Via.Select(w => new Waypoint(Math.Round(w.Latitude, 6), Math.Round(w.Longitude, 6))).ToList();
+            // Cambiando mezzo o punti di passaggio le alternative precedenti non hanno più senso.
+            stop.RouteOption = input.Option ?? (modeChanged || input.Via is not null ? 0 : stop.RouteOption);
 
             await RecordDayAsync(m, day, ct);
             return ServiceResult<bool>.Ok(true);
@@ -211,10 +230,29 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
     private Task<TripDay?> LoadDayOfStopAsync(Guid tripId, Guid stopId, CancellationToken ct) =>
         db.TripDays.Include(d => d.Stops).FirstOrDefaultAsync(d => d.TripId == tripId && d.Stops.Any(s => s.Id == stopId), ct);
 
-    private static void Renumber(List<Stop> ordered)
+    public const int MaxWaypoints = 5;
+
+    private static Dictionary<Guid, Guid?> Predecessors(List<Stop> ordered) =>
+        ordered.Select((s, i) => (s.Id, Previous: i == 0 ? (Guid?)null : ordered[i - 1].Id)).ToDictionary(x => x.Id, x => x.Previous);
+
+    /// <summary>Rinumera; dove la tappa precedente è cambiata, alternativa e punti di passaggio non valgono più.</summary>
+    internal static void Renumber(List<Stop> ordered, Dictionary<Guid, Guid?>? before = null)
     {
         for (var i = 0; i < ordered.Count; i++)
+        {
             ordered[i].SortOrder = i;
+            var previous = i == 0 ? (Guid?)null : ordered[i - 1].Id;
+            if (before is not null && (!before.TryGetValue(ordered[i].Id, out var old) || old != previous))
+                ResetLeg(ordered[i]);
+        }
+    }
+
+    /// <summary>Il mezzo scelto resta (è una preferenza su come arrivare), il percorso no.</summary>
+    private static void ResetLeg(Stop stop)
+    {
+        stop.RouteOption = 0;
+        if (stop.Via.Count > 0)
+            stop.Via = [];
     }
 
     private static void ValidateStopFields(ValidationErrors errors, int? durationMinutes, string? fixedTime, string? notes, out TimeOnly? parsedFixedTime)

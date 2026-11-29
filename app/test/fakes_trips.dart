@@ -53,7 +53,7 @@ class FakePlacesRepository implements PlacesRepository {
 
 /// Tappa modificabile del finto server: gli orari si ricalcolano come fa l'API.
 class _Stop {
-  _Stop(this.id, this.place, this.duration, {this.fixedTime, this.notes}) : name = place.name;
+  _Stop(this.id, this.place, this.duration, {this.fixedTime, this.notes, this.openingHours}) : name = place.name;
 
   final String id;
   final Place place;
@@ -63,6 +63,8 @@ class _Stop {
   String? notes;
   TravelMode? mode;
   int option = 0;
+  List<List<double>> via = [];
+  String? openingHours;
 }
 
 class _Day {
@@ -107,7 +109,22 @@ const _streets = [
 ];
 
 /// Tratta come la calcolerebbe il server: Valhalla/OTP finti, oppure stima se [estimateReason] è impostato.
-Leg _leg(Place a, Place b, TravelMode mode, bool isDefault, int option, int seed, String? estimateReason, int departure) {
+/// Orari nel formato "Mo-Sa 09:00-18:00" (una sola regola, abbastanza per i test).
+OpeningInfo? _opening(String? hours, DateTime date, int arrival, int departure) {
+  final m = RegExp(r'^(Mo|Tu|We|Th|Fr|Sa|Su)-(Mo|Tu|We|Th|Fr|Sa|Su) (\d\d):(\d\d)-(\d\d):(\d\d)$').firstMatch(hours ?? '');
+  if (m == null) return null;
+  const codes = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+  final from = codes.indexOf(m[1]!), to = codes.indexOf(m[2]!), day = date.weekday - 1;
+  final open = int.parse(m[3]!) * 60 + int.parse(m[4]!), close = int.parse(m[5]!) * 60 + int.parse(m[6]!);
+  final text = '${m[3]}:${m[4]}–${m[5]}:${m[6]}';
+  if (day < from || day > to) return const OpeningInfo(status: 'closed');
+  if (arrival < open) return OpeningInfo(status: 'beforeOpening', hours: text, opensAt: open);
+  if (arrival >= close) return OpeningInfo(status: 'afterClosing', hours: text);
+  if (departure > close) return OpeningInfo(status: 'closesDuringVisit', hours: text, closesAt: close);
+  return OpeningInfo(status: 'open', hours: text);
+}
+
+Leg _leg(Place a, Place b, TravelMode mode, bool isDefault, int option, int seed, String? estimateReason, int departure, {List<List<double>> via = const []}) {
   final straight = _meters(a, b);
   final distance = (straight * 1.3).round();
   final speeds = {TravelMode.walk: 4.5, TravelMode.bike: 14.0, TravelMode.car: 25.0, TravelMode.transit: 18.0};
@@ -138,6 +155,20 @@ Leg _leg(Place a, Place b, TravelMode mode, bool isDefault, int option, int seed
       ],
     );
   }
+  if (via.isNotEmpty) {
+    final points = [[a.latitude, a.longitude], ...via, [b.latitude, b.longitude]];
+    var meters = 0.0;
+    for (var i = 1; i < points.length; i++) {
+      meters += _meters(Place(id: '', name: '', latitude: points[i - 1][0], longitude: points[i - 1][1], category: PlaceCategory.other),
+          Place(id: '', name: '', latitude: points[i][0], longitude: points[i][1], category: PlaceCategory.other));
+    }
+    final length = (meters * 1.3).round();
+    final minutes = minutesFor(length.toDouble(), mode);
+    return Leg(
+      mode: mode, isDefaultMode: isDefault, source: 'valhalla', durationMinutes: minutes, distanceMeters: length, optionIndex: 0,
+      options: [RouteOptionInfo(durationMinutes: minutes, distanceMeters: length, summary: 'Via del Corso')], path: points, via: via,
+    );
+  }
   final streets = _streets[seed % _streets.length];
   final base = minutesFor(distance.toDouble(), mode);
   final options = [
@@ -161,11 +192,11 @@ class FakeTripsRepository implements TripsRepository {
       _Stop('s-1', place['p-colosseo']!, 90, notes: 'Biglietti già acquistati, ingresso dal varco Stern.'),
       _Stop('s-2', const Place(id: 'p-fori', name: 'Fori Imperiali', latitude: 41.8925, longitude: 12.4853, category: PlaceCategory.sight), 60),
       _Stop('s-3', place['p-enzo']!, 75, fixedTime: '13:00'),
-      _Stop('s-4', place['p-pantheon']!, 45)..mode = TravelMode.transit,
+      _Stop('s-4', place['p-pantheon']!, 45, openingHours: 'Mo-Su 09:00-19:00')..mode = TravelMode.transit,
     ]);
     final d2 = _Day('d-2', DateTime(2027, 4, 11), title: 'Vaticano e Prati', startTime: '08:30', defaultMode: TravelMode.bike);
     d2.stops.addAll([
-      _Stop('s-5', place['p-vaticani']!, 240, fixedTime: '10:00'),
+      _Stop('s-5', place['p-vaticani']!, 240, fixedTime: '10:00', openingHours: 'Mo-Sa 09:00-18:00'),
       _Stop('s-6', place['p-pincio']!, 45, fixedTime: '13:30'),
     ]);
     _days.addAll([d1, d2, _Day('d-3', DateTime(2027, 4, 12))]);
@@ -195,7 +226,8 @@ class FakeTripsRepository implements TripsRepository {
             Leg? leg;
             if (i > 0) {
               final mode = s.mode ?? d.defaultMode;
-              leg = _leg(d.stops[i - 1].place, s.place, mode, s.mode == null, s.option, i + d.stops.length, estimateReason, clock);
+              leg = _leg(d.stops[i - 1].place, s.place, mode, s.mode == null, s.option, i + d.stops.length, estimateReason, clock,
+                  via: mode == TravelMode.transit ? const [] : s.via);
               clock += leg.durationMinutes;
             }
             var wait = 0, late = 0;
@@ -211,6 +243,7 @@ class FakeTripsRepository implements TripsRepository {
             stops.add(TripStop(
               id: s.id, dayId: d.id, placeId: s.place.id, name: s.name, latitude: s.place.latitude, longitude: s.place.longitude,
               address: s.place.address, category: s.place.category, durationMinutes: s.duration, fixedTime: s.fixedTime, notes: s.notes,
+              openingHours: s.openingHours, opening: _opening(s.openingHours, d.date, clock, clock + s.duration),
               arrivalMinute: clock, departureMinute: clock + s.duration, waitMinutes: wait, lateMinutes: late, leg: leg,
             ));
             clock += s.duration;
@@ -273,11 +306,12 @@ class FakeTripsRepository implements TripsRepository {
   }
 
   @override
-  Future<Trip> updateLeg(String tripId, String stopId, {TravelMode? mode, int? option}) async {
+  Future<Trip> updateLeg(String tripId, String stopId, {TravelMode? mode, int? option, List<List<double>>? via}) async {
     final stop = _dayOf(stopId).stops.firstWhere((s) => s.id == stopId);
-    final changed = stop.mode != mode;
+    final changed = stop.mode != mode || via != null;
     stop
       ..mode = mode
+      ..via = via ?? stop.via
       ..option = option ?? (changed ? 0 : stop.option);
     return _changed();
   }
@@ -299,13 +333,14 @@ class FakeTripsRepository implements TripsRepository {
   }
 
   @override
-  Future<Trip> updateStop(String tripId, String stopId, {required String name, required int durationMinutes, String? fixedTime, String? notes}) async {
+  Future<Trip> updateStop(String tripId, String stopId, {required String name, required int durationMinutes, String? fixedTime, String? notes, String? openingHours}) async {
     final stop = _dayOf(stopId).stops.firstWhere((s) => s.id == stopId);
     stop
       ..name = name
       ..duration = durationMinutes
       ..fixedTime = fixedTime
-      ..notes = (notes?.isEmpty ?? true) ? null : notes;
+      ..notes = (notes?.isEmpty ?? true) ? null : notes
+      ..openingHours = (openingHours?.isEmpty ?? true) ? null : openingHours;
     return _changed();
   }
 
