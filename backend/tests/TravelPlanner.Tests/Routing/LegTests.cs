@@ -16,10 +16,18 @@ public class FakeStreetRouting : IStreetRoutingProvider
 {
     public int Calls;
     public bool Fail { get; set; }
+    public IReadOnlyList<GeoPoint>? LastLocations;
 
-    public Task<IReadOnlyList<RouteOption>> RouteAsync(TravelMode mode, GeoPoint from, GeoPoint to, CancellationToken ct = default)
+    public Task<IReadOnlyList<RouteOption>> RouteAsync(TravelMode mode, IReadOnlyList<GeoPoint> locations, CancellationToken ct = default)
     {
         Interlocked.Increment(ref Calls);
+        LastLocations = locations;
+        var (from, to) = (locations[0], locations[^1]);
+        if (locations.Count > 2)
+        {
+            IReadOnlyList<RouteOption> through = [new(1080, 1400, [.. locations.Select(p => new[] { p.Latitude, p.Longitude })], "Via Po")];
+            return Task.FromResult(through);
+        }
         if (Fail)
             throw new RoutingUnavailableException("spento");
         IReadOnlyList<RouteOption> options =
@@ -165,6 +173,78 @@ public class LegsWithoutRoutingTests(ApiFactory factory) : IClassFixture<ApiFact
     }
 
     [Fact]
+    public async Task Disabled_WaypointsBendTheEstimate()
+    {
+        var client = await factory.CreateUserClientAsync();
+        var trip = await TripApi.CreateTorinoDayAsync(client);
+        var direct = trip.Days[0].Stops[1].Leg!;
+
+        trip = await TripApi.ReadAsync(await client.PutAsJsonAsync($"/api/trips/{trip.Id}/stops/{trip.Days[0].Stops[1].Id}/leg",
+            new { via = new[] { new { latitude = 45.0640, longitude = 7.6900 } } }));
+
+        var bent = trip.Days[0].Stops[1].Leg!;
+        Assert.Equal("estimate", bent.Source);
+        Assert.Equal(3, bent.Path.Length);
+        Assert.True(bent.DistanceMeters > direct.DistanceMeters);
+    }
+
+    [Fact]
+    public async Task Waypoints_TooMany_Rejected()
+    {
+        var client = await factory.CreateUserClientAsync();
+        var trip = await TripApi.CreateTorinoDayAsync(client);
+        var via = Enumerable.Range(0, 6).Select(i => new { latitude = 45.06 + i * 0.001, longitude = 7.68 }).ToArray();
+
+        var response = await client.PutAsJsonAsync($"/api/trips/{trip.Id}/stops/{trip.Days[0].Stops[1].Id}/leg", new { via });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task MovingStops_ClearsWaypointsWhereThePreviousStopChanged()
+    {
+        var client = await factory.CreateUserClientAsync();
+        var trip = await TripApi.CreateTorinoDayAsync(client);
+        var stops = trip.Days[0].Stops;
+        await client.PutAsJsonAsync($"/api/trips/{trip.Id}/stops/{stops[2].Id}/leg", new { mode = "Bike", via = new[] { new { latitude = 45.0675, longitude = 7.6920 } } });
+
+        // Piazza Castello in fondo: la Mole ora arriva da Porta Nuova.
+        trip = await TripApi.ReadAsync(await client.PostAsJsonAsync($"/api/trips/{trip.Id}/stops/{stops[1].Id}/move", new { position = 2 }));
+
+        var mole = trip.Days[0].Stops[1];
+        Assert.Equal("Mole Antonelliana", mole.Name);
+        Assert.Empty(mole.Leg!.Via);
+        Assert.Equal(TravelMode.Bike, mole.Leg.Mode);
+    }
+
+    [Fact]
+    public async Task OpeningHours_WarnAboutVisitsOutsideThem()
+    {
+        var client = await factory.CreateUserClientAsync();
+        var trip = await TripApi.CreateTorinoDayAsync(client);
+        var mole = trip.Days[0].Stops[2];
+
+        // Sabato 10 aprile 2027: il museo è aperto solo dal pomeriggio.
+        trip = await TripApi.ReadAsync(await client.PutAsJsonAsync($"/api/trips/{trip.Id}/stops/{mole.Id}",
+            new { name = mole.Name, durationMinutes = 90, openingHours = "Mo-Fr 09:00-19:00; Sa-Su 14:00-19:00" }));
+        var opening = trip.Days[0].Stops[2].Opening!;
+        Assert.Equal("beforeOpening", opening.Status);
+        Assert.Equal(14 * 60, opening.OpensAt);
+        Assert.Equal("14:00–19:00", opening.Hours);
+
+        trip = await TripApi.ReadAsync(await client.PutAsJsonAsync($"/api/trips/{trip.Id}/stops/{mole.Id}",
+            new { name = mole.Name, durationMinutes = 90, openingHours = "Mo-Fr 09:00-19:00" }));
+        Assert.Equal("closed", trip.Days[0].Stops[2].Opening!.Status);
+
+        trip = await TripApi.ReadAsync(await client.PutAsJsonAsync($"/api/trips/{trip.Id}/stops/{mole.Id}",
+            new { name = mole.Name, durationMinutes = 90 }));
+        Assert.Null(trip.Days[0].Stops[2].Opening);
+
+        var invalid = await client.PutAsJsonAsync($"/api/trips/{trip.Id}/stops/{mole.Id}", new { name = mole.Name, durationMinutes = 90, openingHours = "di mattina" });
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+    }
+
+    [Fact]
     public async Task DayDefaultMode_AppliesToLegsWithoutOwnMode()
     {
         var client = await factory.CreateUserClientAsync();
@@ -179,6 +259,34 @@ public class LegsWithoutRoutingTests(ApiFactory factory) : IClassFixture<ApiFact
 
 public class LegsWithRoutingTests(RoutingApiFactory factory) : IClassFixture<RoutingApiFactory>
 {
+    [Fact]
+    public async Task Waypoints_AreSentToValhalla_AndReturnedWithTheLeg()
+    {
+        var client = await factory.CreateUserClientAsync();
+        var trip = await TripApi.CreateTorinoDayAsync(client);
+        var mole = trip.Days[0].Stops[2];
+
+        trip = await TripApi.ReadAsync(await client.PutAsJsonAsync($"/api/trips/{trip.Id}/stops/{mole.Id}/leg",
+            new { via = new[] { new { latitude = 45.0675, longitude = 7.6920 } } }));
+
+        Assert.Equal(3, factory.Street.LastLocations!.Count);
+        Assert.Equal(45.0675, factory.Street.LastLocations[1].Latitude);
+        var leg = trip.Days[0].Stops[2].Leg!;
+        Assert.Equal("valhalla", leg.Source);
+        Assert.Equal("Via Po", Assert.Single(leg.Options).Summary);
+        Assert.Equal([45.0675, 7.6920], Assert.Single(leg.Via));
+
+        // Con i mezzi i punti restano salvati ma non si usano; tornando a piedi valgono di nuovo.
+        trip = await TripApi.ReadAsync(await client.PutAsJsonAsync($"/api/trips/{trip.Id}/stops/{mole.Id}/leg", new { mode = "Transit" }));
+        Assert.Empty(trip.Days[0].Stops[2].Leg!.Via);
+        trip = await TripApi.ReadAsync(await client.PutAsJsonAsync($"/api/trips/{trip.Id}/stops/{mole.Id}/leg", new { mode = (string?)null }));
+        Assert.Single(trip.Days[0].Stops[2].Leg!.Via);
+
+        trip = await TripApi.ReadAsync(await client.PutAsJsonAsync($"/api/trips/{trip.Id}/stops/{mole.Id}/leg", new { via = Array.Empty<object>() }));
+        Assert.Empty(trip.Days[0].Stops[2].Leg!.Via);
+        Assert.Equal(2, trip.Days[0].Stops[2].Leg!.Options.Count);
+    }
+
     [Fact]
     public async Task Valhalla_RoutesAreUsedCachedAndSelectable()
     {

@@ -37,8 +37,11 @@ public class RoutingUnavailableException(string message, Exception? inner = null
 /// <summary>Percorsi a piedi, in bici e in auto (Valhalla).</summary>
 public interface IStreetRoutingProvider
 {
-    /// <summary>Alternative ordinate dalla più veloce; vuoto se tra i due punti non esiste un percorso.</summary>
-    Task<IReadOnlyList<RouteOption>> RouteAsync(TravelMode mode, GeoPoint from, GeoPoint to, CancellationToken ct = default);
+    /// <summary>
+    /// Percorso da <paramref name="locations"/>[0] all'ultimo punto passando per quelli intermedi.
+    /// Alternative ordinate dalla più veloce (solo senza punti intermedi); vuoto se non esiste un percorso.
+    /// </summary>
+    Task<IReadOnlyList<RouteOption>> RouteAsync(TravelMode mode, IReadOnlyList<GeoPoint> locations, CancellationToken ct = default);
 
     Task<bool> ProbeAsync(CancellationToken ct = default);
 }

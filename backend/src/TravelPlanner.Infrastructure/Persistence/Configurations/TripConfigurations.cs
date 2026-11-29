@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TravelPlanner.Domain.Places;
@@ -45,6 +47,8 @@ public class TripDayConfiguration : IEntityTypeConfiguration<TripDay>
 
 public class StopConfiguration : IEntityTypeConfiguration<Stop>
 {
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
     public void Configure(EntityTypeBuilder<Stop> builder)
     {
         builder.HasIndex(s => new { s.DayId, s.SortOrder });
@@ -54,6 +58,13 @@ public class StopConfiguration : IEntityTypeConfiguration<Stop>
         builder.Property(s => s.Category).HasConversion<string>().HasMaxLength(30);
         builder.Property(s => s.OpeningHours).HasMaxLength(255);
         builder.Property(s => s.ArrivalMode).HasConversion<string>().HasMaxLength(20);
+        builder.Property(s => s.Via)
+            .HasColumnType("jsonb")
+            .HasConversion(
+                v => JsonSerializer.Serialize(v, JsonOptions),
+                v => JsonSerializer.Deserialize<List<Waypoint>>(v, JsonOptions) ?? new List<Waypoint>(),
+                new ValueComparer<List<Waypoint>>((a, b) => a!.SequenceEqual(b!), v => v.Aggregate(0, (h, w) => HashCode.Combine(h, w)), v => v.ToList()))
+            .HasDefaultValueSql("'[]'::jsonb");
         builder.Property(s => s.Notes).HasMaxLength(4000);
         // Il luogo d'origine può sparire: la tappa conserva la sua copia dei dati.
         builder.HasOne<Place>().WithMany().HasForeignKey(s => s.PlaceId).OnDelete(DeleteBehavior.SetNull);

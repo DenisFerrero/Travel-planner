@@ -1,7 +1,9 @@
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:travel_planner/features/trips/data/trip_models.dart';
 import 'package:travel_planner/features/trips/presentation/day_map.dart';
+import 'package:travel_planner/features/trips/presentation/route_editor.dart';
 import 'package:travel_planner/features/trips/presentation/trip_screen.dart';
 
 import 'fakes_trips.dart';
@@ -240,5 +242,59 @@ void main() {
     await openRomeTrip(tester);
     expect(find.byType(DayMap), findsOneWidget);
     expect(find.text('Mappa'), findsNothing);
+  });
+
+  testWidgets('punti di passaggio: si aggiungono toccando la mappa e si tolgono toccandoli', (tester) async {
+    final trips = FakeTripsRepository();
+    await openRomeTrip(tester, trips: trips);
+    await tester.tap(find.textContaining('a piedi').at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Scegli le strade sulla mappa'));
+    await tester.pumpAndSettle();
+
+    final map = find.byType(FlutterMap).last;
+    await tester.tapAt(tester.getCenter(map) + const Offset(40, -60));
+    // La mappa attende il tempo del doppio tocco prima di riconoscere il tocco singolo.
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    var leg = (await trips.get('t-roma')).days.first.stops[1].leg!;
+    expect(leg.via, hasLength(1));
+    expect(leg.options.single.summary, 'Via del Corso');
+    expect(find.textContaining('Tocca un punto bianco'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('waypoint-0')));
+    await tester.pumpAndSettle();
+    leg = (await trips.get('t-roma')).days.first.stops[1].leg!;
+    expect(leg.via, isEmpty);
+    expect(leg.options, hasLength(2));
+
+    await tester.tap(find.text('Fatto'));
+    await tester.pumpAndSettle();
+    expect(find.text('Scegli le strade sulla mappa'), findsOneWidget);
+  });
+
+  test('il nuovo punto si inserisce dove allunga meno il percorso', () {
+    final from = [0.0, 0.0], to = [0.0, 10.0];
+    final via = [[0.0, 3.0], [0.0, 7.0]];
+    expect(insertionIndex(from, via, to, [0.5, 1.0]), 0);
+    expect(insertionIndex(from, via, to, [0.5, 5.0]), 1);
+    expect(insertionIndex(from, via, to, [0.5, 9.0]), 2);
+  });
+
+  testWidgets('orari di apertura: avviso se il luogo è chiuso o chiude durante la visita', (tester) async {
+    await openRomeTrip(tester);
+    await tester.tap(find.text('dom 11 apr'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chiuso in questo giorno'), findsOneWidget);
+    expect(find.text('1 tappa fuori orario di apertura'), findsOneWidget);
+
+    await tester.tap(find.text('sab 10 apr'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fori Imperiali'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('opening-hours-field')), 'Mo-Su 09:00-11:00');
+    await tester.tap(find.text('Salva'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chiude alle 11:00, prima della fine della visita'), findsOneWidget);
   });
 }

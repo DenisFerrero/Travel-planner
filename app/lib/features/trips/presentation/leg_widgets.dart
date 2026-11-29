@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'route_editor.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/formatting.dart';
@@ -216,6 +217,14 @@ class _LegSheetState extends ConsumerState<_LegSheet> {
             icon: Icons.event_repeat,
             text: 'Orari indicativi: la data è oltre il calendario pubblicato dall’azienda, si usano le corse dello stesso giorno della settimana.',
           ),
+        if (canEdit && leg.mode != TravelMode.transit) ...[
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : () => showRouteEditor(context, tripId: widget.tripId, stopId: widget.stopId),
+            icon: const Icon(Icons.alt_route, size: 20),
+            label: Text(leg.via.isEmpty ? 'Scegli le strade sulla mappa' : 'Modifica i punti di passaggio (${leg.via.length})'),
+          ),
+        ],
         if (leg.options.isNotEmpty) ...[
           const SizedBox(height: 12),
           Text(leg.options.length == 1 ? 'Percorso' : 'Percorsi possibili', style: textTheme.titleMedium),

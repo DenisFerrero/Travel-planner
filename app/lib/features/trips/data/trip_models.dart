@@ -199,6 +199,7 @@ class TripStop {
     this.fixedTime,
     this.notes,
     this.leg,
+    this.opening,
   });
 
   final String id;
@@ -223,10 +224,13 @@ class TripStop {
   /// Tratta per arrivare qui dalla tappa precedente (assente per la prima).
   final Leg? leg;
 
+  /// Confronto con gli orari di apertura, se noti.
+  final OpeningInfo? opening;
+
   TripStop withoutLeg() => TripStop(
         id: id, dayId: dayId, placeId: placeId, name: name, latitude: latitude, longitude: longitude, address: address, category: category,
         openingHours: openingHours, durationMinutes: durationMinutes, fixedTime: fixedTime, notes: notes, arrivalMinute: arrivalMinute,
-        departureMinute: departureMinute, waitMinutes: waitMinutes, lateMinutes: lateMinutes,
+        departureMinute: departureMinute, waitMinutes: waitMinutes, lateMinutes: lateMinutes, opening: opening,
       );
 
   factory TripStop.fromJson(Map<String, dynamic> json) => TripStop(
@@ -247,6 +251,7 @@ class TripStop {
         waitMinutes: json['waitMinutes'] as int,
         lateMinutes: json['lateMinutes'] as int,
         leg: json['leg'] == null ? null : Leg.fromJson(json['leg'] as Map<String, dynamic>),
+        opening: json['opening'] == null ? null : OpeningInfo.fromJson(json['opening'] as Map<String, dynamic>),
       );
 }
 
@@ -268,6 +273,7 @@ class Leg {
     this.estimateReason,
     this.steps,
     this.indicative = false,
+    this.via = const [],
   });
 
   final TravelMode mode;
@@ -290,6 +296,9 @@ class Leg {
   /// Orari dei mezzi presi da un giorno simile: la data è fuori dal calendario dell'azienda.
   final bool indicative;
 
+  /// Punti di passaggio scelti sulla mappa [lat, lon].
+  final List<List<double>> via;
+
   bool get isEstimate => source == 'estimate';
 
   factory Leg.fromJson(Map<String, dynamic> json) => Leg(
@@ -304,6 +313,7 @@ class Leg {
         path: _path(json['path']),
         steps: json['steps'] == null ? null : [for (final s in json['steps'] as List) TransitStep.fromJson(s as Map<String, dynamic>)],
         indicative: json['indicative'] as bool? ?? false,
+        via: _path(json['via']),
       );
 }
 
@@ -411,4 +421,26 @@ class RoutingStatus {
       transitAttribution: transit['attribution'] as String?,
     );
   }
+}
+
+/// Visita confrontata con gli orari di apertura.
+class OpeningInfo {
+  const OpeningInfo({required this.status, this.hours, this.opensAt, this.closesAt});
+
+  /// open, closed, beforeOpening, closesDuringVisit, afterClosing.
+  final String status;
+
+  /// Orari del giorno, es. "09:00–19:00".
+  final String? hours;
+  final int? opensAt;
+  final int? closesAt;
+
+  bool get isProblem => status != 'open';
+
+  factory OpeningInfo.fromJson(Map<String, dynamic> json) => OpeningInfo(
+        status: json['status'] as String,
+        hours: json['hours'] as String?,
+        opensAt: json['opensAt'] as int?,
+        closesAt: json['closesAt'] as int?,
+      );
 }

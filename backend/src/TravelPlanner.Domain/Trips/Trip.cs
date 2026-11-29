@@ -127,6 +127,9 @@ public class Stop
     /// <summary>Alternativa di percorso scelta (0 = la prima proposta: più veloce, o primo itinerario utile).</summary>
     public int RouteOption { get; set; }
 
+    /// <summary>Punti di passaggio scelti sulla mappa per la tratta verso questa tappa (solo a piedi, bici e auto).</summary>
+    public List<Waypoint> Via { get; set; } = [];
+
     public string? Notes { get; set; }
 }
 
@@ -155,3 +158,6 @@ public class TripChange
 
     public DateTimeOffset CreatedAt { get; set; }
 }
+
+/// <summary>Punto di passaggio di una tratta (WGS84).</summary>
+public record Waypoint(double Latitude, double Longitude);

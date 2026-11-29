@@ -199,6 +199,7 @@ class _StopDialogState extends ConsumerState<_StopDialog> {
 
   late final _name = TextEditingController(text: widget.stop.name);
   late final _notes = TextEditingController(text: widget.stop.notes);
+  late final _openingHours = TextEditingController(text: widget.stop.openingHours);
   late int _duration = widget.stop.durationMinutes;
   late String? _fixedTime = widget.stop.fixedTime;
   var _busy = false;
@@ -208,6 +209,7 @@ class _StopDialogState extends ConsumerState<_StopDialog> {
   void dispose() {
     _name.dispose();
     _notes.dispose();
+    _openingHours.dispose();
     super.dispose();
   }
 
@@ -224,6 +226,7 @@ class _StopDialogState extends ConsumerState<_StopDialog> {
           durationMinutes: _duration,
           fixedTime: _fixedTime,
           notes: _notes.text.trim(),
+          openingHours: _openingHours.text.trim(),
         ));
     if (!mounted) return;
     if (error == null) {
@@ -269,17 +272,17 @@ class _StopDialogState extends ConsumerState<_StopDialog> {
           },
           onClear: () => setState(() => _fixedTime = null),
         ),
-        if (widget.stop.openingHours != null) ...[
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.door_front_door_outlined, size: 18, color: AppColors.muted),
-              const SizedBox(width: 8),
-              Expanded(child: Text('Orari di apertura: ${widget.stop.openingHours}', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.muted))),
-            ],
+        const SizedBox(height: 16),
+        TextField(
+          key: const Key('opening-hours-field'),
+          controller: _openingHours,
+          decoration: const InputDecoration(
+            labelText: 'Orari di apertura',
+            hintText: 'Tu-Su 09:00-19:00',
+            helperText: 'Facoltativi, nel formato OpenStreetMap: es. Mo-Fr 09:00-13:00,15:00-19:00; Sa 10:00-13:00',
+            helperMaxLines: 4,
           ),
-        ],
+        ),
         const SizedBox(height: 16),
         TextField(controller: _notes, minLines: 2, maxLines: 5, decoration: const InputDecoration(labelText: 'Note', hintText: 'Biglietti, prenotazioni, cosa non perdere')),
       ],
