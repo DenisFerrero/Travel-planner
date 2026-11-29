@@ -1,0 +1,123 @@
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using TravelPlanner.Application.Abstractions;
+using TravelPlanner.Application.Common;
+using TravelPlanner.Application.Places;
+using TravelPlanner.Domain.Trips;
+
+namespace TravelPlanner.Application.Trips;
+
+/// <summary>Spese del viaggio. Riepiloghi e saldi li calcola il client dalle spese (funzionano anche offline).</summary>
+public partial class ExpenseService(IAppDbContext db, TripService trips, TripMutator mutator)
+{
+    public Task<ServiceResult<TripDto>> CreateAsync(Guid userId, Guid tripId, ExpenseInput input, CancellationToken ct = default) =>
+        trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>
+        {
+            if (input.Id is { } id && await db.Expenses.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, ct) is { } existing)
+            {
+                // Stessa spesa inviata di nuovo (es. coda offline ripetuta): nessuna modifica.
+                return existing.TripId == tripId ? ServiceResult<bool>.Ok(true) : ServiceResult<bool>.Conflict("Esiste già una spesa con questo identificativo.");
+            }
+
+            var expense = new Expense { Id = input.Id ?? Guid.CreateVersion7(), TripId = tripId, Description = "", Currency = "", CreatedByUserId = userId, CreatedAt = m.Now };
+            var errors = await ApplyAsync(tripId, expense, input, ct);
+            if (errors.Any)
+                return ServiceResult<bool>.Invalid(errors.ToDictionary());
+            db.Expenses.Add(expense);
+            Record(m, expense);
+            return ServiceResult<bool>.Ok(true);
+        }, ct);
+
+    public Task<ServiceResult<TripDto>> UpdateAsync(Guid userId, Guid tripId, Guid expenseId, ExpenseInput input, CancellationToken ct = default) =>
+        trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>
+        {
+            var expense = await db.Expenses.FirstOrDefaultAsync(e => e.Id == expenseId && e.TripId == tripId, ct);
+            if (expense is null)
+                return ServiceResult<bool>.NotFound();
+            if (await mutator.ConflictAsync(m, input.BaseVersion, "expense", expenseId, "questa spesa", ct) is { } conflict)
+                return ServiceResult<bool>.Conflict(conflict);
+            var errors = await ApplyAsync(tripId, expense, input, ct);
+            if (errors.Any)
+                return ServiceResult<bool>.Invalid(errors.ToDictionary());
+            Record(m, expense);
+            return ServiceResult<bool>.Ok(true);
+        }, ct);
+
+    public Task<ServiceResult<TripDto>> DeleteAsync(Guid userId, Guid tripId, Guid expenseId, CancellationToken ct = default) =>
+        trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>
+        {
+            var expense = await db.Expenses.FirstOrDefaultAsync(e => e.Id == expenseId && e.TripId == tripId, ct);
+            if (expense is null)
+                return ServiceResult<bool>.NotFound();
+            db.Expenses.Remove(expense);
+            m.Delete("expense", expenseId);
+            return ServiceResult<bool>.Ok(true);
+        }, ct);
+
+    private static void Record(TripMutation m, Expense e) => m.Upsert("expense", e.Id, new
+    {
+        e.Description,
+        e.Category,
+        e.Amount,
+        e.Currency,
+        e.ExchangeRate,
+        e.PaidByUserId,
+        e.SplitBetween,
+        e.Date,
+        e.DayId,
+        e.StopId,
+        e.Notes,
+    });
+
+    private async Task<ValidationErrors> ApplyAsync(Guid tripId, Expense expense, ExpenseInput input, CancellationToken ct)
+    {
+        var errors = new ValidationErrors();
+        var trip = await db.Trips.AsNoTracking().FirstAsync(t => t.Id == tripId, ct);
+        var members = await db.TripMembers.Where(x => x.TripId == tripId).Select(x => x.UserId).ToListAsync(ct);
+
+        var description = input.Description?.Trim();
+        errors.Require(!string.IsNullOrEmpty(description) && description.Length <= 200, "description", "Indica a cosa si riferisce la spesa (massimo 200 caratteri).");
+        errors.Require(input.Category is not null, "category", "Scegli una categoria.");
+        errors.Require(input.Amount is > 0 and <= Expense.MaxAmount && decimal.Round(input.Amount.Value, 2) == input.Amount, "amount",
+            "L'importo deve essere maggiore di zero, con al massimo due decimali.");
+
+        var currency = string.IsNullOrWhiteSpace(input.Currency) ? trip.Currency : input.Currency.Trim().ToUpperInvariant();
+        errors.Require(CurrencyCode().IsMatch(currency), "currency", "Valuta non valida: usa il codice di tre lettere, es. EUR.");
+        var rate = currency == trip.Currency ? 1m : input.ExchangeRate;
+        errors.Require(rate is > 0 and <= 1_000_000m, "exchangeRate", $"Indica il cambio: quanti {trip.Currency} vale 1 {currency}.");
+
+        // Chi non partecipa più resta valido solo se era già indicato nella spesa.
+        bool Allowed(Guid id) => members.Contains(id) || expense.PaidByUserId == id || expense.SplitBetween.Contains(id);
+        var paidBy = input.PaidByUserId ?? Guid.Empty;
+        errors.Require(paidBy != Guid.Empty && Allowed(paidBy), "paidByUserId", "Indica chi ha pagato tra i partecipanti.");
+        var split = input.SplitBetween is { Count: > 0 } chosen ? chosen.Distinct().ToList() : members;
+        errors.Require(split.All(Allowed), "splitBetween", "La spesa si può dividere solo tra i partecipanti del viaggio.");
+
+        if (input.DayId is { } dayId)
+            errors.Require(await db.TripDays.AnyAsync(d => d.Id == dayId && d.TripId == tripId, ct), "dayId", "La giornata non appartiene al viaggio.");
+        if (input.StopId is { } stopId)
+            errors.Require(await db.Stops.AnyAsync(s => s.Id == stopId && db.TripDays.Any(d => d.Id == s.DayId && d.TripId == tripId) && (input.DayId == null || s.DayId == input.DayId), ct), "stopId",
+                "La tappa non appartiene alla giornata indicata.");
+        errors.Require(input.Date is null || input.Date >= trip.StartDate.AddDays(-60) && input.Date <= trip.EndDate.AddDays(60), "date",
+            "La data è troppo lontana da quelle del viaggio.");
+        errors.Require(input.Notes is not { Length: > 2000 }, "notes", "Le note possono avere al massimo 2000 caratteri.");
+        if (errors.Any)
+            return errors;
+
+        expense.Description = description!;
+        expense.Category = input.Category!.Value;
+        expense.Amount = input.Amount!.Value;
+        expense.Currency = currency;
+        expense.ExchangeRate = rate!.Value;
+        expense.PaidByUserId = paidBy;
+        expense.SplitBetween = split;
+        expense.Date = input.Date;
+        expense.DayId = input.DayId;
+        expense.StopId = input.StopId;
+        expense.Notes = Text.Clean(input.Notes);
+        return errors;
+    }
+
+    [GeneratedRegex("^[A-Z]{3}$")]
+    private static partial Regex CurrencyCode();
+}

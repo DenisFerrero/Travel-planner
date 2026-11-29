@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../places/data/place_models.dart';
+import 'budget_models.dart';
+
+export 'budget_models.dart';
 
 /// Mezzo di una tratta, allineato all'enum TravelMode dell'API.
 enum TravelMode {
@@ -88,6 +91,8 @@ class Trip {
     required this.members,
     required this.days,
     this.lodgings = const [],
+    this.expenses = const [],
+    this.attachments = const [],
     this.description,
   });
 
@@ -105,6 +110,8 @@ class Trip {
 
   /// Pernottamenti in ordine di arrivo.
   final List<Lodging> lodgings;
+  final List<Expense> expenses;
+  final List<Attachment> attachments;
 
   /// Alloggio in cui si dorme la notte di [date], se c'è.
   Lodging? lodgingForNight(DateTime date) => lodgings.where((l) => l.coversNight(date)).firstOrNull;
@@ -122,6 +129,8 @@ class Trip {
         members: [for (final m in json['members'] as List) TripMember.fromJson(m as Map<String, dynamic>)],
         days: [for (final d in json['days'] as List) TripDay.fromJson(d as Map<String, dynamic>)],
         lodgings: [for (final l in json['lodgings'] as List? ?? const []) Lodging.fromJson(l as Map<String, dynamic>)],
+        expenses: [for (final e in json['expenses'] as List? ?? const []) Expense.fromJson(e as Map<String, dynamic>)],
+        attachments: [for (final a in json['attachments'] as List? ?? const []) Attachment.fromJson(a as Map<String, dynamic>)],
       );
 }
 

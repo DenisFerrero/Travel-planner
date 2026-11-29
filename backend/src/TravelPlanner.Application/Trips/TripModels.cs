@@ -29,7 +29,9 @@ public record TripDto(
     long Version,
     List<TripMemberDto> Members,
     List<TripDayDto> Days,
-    List<LodgingDto> Lodgings);
+    List<LodgingDto> Lodgings,
+    List<ExpenseDto> Expenses,
+    List<AttachmentDto> Attachments);
 
 /// <summary>Pernottamento: notti da <see cref="CheckIn"/> a <see cref="CheckOut"/> escluso.</summary>
 public record LodgingDto(

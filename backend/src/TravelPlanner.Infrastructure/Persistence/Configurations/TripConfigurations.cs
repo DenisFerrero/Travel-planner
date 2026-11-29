@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TravelPlanner.Domain.Places;
 using TravelPlanner.Domain.Routing;
 using TravelPlanner.Domain.Trips;
+using TravelPlanner.Domain.Users;
 
 namespace TravelPlanner.Infrastructure.Persistence.Configurations;
 
@@ -91,6 +92,44 @@ public class LodgingConfiguration : IEntityTypeConfiguration<Lodging>
         builder.Property(l => l.Address).HasMaxLength(300);
         builder.Property(l => l.Notes).HasMaxLength(4000);
         builder.HasOne<Place>().WithMany().HasForeignKey(l => l.PlaceId).OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+public class ExpenseConfiguration : IEntityTypeConfiguration<Expense>
+{
+    public void Configure(EntityTypeBuilder<Expense> builder)
+    {
+        builder.HasIndex(e => e.TripId);
+        builder.Property(e => e.Description).HasMaxLength(200);
+        builder.Property(e => e.Category).HasConversion<string>().HasMaxLength(20);
+        builder.Property(e => e.Amount).HasPrecision(12, 2);
+        builder.Property(e => e.Currency).HasMaxLength(3);
+        builder.Property(e => e.ExchangeRate).HasPrecision(18, 8);
+        builder.Property(e => e.Notes).HasMaxLength(2000);
+        builder.Ignore(e => e.AmountInTripCurrency);
+        builder.HasOne<Trip>().WithMany(t => t.Expenses).HasForeignKey(e => e.TripId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(e => e.PaidBy).WithMany().HasForeignKey(e => e.PaidByUserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(e => e.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
+        // Se la giornata o la tappa spariscono la spesa resta, senza collegamento.
+        builder.HasOne<TripDay>().WithMany().HasForeignKey(e => e.DayId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<Stop>().WithMany().HasForeignKey(e => e.StopId).OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+public class AttachmentConfiguration : IEntityTypeConfiguration<Attachment>
+{
+    public void Configure(EntityTypeBuilder<Attachment> builder)
+    {
+        builder.HasIndex(a => a.TripId);
+        builder.Property(a => a.FileName).HasMaxLength(255);
+        builder.Property(a => a.ContentType).HasMaxLength(100);
+        builder.Property(a => a.StorageKey).HasMaxLength(300);
+        builder.HasOne<Trip>().WithMany(t => t.Attachments).HasForeignKey(a => a.TripId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(a => a.UploadedBy).WithMany().HasForeignKey(a => a.UploadedByUserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<TripDay>().WithMany().HasForeignKey(a => a.DayId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<Stop>().WithMany().HasForeignKey(a => a.StopId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<Lodging>().WithMany().HasForeignKey(a => a.LodgingId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<Expense>().WithMany().HasForeignKey(a => a.ExpenseId).OnDelete(DeleteBehavior.SetNull);
     }
 }
 

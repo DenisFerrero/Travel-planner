@@ -1,0 +1,15 @@
+namespace TravelPlanner.Application.Abstractions;
+
+/// <summary>Archivio dei file allegati (cartella locale/volume Docker; in futuro anche S3/MinIO).</summary>
+public interface IFileStorage
+{
+    Task SaveAsync(string key, Stream content, CancellationToken ct = default);
+
+    /// <summary>Contenuto del file, oppure null se non esiste.</summary>
+    Task<Stream?> OpenReadAsync(string key, CancellationToken ct = default);
+
+    Task DeleteAsync(string key, CancellationToken ct = default);
+
+    /// <summary>Elimina tutti i file con chiave che inizia con <paramref name="prefix"/> (es. tutti quelli di un viaggio).</summary>
+    Task DeletePrefixAsync(string prefix, CancellationToken ct = default);
+}

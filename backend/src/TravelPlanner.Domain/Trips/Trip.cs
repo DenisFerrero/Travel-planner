@@ -56,6 +56,10 @@ public class Trip
     public List<TripDay> Days { get; set; } = [];
 
     public List<Lodging> Lodgings { get; set; } = [];
+
+    public List<Expense> Expenses { get; set; } = [];
+
+    public List<Attachment> Attachments { get; set; } = [];
 }
 
 public class TripMember
@@ -151,7 +155,7 @@ public class TripChange
     /// <summary>Versione del viaggio prodotta dalla modifica. Più voci possono condividere la stessa versione.</summary>
     public long Version { get; set; }
 
-    /// <summary>Tipo di entità: trip, member, day, daysettings, stop, lodging.</summary>
+    /// <summary>Tipo di entità: trip, member, day, daysettings, stop, lodging, expense, attachment.</summary>
     public required string Entity { get; set; }
 
     public Guid EntityId { get; set; }

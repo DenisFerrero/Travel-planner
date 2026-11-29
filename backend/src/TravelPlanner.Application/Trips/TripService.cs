@@ -10,7 +10,7 @@ using TravelPlanner.Domain.Trips;
 namespace TravelPlanner.Application.Trips;
 
 /// <summary>Viaggi dell'utente: creazione, dati generali, date e registro modifiche.</summary>
-public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoBuilder dtos, TimeProvider clock, ITripNotifier notifier)
+public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoBuilder dtos, TimeProvider clock, ITripNotifier notifier, IFileStorage storage)
 {
     public const int MaxChangesPerPage = 500;
 
@@ -148,6 +148,7 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
         if (role < TripRole.Owner)
             return ServiceResult<bool>.Forbidden();
         await db.Trips.Where(t => t.Id == tripId).ExecuteDeleteAsync(ct);
+        await storage.DeletePrefixAsync($"trips/{tripId}/", ct);
         await notifier.TripDeletedAsync(tripId, userId, ct);
         return ServiceResult<bool>.Ok(true);
     }
@@ -208,6 +209,8 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             .Include(t => t.Members).ThenInclude(m => m.User)
             .Include(t => t.Days).ThenInclude(d => d.Stops)
             .Include(t => t.Lodgings)
+            .Include(t => t.Expenses)
+            .Include(t => t.Attachments)
             .FirstOrDefaultAsync(t => t.Id == tripId, ct);
 
     private static ValidationErrors Validate(TripInput input)

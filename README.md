@@ -134,7 +134,7 @@ senza rete, continua a funzionare con quelle.
   calcolate restano visibili sulla mappa con i loro percorsi.
 - **Avvio senza rete**: si entra con l'ultimo utente che ha fatto l'accesso; il token si rinnova al ritorno della rete.
 - **Modifiche offline**: dettagli di una tappa (nome, durata, orario fisso, note, orari di apertura), titolo, note e
-  ora di partenza della giornata, eliminazione di una tappa. Si applicano subito sul dispositivo (orari ricalcolati
+  ora di partenza della giornata, eliminazione di una tappa, spese (nuove, modificate, eliminate). Si applicano subito sul dispositivo (orari ricalcolati
   a cascata come sul server) e vanno in coda. Aggiunte, spostamenti, mezzi e ottimizzazione richiedono i servizi di
   percorso: da offline l'app lo spiega.
 - **Ritorno della rete**: un controllo ogni 15 secondi (o "Riprova") ritrova il server; la coda parte nell'ordine
@@ -145,6 +145,22 @@ senza rete, continua a funzionare con quelle.
 - **Mappe**: su Android flutter_map conserva le tile già viste (cache integrata), quindi le zone guardate restano
   disponibili offline. Lo scaricamento di un'intera zona arriverà con le tile self-hosted (M9): la policy di
   tile.openstreetmap.org non permette download massivi.
+
+## Spese e documenti
+
+Nella schermata del viaggio le sezioni **Programma**, **Spese** e **Documenti**.
+
+- **Spese**: descrizione, categoria, importo e valuta, chi ha pagato, tra chi si divide (di base tutti), giornata e
+  tappa facoltative. In una valuta diversa da quella del viaggio si indica il cambio; il server salva l'importo
+  convertito al centesimo. Il riepilogo (totale, categorie, saldo di ciascuno e pagamenti che pareggiano i conti)
+  si calcola sul dispositivo, quindi funziona anche offline. Chi esce dal viaggio resta nelle spese già segnate.
+  Le spese create dal client hanno un id generato sul dispositivo: se la coda offline le reinvia non si duplicano.
+- **Documenti**: PDF, immagini (JPG, PNG, WEBP, GIF, HEIC) e testo fino a 20 MB (`Attachments:MaxBytes`),
+  collegabili a una giornata, una tappa, un pernottamento o una spesa. Il tipo si ricava dall'estensione e il nome
+  del file si ripulisce. I file stanno nella cartella `Storage:RootPath` (in produzione un volume Docker); si
+  aprono con un link firmato valido 10 minuti (`Attachments:LinkLifetime`), così il browser li apre in una nuova
+  scheda senza token. Eliminando il viaggio si eliminano anche i suoi file.
+- Permessi: chi modifica aggiunge spese e documenti, chi può solo vedere li consulta e li scarica.
 
 ## Test
 

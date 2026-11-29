@@ -91,6 +91,8 @@ class TripController extends AsyncNotifier<Trip> {
         version: trip.version,
         members: trip.members,
         lodgings: trip.lodgings,
+        expenses: trip.expenses,
+        attachments: trip.attachments,
         days: [for (final d in trip.days) d.id == day.id ? day : d],
       );
 }

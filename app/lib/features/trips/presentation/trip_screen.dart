@@ -13,18 +13,24 @@ import '../application/trip_live.dart';
 import '../data/trip_models.dart';
 import '../data/trip_realtime.dart';
 import '../data/trips_repository.dart';
+import 'budget_view.dart';
 import 'day_map.dart';
 import 'day_timeline.dart';
+import 'documents_view.dart';
 import 'live_widgets.dart';
 import 'lodgings_sheet.dart';
 import 'members_dialog.dart';
 import 'trip_form_dialog.dart';
 
-/// Pianificazione di un viaggio: elenco delle giornate e percorso della giornata scelta.
+/// Sezioni della schermata del viaggio.
+enum TripSection { plan, budget, documents }
+
+/// Pianificazione di un viaggio: elenco delle giornate e percorso della giornata scelta, spese e documenti.
 class TripScreen extends ConsumerStatefulWidget {
-  const TripScreen({super.key, required this.tripId});
+  const TripScreen({super.key, required this.tripId, this.initialSection = TripSection.plan});
 
   final String tripId;
+  final TripSection initialSection;
 
   @override
   ConsumerState<TripScreen> createState() => _TripScreenState();
@@ -32,6 +38,7 @@ class TripScreen extends ConsumerStatefulWidget {
 
 class _TripScreenState extends ConsumerState<TripScreen> {
   String? _selectedDayId;
+  late var _section = widget.initialSection;
 
   /// Su schermi stretti mostra la mappa al posto dell'elenco delle tappe.
   var _showMap = false;
@@ -128,8 +135,18 @@ class _TripScreenState extends ConsumerState<TripScreen> {
         final width = MediaQuery.sizeOf(context).width;
         final compact = width < Breakpoints.medium;
         final day = _selectedDay(trip);
+        // Su schermi larghi le sezioni stanno nell'intestazione, così la giornata ha più spazio in altezza.
+        final inlineTabs = width >= Breakpoints.expanded;
+        final tabs = _SectionTabs(
+          trip: trip,
+          compact: compact,
+          inline: inlineTabs,
+          selected: _section,
+          onSelect: (section) => setState(() => _section = section),
+        );
         final header = _TripHeader(
           trip: trip,
+          tabs: inlineTabs ? tabs : null,
           live: live,
           me: me,
           compact: compact,
@@ -138,6 +155,18 @@ class _TripScreenState extends ConsumerState<TripScreen> {
           onLodgings: () => showLodgingsSheet(context, trip.id),
           onDelete: () => _delete(trip),
         );
+        final section = switch (_section) {
+          TripSection.budget => BudgetView(trip: trip),
+          TripSection.documents => DocumentsView(trip: trip),
+          TripSection.plan => null,
+        };
+        if (section != null) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [header, if (!inlineTabs) tabs, const Divider(), Expanded(child: section)],
+          );
+        }
+
         final timeline = DayTimeline(trip: trip, day: day, dayIndex: trip.days.indexOf(day));
         final hasMap = day.stops.isNotEmpty || day.start != null || day.end != null;
         final sideMap = width >= _mapPaneWidth;
@@ -164,6 +193,7 @@ class _TripScreenState extends ConsumerState<TripScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               header,
+              tabs,
               _DayStrip(trip: trip, viewers: live.viewers, selected: day, onSelect: _select),
               const Divider(),
               Expanded(child: dayView),
@@ -174,6 +204,7 @@ class _TripScreenState extends ConsumerState<TripScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             header,
+            if (!inlineTabs) tabs,
             const Divider(),
             Expanded(
               child: Row(
@@ -206,9 +237,50 @@ class _TripScreenState extends ConsumerState<TripScreen> {
   }
 }
 
+/// Programma, spese e documenti del viaggio.
+class _SectionTabs extends StatelessWidget {
+  const _SectionTabs({required this.trip, required this.compact, required this.selected, required this.onSelect, this.inline = false});
+
+  final Trip trip;
+  final bool compact;
+
+  /// Dentro la riga dell'intestazione invece che sotto.
+  final bool inline;
+  final TripSection selected;
+  final ValueChanged<TripSection> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final documents = trip.attachments.length;
+    final segmented = SegmentedButton<TripSection>(
+      key: const Key('trip-sections'),
+      showSelectedIcon: false,
+      segments: [
+        // Su mobile solo il testo: con le icone le etichette andrebbero a capo.
+        ButtonSegment(value: TripSection.plan, icon: compact ? null : const Icon(Icons.route_outlined, size: 18), label: const Text('Programma')),
+        ButtonSegment(
+            value: TripSection.budget, icon: compact ? null : const Icon(Icons.account_balance_wallet_outlined, size: 18), label: const Text('Spese')),
+        ButtonSegment(
+          value: TripSection.documents,
+          icon: compact ? null : const Icon(Icons.folder_outlined, size: 18),
+          label: Text(compact || documents == 0 ? 'Documenti' : 'Documenti ($documents)'),
+        ),
+      ],
+      selected: {selected},
+      onSelectionChanged: (s) => onSelect(s.single),
+    );
+    if (inline) return segmented;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(compact ? 16 : 24, 0, compact ? 16 : 24, compact ? 8 : 12),
+      child: compact ? segmented : Align(alignment: Alignment.centerLeft, child: segmented),
+    );
+  }
+}
+
 class _TripHeader extends ConsumerWidget {
   const _TripHeader({
     required this.trip,
+    this.tabs,
     required this.live,
     required this.me,
     required this.compact,
@@ -219,6 +291,9 @@ class _TripHeader extends ConsumerWidget {
   });
 
   final Trip trip;
+
+  /// Sezioni del viaggio, se stanno nell'intestazione.
+  final Widget? tabs;
   final TripLive live;
   final String? me;
   final bool compact;
@@ -298,6 +373,16 @@ class _TripHeader extends ConsumerWidget {
               padding: const EdgeInsets.only(left: 8),
               child: DayViewers(trip: trip, viewers: live.viewers, radius: 13, message: live.viewers.map((v) => viewerWhere(trip, v)).join('\n')),
             ),
+          if (tabs != null) ...[
+            const SizedBox(width: 16),
+            // Con testi più lunghi (es. caratteri ingranditi) le sezioni scorrono invece di uscire dalla riga.
+            ConstrainedBox(
+              // Resta sempre spazio per il nome del viaggio e i partecipanti.
+              constraints: BoxConstraints(maxWidth: (MediaQuery.sizeOf(context).width - 880).clamp(160, 640)),
+              child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: tabs),
+            ),
+            const SizedBox(width: 24),
+          ],
           if (!compact) ...[
             PresenceAvatars(trip: trip, viewers: live.viewers, me: me),
             const SizedBox(width: 12),

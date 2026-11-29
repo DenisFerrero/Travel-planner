@@ -27,6 +27,11 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public FakeTimeProvider Clock { get; } = new(DateTimeOffset.UtcNow);
 
+    /// <summary>Cartella temporanea degli allegati, cancellata alla fine.</summary>
+    public string StorageRoot { get; } = Path.Combine(Path.GetTempPath(), $"travel-planner-tests-{Guid.NewGuid():N}");
+
+    public const int MaxAttachmentBytes = 64 * 1024;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -36,6 +41,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Security:HashPepper", "test-hash-pepper-0123456789-0123456789");
         builder.UseSetting("RateLimiting:AuthPermitPerMinute", "10000");
         builder.UseSetting("Auth:BootstrapAdmins:0", BootstrapAdminEmail);
+        builder.UseSetting("Storage:RootPath", StorageRoot);
+        builder.UseSetting("Attachments:MaxBytes", MaxAttachmentBytes.ToString());
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IEmailSender>();
@@ -97,6 +104,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await base.DisposeAsync();
         await _db.DisposeAsync();
+        if (Directory.Exists(StorageRoot))
+            Directory.Delete(StorageRoot, recursive: true);
     }
 }
 
