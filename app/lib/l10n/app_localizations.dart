@@ -2653,6 +2653,48 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Tutti i viaggi'**
   String get tripAllTrips;
+
+  /// No description provided for @coverageOutside.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{Un luogo del viaggio è fuori dalle zone coperte} other{{count} luoghi del viaggio sono fuori dalle zone coperte}} ({regions})'**
+  String coverageOutside(int count, String regions);
+
+  /// No description provided for @coverageRouting.
+  ///
+  /// In it, this message translates to:
+  /// **'lì i tempi di percorso sono stimati.'**
+  String get coverageRouting;
+
+  /// No description provided for @coverageMap.
+  ///
+  /// In it, this message translates to:
+  /// **'lì la mappa è meno dettagliata e non si scarica per l\'uso offline.'**
+  String get coverageMap;
+
+  /// No description provided for @coverageBoth.
+  ///
+  /// In it, this message translates to:
+  /// **'lì i tempi di percorso sono stimati e la mappa è meno dettagliata.'**
+  String get coverageBoth;
+
+  /// No description provided for @coveragePlaces.
+  ///
+  /// In it, this message translates to:
+  /// **'Fuori zona: {places}'**
+  String coveragePlaces(String places);
+
+  /// No description provided for @coverageMore.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{un altro} other{altri {count}}}'**
+  String coverageMore(int count);
+
+  /// No description provided for @coverageHide.
+  ///
+  /// In it, this message translates to:
+  /// **'Nascondi'**
+  String get coverageHide;
 }
 
 class _AppLocalizationsDelegate

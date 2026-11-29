@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Pubblica o aggiorna l'installazione di produzione: scarica le immagini di app web e API da GitHub Container
 # Registry e avvia i servizi (le migrazioni del database partono da sole). Dopo, gli aggiornamenti li fa Watchtower.
-# Uso: infra/scripts/deploy.sh [--build] [--routing]
-#   --build     compila le immagini in locale dai sorgenti invece di scaricarle (es. modifiche non pubblicate)
-#   --routing   avvia anche Valhalla e OpenTripPlanner
+# Uso: infra/scripts/deploy.sh [--build] [--routing] [--geocoding]
+#   --build      compila le immagini in locale dai sorgenti invece di scaricarle (es. modifiche non pubblicate)
+#   --routing    avvia anche Valhalla e OpenTripPlanner
+#   --geocoding  avvia anche Photon, la ricerca dei luoghi self-hosted
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -12,10 +13,12 @@ COMPOSE=(docker compose -f "$ROOT/infra/docker-compose.yml" --env-file "$ENV_FIL
 
 build=false
 profiles=()
+images=(api caddy)
 for arg in "$@"; do
   case "$arg" in
     --build) build=true ;;
     --routing) profiles+=(--profile routing) ;;
+    --geocoding) profiles+=(--profile geocoding); images+=(photon) ;;
     *) echo "Opzione sconosciuta: $arg" >&2; exit 2 ;;
   esac
 done
@@ -36,7 +39,7 @@ esac
 
 if [[ "$build" == true ]]; then
   echo "Compilo le immagini dai sorgenti..."
-  "${COMPOSE[@]}" build api caddy
+  "${COMPOSE[@]}" "${profiles[@]}" build "${images[@]}"
 else
   echo "Scarico le immagini..."
   "${COMPOSE[@]}" "${profiles[@]}" pull

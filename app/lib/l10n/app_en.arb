@@ -425,5 +425,12 @@
   "expenseStopOptional": "Stop (optional)",
   "expenseNoStop": "No particular stop",
   "openingClosed": "Closed on this day",
-  "tripAllTrips": "All trips"
+  "tripAllTrips": "All trips",
+  "coverageOutside": "{count, plural, =1{One place in this trip is outside the covered areas} other{{count} places in this trip are outside the covered areas}} ({regions})",
+  "coverageRouting": "travel times there are estimates.",
+  "coverageMap": "the map there is less detailed and can't be downloaded for offline use.",
+  "coverageBoth": "travel times there are estimates and the map is less detailed.",
+  "coveragePlaces": "Outside: {places}",
+  "coverageMore": "{count, plural, =1{one more} other{{count} more}}",
+  "coverageHide": "Hide"
 }

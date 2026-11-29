@@ -1,5 +1,6 @@
 # Produzione su VPS: Caddy (HTTPS automatico) davanti ad app web e API, Postgres/PostGIS, backup notturni.
 # Valhalla e OpenTripPlanner sono facoltativi (profilo "routing"): senza, l'API usa tempi stimati.
+# Photon, la ricerca dei luoghi self-hosted, pure (profilo "geocoding"): senza, si usa l'istanza pubblica.
 #
 # App web e API arrivano come immagini pronte da GitHub Container Registry (le pubblica la pipeline a ogni
 # rilascio) e Watchtower le aggiorna da solo. Con `deploy.sh --build` si compilano invece in locale dai sorgenti.
@@ -61,8 +62,15 @@ services:
       Map__BasemapUrl: ${MAP_BASEMAP_URL:-}
       Map__TileUrl: ${MAP_TILE_URL:-}
       Map__TileAttribution: ${MAP_ATTRIBUTION:-© OpenStreetMap}
+      # Ricerca dei luoghi: http://photon:2322 con il profilo "geocoding"; la riserva serve per i paesi non importati.
+      Geocoding__PhotonBaseUrl: ${GEOCODING_URL:-https://photon.komoot.io}
+      Geocoding__FallbackBaseUrl: ${GEOCODING_FALLBACK_URL:-https://photon.komoot.io}
+      # Zone coperte, mostrate dall'app (GET /api/regions): i file di infra/regions indicati in REGIONS.
+      Regions__Directory: /regions
+      Regions__Active: ${REGIONS:-}
     volumes:
       - attachments:/data/attachments
+      - ./regions:/regions:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -153,6 +161,22 @@ services:
       JAVA_TOOL_OPTIONS: -Xmx${OTP_MEMORY:-2g}
     volumes:
       - ./data/otp:/var/opentripplanner
+
+  # Ricerca dei luoghi su OpenStreetMap (infra/photon). Dati da infra/scripts/build-geocoding.sh.
+  # Niente aggiornamenti automatici: con un'altra versione di Photon il database va reimportato.
+  photon:
+    image: ${IMAGE_REGISTRY:-ghcr.io/denisferrero}/travel-planner-photon:${PHOTON_VERSION:-1.3.0}
+    build:
+      context: .
+      dockerfile: photon/Dockerfile
+      args:
+        PHOTON_VERSION: ${PHOTON_VERSION:-1.3.0}
+    profiles: ["geocoding"]
+    restart: unless-stopped
+    environment:
+      PHOTON_HEAP: ${PHOTON_HEAP:-2g}
+    volumes:
+      - ./data/photon:/photon
 
 volumes:
   caddy-data:

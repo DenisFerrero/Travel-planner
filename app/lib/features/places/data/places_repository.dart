@@ -28,6 +28,9 @@ class PlacesRepository {
           'address': result.address,
           'category': result.category.apiName,
           'osmRef': result.osmRef,
+          'openingHours': result.openingHours,
+          'website': result.website,
+          'phone': result.phone,
           'collectionIds': collectionIds,
         }));
     return Place.fromJson(response.data as Map<String, dynamic>);

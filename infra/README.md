@@ -130,6 +130,17 @@ Poi in `.env.production`: `VALHALLA_ENABLED=true`, `TRANSIT_ENABLED=true`, `TRAN
 stampa il testo da usare) e `infra/scripts/deploy.sh --routing`. I feed GTFS coprono pochi mesi: rilanciare lo
 script periodicamente.
 
+### Ricerca dei luoghi e zone coperte
+
+Photon self-hosted (orari, sito e telefono dei luoghi, nessuna dipendenza da photon.komoot.io):
+
+```bash
+infra/scripts/build-geocoding.sh            # dump del paese da PHOTON_DUMP_URL delle regioni di REGIONS
+```
+
+Poi `GEOCODING_URL=http://photon:2322` e `infra/scripts/deploy.sh --geocoding`. `REGIONS` in `.env.production`
+dice anche all'app quali zone sono coperte (`GET /api/regions`). Dettagli: `docs/mappe-e-percorsi.md`.
+
 ### Mappa e mappe offline
 
 La mappa consigliata è un basemap vettoriale servito dalla VPS: un solo file PMTiles con la zona delle regioni,

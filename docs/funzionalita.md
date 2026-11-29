@@ -24,7 +24,9 @@ nell'archivio sicuro del telefono.
 ## Luoghi
 
 Ogni persona salva i propri luoghi (musei, ristoranti, panorami…), indipendenti dai viaggi, e li organizza in
-collezioni e tag. Si cercano su OpenStreetMap; nome, categoria e orari di apertura arrivano già compilati.
+collezioni e tag. Si cercano su OpenStreetMap, con i nomi nella lingua dell'app: nome, indirizzo e categoria
+arrivano già compilati e, con la [ricerca self-hosted](mappe-e-percorsi.md#ricerca-dei-luoghi), anche orari di
+apertura, sito e telefono.
 
 ![Luoghi salvati](screens/places_desktop.png){ .screen }
 
@@ -65,6 +67,11 @@ da cui passare. Con i mezzi pubblici l'app mostra linee, fermate, cambi e orari 
 
 I servizi di percorso sono facoltativi: senza, i tempi sono stimati dalla distanza in linea d'aria e l'app lo
 indica. Vedi [Mappe e percorsi](mappe-e-percorsi.md).
+
+Se l'installazione dichiara le sue [zone coperte](mappe-e-percorsi.md#zone-coperte) e un viaggio ne esce, sopra
+il programma compare un avviso con i luoghi fuori zona: lì i tempi sono stimati e la mappa è meno dettagliata.
+
+![Avviso per i luoghi fuori dalle zone coperte](screens/trip_day_outside_desktop.png){ .screen }
 
 ## Ottimizzazione dell'ordine
 

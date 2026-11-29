@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:travel_planner/core/map/basemap.dart';
+import 'package:travel_planner/core/map/regions.dart';
 import 'package:travel_planner/core/api/api_exception.dart';
 import 'package:travel_planner/features/places/data/place_models.dart';
 import 'package:travel_planner/features/places/data/places_repository.dart';
@@ -209,7 +210,10 @@ class FakeTripsRepository implements TripsRepository {
   /// Basemap pubblicato dal server finto (nullo = solo tile raster, come nei test che non riguardano le mappe).
   final BasemapConfig? basemapConfig;
 
-  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false, bool withBudget = false, this.expensesUrl, this.basemapConfig}) {
+  /// Zone coperte dichiarate dal server finto (vuoto = nessuna, come in un'installazione senza REGIONS).
+  final List<CoverageRegion> coverage;
+
+  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false, bool withBudget = false, this.expensesUrl, this.basemapConfig, this.coverage = const []}) {
     if (empty) return;
     if (withBudget) _sampleBudget();
     if (withHotel) _lodgings.add(_Lodging('l-1', sampleHotel, DateTime(2027, 4, 10), 3, notes: 'Check-in dalle 14'));
@@ -630,6 +634,9 @@ class FakeTripsRepository implements TripsRepository {
 
   @override
   Future<MapConfig> mapConfig() async => MapConfig(basemap: basemapConfig);
+
+  @override
+  Future<List<CoverageRegion>> regions() async => coverage;
 
   @override
   Future<RoutingStatus> routingStatus() async => RoutingStatus(

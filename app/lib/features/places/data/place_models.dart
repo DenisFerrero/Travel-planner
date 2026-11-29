@@ -105,6 +105,9 @@ class GeocodingResult {
     required this.category,
     this.address,
     this.osmRef,
+    this.openingHours,
+    this.website,
+    this.phone,
   });
 
   final String name;
@@ -114,6 +117,11 @@ class GeocodingResult {
   final String? address;
   final String? osmRef;
 
+  /// Orari (formato OpenStreetMap), sito e telefono: ci sono se l'istanza di ricerca li ha importati.
+  final String? openingHours;
+  final String? website;
+  final String? phone;
+
   factory GeocodingResult.fromJson(Map<String, dynamic> json) => GeocodingResult(
         name: json['name'] as String,
         latitude: (json['latitude'] as num).toDouble(),
@@ -121,5 +129,8 @@ class GeocodingResult {
         category: PlaceCategory.fromApi(json['category'] as String?),
         address: json['address'] as String?,
         osmRef: json['osmRef'] as String?,
+        openingHours: json['openingHours'] as String?,
+        website: json['website'] as String?,
+        phone: json['phone'] as String?,
       );
 }
