@@ -1,6 +1,7 @@
 using System.Buffers.Text;
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Users;
@@ -15,7 +16,8 @@ public class AuthService(
     ISecretHasher hasher,
     IAccessTokenIssuer accessTokenIssuer,
     IOptions<AuthOptions> options,
-    TimeProvider clock)
+    TimeProvider clock,
+    ILogger<AuthService> logger)
 {
     private readonly AuthOptions _options = options.Value;
 
@@ -40,21 +42,33 @@ public class AuthService(
             return OtpRequestResult.Throttled;
 
         var code = GenerateCode(_options.OtpLength);
-        db.OtpCodes.Add(new OtpCode
+        var otp = new OtpCode
         {
             Email = normalized,
             CodeHash = hasher.Hash(code),
             CreatedAt = now,
             ExpiresAt = now + _options.OtpLifetime,
-        });
+        };
+        db.OtpCodes.Add(otp);
         await db.SaveChangesAsync(ct);
 
         var minutes = (int)_options.OtpLifetime.TotalMinutes;
-        await emailSender.SendAsync(new EmailMessage(
-            normalized,
-            $"Il tuo codice di accesso: {code}",
-            $"Il tuo codice di accesso a Travel Planner è {code}.\n\nScade tra {minutes} minuti. Se non hai richiesto tu l'accesso, ignora questa email."),
-            ct);
+        try
+        {
+            await emailSender.SendAsync(new EmailMessage(
+                normalized,
+                $"Il tuo codice di accesso: {code}",
+                $"Il tuo codice di accesso a Travel Planner è {code}.\n\nScade tra {minutes} minuti. Se non hai richiesto tu l'accesso, ignora questa email."),
+                ct);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            // Il codice mai arrivato non conta per i limiti: l'utente può riprovare appena la posta torna a funzionare.
+            logger.LogError(e, "Invio del codice di accesso non riuscito");
+            db.OtpCodes.Remove(otp);
+            await db.SaveChangesAsync(CancellationToken.None);
+            return OtpRequestResult.EmailFailed;
+        }
 
         return OtpRequestResult.Sent;
     }

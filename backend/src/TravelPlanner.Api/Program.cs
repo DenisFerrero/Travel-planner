@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using TravelPlanner.Api;
@@ -14,6 +15,18 @@ using TravelPlanner.Infrastructure;
 using TravelPlanner.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
+
+if (builder.Environment.IsProduction())
+{
+    ProductionChecks.Ensure(builder.Configuration);
+    // Una riga JSON per evento: la leggono `docker compose logs` e qualunque raccoglitore di log.
+    builder.Logging.ClearProviders();
+    builder.Logging.AddJsonConsole(options =>
+    {
+        options.UseUtcTimestamp = true;
+        options.TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffZ";
+    });
+}
 
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
@@ -90,6 +103,9 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapHealthChecks("/health");
+// Per orchestratori e monitoraggio: "live" = il processo risponde, "ready" = anche il database è raggiungibile.
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Name == "database" });
 
 app.MapGet("/api/version", () => new { name = "TravelPlanner.Api", version = typeof(Program).Assembly.GetName().Version?.ToString() })
     .WithName("GetVersion");

@@ -1,0 +1,39 @@
+# Un solo dominio: l'app web e, sotto /api e /hubs, l'API (così niente CORS e cookie di terze parti).
+# Il certificato HTTPS si ottiene e rinnova da solo (Let's Encrypt): il DNS del dominio deve puntare alla VPS.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	@api path /api/* /hubs/* /health /health/*
+	handle @api {
+		# SignalR usa WebSocket: Caddy li inoltra senza configurazione aggiuntiva.
+		reverse_proxy api:8080
+	}
+
+	handle {
+		root * /srv/web
+		# Le pagine dell'app (es. /trips/123) sono gestite da Flutter: si serve sempre index.html.
+		try_files {path} /index.html
+		file_server
+	}
+
+	# index.html e il service worker vanno sempre ricontrollati, altrimenti dopo un aggiornamento resta la versione vecchia.
+	@entry path / /index.html /flutter_service_worker.js /flutter_bootstrap.js /version.json
+	header @entry Cache-Control "no-cache"
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(self)"
+		-Server
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

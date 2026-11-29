@@ -115,8 +115,13 @@ public partial class FakeEmailSender : IEmailSender
 
     public IReadOnlyCollection<EmailMessage> Sent => _sent;
 
+    /// <summary>Se vero, simula un server di posta che rifiuta l'invio.</summary>
+    public bool Fail { get; set; }
+
     public Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
     {
+        if (Fail)
+            throw new IOException("SMTP non raggiungibile");
         _sent.Enqueue(message);
         return Task.CompletedTask;
     }

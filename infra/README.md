@@ -59,3 +59,68 @@ Lo stato è visibile in `GET /api/routing/status` e in `/health`. In produzione 
 impostazione predefinita (`appsettings.json`): vanno attivati esplicitamente.
 
 Lo script di provisioning per regioni configurabili (`regions.yml`) arriva in M9.
+
+## Produzione
+
+Su una VPS con Docker: Caddy (HTTPS automatico con Let's Encrypt) serve l'app web e, sotto `/api` e `/hubs`,
+l'API, tutto sullo stesso dominio. Postgres/PostGIS e gli allegati stanno in volumi Docker; un servizio fa i
+backup ogni notte. Valhalla e OTP restano facoltativi.
+
+### Prima installazione
+
+1. Puntare il DNS del dominio (record A/AAAA) sulla VPS e aprire le porte 80 e 443.
+2. Configurare:
+   ```bash
+   cp infra/.env.production.example infra/.env.production
+   openssl rand -base64 48   # una volta per JWT_SIGNING_KEY e una per HASH_PEPPER
+   ```
+   Servono anche un server SMTP reale (con SPF/DKIM sul dominio) e l'email del primo amministratore.
+   L'API non parte se mancano o se sono rimasti i segreti di sviluppo: il motivo è nei log.
+3. Pubblicare:
+   ```bash
+   infra/scripts/deploy.sh             # compila l'app web e avvia tutto
+   infra/scripts/deploy.sh --skip-web  # sulla VPS senza Flutter, dopo aver copiato app/build/web
+   ```
+   Le migrazioni del database partono da sole all'avvio dell'API. Per aggiornare: `git pull` e di nuovo `deploy.sh`.
+
+### Controlli e log
+
+- `https://<dominio>/health/live`: il processo risponde; `/health/ready`: anche il database;
+  `/health`: tutto, compresi i servizi di percorso (`Degraded` se spenti, non un errore).
+- Log in JSON, una riga per evento: `docker compose -f infra/docker-compose.yml --env-file infra/.env.production logs -f api caddy`.
+- Un servizio esterno (es. Uptime Kuma, healthchecks.io) può interrogare `/health/ready` e avvisare se smette di rispondere.
+
+### Backup e ripristino
+
+Ogni notte alle `BACKUP_HOUR` il servizio `backup` salva in `BACKUP_DIR` il dump del database (`db-*.dump`) e
+l'archivio degli allegati (`attachments-*.tar.gz`); tiene `BACKUP_KEEP_DAYS` giorni. Copiare la cartella anche
+fuori dalla VPS (es. `rclone` o `restic` verso uno storage esterno): un backup sulla stessa macchina non protegge
+da un guasto del disco.
+
+```bash
+docker compose -f infra/docker-compose.yml --env-file infra/.env.production run --rm backup now   # backup immediato
+infra/scripts/restore.sh infra/backups/db-20270410-030000.dump infra/backups/attachments-20270410-030000.tar.gz
+```
+
+Il ripristino chiede conferma, ferma l'API, sostituisce database e allegati e la riavvia.
+
+### Percorsi reali per una o più regioni
+
+Ogni regione è un file in `infra/regions/` (`OSM_URL`, `GTFS_URLS`, `TRANSIT_ATTRIBUTION`); `torino.env` è
+l'esempio. Per aggiungerne una: copiarlo, indicare l'estratto OSM (Geofabrik per le regioni, BBBike per le città)
+e i feed GTFS, verificandone la licenza.
+
+```bash
+infra/scripts/build-region.sh torino            # scarica, costruisce il grafo OTP e riavvia Valhalla e OTP
+infra/scripts/build-region.sh torino milano     # più regioni nello stesso grafo (più RAM per OTP)
+```
+
+Poi in `.env.production`: `VALHALLA_ENABLED=true`, `TRANSIT_ENABLED=true`, `TRANSIT_ATTRIBUTION=...` (lo script
+stampa il testo da usare) e `infra/scripts/deploy.sh --routing`. I feed GTFS coprono pochi mesi: rilanciare lo
+script periodicamente.
+
+### Mappa
+
+L'app web usa i tile indicati da `MAP_TILE_URL` e `MAP_ATTRIBUTION` (fissati al momento della build). I tile di
+tile.openstreetmap.org sono ammessi solo per un uso leggero e con l'attribuzione: per un gruppo di amici bastano,
+con più utenti conviene un fornitore (MapTiler, Stadia, Thunderforest...) o un server di tile proprio.
