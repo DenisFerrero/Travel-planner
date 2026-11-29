@@ -7,6 +7,9 @@ Applicazione web + Android per pianificare viaggi, punti di interesse e giornate
 | `app/` | Client Flutter (web + Android) |
 | `backend/` | API ASP.NET Core (.NET 10), PostgreSQL/PostGIS |
 | `infra/` | Docker Compose, Valhalla, OpenTripPlanner, script di provisioning |
+| `docs/` | Documentazione (MkDocs Material), pubblicata su GitHub Pages |
+
+Documentazione completa: <https://denisferrero.github.io/Travel-planner/>. L'app è in italiano e inglese.
 
 ## Avvio rapido (sviluppo)
 
@@ -74,8 +77,9 @@ d'aria e lo dice (`source: "estimate"`, `estimateReason`). Dettagli e comandi in
 
 L'app mostra le tratte nella timeline e la mappa della giornata (affiancata sopra i 1200 px, con il pulsante
 "Mappa" su schermi più stretti). Lo sfondo è il basemap vettoriale indicato dall'API (`Map:BasemapUrl`,
-vedi [infra/README.md](infra/README.md#mappa-e-mappe-offline)); senza, si usano i tile raster di
-`--dart-define=MAP_TILE_URL=...` (predefinito: tile di OpenStreetMap, adatte solo allo sviluppo).
+vedi [infra/README.md](infra/README.md#mappa-e-mappe-offline)); senza, i tile raster indicati dall'API
+(`Map:TileUrl`) o, in mancanza, quelli di `--dart-define=MAP_TILE_URL=...` (predefinito: tile di OpenStreetMap,
+adatte solo allo sviluppo).
 
 ## Pernottamenti, partenza e arrivo
 
@@ -169,15 +173,15 @@ Nella schermata del viaggio le sezioni **Programma**, **Spese** e **Documenti**.
 
 ## Produzione
 
-Deploy su VPS con Docker (Caddy con HTTPS, backup notturni, regioni di percorso): vedi
-[infra/README.md](infra/README.md#produzione).
+Deploy su VPS con Docker: immagini pubblicate su GitHub Container Registry dalla pipeline `images`
+(test, poi `ghcr.io/denisferrero/travel-planner-api` e `-web` per amd64/arm64), aggiornate da Watchtower;
+Caddy con HTTPS, backup notturni, regioni di percorso. Vedi [infra/README.md](infra/README.md#produzione).
 
 ### Android
 
 ```bash
 cp app/android/key.properties.example app/android/key.properties   # e la chiave .jks indicata nel file
-cd app && flutter build appbundle --release --dart-define=API_BASE_URL=https://viaggi.example.com \
-  --dart-define=MAP_TILE_URL=... --dart-define=MAP_ATTRIBUTION=...
+cd app && flutter build appbundle --release --dart-define=API_BASE_URL=https://viaggi.example.com
 ```
 
 Senza `key.properties` la build di rilascio è firmata con la chiave di debug (utile solo per provare). La chiave
@@ -188,4 +192,10 @@ l'app sui telefoni degli amici senza Play Store basta `flutter build apk --relea
 
 ```bash
 dotnet test backend   # richiede Docker: gli integration test avviano Postgres/PostGIS con Testcontainers
+cd app && flutter test
 ```
+
+## Lingue
+
+App e server parlano italiano e inglese: testi dell'app in `app/lib/l10n/*.arb`, messaggi del server tradotti
+dal dizionario `backend/src/TravelPlanner.Api/Localization/messages.en.json` secondo `Accept-Language`.

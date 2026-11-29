@@ -629,7 +629,7 @@ class FakeTripsRepository implements TripsRepository {
   }
 
   @override
-  Future<BasemapConfig?> basemap() async => basemapConfig;
+  Future<MapConfig> mapConfig() async => MapConfig(basemap: basemapConfig);
 
   @override
   Future<RoutingStatus> routingStatus() async => RoutingStatus(

@@ -1,0 +1,45 @@
+# Pipeline CI/CD
+
+Tre workflow GitHub Actions in `.github/workflows/`:
+
+| Workflow | Quando | Cosa fa |
+|---|---|---|
+| `backend` | push su altri rami e pull request che toccano `backend/` | build e test .NET (Postgres in Testcontainers), compila l'immagine Docker |
+| `app` | push su altri rami e pull request che toccano `app/` | `flutter analyze` e test (esclusi i golden) |
+| `images` | push su `main`, tag `v*`, avvio manuale | lancia `backend` e `app`; se passano, pubblica le immagini |
+| `docs` | push su `main` che tocca il sito o i golden | pubblica questo sito su GitHub Pages |
+
+## Immagini
+
+`images` costruisce per **linux/amd64** e **linux/arm64** e pubblica su GitHub Container Registry:
+
+- `ghcr.io/denisferrero/travel-planner-api` (`backend/src/TravelPlanner.Api/Dockerfile`);
+- `ghcr.io/denisferrero/travel-planner-web` (`app/Dockerfile`: build Flutter e Caddy con `infra/Caddyfile`).
+
+Le compilazioni girano sulla piattaforma del runner e producono il risultato per quella di destinazione, senza
+emulazione: .NET con `dotnet publish -a`, mentre l'app web non dipende dall'architettura.
+
+| Evento | Tag |
+|---|---|
+| push su `main` | `latest`, `sha-<commit>` |
+| tag `v1.2.3` | `1.2.3`, `1.2`, `1`, `sha-<commit>` |
+
+In produzione Watchtower segue il tag indicato da `IMAGE_TAG` (vedi
+[Produzione e aggiornamenti](produzione.md#aggiornamenti-automatici)).
+
+## Pubblicare una versione
+
+```bash
+git tag v1.2.0
+git push origin v1.2.0
+```
+
+Le installazioni con `IMAGE_TAG=1` o `IMAGE_TAG=1.2` la ricevono la notte stessa.
+
+## Impostazioni del repository (una volta)
+
+- **Pages**: Settings → Pages → Source: *GitHub Actions*.
+- **Pacchetti**: al primo push le immagini sono private. Per installare senza credenziali: pagina del
+  pacchetto → Package settings → Change visibility → *Public* (per entrambe). In alternativa, sulla VPS
+  `docker login ghcr.io` (vedi [Produzione](produzione.md#aggiornamenti-automatici)).
+- La pipeline usa solo `GITHUB_TOKEN`: non servono segreti.

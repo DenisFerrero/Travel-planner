@@ -8,6 +8,30 @@ import 'package:vector_tile_renderer/vector_tile_renderer.dart' as vtr;
 import 'offline_maps.dart';
 import 'pmtiles.dart';
 
+/// Mappa indicata dal server: basemap vettoriale e/o tile raster (nulli se non configurati).
+class MapConfig {
+  const MapConfig({this.basemap, this.tiles});
+
+  final BasemapConfig? basemap;
+  final RasterTiles? tiles;
+
+  factory MapConfig.fromJson(Map<String, dynamic> json, String base) => MapConfig(
+        basemap: json['basemap'] == null ? null : BasemapConfig.fromJson(json['basemap'] as Map<String, dynamic>, base),
+        tiles: json['tiles'] == null ? null : RasterTiles.fromJson(json['tiles'] as Map<String, dynamic>),
+      );
+}
+
+/// Tile raster ({z}/{x}/{y}), usati dove non c'è il basemap.
+class RasterTiles {
+  const RasterTiles({required this.url, required this.attribution});
+
+  final String url;
+  final String attribution;
+
+  factory RasterTiles.fromJson(Map<String, dynamic> json) =>
+      RasterTiles(url: json['url'] as String, attribution: json['attribution'] as String? ?? '© OpenStreetMap');
+}
+
 /// Basemap vettoriale pubblicato dal server (un file PMTiles servito da Caddy).
 class BasemapConfig {
   const BasemapConfig({required this.url, required this.attribution});

@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# Pubblica o aggiorna l'installazione di produzione:
-#  1. compila l'app web con l'API sullo stesso dominio (serve Flutter: altrimenti copiare app/build/web già pronta);
-#  2. ricostruisce l'immagine dell'API e avvia i servizi (le migrazioni del database partono da sole).
-# Uso: infra/scripts/deploy.sh [--skip-web] [--routing]
-#   --skip-web  non ricompila l'app web (es. sulla VPS senza Flutter, con app/build/web copiata a mano)
+# Pubblica o aggiorna l'installazione di produzione: scarica le immagini di app web e API da GitHub Container
+# Registry e avvia i servizi (le migrazioni del database partono da sole). Dopo, gli aggiornamenti li fa Watchtower.
+# Uso: infra/scripts/deploy.sh [--build] [--routing]
+#   --build     compila le immagini in locale dai sorgenti invece di scaricarle (es. modifiche non pubblicate)
 #   --routing   avvia anche Valhalla e OpenTripPlanner
 set -euo pipefail
 
@@ -11,11 +10,11 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 ENV_FILE="${ENV_FILE:-$ROOT/infra/.env.production}"
 COMPOSE=(docker compose -f "$ROOT/infra/docker-compose.yml" --env-file "$ENV_FILE")
 
-skip_web=false
+build=false
 profiles=()
 for arg in "$@"; do
   case "$arg" in
-    --skip-web) skip_web=true ;;
+    --build) build=true ;;
     --routing) profiles+=(--profile routing) ;;
     *) echo "Opzione sconosciuta: $arg" >&2; exit 2 ;;
   esac
@@ -30,24 +29,20 @@ set -a
 source "$ENV_FILE"
 set +a
 
-if [[ "$skip_web" == false ]]; then
-  echo "Compilo l'app web..."
-  (cd "$ROOT/app" && flutter build web --release \
-    --dart-define=API_BASE_URL= \
-    --dart-define="MAP_TILE_URL=${MAP_TILE_URL:-}" \
-    --dart-define="MAP_ATTRIBUTION=${MAP_ATTRIBUTION:-}")
-fi
-if [[ ! -f "$ROOT/app/build/web/index.html" ]]; then
-  echo "Manca app/build/web: compilala con Flutter o copiala sulla VPS prima di avviare." >&2
-  exit 1
-fi
-
 case "${BACKUP_DIR:-./backups}" in
   /*) mkdir -p "$BACKUP_DIR" ;;
   *) mkdir -p "$ROOT/infra/${BACKUP_DIR:-./backups}" ;;
 esac
+
+if [[ "$build" == true ]]; then
+  echo "Compilo le immagini dai sorgenti..."
+  "${COMPOSE[@]}" build api caddy
+else
+  echo "Scarico le immagini..."
+  "${COMPOSE[@]}" "${profiles[@]}" pull
+fi
 echo "Avvio i servizi..."
-"${COMPOSE[@]}" "${profiles[@]}" up -d --build --remove-orphans
+"${COMPOSE[@]}" "${profiles[@]}" up -d --no-build --remove-orphans
 
 echo "Attendo che l'API sia pronta..."
 for _ in $(seq 1 30); do

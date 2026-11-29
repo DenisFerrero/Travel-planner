@@ -1,0 +1,51 @@
+# Travel Planner
+
+App web e Android per preparare un viaggio con amici e famiglia: si salvano i luoghi che interessano, si
+costruiscono le giornate tappa per tappa e l'app calcola percorsi e orari a piedi, in bici, in auto o con i mezzi
+pubblici. Il viaggio si modifica insieme in tempo reale e resta consultabile anche senza rete.
+
+![Una giornata del viaggio: timeline delle tappe con tratte e orari, mappa con il percorso](screens/trip_day_hotel_desktop.png){ .screen }
+
+<div class="phones" markdown>
+<figure markdown>
+![Elenco dei viaggi](screens/trips_mobile.png){ .screen }
+<figcaption>I viaggi, con quelli disponibili offline</figcaption>
+</figure>
+<figure markdown>
+![Timeline della giornata](screens/trip_day_mobile.png){ .screen }
+<figcaption>La giornata: tappe, tratte, orari</figcaption>
+</figure>
+<figure markdown>
+![Tratta con i mezzi pubblici](screens/leg_transit_mobile.png){ .screen }
+<figcaption>Come arrivare con i mezzi</figcaption>
+</figure>
+<figure markdown>
+![Spese del viaggio](screens/budget_mobile.png){ .screen }
+<figcaption>Spese e conti tra i partecipanti</figcaption>
+</figure>
+</div>
+
+## In breve
+
+- **Luoghi** salvati una volta e riusati in ogni viaggio, cercati su OpenStreetMap.
+- **Giornate** con tappe riordinabili, orari calcolati a cascata, orari fissi e orari di apertura controllati.
+- **Percorsi reali** con Valhalla (piedi, bici, auto) e OpenTripPlanner (mezzi pubblici), facoltativi:
+  senza, l'app usa tempi stimati e lo dice.
+- **Ottimizzazione** dell'ordine delle tappe con Google OR-Tools.
+- **Collaborazione** in tempo reale, con ruoli e gestione dei conflitti.
+- **Offline** su Android: viaggi, modifiche in coda e mappe scaricate.
+- **Spese e documenti** del viaggio, con i conti già pareggiati.
+- **Italiano e inglese**, scelti dalla lingua del dispositivo o dall'account.
+- **Accesso su invito**, senza password: un codice via email.
+
+## Da dove partire
+
+| Per | Leggi |
+|---|---|
+| Installarla su una VPS e tenerla aggiornata | [Produzione e aggiornamenti](produzione.md) |
+| Avere mappe proprie e percorsi reali | [Mappe e percorsi](mappe-e-percorsi.md) |
+| Distribuire l'app ai telefoni | [App Android](android.md) |
+| Lavorare sul codice | [Architettura](architettura.md) e [Ambiente di sviluppo](sviluppo.md) |
+
+Il codice è su [GitHub](https://github.com/DenisFerrero/Travel-planner). Le immagini di questo sito sono i
+riferimenti grafici dei test dell'app: cambiano solo quando cambia l'app.

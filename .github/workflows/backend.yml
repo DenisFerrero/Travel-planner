@@ -1,10 +1,13 @@
 name: backend
 
 on:
+  # Su main i test li lancia la pipeline delle immagini (images.yml), prima di pubblicarle.
   push:
+    branches-ignore: [main]
     paths: ["backend/**", ".github/workflows/backend.yml"]
   pull_request:
     paths: ["backend/**", ".github/workflows/backend.yml"]
+  workflow_call:
 
 jobs:
   build-test:
@@ -22,8 +25,10 @@ jobs:
       - run: dotnet test --no-build -c Release
 
   docker-image:
+    # Nelle chiamate da images.yml l'immagine la compila e pubblica quella pipeline.
+    if: github.workflow == 'backend'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # L'immagine di produzione deve continuare a compilarsi (stesso Dockerfile usato da infra/docker-compose.yml).
-      - run: docker build -f backend/src/TravelPlanner.Api/Dockerfile -t travelplanner-api backend
+      # L'immagine di produzione deve continuare a compilarsi (stesso Dockerfile pubblicato su GHCR).
+      - run: docker build -f backend/src/TravelPlanner.Api/Dockerfile -t travel-planner-api backend
