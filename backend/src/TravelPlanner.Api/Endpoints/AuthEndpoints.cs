@@ -44,6 +44,9 @@ public static class AuthEndpoints
             OtpRequestResult.Sent => Results.Accepted(),
             OtpRequestResult.InvalidEmail => Results.ValidationProblem(
                 new Dictionary<string, string[]> { ["email"] = ["Indirizzo email non valido."] }),
+            OtpRequestResult.EmailFailed => Results.Problem(
+                title: "Non è stato possibile inviare l'email con il codice. Riprova tra qualche minuto.",
+                statusCode: StatusCodes.Status503ServiceUnavailable),
             _ => Results.Problem(
                 title: "Troppe richieste di codice. Attendi prima di richiederne un altro.",
                 statusCode: StatusCodes.Status429TooManyRequests),

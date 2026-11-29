@@ -14,6 +14,9 @@ public enum OtpRequestResult
     Sent,
     InvalidEmail,
     Throttled,
+
+    /// <summary>Il server di posta non ha accettato l'email: il codice non vale e si può richiederne subito un altro.</summary>
+    EmailFailed,
 }
 
 public enum AuthError

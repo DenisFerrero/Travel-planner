@@ -1,0 +1,130 @@
+# Produzione su VPS: Caddy (HTTPS automatico) davanti ad app web e API, Postgres/PostGIS, backup notturni.
+# Valhalla e OpenTripPlanner sono facoltativi (profilo "routing"): senza, l'API usa tempi stimati.
+#
+#   cp infra/.env.production.example infra/.env.production   # e compilarlo
+#   infra/scripts/deploy.sh
+#
+# Vedi infra/README.md, sezione "Produzione".
+name: travelplanner
+
+services:
+  caddy:
+    image: caddy:2.10
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Imposta DOMAIN in .env.production}
+      ACME_EMAIL: ${ACME_EMAIL:?Imposta ACME_EMAIL in .env.production}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Build dell'app web (infra/scripts/deploy.sh la crea con l'API sullo stesso dominio).
+      - ../app/build/web:/srv/web:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - api
+
+  api:
+    build:
+      context: ../backend
+      dockerfile: src/TravelPlanner.Api/Dockerfile
+    image: travelplanner-api
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__Default: Host=postgres;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Imposta JWT_SIGNING_KEY}
+      Security__HashPepper: ${HASH_PEPPER:?Imposta HASH_PEPPER}
+      Auth__BootstrapAdmins__0: ${ADMIN_EMAIL:?Imposta ADMIN_EMAIL}
+      Smtp__Host: ${SMTP_HOST:?Imposta SMTP_HOST}
+      Smtp__Port: ${SMTP_PORT:-587}
+      Smtp__Username: ${SMTP_USERNAME:-}
+      Smtp__Password: ${SMTP_PASSWORD:-}
+      Smtp__FromAddress: ${SMTP_FROM:?Imposta SMTP_FROM}
+      # Dietro Caddy: IP reale del client (limiti sulle richieste di codice) e schema https.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      Routing__Valhalla__Enabled: ${VALHALLA_ENABLED:-false}
+      Routing__Transit__Enabled: ${TRANSIT_ENABLED:-false}
+      Routing__Transit__Attribution: ${TRANSIT_ATTRIBUTION:-}
+    volumes:
+      - attachments:/data/attachments
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Imposta POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      retries: 10
+
+  # Ogni notte: dump del database e archivio degli allegati in BACKUP_DIR, tenuti BACKUP_KEEP_DAYS giorni.
+  # Backup immediato: docker compose ... run --rm backup now
+  backup:
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    entrypoint: ["bash", "/backup/backup.sh"]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_HOUR: ${BACKUP_HOUR:-3}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      TZ: ${TZ:-Europe/Rome}
+    volumes:
+      - ./backup:/backup:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+      - attachments:/data/attachments:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Percorsi a piedi, in bici e in auto. Dati da infra/scripts/build-region.sh.
+  valhalla:
+    image: ghcr.io/valhalla/valhalla-scripted:latest
+    profiles: ["routing"]
+    restart: unless-stopped
+    environment:
+      serve_tiles: "True"
+      build_admins: "True"
+      build_time_zones: "True"
+      use_tiles_ignore_pbf: "True"
+    volumes:
+      - ./data/valhalla:/custom_files
+
+  otp-build:
+    image: opentripplanner/opentripplanner:2.6.0
+    profiles: ["routing-build"]
+    command: ["--build", "--save"]
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx${OTP_BUILD_MEMORY:-3g}
+    volumes:
+      - ./data/otp:/var/opentripplanner
+
+  # Mezzi pubblici (GTFS).
+  otp:
+    image: opentripplanner/opentripplanner:2.6.0
+    profiles: ["routing"]
+    restart: unless-stopped
+    command: ["--load", "--serve"]
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx${OTP_MEMORY:-2g}
+    volumes:
+      - ./data/otp:/var/opentripplanner
+
+volumes:
+  caddy-data:
+  caddy-config:
+  postgres-data:
+  attachments:
