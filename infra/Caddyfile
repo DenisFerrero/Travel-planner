@@ -13,6 +13,13 @@
 		reverse_proxy api:8080
 	}
 
+	# Basemap PMTiles: l'app ne legge solo i pezzi che servono (richieste "Range", gestite da file_server).
+	handle /tiles/* {
+		root * /srv
+		header Cache-Control "public, max-age=3600"
+		file_server
+	}
+
 	handle {
 		root * /srv/web
 		# Le pagine dell'app (es. /trips/123) sono gestite da Flutter: si serve sempre index.html.

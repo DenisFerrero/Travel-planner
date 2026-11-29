@@ -73,8 +73,9 @@ Entrambi i servizi sono **facoltativi**: spenti, disattivati o irraggiungibili, 
 d'aria e lo dice (`source: "estimate"`, `estimateReason`). Dettagli e comandi in [infra/README.md](infra/README.md).
 
 L'app mostra le tratte nella timeline e la mappa della giornata (affiancata sopra i 1200 px, con il pulsante
-"Mappa" su schermi più stretti). Lo sfondo della mappa si imposta con `--dart-define=MAP_TILE_URL=...`
-(predefinito: tile di OpenStreetMap, adatte solo allo sviluppo).
+"Mappa" su schermi più stretti). Lo sfondo è il basemap vettoriale indicato dall'API (`Map:BasemapUrl`,
+vedi [infra/README.md](infra/README.md#mappa-e-mappe-offline)); senza, si usano i tile raster di
+`--dart-define=MAP_TILE_URL=...` (predefinito: tile di OpenStreetMap, adatte solo allo sviluppo).
 
 ## Pernottamenti, partenza e arrivo
 
@@ -142,9 +143,10 @@ senza rete, continua a funzionare con quelle.
   partecipante si scartano e si elencano con il motivo; il viaggio si ricarica con i dati aggiornati.
 - **Uscita dall'account**: i dati sul dispositivo si cancellano (con conferma se ci sono modifiche non inviate);
   si cancellano anche se accede un altro utente o se la sessione non è più valida.
-- **Mappe**: su Android flutter_map conserva le tile già viste (cache integrata), quindi le zone guardate restano
-  disponibili offline. Lo scaricamento di un'intera zona arriverà con le tile self-hosted (M9): la policy di
-  tile.openstreetmap.org non permette download massivi.
+- **Mappe**: su Android, dal menu del viaggio ("Mappa offline"), si scarica la zona di tappe e alloggi dal basemap
+  del server: vie dettagliate intorno a ogni luogo, il resto della zona con meno dettagli, dimensione mostrata prima
+  di scaricare. Le mappe stanno in file nella cartella privata dell'app, una per viaggio, e si eliminano con il
+  viaggio. Serve il basemap sul server: i tile raster di OpenStreetMap non si possono scaricare in blocco.
 
 ## Spese e documenti
 

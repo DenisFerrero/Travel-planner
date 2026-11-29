@@ -119,8 +119,28 @@ Poi in `.env.production`: `VALHALLA_ENABLED=true`, `TRANSIT_ENABLED=true`, `TRAN
 stampa il testo da usare) e `infra/scripts/deploy.sh --routing`. I feed GTFS coprono pochi mesi: rilanciare lo
 script periodicamente.
 
-### Mappa
+### Mappa e mappe offline
 
-L'app web usa i tile indicati da `MAP_TILE_URL` e `MAP_ATTRIBUTION` (fissati al momento della build). I tile di
-tile.openstreetmap.org sono ammessi solo per un uso leggero e con l'attribuzione: per un gruppo di amici bastano,
-con più utenti conviene un fornitore (MapTiler, Stadia, Thunderforest...) o un server di tile proprio.
+La mappa consigliata è un basemap vettoriale servito dalla VPS: un solo file PMTiles con la zona delle regioni,
+estratto dal basemap mondiale di [Protomaps](https://docs.protomaps.com/basemaps/downloads) (dati OpenStreetMap,
+aggiornato ogni giorno). L'app ne legge solo i pezzi che servono; su Android, dal menu del viaggio
+("Mappa offline"), scarica la zona di tappe e alloggi per consultarla senza rete.
+
+```bash
+infra/scripts/build-basemap.sh torino           # BBOX da infra/regions/torino.env: circa 15 MB
+infra/scripts/build-basemap.sh torino milano    # più regioni nello stesso file
+```
+
+Poi `MAP_BASEMAP_URL=/tiles/basemap.pmtiles` in `.env.production` e `infra/scripts/deploy.sh`: l'API comunica
+l'indirizzo all'app, che non va ricompilata. Per aggiornare i dati basta rilanciare lo script (anche da cron).
+
+- Una mappa offline scarica tutta la zona fino al livello 11 e le vie (fino al 15) entro 1,5 km da ogni luogo:
+  per una città con una decina di luoghi pochi MB. Se si aggiungono tappe lontane, l'app propone di aggiornarla.
+- Sul web la mappa vettoriale si legge solo online (lo spazio del browser non basta per i tile).
+- Senza `MAP_BASEMAP_URL` l'app usa i tile raster di `MAP_TILE_URL` e `MAP_ATTRIBUTION` (fissati al momento della
+  build). I tile di tile.openstreetmap.org sono ammessi solo per un uso leggero e con l'attribuzione: con più
+  utenti serve un fornitore (MapTiler, Stadia, Thunderforest...). In quel caso niente mappe offline.
+
+In sviluppo: `infra/scripts/build-basemap.sh torino`, poi
+`docker compose -f infra/docker-compose.dev.yml --profile tiles up -d` e l'API avviata con
+`Map__BasemapUrl=http://localhost:8088/basemap.pmtiles`.

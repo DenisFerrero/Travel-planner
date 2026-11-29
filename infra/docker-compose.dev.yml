@@ -23,6 +23,18 @@ services:
       - "1025:1025"
       - "8025:8025"
 
+  # Basemap vettoriale (infra/scripts/build-basemap.sh torino) su http://localhost:8088/basemap.pmtiles.
+  # Facoltativo: per usarlo avviare l'API con Map__BasemapUrl=http://localhost:8088/basemap.pmtiles.
+  tiles:
+    image: caddy:2.10
+    profiles: ["tiles"]
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+    ports:
+      - "8088:8088"
+    volumes:
+      - ./Caddyfile.tiles-dev:/etc/caddy/Caddyfile:ro
+      - ./data/tiles:/srv:ro
+
   # Routing piedi/bici/auto. Al primo avvio costruisce le tile dai .osm.pbf in infra/data/valhalla
   # (infra/scripts/fetch-torino.sh); poi le riusa. Facoltativo: l'API funziona anche senza.
   valhalla:

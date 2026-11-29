@@ -9,7 +9,7 @@ import 'package:sembast/sembast_memory.dart';
 import 'package:travel_planner/core/api/api_exception.dart';
 import 'package:travel_planner/core/offline/connectivity.dart';
 import 'package:travel_planner/core/offline/offline_store.dart';
-import 'package:travel_planner/features/trips/presentation/day_map.dart';
+import 'package:travel_planner/features/trips/presentation/map_background.dart';
 import 'package:travel_planner/features/admin/admin_users_repository.dart';
 import 'package:travel_planner/features/auth/application/auth_controller.dart';
 import 'package:travel_planner/features/auth/data/auth_models.dart';

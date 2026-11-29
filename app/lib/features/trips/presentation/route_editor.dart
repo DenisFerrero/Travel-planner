@@ -10,7 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
 import '../application/trip_controller.dart';
 import '../data/trip_models.dart';
-import 'day_map.dart';
+import 'map_background.dart';
 import 'leg_widgets.dart';
 import 'lodgings_sheet.dart';
 
@@ -114,7 +114,6 @@ class _RouteEditorState extends ConsumerState<_RouteEditor> {
     final (a, index, to) = current;
     final b = [to.latitude, to.longitude];
     final via = leg.via;
-    final tileUrl = ref.watch(mapTileUrlProvider);
     final color = leg.isEstimate ? AppColors.muted : modeColor(leg.mode);
 
     void add(LatLng p) {
@@ -147,7 +146,7 @@ class _RouteEditorState extends ConsumerState<_RouteEditor> {
         onTap: (_, point) => add(point),
       ),
       children: [
-        if (tileUrl != null) TileLayer(urlTemplate: tileUrl, userAgentPackageName: 'travel_planner', maxZoom: 19),
+        const MapBackground(),
         PolylineLayer(
           polylines: [
             Polyline(
