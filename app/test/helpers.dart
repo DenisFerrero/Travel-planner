@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,8 +37,8 @@ Future<void> loadAppFonts() async {
   }
   await overpass.load();
 
-  final iconsFile = File('${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts/materialicons-regular.otf');
-  final icons = FontLoader('MaterialIcons')..addFont(iconsFile.readAsBytes().then((bytes) => ByteData.sublistView(bytes)));
+  // Il font delle icone è già tra le risorse dei test (uses-material-design): non dipende da dove sta l'SDK.
+  final icons = FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
   await icons.load();
 }
 
