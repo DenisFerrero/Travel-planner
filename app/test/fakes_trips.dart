@@ -1,0 +1,243 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:travel_planner/core/api/api_exception.dart';
+import 'package:travel_planner/features/places/data/place_models.dart';
+import 'package:travel_planner/features/places/data/places_repository.dart';
+import 'package:travel_planner/features/trips/data/trip_models.dart';
+import 'package:travel_planner/features/trips/data/trips_repository.dart';
+
+/// Luoghi salvati di esempio (Roma).
+final samplePlaces = [
+  const Place(id: 'p-colosseo', name: 'Colosseo', latitude: 41.8902, longitude: 12.4922, category: PlaceCategory.sight, address: 'Piazza del Colosseo, Roma', defaultVisitMinutes: 90, tags: ['antica roma'], collectionIds: ['c-roma']),
+  const Place(id: 'p-pantheon', name: 'Pantheon', latitude: 41.8986, longitude: 12.4769, category: PlaceCategory.sight, address: 'Piazza della Rotonda, Roma', defaultVisitMinutes: 45, collectionIds: ['c-roma']),
+  const Place(id: 'p-vaticani', name: 'Musei Vaticani', latitude: 41.9065, longitude: 12.4536, category: PlaceCategory.museum, address: 'Viale Vaticano, Roma', defaultVisitMinutes: 180, tags: ['prenotare'], collectionIds: ['c-roma']),
+  const Place(id: 'p-enzo', name: 'Trattoria da Enzo', latitude: 41.8885, longitude: 12.4768, category: PlaceCategory.restaurant, address: 'Via dei Vascellari 29, Roma', collectionIds: ['c-mangiare']),
+  const Place(id: 'p-pincio', name: 'Terrazza del Pincio', latitude: 41.9115, longitude: 12.4792, category: PlaceCategory.viewpoint, address: 'Piazzale Napoleone I, Roma'),
+];
+
+class FakePlacesRepository implements PlacesRepository {
+  final places = [...samplePlaces];
+
+  @override
+  Future<List<Place>> list({String? search, String? collectionId}) async => places
+      .where((p) => search == null || search.isEmpty || p.name.toLowerCase().contains(search.toLowerCase()))
+      .where((p) => collectionId == null || p.collectionIds.contains(collectionId))
+      .toList();
+
+  @override
+  Future<Place> create(GeocodingResult result, {List<String> collectionIds = const []}) async {
+    final place = Place(id: 'p-${places.length + 1}', name: result.name, latitude: result.latitude, longitude: result.longitude, category: result.category, address: result.address, collectionIds: collectionIds);
+    places.add(place);
+    return place;
+  }
+
+  @override
+  Future<void> delete(String id) async => places.removeWhere((p) => p.id == id);
+
+  @override
+  Future<List<PlaceCollection>> collections() async => [
+        PlaceCollection(id: 'c-roma', name: 'Roma', color: const Color(0xFF2F7F8A), placeCount: places.where((p) => p.collectionIds.contains('c-roma')).length),
+        PlaceCollection(id: 'c-mangiare', name: 'Dove mangiare', color: const Color(0xFFC0532D), placeCount: places.where((p) => p.collectionIds.contains('c-mangiare')).length),
+      ];
+
+  @override
+  Future<PlaceCollection> createCollection(String name) async => PlaceCollection(id: 'c-new', name: name, color: const Color(0xFF2F7F8A), placeCount: 0);
+
+  @override
+  Future<List<GeocodingResult>> searchOsm(String query, {double? lat, double? lon}) async => [
+        const GeocodingResult(name: 'Fontana di Trevi', latitude: 41.9009, longitude: 12.4833, category: PlaceCategory.sight, address: 'Piazza di Trevi, 00187 Roma, Italia', osmRef: 'way/1'),
+        const GeocodingResult(name: 'Piazza Navona', latitude: 41.8992, longitude: 12.4731, category: PlaceCategory.sight, address: '00186 Roma, Italia', osmRef: 'way/2'),
+      ];
+}
+
+/// Tappa modificabile del finto server: gli orari si ricalcolano come fa l'API.
+class _Stop {
+  _Stop(this.id, this.place, this.duration, {this.fixedTime, this.notes}) : name = place.name;
+
+  final String id;
+  final Place place;
+  String name;
+  int duration;
+  String? fixedTime;
+  String? notes;
+}
+
+class _Day {
+  _Day(this.id, this.date, {this.title, this.startTime = '09:00'});
+
+  final String id;
+  DateTime date;
+  String? title;
+  String? notes;
+  String startTime;
+  final stops = <_Stop>[];
+}
+
+int _minutes(String hhmm) {
+  final p = hhmm.split(':').map(int.parse).toList();
+  return p[0] * 60 + p[1];
+}
+
+class FakeTripsRepository implements TripsRepository {
+  FakeTripsRepository({this.role = TripRole.owner, bool empty = false}) {
+    if (empty) return;
+    final place = {for (final p in samplePlaces) p.id: p};
+    final d1 = _Day('d-1', DateTime(2027, 4, 10), title: 'Roma antica');
+    d1.stops.addAll([
+      _Stop('s-1', place['p-colosseo']!, 90, notes: 'Biglietti già acquistati, ingresso dal varco Stern.'),
+      _Stop('s-2', const Place(id: 'p-fori', name: 'Fori Imperiali', latitude: 41.8925, longitude: 12.4853, category: PlaceCategory.sight), 60),
+      _Stop('s-3', place['p-enzo']!, 75, fixedTime: '13:00'),
+      _Stop('s-4', place['p-pantheon']!, 45),
+    ]);
+    final d2 = _Day('d-2', DateTime(2027, 4, 11), title: 'Vaticano e Prati', startTime: '08:30');
+    d2.stops.addAll([
+      _Stop('s-5', place['p-vaticani']!, 240, fixedTime: '10:00'),
+      _Stop('s-6', place['p-pincio']!, 45, fixedTime: '13:30'),
+    ]);
+    _days.addAll([d1, d2, _Day('d-3', DateTime(2027, 4, 12))]);
+  }
+
+  TripRole role;
+  final _days = <_Day>[];
+  var _version = 7;
+  var _name = 'Roma in primavera';
+  final members = <TripMember>[
+    const TripMember(userId: 'u-admin', email: 'giulia@example.com', displayName: 'Giulia Bianchi', role: TripRole.owner),
+    const TripMember(userId: 'u-2', email: 'marco.rossi@example.com', displayName: 'Marco Rossi', role: TripRole.editor),
+    const TripMember(userId: 'u-3', email: 'anna.verdi@example.com', displayName: 'Anna Verdi', role: TripRole.viewer),
+  ];
+  var _created = false;
+
+  Trip _trip() {
+    final days = [
+      for (final d in _days)
+        () {
+          var clock = _minutes(d.startTime);
+          final stops = <TripStop>[];
+          for (final s in d.stops) {
+            var wait = 0, late = 0;
+            if (s.fixedTime != null) {
+              final f = _minutes(s.fixedTime!);
+              if (clock <= f) {
+                wait = f - clock;
+              } else {
+                late = clock - f;
+              }
+              clock += wait;
+            }
+            stops.add(TripStop(
+              id: s.id, dayId: d.id, placeId: s.place.id, name: s.name, latitude: s.place.latitude, longitude: s.place.longitude,
+              address: s.place.address, category: s.place.category, durationMinutes: s.duration, fixedTime: s.fixedTime, notes: s.notes,
+              arrivalMinute: clock, departureMinute: clock + s.duration, waitMinutes: wait, lateMinutes: late,
+            ));
+            clock += s.duration;
+          }
+          return TripDay(id: d.id, date: d.date, title: d.title, notes: d.notes, startTime: d.startTime, stops: stops);
+        }(),
+    ];
+    return Trip(
+      id: 't-roma', name: _name, startDate: _days.first.date, endDate: _days.last.date, timeZone: 'Europe/Rome', currency: 'EUR',
+      role: role, version: _version, members: List.of(members), days: days,
+    );
+  }
+
+  _Day _dayOf(String stopId) => _days.firstWhere((d) => d.stops.any((s) => s.id == stopId));
+
+  Trip _changed() {
+    _version++;
+    return _trip();
+  }
+
+  @override
+  Future<List<TripSummary>> list() async => [
+        if (_days.isNotEmpty)
+          TripSummary(id: 't-roma', name: _name, startDate: _days.first.date, endDate: _days.last.date, role: role, memberCount: members.length, stopCount: _days.fold(0, (n, d) => n + d.stops.length)),
+        if (_days.isNotEmpty && !_created)
+          TripSummary(id: 't-lisbona', name: 'Lisbona con gli amici', startDate: DateTime(2027, 6, 2), endDate: DateTime(2027, 6, 6), role: TripRole.editor, memberCount: 4, stopCount: 0),
+      ];
+
+  @override
+  Future<Trip> get(String id) async => _trip();
+
+  @override
+  Future<Trip> create({required String name, required DateTime startDate, required DateTime endDate}) async {
+    _created = true;
+    _name = name;
+    _days
+      ..clear()
+      ..addAll([for (var d = startDate, i = 1; !d.isAfter(endDate); d = d.add(const Duration(days: 1)), i++) _Day('d-$i', d)]);
+    return _trip();
+  }
+
+  @override
+  Future<Trip> update(Trip trip, {required String name, required DateTime startDate, required DateTime endDate}) async {
+    _name = name;
+    return _changed();
+  }
+
+  @override
+  Future<void> delete(String id) async => _days.clear();
+
+  @override
+  Future<Trip> updateDay(String tripId, String dayId, {String? title, String? notes, required String startTime}) async {
+    final day = _days.firstWhere((d) => d.id == dayId);
+    day
+      ..title = (title?.isEmpty ?? true) ? null : title
+      ..notes = (notes?.isEmpty ?? true) ? null : notes
+      ..startTime = startTime;
+    return _changed();
+  }
+
+  @override
+  Future<Trip> addStopFromPlace(String tripId, String dayId, String placeId) async {
+    final place = samplePlaces.firstWhere((p) => p.id == placeId, orElse: () => Place(id: placeId, name: 'Nuovo luogo', latitude: 41.9, longitude: 12.48, category: PlaceCategory.sight));
+    _days.firstWhere((d) => d.id == dayId).stops.add(_Stop('s-${DateTime.now().microsecondsSinceEpoch}', place, place.defaultVisitMinutes ?? 60));
+    return _changed();
+  }
+
+  @override
+  Future<Trip> updateStop(String tripId, String stopId, {required String name, required int durationMinutes, String? fixedTime, String? notes}) async {
+    final stop = _dayOf(stopId).stops.firstWhere((s) => s.id == stopId);
+    stop
+      ..name = name
+      ..duration = durationMinutes
+      ..fixedTime = fixedTime
+      ..notes = (notes?.isEmpty ?? true) ? null : notes;
+    return _changed();
+  }
+
+  @override
+  Future<Trip> moveStop(String tripId, String stopId, {String? dayId, int? position}) async {
+    final source = _dayOf(stopId);
+    final stop = source.stops.firstWhere((s) => s.id == stopId);
+    source.stops.remove(stop);
+    final target = dayId == null ? source : _days.firstWhere((d) => d.id == dayId);
+    target.stops.insert((position ?? target.stops.length).clamp(0, target.stops.length), stop);
+    return _changed();
+  }
+
+  @override
+  Future<Trip> deleteStop(String tripId, String stopId) async {
+    _dayOf(stopId).stops.removeWhere((s) => s.id == stopId);
+    return _changed();
+  }
+
+  @override
+  Future<Trip> addMember(String tripId, String email, TripRole role) async {
+    if (!email.endsWith('@example.com')) {
+      throw ApiException('Nessun account attivo con questa email. Chiedi all\'amministratore di crearlo.', statusCode: 400);
+    }
+    members.add(TripMember(userId: 'u-${members.length + 1}', email: email, displayName: email.split('@').first, role: role));
+    return _changed();
+  }
+
+  @override
+  Future<Trip> changeMemberRole(String tripId, String userId, TripRole role) async {
+    final i = members.indexWhere((m) => m.userId == userId);
+    final m = members[i];
+    members[i] = TripMember(userId: m.userId, email: m.email, displayName: m.displayName, role: role);
+    return _changed();
+  }
+
+  @override
+  Future<void> removeMember(String tripId, String userId) async => members.removeWhere((m) => m.userId == userId);
+}

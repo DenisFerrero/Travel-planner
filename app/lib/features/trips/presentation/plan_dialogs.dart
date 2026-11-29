@@ -1,0 +1,298 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/formatting.dart';
+import '../../../core/theme/app_theme.dart';
+import '../application/trip_controller.dart';
+import '../data/trip_models.dart';
+
+String _formatTime(TimeOfDay t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+TimeOfDay? _parseTime(String? value) {
+  final parts = value?.split(':');
+  if (parts == null || parts.length != 2) return null;
+  return TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1]));
+}
+
+Future<TimeOfDay?> _pickTime(BuildContext context, String? current, String help) => showTimePicker(
+      context: context,
+      initialTime: _parseTime(current) ?? const TimeOfDay(hour: 9, minute: 0),
+      helpText: help,
+      builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: child!),
+    );
+
+/// Campo orario che apre il selettore; [onClear] mostra la croce per toglierlo.
+class _TimeField extends StatelessWidget {
+  const _TimeField({super.key, required this.label, required this.value, required this.onPick, this.onClear, this.helper});
+
+  final String label;
+  final String? value;
+  final VoidCallback onPick;
+  final VoidCallback? onClear;
+  final String? helper;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onPick,
+      borderRadius: BorderRadius.circular(6),
+      child: InputDecorator(
+        isEmpty: value == null,
+        decoration: InputDecoration(
+          labelText: label,
+          helperText: helper,
+          helperMaxLines: 2,
+          suffixIcon: value != null && onClear != null
+              ? IconButton(tooltip: 'Togli orario', onPressed: onClear, icon: const Icon(Icons.close))
+              : const Icon(Icons.schedule),
+        ),
+        child: value == null ? null : Text(value!, style: Theme.of(context).textTheme.bodyLarge),
+      ),
+    );
+  }
+}
+
+/// Scheletro comune: titolo, contenuto, errore del server e pulsanti.
+class _FormDialog extends StatelessWidget {
+  const _FormDialog({required this.title, required this.children, required this.busy, required this.onSave, this.error});
+
+  final String title;
+  final List<Widget> children;
+  final bool busy;
+  final VoidCallback onSave;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(title),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ...children,
+              if (error != null) ...[
+                const SizedBox(height: 12),
+                Text(error!, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.error)),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: busy ? null : () => Navigator.of(context).pop(), child: const Text('Annulla')),
+        FilledButton(onPressed: busy ? null : onSave, child: const Text('Salva')),
+      ],
+    );
+  }
+}
+
+Future<void> showDayDialog(BuildContext context, String tripId, TripDay day) =>
+    showDialog<void>(context: context, builder: (_) => _DayDialog(tripId: tripId, day: day));
+
+class _DayDialog extends ConsumerStatefulWidget {
+  const _DayDialog({required this.tripId, required this.day});
+
+  final String tripId;
+  final TripDay day;
+
+  @override
+  ConsumerState<_DayDialog> createState() => _DayDialogState();
+}
+
+class _DayDialogState extends ConsumerState<_DayDialog> {
+  late final _title = TextEditingController(text: widget.day.title);
+  late final _notes = TextEditingController(text: widget.day.notes);
+  late String _startTime = widget.day.startTime;
+  var _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _notes.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() => _busy = true);
+    final error = await ref.read(tripControllerProvider(widget.tripId).notifier).mutate((r) => r.updateDay(
+          widget.tripId,
+          widget.day.id,
+          title: _title.text.trim(),
+          notes: _notes.text.trim(),
+          startTime: _startTime,
+        ));
+    if (!mounted) return;
+    if (error == null) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() {
+        _busy = false;
+        _error = error;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _FormDialog(
+      title: Fmt.longDate(widget.day.date).replaceRange(0, 1, Fmt.longDate(widget.day.date)[0].toUpperCase()),
+      busy: _busy,
+      error: _error,
+      onSave: _save,
+      children: [
+        TextField(
+          controller: _title,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(labelText: 'Titolo', hintText: 'Es. Roma antica'),
+        ),
+        const SizedBox(height: 16),
+        _TimeField(
+          label: 'Ora di partenza',
+          value: _startTime,
+          helper: 'Gli orari delle tappe partono da qui.',
+          onPick: () async {
+            final picked = await _pickTime(context, _startTime, 'Ora di partenza');
+            if (picked != null) setState(() => _startTime = _formatTime(picked));
+          },
+        ),
+        const SizedBox(height: 16),
+        TextField(controller: _notes, minLines: 2, maxLines: 5, decoration: const InputDecoration(labelText: 'Note')),
+      ],
+    );
+  }
+}
+
+Future<void> showEditStopDialog(BuildContext context, String tripId, TripStop stop) =>
+    showDialog<void>(context: context, builder: (_) => _StopDialog(tripId: tripId, stop: stop));
+
+class _StopDialog extends ConsumerStatefulWidget {
+  const _StopDialog({required this.tripId, required this.stop});
+
+  final String tripId;
+  final TripStop stop;
+
+  @override
+  ConsumerState<_StopDialog> createState() => _StopDialogState();
+}
+
+class _StopDialogState extends ConsumerState<_StopDialog> {
+  static const _durations = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480];
+
+  late final _name = TextEditingController(text: widget.stop.name);
+  late final _notes = TextEditingController(text: widget.stop.notes);
+  late int _duration = widget.stop.durationMinutes;
+  late String? _fixedTime = widget.stop.fixedTime;
+  var _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _notes.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_name.text.trim().isEmpty) {
+      setState(() => _error = 'Il nome è obbligatorio.');
+      return;
+    }
+    setState(() => _busy = true);
+    final error = await ref.read(tripControllerProvider(widget.tripId).notifier).mutate((r) => r.updateStop(
+          widget.tripId,
+          widget.stop.id,
+          name: _name.text.trim(),
+          durationMinutes: _duration,
+          fixedTime: _fixedTime,
+          notes: _notes.text.trim(),
+        ));
+    if (!mounted) return;
+    if (error == null) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() {
+        _busy = false;
+        _error = error;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final durations = {..._durations, _duration}.toList()..sort();
+    return _FormDialog(
+      title: 'Modifica tappa',
+      busy: _busy,
+      error: _error,
+      onSave: _save,
+      children: [
+        TextField(controller: _name, decoration: const InputDecoration(labelText: 'Nome')),
+        if (widget.stop.address != null) ...[
+          const SizedBox(height: 6),
+          Text(widget.stop.address!, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
+        ],
+        const SizedBox(height: 16),
+        DropdownButtonFormField<int>(
+          initialValue: _duration,
+          decoration: const InputDecoration(labelText: 'Durata della visita'),
+          items: [for (final d in durations) DropdownMenuItem(value: d, child: Text(Fmt.duration(d)))],
+          onChanged: (value) => setState(() => _duration = value ?? _duration),
+        ),
+        const SizedBox(height: 16),
+        _TimeField(
+          key: const Key('fixed-time-field'),
+          label: 'Orario fisso (facoltativo)',
+          value: _fixedTime,
+          helper: 'Per visite prenotate o appuntamenti: la tappa non inizia prima di quest’ora.',
+          onPick: () async {
+            final picked = await _pickTime(context, _fixedTime, 'Orario di arrivo');
+            if (picked != null) setState(() => _fixedTime = _formatTime(picked));
+          },
+          onClear: () => setState(() => _fixedTime = null),
+        ),
+        if (widget.stop.openingHours != null) ...[
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.door_front_door_outlined, size: 18, color: AppColors.muted),
+              const SizedBox(width: 8),
+              Expanded(child: Text('Orari di apertura: ${widget.stop.openingHours}', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.muted))),
+            ],
+          ),
+        ],
+        const SizedBox(height: 16),
+        TextField(controller: _notes, minLines: 2, maxLines: 5, decoration: const InputDecoration(labelText: 'Note', hintText: 'Biglietti, prenotazioni, cosa non perdere')),
+      ],
+    );
+  }
+}
+
+/// Chiede la giornata di destinazione; restituisce null se si annulla.
+Future<TripDay?> showMoveStopDialog(BuildContext context, Trip trip, TripDay current) => showDialog<TripDay>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Sposta in'),
+        children: [
+          for (final (i, day) in trip.days.indexed)
+            if (day.id != current.id)
+              SimpleDialogOption(
+                onPressed: () => Navigator.of(context).pop(day),
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                child: Row(
+                  children: [
+                    SizedBox(width: 32, child: Text('${i + 1}', style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.muted))),
+                    Expanded(child: Text(Fmt.longDate(day.date) + (day.title == null ? '' : ', ${day.title}'))),
+                    Text(day.stops.isEmpty ? 'nessuna tappa' : day.stops.length == 1 ? '1 tappa' : '${day.stops.length} tappe', style: const TextStyle(color: AppColors.muted)),
+                  ],
+                ),
+              ),
+        ],
+      ),
+    );

@@ -1,0 +1,44 @@
+namespace TravelPlanner.Domain.Trips;
+
+/// <summary>Orari calcolati di una tappa, in minuti dall'inizio della giornata (possono superare 1440).</summary>
+public record ScheduledStop(int ArrivalMinute, int DepartureMinute, int WaitMinutes, int LateMinutes);
+
+/// <summary>Calcolo a cascata degli orari di una giornata.</summary>
+public static class DaySchedule
+{
+    /// <summary>
+    /// arrivo(i+1) = partenza(i) + tempo di spostamento(i). Una tappa con orario fisso non inizia prima di quell'ora
+    /// (si attende); se non lo si raggiunge in tempo si segnala il ritardo.
+    /// </summary>
+    /// <param name="travelMinutes">Tempo di spostamento verso ciascuna tappa successiva; assente = 0 (le tratte arrivano con M4).</param>
+    public static IReadOnlyList<ScheduledStop> Compute(
+        TimeOnly start,
+        IReadOnlyList<(int DurationMinutes, TimeOnly? FixedTime)> stops,
+        IReadOnlyList<int>? travelMinutes = null)
+    {
+        var result = new List<ScheduledStop>(stops.Count);
+        var clock = start.Hour * 60 + start.Minute;
+        for (var i = 0; i < stops.Count; i++)
+        {
+            if (i > 0 && travelMinutes is not null && i - 1 < travelMinutes.Count)
+                clock += travelMinutes[i - 1];
+
+            var (duration, fixedTime) = stops[i];
+            int wait = 0, late = 0;
+            if (fixedTime is { } fixedAt)
+            {
+                // Le ore fisse si confrontano nello stesso giorno della tappa (anche oltre la mezzanotte).
+                var fixedMinute = clock / 1440 * 1440 + fixedAt.Hour * 60 + fixedAt.Minute;
+                if (clock <= fixedMinute)
+                    wait = fixedMinute - clock;
+                else
+                    late = clock - fixedMinute;
+                clock += wait;
+            }
+
+            result.Add(new ScheduledStop(clock, clock + duration, wait, late));
+            clock += duration;
+        }
+        return result;
+    }
+}

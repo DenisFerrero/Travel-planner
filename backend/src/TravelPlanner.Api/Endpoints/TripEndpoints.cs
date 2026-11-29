@@ -1,0 +1,57 @@
+using System.Security.Claims;
+using TravelPlanner.Api.Auth;
+using TravelPlanner.Application.Trips;
+
+namespace TravelPlanner.Api.Endpoints;
+
+public static class TripEndpoints
+{
+    public static IEndpointRouteBuilder MapTripEndpoints(this IEndpointRouteBuilder app)
+    {
+        var trips = app.MapGroup("/api/trips").WithTags("Viaggi").RequireAuthorization();
+
+        trips.MapGet("/", async (ClaimsPrincipal user, TripService service, CancellationToken ct) =>
+            Results.Ok(await service.ListAsync(user.GetUserId(), ct)));
+
+        trips.MapPost("/", async (TripInput body, ClaimsPrincipal user, TripService service, CancellationToken ct) =>
+            (await service.CreateAsync(user.GetUserId(), body, ct)).ToHttpResult(t => Results.Created($"/api/trips/{t.Id}", t)));
+
+        trips.MapGet("/{id:guid}", async (Guid id, ClaimsPrincipal user, TripService service, CancellationToken ct) =>
+            await service.GetAsync(user.GetUserId(), id, ct) is { } trip ? Results.Ok(trip) : Results.NotFound());
+
+        trips.MapPut("/{id:guid}", async (Guid id, TripInput body, ClaimsPrincipal user, TripService service, CancellationToken ct) =>
+            (await service.UpdateAsync(user.GetUserId(), id, body, ct)).ToHttpResult());
+
+        trips.MapDelete("/{id:guid}", async (Guid id, ClaimsPrincipal user, TripService service, CancellationToken ct) =>
+            (await service.DeleteAsync(user.GetUserId(), id, ct)).ToHttpResult(_ => Results.NoContent()));
+
+        trips.MapGet("/{id:guid}/changes", async (Guid id, long? since, ClaimsPrincipal user, TripService service, CancellationToken ct) =>
+            (await service.GetChangesAsync(user.GetUserId(), id, since ?? 0, ct)).ToHttpResult());
+
+        trips.MapPost("/{id:guid}/members", async (Guid id, MemberInput body, ClaimsPrincipal user, TripMemberService service, CancellationToken ct) =>
+            (await service.AddAsync(user.GetUserId(), id, body, ct)).ToHttpResult());
+
+        trips.MapPatch("/{id:guid}/members/{userId:guid}", async (Guid id, Guid userId, MemberRoleInput body, ClaimsPrincipal user, TripMemberService service, CancellationToken ct) =>
+            (await service.ChangeRoleAsync(user.GetUserId(), id, userId, body, ct)).ToHttpResult());
+
+        trips.MapDelete("/{id:guid}/members/{userId:guid}", async (Guid id, Guid userId, ClaimsPrincipal user, TripMemberService service, CancellationToken ct) =>
+            (await service.RemoveAsync(user.GetUserId(), id, userId, ct)).ToHttpResult(_ => Results.NoContent()));
+
+        trips.MapPatch("/{id:guid}/days/{dayId:guid}", async (Guid id, Guid dayId, DayInput body, ClaimsPrincipal user, TripPlanService service, CancellationToken ct) =>
+            (await service.UpdateDayAsync(user.GetUserId(), id, dayId, body, ct)).ToHttpResult());
+
+        trips.MapPost("/{id:guid}/days/{dayId:guid}/stops", async (Guid id, Guid dayId, StopCreateInput body, ClaimsPrincipal user, TripPlanService service, CancellationToken ct) =>
+            (await service.AddStopAsync(user.GetUserId(), id, dayId, body, ct)).ToHttpResult());
+
+        trips.MapPut("/{id:guid}/stops/{stopId:guid}", async (Guid id, Guid stopId, StopUpdateInput body, ClaimsPrincipal user, TripPlanService service, CancellationToken ct) =>
+            (await service.UpdateStopAsync(user.GetUserId(), id, stopId, body, ct)).ToHttpResult());
+
+        trips.MapPost("/{id:guid}/stops/{stopId:guid}/move", async (Guid id, Guid stopId, StopMoveInput body, ClaimsPrincipal user, TripPlanService service, CancellationToken ct) =>
+            (await service.MoveStopAsync(user.GetUserId(), id, stopId, body, ct)).ToHttpResult());
+
+        trips.MapDelete("/{id:guid}/stops/{stopId:guid}", async (Guid id, Guid stopId, ClaimsPrincipal user, TripPlanService service, CancellationToken ct) =>
+            (await service.DeleteStopAsync(user.GetUserId(), id, stopId, ct)).ToHttpResult());
+
+        return app;
+    }
+}

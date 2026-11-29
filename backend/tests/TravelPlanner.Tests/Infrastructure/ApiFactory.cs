@@ -11,6 +11,7 @@ using Microsoft.Extensions.Time.Testing;
 using Testcontainers.PostgreSql;
 using TravelPlanner.Api.Endpoints;
 using TravelPlanner.Application.Abstractions;
+using TravelPlanner.Application.Auth;
 using TravelPlanner.Application.Users;
 using TravelPlanner.Domain.Users;
 
@@ -53,6 +54,13 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         var auth = await LoginAsync(CreateClient(), await RegisterUserAsync());
         return CreateAuthenticatedClient(auth.AccessToken);
+    }
+
+    /// <summary>Come <see cref="CreateUserClientAsync"/>, restituendo anche l'utente creato.</summary>
+    public async Task<(HttpClient Client, UserDto User)> CreateUserAsync()
+    {
+        var auth = await LoginAsync(CreateClient(), await RegisterUserAsync());
+        return (CreateAuthenticatedClient(auth.AccessToken), auth.User);
     }
 
     public const string BootstrapAdminEmail = "admin@example.com";

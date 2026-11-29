@@ -1,0 +1,213 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using TravelPlanner.Application.Abstractions;
+using TravelPlanner.Application.Common;
+using TravelPlanner.Application.Places;
+using TravelPlanner.Domain.Trips;
+
+namespace TravelPlanner.Application.Trips;
+
+/// <summary>Viaggi dell'utente: creazione, dati generali, date e registro modifiche.</summary>
+public partial class TripService(IAppDbContext db, TripMutator mutator, TimeProvider clock)
+{
+    public const int MaxChangesPerPage = 500;
+
+    public async Task<List<TripSummaryDto>> ListAsync(Guid userId, CancellationToken ct = default) =>
+        await db.Trips
+            .Where(t => t.Members.Any(m => m.UserId == userId))
+            .OrderBy(t => t.StartDate)
+            .ThenBy(t => t.Name)
+            .Select(t => new TripSummaryDto(
+                t.Id,
+                t.Name,
+                t.StartDate,
+                t.EndDate,
+                t.Members.First(m => m.UserId == userId).Role,
+                t.Members.Count,
+                t.Days.SelectMany(d => d.Stops).Count(),
+                t.Version,
+                t.UpdatedAt))
+            .ToListAsync(ct);
+
+    public async Task<TripDto?> GetAsync(Guid userId, Guid tripId, CancellationToken ct = default)
+    {
+        if (await mutator.GetRoleAsync(tripId, userId, ct) is not { } role)
+            return null;
+        var trip = await LoadAsync(tripId, ct);
+        return trip?.ToDto(role);
+    }
+
+    public async Task<ServiceResult<TripDto>> CreateAsync(Guid userId, TripInput input, CancellationToken ct = default)
+    {
+        var errors = Validate(input);
+        if (errors.Any)
+            return ServiceResult<TripDto>.Invalid(errors.ToDictionary());
+
+        var now = clock.GetUtcNow();
+        var trip = new Trip
+        {
+            Name = input.Name!.Trim(),
+            Description = Text.Clean(input.Description),
+            StartDate = input.StartDate!.Value,
+            EndDate = input.EndDate!.Value,
+            TimeZone = input.TimeZone?.Trim() is { Length: > 0 } tz ? tz : "Europe/Rome",
+            Currency = input.Currency?.Trim().ToUpperInvariant() is { Length: > 0 } currency ? currency : "EUR",
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        trip.Members.Add(new TripMember { UserId = userId, Role = TripRole.Owner, AddedAt = now });
+        for (var date = trip.StartDate; date <= trip.EndDate; date = date.AddDays(1))
+            trip.Days.Add(new TripDay { Date = date });
+
+        db.Trips.Add(trip);
+        await db.SaveChangesAsync(ct);
+        return ServiceResult<TripDto>.Ok((await LoadAsync(trip.Id, ct))!.ToDto(TripRole.Owner));
+    }
+
+    /// <summary>
+    /// Aggiorna i dati generali. Se cambia la data di inizio le giornate si spostano insieme (il giorno 1 resta il giorno 1);
+    /// le giornate in eccesso si eliminano solo se vuote.
+    /// </summary>
+    public Task<ServiceResult<TripDto>> UpdateAsync(Guid userId, Guid tripId, TripInput input, CancellationToken ct = default) =>
+        MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>
+        {
+            var errors = Validate(input);
+            if (errors.Any)
+                return ServiceResult<bool>.Invalid(errors.ToDictionary());
+
+            var trip = await db.Trips.Include(t => t.Days).ThenInclude(d => d.Stops).FirstAsync(t => t.Id == tripId, ct);
+            var startDate = input.StartDate!.Value;
+            var endDate = input.EndDate!.Value;
+
+            var offset = startDate.DayNumber - trip.StartDate.DayNumber;
+            var shifted = trip.Days.Select(d => (Day: d, Date: d.Date.AddDays(offset))).ToList();
+            var outside = shifted.Where(x => x.Date > endDate).ToList();
+            if (outside.Any(x => x.Day.Stops.Count > 0))
+            {
+                var dates = string.Join(", ", outside.Where(x => x.Day.Stops.Count > 0).Select(x => x.Day.Date.ToString("dd/MM")));
+                return ServiceResult<bool>.Invalid(new() { ["endDate"] = [$"Le giornate del {dates} hanno delle tappe: spostale o eliminale prima di accorciare il viaggio."] });
+            }
+
+            trip.Name = input.Name!.Trim();
+            trip.Description = Text.Clean(input.Description);
+            trip.TimeZone = input.TimeZone?.Trim() is { Length: > 0 } tz ? tz : trip.TimeZone;
+            trip.Currency = input.Currency?.Trim().ToUpperInvariant() is { Length: > 0 } currency ? currency : trip.Currency;
+
+            foreach (var (day, _) in outside)
+            {
+                db.TripDays.Remove(day);
+                m.Delete("day", day.Id);
+            }
+            foreach (var (day, date) in shifted.Except(outside))
+                day.Date = date;
+            var existing = shifted.Except(outside).Select(x => x.Date).ToHashSet();
+            for (var date = startDate; date <= endDate; date = date.AddDays(1))
+                if (!existing.Contains(date))
+                {
+                    // Add esplicito: con l'Id già valorizzato EF tratterebbe la giornata come esistente.
+                    var day = new TripDay { TripId = trip.Id, Date = date };
+                    db.TripDays.Add(day);
+                    trip.Days.Add(day);
+                }
+
+            trip.StartDate = startDate;
+            trip.EndDate = endDate;
+
+            m.Upsert("trip", trip.Id, new { trip.Name, trip.Description, trip.StartDate, trip.EndDate, trip.TimeZone, trip.Currency });
+            foreach (var day in trip.Days.Where(d => d.Date >= startDate && d.Date <= endDate))
+                m.Upsert("day", day.Id, day.ToDto());
+            return ServiceResult<bool>.Ok(true);
+        }, ct);
+
+    public async Task<ServiceResult<bool>> DeleteAsync(Guid userId, Guid tripId, CancellationToken ct = default)
+    {
+        var role = await mutator.GetRoleAsync(tripId, userId, ct);
+        if (role is null)
+            return ServiceResult<bool>.NotFound();
+        if (role < TripRole.Owner)
+            return ServiceResult<bool>.Forbidden();
+        await db.Trips.Where(t => t.Id == tripId).ExecuteDeleteAsync(ct);
+        return ServiceResult<bool>.Ok(true);
+    }
+
+    /// <summary>Modifiche successive alla versione <paramref name="since"/>, in ordine di applicazione.</summary>
+    public async Task<ServiceResult<TripChangesDto>> GetChangesAsync(Guid userId, Guid tripId, long since, CancellationToken ct = default)
+    {
+        if (await mutator.GetRoleAsync(tripId, userId, ct) is null)
+            return ServiceResult<TripChangesDto>.NotFound();
+
+        var version = await db.Trips.Where(t => t.Id == tripId).Select(t => t.Version).FirstAsync(ct);
+        var changes = await db.TripChanges
+            .Where(c => c.TripId == tripId && c.Version > since)
+            .OrderBy(c => c.Id)
+            .Take(MaxChangesPerPage + 1)
+            .ToListAsync(ct);
+        var hasMore = changes.Count > MaxChangesPerPage;
+        if (hasMore)
+        {
+            // Non si spezza una versione a metà: la pagina finisce con l'ultima versione completa.
+            var lastVersion = changes[MaxChangesPerPage].Version;
+            changes = changes.Take(MaxChangesPerPage).Where(c => c.Version < lastVersion).ToList();
+        }
+
+        var dtos = changes
+            .Select(c => new TripChangeDto(
+                c.Version, c.Entity, c.EntityId, c.Op,
+                c.Data is null ? null : JsonDocument.Parse(c.Data).RootElement.Clone(),
+                c.UserId, c.CreatedAt))
+            .ToList();
+        return ServiceResult<TripChangesDto>.Ok(new TripChangesDto(version, dtos, hasMore));
+    }
+
+    internal async Task<ServiceResult<TripDto>> MutateAndLoadAsync(
+        Guid userId,
+        Guid tripId,
+        TripRole requiredRole,
+        Func<TripMutation, Task<ServiceResult<bool>>> action,
+        CancellationToken ct)
+    {
+        TripRole role = default;
+        var result = await mutator.RunAsync(tripId, userId, requiredRole, m =>
+        {
+            role = m.Role;
+            return action(m);
+        }, ct);
+        if (result.Error is not null)
+            return new ServiceResult<TripDto>(null, result.Error, result.ValidationErrors, result.Message);
+
+        db.ChangeTracker.Clear();
+        var trip = await LoadAsync(tripId, ct);
+        return trip is null ? ServiceResult<TripDto>.NotFound() : ServiceResult<TripDto>.Ok(trip.ToDto(role));
+    }
+
+    internal Task<Trip?> LoadAsync(Guid tripId, CancellationToken ct) =>
+        db.Trips
+            .AsNoTracking()
+            .Include(t => t.Members).ThenInclude(m => m.User)
+            .Include(t => t.Days).ThenInclude(d => d.Stops)
+            .FirstOrDefaultAsync(t => t.Id == tripId, ct);
+
+    private static ValidationErrors Validate(TripInput input)
+    {
+        var errors = new ValidationErrors();
+        var name = input.Name?.Trim();
+        errors.Require(!string.IsNullOrEmpty(name) && name.Length <= 120, "name", "Il nome è obbligatorio (massimo 120 caratteri).");
+        errors.Require(input.Description is not { Length: > 4000 }, "description", "La descrizione può avere al massimo 4000 caratteri.");
+        errors.Require(input.StartDate is not null, "startDate", "Indica la data di inizio.");
+        errors.Require(input.EndDate is not null, "endDate", "Indica la data di fine.");
+        if (input is { StartDate: { } start, EndDate: { } end })
+        {
+            errors.Require(end >= start, "endDate", "La data di fine non può precedere quella di inizio.");
+            errors.Require(end.DayNumber - start.DayNumber < Trip.MaxDays, "endDate", $"Un viaggio può durare al massimo {Trip.MaxDays} giorni.");
+        }
+        errors.Require(string.IsNullOrWhiteSpace(input.TimeZone) || TimeZoneInfo.TryFindSystemTimeZoneById(input.TimeZone.Trim(), out _),
+            "timeZone", "Fuso orario non riconosciuto (usa il nome IANA, ad esempio Europe/Rome).");
+        errors.Require(string.IsNullOrWhiteSpace(input.Currency) || CurrencyCode().IsMatch(input.Currency.Trim()),
+            "currency", "La valuta deve essere un codice di tre lettere, ad esempio EUR.");
+        return errors;
+    }
+
+    [GeneratedRegex("^[A-Za-z]{3}$")]
+    private static partial Regex CurrencyCode();
+}

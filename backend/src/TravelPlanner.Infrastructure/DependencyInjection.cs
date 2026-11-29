@@ -19,7 +19,10 @@ public static class DependencyInjection
 
         services.AddDbContext<AppDbContext>(options =>
             options
-                .UseNpgsql(connectionString, npgsql => npgsql.UseNetTopologySuite())
+                .UseNpgsql(connectionString, npgsql => npgsql
+                    .UseNetTopologySuite()
+                    // Viaggi con partecipanti, giornate e tappe: query separate invece di un unico prodotto cartesiano.
+                    .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
                 .UseSnakeCaseNamingConvention());
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
 

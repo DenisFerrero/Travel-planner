@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Domain.Auth;
 using TravelPlanner.Domain.Places;
+using TravelPlanner.Domain.Trips;
 using TravelPlanner.Domain.Users;
 
 namespace TravelPlanner.Infrastructure.Persistence;
@@ -19,6 +20,24 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Tag> Tags => Set<Tag>();
 
     public DbSet<Collection> Collections => Set<Collection>();
+
+    public DbSet<Trip> Trips => Set<Trip>();
+
+    public DbSet<TripMember> TripMembers => Set<TripMember>();
+
+    public DbSet<TripDay> TripDays => Set<TripDay>();
+
+    public DbSet<Stop> Stops => Set<Stop>();
+
+    public DbSet<TripChange> TripChanges => Set<TripChange>();
+
+    public async Task<long> IncrementTripVersionAsync(Guid tripId, DateTimeOffset now, CancellationToken cancellationToken = default)
+    {
+        var versions = await Database
+            .SqlQuery<long>($"UPDATE trips SET version = version + 1, updated_at = {now} WHERE id = {tripId} RETURNING version AS \"Value\"")
+            .ToListAsync(cancellationToken);
+        return versions.Single();
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

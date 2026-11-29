@@ -1,0 +1,65 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/api/api_client.dart';
+import 'place_models.dart';
+
+final placesRepositoryProvider = Provider<PlacesRepository>((ref) => PlacesRepository(ref.watch(apiClientProvider)));
+
+class PlacesRepository {
+  PlacesRepository(this._dio);
+
+  final Dio _dio;
+
+  Future<List<Place>> list({String? search, String? collectionId}) async {
+    final response = await callApi(() => _dio.get('/api/places', queryParameters: {
+          if (search != null && search.isNotEmpty) 'q': search,
+          'collectionId': ?collectionId,
+        }));
+    return [for (final item in response.data as List) Place.fromJson(item as Map<String, dynamic>)];
+  }
+
+  /// Salva un risultato della ricerca OSM tra i luoghi dell'utente.
+  Future<Place> create(GeocodingResult result, {List<String> collectionIds = const []}) async {
+    final response = await callApi(() => _dio.post('/api/places', data: {
+          'name': result.name,
+          'latitude': result.latitude,
+          'longitude': result.longitude,
+          'address': result.address,
+          'category': result.category.apiName,
+          'osmRef': result.osmRef,
+          'collectionIds': collectionIds,
+        }));
+    return Place.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  Future<void> delete(String id) => callApi(() => _dio.delete('/api/places/$id'));
+
+  Future<List<PlaceCollection>> collections() async {
+    final response = await callApi(() => _dio.get('/api/collections'));
+    return [for (final item in response.data as List) PlaceCollection.fromJson(item as Map<String, dynamic>)];
+  }
+
+  Future<PlaceCollection> createCollection(String name) async {
+    final response = await callApi(() => _dio.post('/api/collections', data: {'name': name}));
+    return PlaceCollection.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  Future<List<GeocodingResult>> searchOsm(String query, {double? lat, double? lon}) async {
+    final response = await callApi(() => _dio.get('/api/geocoding/search', queryParameters: {
+          'q': query,
+          'lat': ?lat,
+          'lon': ?lon,
+        }));
+    return [for (final item in response.data as List) GeocodingResult.fromJson(item as Map<String, dynamic>)];
+  }
+}
+
+/// Filtri dell'elenco luoghi: testo e collezione.
+typedef PlaceFilter = ({String search, String? collectionId});
+
+final placesProvider = FutureProvider.autoDispose.family<List<Place>, PlaceFilter>(
+  (ref, filter) => ref.watch(placesRepositoryProvider).list(search: filter.search, collectionId: filter.collectionId),
+);
+
+final collectionsProvider = FutureProvider.autoDispose<List<PlaceCollection>>((ref) => ref.watch(placesRepositoryProvider).collections());

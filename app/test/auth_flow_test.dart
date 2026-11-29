@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:travel_planner/features/admin/admin_users_screen.dart';
 import 'package:travel_planner/features/auth/presentation/login_screen.dart';
-import 'package:travel_planner/features/home/trips_screen.dart';
+import 'package:travel_planner/features/trips/presentation/trips_screen.dart';
 
 import 'helpers.dart';
 

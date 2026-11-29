@@ -9,6 +9,7 @@ public static class ServiceResultExtensions
     {
         ServiceError.Validation => Results.ValidationProblem(result.ValidationErrors ?? []),
         ServiceError.NotFound => Results.NotFound(),
+        ServiceError.Forbidden => Results.Problem(title: "Il tuo ruolo nel viaggio non consente questa operazione.", statusCode: StatusCodes.Status403Forbidden),
         ServiceError.Conflict => Results.Problem(title: result.Message, statusCode: StatusCodes.Status409Conflict),
         _ => onSuccess is null ? Results.Ok(result.Value) : onSuccess(result.Value!),
     };
