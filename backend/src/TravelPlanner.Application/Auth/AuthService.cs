@@ -21,7 +21,8 @@ public class AuthService(
 {
     private readonly AuthOptions _options = options.Value;
 
-    public async Task<OtpRequestResult> RequestOtpAsync(string? email, CancellationToken ct = default)
+    /// <param name="language">Lingua dell'email ("it" o "en"): quella in cui l'utente sta usando l'app.</param>
+    public async Task<OtpRequestResult> RequestOtpAsync(string? email, string language = "it", CancellationToken ct = default)
     {
         if (!EmailAddress.TryNormalize(email, out var normalized))
             return OtpRequestResult.InvalidEmail;
@@ -55,11 +56,7 @@ public class AuthService(
         var minutes = (int)_options.OtpLifetime.TotalMinutes;
         try
         {
-            await emailSender.SendAsync(new EmailMessage(
-                normalized,
-                $"Il tuo codice di accesso: {code}",
-                $"Il tuo codice di accesso a Travel Planner è {code}.\n\nScade tra {minutes} minuti. Se non hai richiesto tu l'accesso, ignora questa email."),
-                ct);
+            await emailSender.SendAsync(OtpEmail(normalized, code, minutes, language), ct);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
@@ -172,6 +169,14 @@ public class AuthService(
         var access = accessTokenIssuer.Issue(user);
         return new AuthTokens(access.Token, access.ExpiresAt, rawRefreshToken, refresh.ExpiresAt, user.ToDto());
     }
+
+    private static EmailMessage OtpEmail(string to, string code, int minutes, string language) => language == "en"
+        ? new EmailMessage(to,
+            $"Your sign-in code: {code}",
+            $"Your Travel Planner sign-in code is {code}.\n\nIt expires in {minutes} minutes. If you didn't ask to sign in, ignore this email.")
+        : new EmailMessage(to,
+            $"Il tuo codice di accesso: {code}",
+            $"Il tuo codice di accesso a Travel Planner è {code}.\n\nScade tra {minutes} minuti. Se non hai richiesto tu l'accesso, ignora questa email.");
 
     private static string GenerateCode(int length) =>
         RandomNumberGenerator.GetInt32(0, (int)Math.Pow(10, length)).ToString($"D{length}");

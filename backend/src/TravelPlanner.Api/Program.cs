@@ -6,6 +6,7 @@ using Microsoft.IdentityModel.Tokens;
 using TravelPlanner.Api;
 using TravelPlanner.Api.Auth;
 using TravelPlanner.Api.Endpoints;
+using TravelPlanner.Api.Localization;
 using TravelPlanner.Api.Realtime;
 using TravelPlanner.Application;
 using TravelPlanner.Application.Abstractions;
@@ -29,7 +30,7 @@ if (builder.Environment.IsProduction())
 }
 
 builder.Services.AddOpenApi();
-builder.Services.AddProblemDetails();
+builder.Services.AddTravelPlannerLocalization();
 builder.Services.AddApplication(builder.Configuration);
 builder.Services.AddInfrastructure(builder.Configuration);
 
@@ -98,6 +99,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseExceptionHandler();
+app.UseTravelPlannerLocalization();
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
