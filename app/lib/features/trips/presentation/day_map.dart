@@ -8,11 +8,13 @@ import '../../../core/theme/app_theme.dart';
 import '../data/trip_models.dart';
 import '../data/trips_repository.dart';
 import 'leg_widgets.dart';
+import 'lodgings_sheet.dart';
 
 /// URL dei tile di sfondo; nullo = solo percorso su fondo neutro (test, sviluppo offline).
 final mapTileUrlProvider = Provider<String?>((ref) => mapTileUrl.isEmpty ? null : mapTileUrl);
 
-/// Mappa della giornata: tappe numerate e tratte colorate per mezzo (tratteggiate se stimate).
+/// Mappa della giornata: tappe numerate, alloggi o punti di partenza e arrivo, tratte colorate per mezzo
+/// (tratteggiate se stimate).
 class DayMap extends ConsumerWidget {
   const DayMap({super.key, required this.day, this.onStopTap});
 
@@ -21,16 +23,26 @@ class DayMap extends ConsumerWidget {
 
   static LatLng _point(List<double> p) => LatLng(p[0], p[1]);
 
+  /// Tratte con i loro estremi: dalla partenza alla prima tappa, tra le tappe, dall'ultima all'arrivo.
+  List<(LatLng, LatLng, Leg)> _segments() {
+    final start = day.start, end = day.end;
+    final segments = <(LatLng, LatLng, Leg)>[];
+    LatLng? previous = start == null ? null : LatLng(start.latitude, start.longitude);
+    for (final stop in day.stops) {
+      final here = LatLng(stop.latitude, stop.longitude);
+      if (previous != null && stop.leg != null) segments.add((previous, here, stop.leg!));
+      previous = here;
+    }
+    if (end != null && end.leg != null && previous != null) segments.add((previous, LatLng(end.latitude, end.longitude), end.leg!));
+    return segments;
+  }
+
   List<Polyline> _polylines() {
     final lines = <Polyline>[];
-    for (var i = 1; i < day.stops.length; i++) {
-      final leg = day.stops[i].leg;
-      final from = day.stops[i - 1];
-      final to = day.stops[i];
-      if (leg == null) continue;
+    for (final (from, to, leg) in _segments()) {
       if (leg.isEstimate || leg.path.length < 2) {
         lines.add(Polyline(
-          points: [LatLng(from.latitude, from.longitude), LatLng(to.latitude, to.longitude)],
+          points: [from, to],
           color: AppColors.muted,
           strokeWidth: 3,
           pattern: const StrokePattern.dotted(spacingFactor: 2),
@@ -65,17 +77,27 @@ class DayMap extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tileUrl = ref.watch(mapTileUrlProvider);
-    final hasTransit = day.stops.any((s) => s.leg?.source == 'otp');
+    final hasTransit = day.legs.any((l) => l.source == 'otp');
     final transitAttribution = hasTransit ? ref.watch(routingStatusProvider).value?.transitAttribution : null;
     final points = [for (final s in day.stops) LatLng(s.latitude, s.longitude)];
+    final anchors = [
+      if (day.start case final a?) (a, LatLng(a.latitude, a.longitude)),
+      // Stesso alloggio la mattina e la sera: un solo segnaposto.
+      if (day.end case final a? when a.latitude != day.start?.latitude || a.longitude != day.start?.longitude) (a, LatLng(a.latitude, a.longitude)),
+    ];
+    final allPoints = [...points, for (final (_, p) in anchors) p];
     final credits = [if (tileUrl != null) mapAttribution, ?transitAttribution];
 
     return FlutterMap(
       // Cambiando giornata o tappe la mappa si ricentra.
-      key: ValueKey('${day.id}-${points.map((p) => '${p.latitude},${p.longitude}').join(';')}'),
+      key: ValueKey('${day.id}-${allPoints.map((p) => '${p.latitude},${p.longitude}').join(';')}'),
       options: MapOptions(
         backgroundColor: AppColors.paper,
-        initialCameraFit: CameraFit.coordinates(coordinates: points, padding: const EdgeInsets.all(56), maxZoom: 16),
+        initialCameraFit: allPoints.length == 1
+            ? null
+            : CameraFit.coordinates(coordinates: allPoints, padding: const EdgeInsets.all(56), maxZoom: 16),
+        initialCenter: allPoints.first,
+        initialZoom: 15,
         interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
       ),
       children: [
@@ -83,6 +105,13 @@ class DayMap extends ConsumerWidget {
         PolylineLayer(polylines: _polylines()),
         MarkerLayer(
           markers: [
+            for (final (anchor, point) in anchors)
+              Marker(
+                point: point,
+                width: 30,
+                height: 30,
+                child: Tooltip(message: anchor.name, child: LodgingMarker(size: 30, custom: !anchor.isLodging)),
+              ),
             for (var i = 0; i < day.stops.length; i++)
               Marker(
                 point: points[i],

@@ -33,6 +33,12 @@ public record LegDto(
     double[][] Via);
 
 /// <summary>
+/// Tratte della giornata: <see cref="Legs"/> allineate alle tappe (la prima ha una tratta solo se c'è un punto
+/// di partenza), <see cref="EndLeg"/> dall'ultima tappa (o dalla partenza) al punto di arrivo.
+/// </summary>
+public record DayLegs(IReadOnlyList<LegDto?> Legs, LegDto? EndLeg, int EndMinute);
+
+/// <summary>
 /// Calcola le tratte di una giornata in ordine: per i mezzi pubblici serve l'ora di partenza, che dipende
 /// dalle tratte precedenti. Usa la cache dei percorsi e, se attivi, Valhalla e OpenTripPlanner; altrimenti stima.
 /// </summary>
@@ -49,29 +55,65 @@ public class LegPlanner(
     private static readonly JsonSerializerOptions Json = TripMutation.Json;
 
     /// <param name="callProviders">False dentro le modifiche al viaggio: niente chiamate esterne mentre la riga è bloccata.</param>
-    public async Task<IReadOnlyList<LegDto?>> PlanDayAsync(TripDay day, IReadOnlyList<Stop> stops, string timeZone, bool callProviders, CancellationToken ct = default)
+    /// <param name="start">Punto di partenza della giornata (es. l'hotel), se c'è.</param>
+    /// <param name="end">Punto di arrivo della giornata, se c'è.</param>
+    public async Task<DayLegs> PlanDayAsync(
+        TripDay day,
+        IReadOnlyList<Stop> stops,
+        GeoPoint? start,
+        GeoPoint? end,
+        string timeZone,
+        bool callProviders,
+        CancellationToken ct = default)
     {
         var legs = new LegDto?[stops.Count];
         var travel = new List<int>();
+        var startMinute = day.StartTime.Hour * 60 + day.StartTime.Minute;
+        var startTravel = 0;
+        if (start is { } origin && stops.Count > 0)
+        {
+            var first = stops[0];
+            legs[0] = await PlanLegAsync(day, origin, Point(first), first.ArrivalMode, first.RouteOption, first.Via, startMinute, timeZone, callProviders, ct);
+            startTravel = legs[0]!.DurationMinutes;
+        }
         for (var i = 1; i < stops.Count; i++)
         {
-            var schedule = DaySchedule.Compute(day.StartTime, stops.Take(i).Select(s => (s.DurationMinutes, s.FixedTime)).ToList(), travel);
+            var schedule = DaySchedule.Compute(day.StartTime, stops.Take(i).Select(s => (s.DurationMinutes, s.FixedTime)).ToList(), travel, startTravel);
             var departure = schedule[i - 1].DepartureMinute;
-            var leg = await PlanLegAsync(day, stops[i - 1], stops[i], departure, timeZone, callProviders, ct);
+            var to = stops[i];
+            var leg = await PlanLegAsync(day, Point(stops[i - 1]), Point(to), to.ArrivalMode, to.RouteOption, to.Via, departure, timeZone, callProviders, ct);
             legs[i] = leg;
             travel.Add(leg.DurationMinutes);
         }
-        return legs;
+
+        var lastDeparture = stops.Count == 0
+            ? startMinute
+            : DaySchedule.Compute(day.StartTime, stops.Select(s => (s.DurationMinutes, s.FixedTime)).ToList(), travel, startTravel)[^1].DepartureMinute;
+        GeoPoint? from = stops.Count > 0 ? Point(stops[^1]) : start;
+        if (end is not { } destination || from is null)
+            return new DayLegs(legs, null, lastDeparture);
+        var endLeg = await PlanLegAsync(day, from, destination, null, 0, [], lastDeparture, timeZone, callProviders, ct);
+        return new DayLegs(legs, endLeg, lastDeparture + endLeg.DurationMinutes);
     }
 
-    private async Task<LegDto> PlanLegAsync(TripDay day, Stop from, Stop to, int departureMinute, string timeZone, bool callProviders, CancellationToken ct)
+    private static GeoPoint Point(Stop stop) => new(stop.Location.Y, stop.Location.X);
+
+    private async Task<LegDto> PlanLegAsync(
+        TripDay day,
+        GeoPoint a,
+        GeoPoint b,
+        TravelMode? arrivalMode,
+        int routeOption,
+        List<Waypoint> waypoints,
+        int departureMinute,
+        string timeZone,
+        bool callProviders,
+        CancellationToken ct)
     {
-        var mode = to.ArrivalMode ?? day.DefaultMode;
-        var a = new GeoPoint(from.Location.Y, from.Location.X);
-        var b = new GeoPoint(to.Location.Y, to.Location.X);
+        var mode = arrivalMode ?? day.DefaultMode;
         var service = mode == TravelMode.Transit ? RoutingService.Transit : RoutingService.Valhalla;
         // OpenTripPlanner non usa i punti di passaggio: restano salvati ma valgono solo per piedi, bici e auto.
-        var via = mode == TravelMode.Transit ? [] : to.Via.Select(w => new GeoPoint(w.Latitude, w.Longitude)).ToList();
+        var via = mode == TravelMode.Transit ? [] : waypoints.Select(w => new GeoPoint(w.Latitude, w.Longitude)).ToList();
         List<GeoPoint> locations = [a, .. via, b];
         var key = CacheKey(mode, locations, mode == TravelMode.Transit ? (day.Date, departureMinute) : null);
 
@@ -125,12 +167,12 @@ public class LegPlanner(
             options = [RouteEstimator.Estimate(mode, locations)];
         }
 
-        var index = Math.Clamp(to.RouteOption, 0, options.Count - 1);
+        var index = Math.Clamp(routeOption, 0, options.Count - 1);
         var dtos = options.Select(o => ToOptionDto(o, departureMinute)).ToList();
         var chosen = options[index];
         return new LegDto(
             mode,
-            to.ArrivalMode is null,
+            arrivalMode is null,
             source,
             reason,
             dtos[index].DurationMinutes,

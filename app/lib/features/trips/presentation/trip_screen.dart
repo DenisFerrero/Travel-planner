@@ -10,6 +10,7 @@ import '../data/trip_models.dart';
 import '../data/trips_repository.dart';
 import 'day_map.dart';
 import 'day_timeline.dart';
+import 'lodgings_sheet.dart';
 import 'members_dialog.dart';
 import 'trip_form_dialog.dart';
 
@@ -75,10 +76,11 @@ class _TripScreenState extends ConsumerState<TripScreen> {
           compact: compact,
           onEdit: () => showTripFormDialog(context, trip: trip),
           onMembers: () => showMembersDialog(context, trip.id),
+          onLodgings: () => showLodgingsSheet(context, trip.id),
           onDelete: () => _delete(trip),
         );
         final timeline = DayTimeline(trip: trip, day: day, dayIndex: trip.days.indexOf(day));
-        final hasMap = day.stops.isNotEmpty;
+        final hasMap = day.stops.isNotEmpty || day.start != null || day.end != null;
         final sideMap = width >= _mapPaneWidth;
         final dayView = hasMap && !sideMap
             ? Stack(
@@ -120,7 +122,12 @@ class _TripScreenState extends ConsumerState<TripScreen> {
                 children: [
                   SizedBox(
                     width: width >= Breakpoints.expanded ? 280 : 220,
-                    child: _DayList(trip: trip, selected: day, onSelect: (d) => setState(() => _selectedDayId = d.id)),
+                    child: _DayList(
+                      trip: trip,
+                      selected: day,
+                      onSelect: (d) => setState(() => _selectedDayId = d.id),
+                      onLodgings: () => showLodgingsSheet(context, trip.id),
+                    ),
                   ),
                   const VerticalDivider(width: 1),
                   if (sideMap) ...[
@@ -140,12 +147,20 @@ class _TripScreenState extends ConsumerState<TripScreen> {
 }
 
 class _TripHeader extends StatelessWidget {
-  const _TripHeader({required this.trip, required this.compact, required this.onEdit, required this.onMembers, required this.onDelete});
+  const _TripHeader({
+    required this.trip,
+    required this.compact,
+    required this.onEdit,
+    required this.onMembers,
+    required this.onLodgings,
+    required this.onDelete,
+  });
 
   final Trip trip;
   final bool compact;
   final VoidCallback onEdit;
   final VoidCallback onMembers;
+  final VoidCallback onLodgings;
   final VoidCallback onDelete;
 
   @override
@@ -157,12 +172,14 @@ class _TripHeader extends StatelessWidget {
       onSelected: (value) => switch (value) {
         'edit' => onEdit(),
         'members' => onMembers(),
+        'lodgings' => onLodgings(),
         'delete' => onDelete(),
         _ => null,
       },
       itemBuilder: (_) => [
         if (trip.role.canEdit) const PopupMenuItem(value: 'edit', child: Text('Modifica nome e date')),
         if (compact) const PopupMenuItem(value: 'members', child: Text('Partecipanti')),
+        if (compact) const PopupMenuItem(value: 'lodgings', child: Text('Pernottamenti')),
         if (trip.role.isOwner) const PopupMenuItem(value: 'delete', child: Text('Elimina viaggio')),
       ],
     );
@@ -242,22 +259,45 @@ class _MemberAvatars extends StatelessWidget {
   }
 }
 
-/// Elenco verticale delle giornate (tablet e desktop).
+/// Elenco verticale delle giornate (tablet e desktop), con l'alloggio di ogni notte e i pernottamenti in fondo.
 class _DayList extends StatelessWidget {
-  const _DayList({required this.trip, required this.selected, required this.onSelect});
+  const _DayList({required this.trip, required this.selected, required this.onSelect, required this.onLodgings});
 
   final Trip trip;
   final TripDay selected;
   final ValueChanged<TripDay> onSelect;
+  final VoidCallback onLodgings;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return ListView.builder(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-      itemCount: trip.days.length,
+      itemCount: trip.days.length + 1,
       itemBuilder: (context, index) {
+        if (index == trip.days.length) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Divider(),
+                const SizedBox(height: 8),
+                Text('Pernottamenti', style: textTheme.titleSmall),
+                const SizedBox(height: 4),
+                for (final l in trip.lodgings) LodgingTile(lodging: l, dense: true, onTap: onLodgings),
+                const SizedBox(height: 4),
+                TextButton.icon(
+                  onPressed: onLodgings,
+                  icon: Icon(!trip.role.canEdit ? Icons.hotel_outlined : trip.lodgings.isEmpty ? Icons.add : Icons.edit_outlined, size: 20),
+                  label: Text(trip.role.canEdit ? (trip.lodgings.isEmpty ? 'Indica dove dormi' : 'Gestisci') : 'Vedi tutti'),
+                ),
+              ],
+            ),
+          );
+        }
         final day = trip.days[index];
+        final night = trip.lodgingForNight(day.date);
         final isSelected = day.id == selected.id;
         return Padding(
           padding: const EdgeInsets.only(bottom: 4),
@@ -286,6 +326,19 @@ class _DayList extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
+                          if (night != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.hotel_outlined, size: 14, color: AppColors.water),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(night.name, style: textTheme.bodySmall?.copyWith(color: AppColors.water), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                  ),
+                                ],
+                              ),
+                            ),
                         ],
                       ),
                     ),

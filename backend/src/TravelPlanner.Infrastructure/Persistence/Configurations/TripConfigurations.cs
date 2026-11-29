@@ -18,6 +18,7 @@ public class TripConfiguration : IEntityTypeConfiguration<Trip>
         builder.Property(t => t.Currency).HasMaxLength(3);
         builder.HasMany(t => t.Members).WithOne().HasForeignKey(m => m.TripId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(t => t.Days).WithOne().HasForeignKey(d => d.TripId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(t => t.Lodgings).WithOne().HasForeignKey(l => l.TripId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 
@@ -34,6 +35,8 @@ public class TripMemberConfiguration : IEntityTypeConfiguration<TripMember>
 
 public class TripDayConfiguration : IEntityTypeConfiguration<TripDay>
 {
+    private static readonly JsonSerializerOptions AnchorJson = new(JsonSerializerDefaults.Web) { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
+
     public void Configure(EntityTypeBuilder<TripDay> builder)
     {
         // Non univoco: spostando le date del viaggio le giornate cambiano data in blocco.
@@ -41,6 +44,13 @@ public class TripDayConfiguration : IEntityTypeConfiguration<TripDay>
         builder.Property(d => d.Title).HasMaxLength(100);
         builder.Property(d => d.Notes).HasMaxLength(4000);
         builder.Property(d => d.DefaultMode).HasConversion<string>().HasMaxLength(20);
+        foreach (var anchor in new[] { builder.Property(d => d.StartAnchor), builder.Property(d => d.EndAnchor) })
+            anchor
+                .HasColumnType("jsonb")
+                .HasConversion(
+                    v => JsonSerializer.Serialize(v, AnchorJson),
+                    v => JsonSerializer.Deserialize<DayAnchor>(v, AnchorJson) ?? DayAnchor.Auto)
+                .HasDefaultValueSql("'{\"kind\":\"Auto\"}'::jsonb");
         builder.HasMany(d => d.Stops).WithOne().HasForeignKey(s => s.DayId).OnDelete(DeleteBehavior.Cascade);
     }
 }
@@ -68,6 +78,19 @@ public class StopConfiguration : IEntityTypeConfiguration<Stop>
         builder.Property(s => s.Notes).HasMaxLength(4000);
         // Il luogo d'origine può sparire: la tappa conserva la sua copia dei dati.
         builder.HasOne<Place>().WithMany().HasForeignKey(s => s.PlaceId).OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+public class LodgingConfiguration : IEntityTypeConfiguration<Lodging>
+{
+    public void Configure(EntityTypeBuilder<Lodging> builder)
+    {
+        builder.HasIndex(l => new { l.TripId, l.CheckIn });
+        builder.Property(l => l.Name).HasMaxLength(200);
+        builder.Property(l => l.Location).HasColumnType("geography (point, 4326)");
+        builder.Property(l => l.Address).HasMaxLength(300);
+        builder.Property(l => l.Notes).HasMaxLength(4000);
+        builder.HasOne<Place>().WithMany().HasForeignKey(l => l.PlaceId).OnDelete(DeleteBehavior.SetNull);
     }
 }
 

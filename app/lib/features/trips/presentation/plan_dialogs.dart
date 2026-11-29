@@ -5,6 +5,7 @@ import '../../../core/formatting.dart';
 import '../../../core/theme/app_theme.dart';
 import '../application/trip_controller.dart';
 import '../data/trip_models.dart';
+import 'add_stop_sheet.dart';
 
 String _formatTime(TimeOfDay t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
@@ -108,6 +109,10 @@ class _DayDialogState extends ConsumerState<_DayDialog> {
   late final _notes = TextEditingController(text: widget.day.notes);
   late String _startTime = widget.day.startTime;
   late TravelMode _mode = widget.day.defaultMode;
+
+  /// Nuove impostazioni di partenza e arrivo (null = invariate).
+  AnchorSetting? _start;
+  AnchorSetting? _end;
   var _busy = false;
   String? _error;
 
@@ -127,6 +132,8 @@ class _DayDialogState extends ConsumerState<_DayDialog> {
           notes: _notes.text.trim(),
           startTime: _startTime,
           defaultMode: _mode,
+          start: _start,
+          end: _end,
         ));
     if (!mounted) return;
     if (error == null) {
@@ -175,10 +182,102 @@ class _DayDialogState extends ConsumerState<_DayDialog> {
           onChanged: (m) => setState(() => _mode = m ?? _mode),
         ),
         const SizedBox(height: 16),
+        _AnchorField(
+          key: const Key('day-start'),
+          label: 'Si parte da',
+          setting: _start ?? widget.day.startSetting,
+          suggested: widget.day.startSetting.kind == AnchorKind.auto ? widget.day.start?.name : null,
+          lodgings: ref.watch(tripControllerProvider(widget.tripId)).value?.lodgings ?? const [],
+          onChanged: (s) => setState(() => _start = s),
+        ),
+        const SizedBox(height: 16),
+        _AnchorField(
+          key: const Key('day-end'),
+          label: 'La sera si arriva a',
+          setting: _end ?? widget.day.endSetting,
+          suggested: widget.day.endSetting.kind == AnchorKind.auto ? widget.day.end?.name : null,
+          lodgings: ref.watch(tripControllerProvider(widget.tripId)).value?.lodgings ?? const [],
+          onChanged: (s) => setState(() => _end = s),
+        ),
+        const SizedBox(height: 16),
         TextField(controller: _notes, minLines: 2, maxLines: 5, decoration: const InputDecoration(labelText: 'Note')),
       ],
     );
   }
+}
+
+/// Partenza o arrivo della giornata: consigliato dai pernottamenti, un alloggio, un punto qualsiasi o nessuno.
+class _AnchorField extends StatelessWidget {
+  const _AnchorField({super.key, required this.label, required this.setting, required this.suggested, required this.lodgings, required this.onChanged});
+
+  final String label;
+  final AnchorSetting setting;
+
+  /// Nome del punto consigliato attuale, se l'impostazione è automatica.
+  final String? suggested;
+  final List<Lodging> lodgings;
+  final ValueChanged<AnchorSetting> onChanged;
+
+  String get _value => switch (setting.kind) {
+        AnchorKind.lodging when lodgings.any((l) => l.id == setting.lodgingId) => 'lodging:${setting.lodgingId}',
+        AnchorKind.none => 'none',
+        AnchorKind.custom => 'custom',
+        _ => 'auto',
+      };
+
+  Future<void> _select(BuildContext context, String? value) async {
+    switch (value) {
+      case 'auto':
+        onChanged(AnchorSetting.auto);
+      case 'none':
+        onChanged(const AnchorSetting(AnchorKind.none));
+      case 'custom':
+        final place = await showPlacePicker(context, title: label, subtitle: 'Un punto qualsiasi, es. una tappa del viaggio on the road');
+        if (place != null) onChanged(AnchorSetting(AnchorKind.custom, placeId: place.id, name: place.name, latitude: place.latitude, longitude: place.longitude));
+      case final String v when v.startsWith('lodging:'):
+        onChanged(AnchorSetting(AnchorKind.lodging, lodgingId: v.substring(8)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DropdownButtonFormField<String>(
+      key: ValueKey('$label-$_value-${setting.name}'),
+      initialValue: _value,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: label,
+        helperText: lodgings.isEmpty ? 'Aggiungi i pernottamenti per avere partenza e arrivo consigliati.' : null,
+        helperMaxLines: 2,
+      ),
+      items: [
+        DropdownMenuItem(value: 'auto', child: _Option(icon: Icons.auto_awesome_outlined, text: suggested == null ? 'Consigliato (nessun alloggio)' : 'Consigliato: $suggested')),
+        for (final l in lodgings) DropdownMenuItem(value: 'lodging:${l.id}', child: _Option(icon: Icons.hotel_outlined, text: l.name)),
+        DropdownMenuItem(
+          value: 'custom',
+          child: _Option(icon: Icons.flag_outlined, text: setting.kind == AnchorKind.custom && setting.name != null ? setting.name! : 'Un altro punto…'),
+        ),
+        const DropdownMenuItem(value: 'none', child: _Option(icon: Icons.block, text: 'Nessuno: dalla prima all’ultima tappa')),
+      ],
+      onChanged: (v) => _select(context, v),
+    );
+  }
+}
+
+class _Option extends StatelessWidget {
+  const _Option({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        children: [
+          Icon(icon, size: 20, color: AppColors.muted),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis)),
+        ],
+      );
 }
 
 Future<void> showEditStopDialog(BuildContext context, String tripId, TripStop stop) =>

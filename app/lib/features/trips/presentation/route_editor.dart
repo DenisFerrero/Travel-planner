@@ -12,6 +12,7 @@ import '../application/trip_controller.dart';
 import '../data/trip_models.dart';
 import 'day_map.dart';
 import 'leg_widgets.dart';
+import 'lodgings_sheet.dart';
 
 /// Massimo di punti di passaggio per tratta, come sul server.
 const maxWaypoints = 5;
@@ -80,11 +81,14 @@ class _RouteEditorState extends ConsumerState<_RouteEditor> {
     return leg == null || leg.isDefaultMode ? null : leg.mode;
   }
 
-  (TripStop, int, TripStop)? _current() {
+  /// Punto di partenza della tratta ([lat, lon]), posizione della tappa e tappa.
+  (List<double>, int, TripStop)? _current() {
     final trip = ref.read(tripControllerProvider(widget.tripId)).value;
     for (final day in trip?.days ?? const <TripDay>[]) {
       final i = day.stops.indexWhere((s) => s.id == widget.stopId);
-      if (i > 0) return (day.stops[i - 1], i, day.stops[i]);
+      if (i > 0) return ([day.stops[i - 1].latitude, day.stops[i - 1].longitude], i, day.stops[i]);
+      final start = day.start;
+      if (i == 0 && start != null) return ([start.latitude, start.longitude], 0, day.stops[0]);
     }
     return null;
   }
@@ -99,8 +103,7 @@ class _RouteEditorState extends ConsumerState<_RouteEditor> {
     if (current == null || leg == null) {
       return const Material(child: Center(child: Text('Questa tratta non esiste più.')));
     }
-    final (from, index, to) = current;
-    final a = [from.latitude, from.longitude];
+    final (a, index, to) = current;
     final b = [to.latitude, to.longitude];
     final via = leg.via;
     final tileUrl = ref.watch(mapTileUrlProvider);
@@ -151,7 +154,7 @@ class _RouteEditorState extends ConsumerState<_RouteEditor> {
         ),
         MarkerLayer(
           markers: [
-            Marker(point: LatLng(a[0], a[1]), width: 30, height: 30, child: stopMarker(index)),
+            Marker(point: LatLng(a[0], a[1]), width: 30, height: 30, child: index == 0 ? const LodgingMarker(size: 30) : stopMarker(index)),
             Marker(point: LatLng(b[0], b[1]), width: 30, height: 30, child: stopMarker(index + 1)),
             for (var i = 0; i < via.length; i++)
               Marker(

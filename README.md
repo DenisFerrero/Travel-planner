@@ -76,6 +76,20 @@ L'app mostra le tratte nella timeline e la mappa della giornata (affiancata sopr
 "Mappa" su schermi più stretti). Lo sfondo della mappa si imposta con `--dart-define=MAP_TILE_URL=...`
 (predefinito: tile di OpenStreetMap, adatte solo allo sviluppo).
 
+## Pernottamenti, partenza e arrivo
+
+Un viaggio ha i suoi pernottamenti (`POST/PUT/DELETE /api/trips/{id}/lodgings`): un alloggio, da un luogo salvato o
+da nome e coordinate, con la prima notte (`checkIn`, anche la sera prima del primo giorno) e il numero di notti.
+Le notti di due alloggi non possono sovrapporsi.
+
+Ogni giornata ha un punto di partenza e uno di arrivo (`start`/`end` nella giornata). Se non si sceglie nulla
+(`Auto`) sono consigliati dai pernottamenti: si parte dall'alloggio della notte prima (il primo giorno, da quello
+della sera stessa) e si arriva a quello della notte. Con `PATCH /api/trips/{id}/days/{dayId}` si può scegliere
+un altro alloggio (`Lodging`), un punto qualsiasi per i viaggi on the road (`Custom`, con un luogo salvato o
+coordinate) oppure nessuno (`None`). Con un punto di partenza la prima tappa ha la sua tratta e gli orari partono
+da lì; il punto di arrivo aggiunge la tratta di rientro (`end.leg`) e l'ora di arrivo. Una giornata senza tappe
+con partenza e arrivo diversi mostra il trasferimento. L'ottimizzazione usa partenza e arrivo come estremi fissi.
+
 ## Ottimizzazione dell'ordine
 
 `POST /api/trips/{id}/days/{dayId}/optimize` (`keepFirst`, predefinito sì; `keepLast`, predefinito no) propone

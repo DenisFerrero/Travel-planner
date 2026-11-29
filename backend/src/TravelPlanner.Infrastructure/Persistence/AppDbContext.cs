@@ -30,6 +30,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<Stop> Stops => Set<Stop>();
 
+    public DbSet<Lodging> Lodgings => Set<Lodging>();
+
     public DbSet<TripChange> TripChanges => Set<TripChange>();
 
     public DbSet<RouteCacheEntry> RouteCache => Set<RouteCacheEntry>();

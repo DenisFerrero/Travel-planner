@@ -8,6 +8,7 @@ import '../application/trip_controller.dart';
 import '../data/trip_models.dart';
 import 'add_stop_sheet.dart';
 import 'leg_widgets.dart';
+import 'lodgings_sheet.dart';
 import 'optimize_sheet.dart';
 import 'plan_dialogs.dart';
 
@@ -54,7 +55,33 @@ class DayTimeline extends ConsumerWidget {
       compact: compact,
       onEdit: () => showDayDialog(context, trip.id, day),
       onOptimize: () => showOptimizeSheet(context, tripId: trip.id, dayId: day.id),
+      // Su desktop i pernottamenti stanno nella colonna delle giornate.
+      onAddLodging: compact && canEdit && trip.lodgings.isEmpty ? () => showLodgingDialog(context, trip) : null,
     );
+    final timeWidth = compact ? 48.0 : 60.0;
+    final lineWidth = compact ? 40.0 : 52.0;
+    final onAnchorTap = canEdit ? () => showDayDialog(context, trip.id, day) : null;
+    final start = day.start;
+    final end = day.end;
+    final startRow = start == null
+        ? null
+        : _AnchorRow(
+            anchor: start,
+            isStart: true,
+            connected: day.stops.isNotEmpty || end != null,
+            timeWidth: timeWidth,
+            lineWidth: lineWidth,
+            onTap: onAnchorTap,
+          );
+    final endRows = end == null
+        ? null
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (end.leg case final leg?) LegRow(leg: leg, timeWidth: timeWidth, lineWidth: lineWidth),
+              _AnchorRow(anchor: end, isStart: false, connected: day.stops.isNotEmpty || start != null, timeWidth: timeWidth, lineWidth: lineWidth, onTap: onAnchorTap),
+            ],
+          );
     final addButton = canEdit
         ? Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -79,6 +106,9 @@ class DayTimeline extends ConsumerWidget {
             children: [
               header,
               const SizedBox(height: 20),
+              ?startRow,
+              ?endRows,
+              if (startRow != null || endRows != null) const SizedBox(height: 20),
               EmptyState(
                 icon: Icons.flag_outlined,
                 title: 'Giornata libera',
@@ -107,8 +137,11 @@ class DayTimeline extends ConsumerWidget {
           // Sotto i 1200 px il pulsante Mappa galleggia in basso: spazio per non coprire l'ultima tappa.
           padding: EdgeInsets.fromLTRB(horizontal, compact ? 12 : 28, horizontal, MediaQuery.sizeOf(context).width < 1200 ? 96 : 40),
           buildDefaultDragHandles: false,
-          header: Padding(padding: const EdgeInsets.only(bottom: 16), child: header),
-          footer: addButton,
+          header: Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [header, if (startRow != null) ...[const SizedBox(height: 16), startRow]]),
+          ),
+          footer: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [?endRows, addButton]),
           itemCount: day.stops.length,
           onReorderItem: (oldIndex, newIndex) => _run(context, ref, (c) => c.reorderStop(day, oldIndex, newIndex)),
           itemBuilder: (context, index) {
@@ -117,8 +150,9 @@ class DayTimeline extends ConsumerWidget {
               key: ValueKey(stop.id),
               stop: stop,
               index: index,
-              isFirst: index == 0,
-              isLast: index == day.stops.length - 1,
+              // Con partenza e arrivo la linea del percorso continua oltre la prima e l'ultima tappa.
+              isFirst: index == 0 && start == null,
+              isLast: index == day.stops.length - 1 && end == null,
               canEdit: canEdit,
               compact: compact,
               onTap: canEdit ? () => showEditStopDialog(context, trip.id, stop) : null,
@@ -133,7 +167,15 @@ class DayTimeline extends ConsumerWidget {
 }
 
 class _DayHeader extends StatelessWidget {
-  const _DayHeader({required this.day, required this.dayIndex, required this.canEdit, required this.compact, required this.onEdit, required this.onOptimize});
+  const _DayHeader({
+    required this.day,
+    required this.dayIndex,
+    required this.canEdit,
+    required this.compact,
+    required this.onEdit,
+    required this.onOptimize,
+    this.onAddLodging,
+  });
 
   final TripDay day;
   final int dayIndex;
@@ -142,13 +184,16 @@ class _DayHeader extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onOptimize;
 
+  /// Invito a indicare dove si dorme, finché il viaggio non ha pernottamenti.
+  final VoidCallback? onAddLodging;
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final end = day.stops.isEmpty ? null : day.stops.last.departureMinute;
+    final end = day.end?.minute ?? (day.stops.isEmpty ? null : day.stops.last.departureMinute);
     final late = day.stops.where((s) => s.lateMinutes > 0).length;
     final closed = day.stops.where((s) => s.opening?.isProblem ?? false).length;
-    final legs = [for (final s in day.stops) ?s.leg];
+    final legs = day.legs;
     final travel = legs.fold(0, (sum, l) => sum + l.durationMinutes);
     final estimated = legs.where((l) => l.isEstimate).length;
     return Column(
@@ -180,7 +225,8 @@ class _DayHeader extends StatelessWidget {
           children: [
             InfoChip(icon: Icons.schedule, label: 'Partenza ${day.startTime}'),
             InfoChip(icon: day.defaultMode.icon, label: 'Di base ${day.defaultMode.phrase}'),
-            if (end != null) InfoChip(icon: Icons.sports_score, label: 'Fine prevista ${Fmt.clock(end)}${end >= 1440 ? ' (giorno dopo)' : ''}'),
+            if (end != null)
+              InfoChip(icon: Icons.sports_score, label: '${day.end == null ? 'Fine prevista' : 'Arrivo previsto'} ${Fmt.clock(end)}${end >= 1440 ? ' (giorno dopo)' : ''}'),
             if (day.stops.isNotEmpty) InfoChip(icon: Icons.place_outlined, label: day.stops.length == 1 ? '1 tappa' : '${day.stops.length} tappe'),
             if (legs.isNotEmpty) InfoChip(icon: Icons.route_outlined, label: '${Fmt.duration(travel)} in movimento${estimated == 0 ? '' : estimated == legs.length ? ' (stimati)' : ' (in parte stimati)'}'),
             if (late > 0)
@@ -190,11 +236,90 @@ class _DayHeader extends StatelessWidget {
           ],
         ),
         if (day.notes != null) ...[const SizedBox(height: 12), Text(day.notes!, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted))],
-        if (canEdit && day.stops.length >= 3) ...[
+        if (canEdit && day.stops.length >= 3 || onAddLodging != null) ...[
           const SizedBox(height: 14),
-          OutlinedButton.icon(onPressed: onOptimize, icon: const Icon(Icons.swap_vert, size: 20), label: const Text('Ottimizza l’ordine')),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              if (canEdit && day.stops.length >= 3)
+                OutlinedButton.icon(onPressed: onOptimize, icon: const Icon(Icons.swap_vert, size: 20), label: const Text('Ottimizza l’ordine')),
+              if (onAddLodging != null)
+                TextButton.icon(onPressed: onAddLodging, icon: const Icon(Icons.hotel_outlined, size: 20), label: const Text('Indica dove dormi')),
+            ],
+          ),
         ],
       ],
+    );
+  }
+}
+
+/// Partenza o arrivo della giornata (alloggio o punto scelto), sulla stessa linea delle tappe.
+class _AnchorRow extends StatelessWidget {
+  const _AnchorRow({required this.anchor, required this.isStart, required this.connected, required this.timeWidth, required this.lineWidth, this.onTap});
+
+  final DayAnchor anchor;
+  final bool isStart;
+
+  /// Se la linea del percorso continua verso le tappe (o verso l'altro punto).
+  final bool connected;
+  final double timeWidth;
+  final double lineWidth;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final origin = anchor.suggested
+        ? 'Consigliato dai pernottamenti'
+        : anchor.isLodging
+            ? 'Pernottamento scelto'
+            : 'Punto scelto';
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: ValueKey(isStart ? 'day-start-row' : 'day-end-row'),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: timeWidth,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Text(Fmt.clock(anchor.minute), textAlign: TextAlign.end, style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                ),
+              ),
+              SizedBox(
+                width: lineWidth,
+                child: CustomPaint(
+                  painter: _RouteLinePainter(isFirst: isStart || !connected, isLast: !isStart || !connected),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: Padding(padding: const EdgeInsets.only(top: 12), child: LodgingMarker(custom: !anchor.isLodging)),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(4, 10, 0, isStart ? 18 : 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(isStart ? 'Partenza' : 'Arrivo', style: textTheme.labelLarge?.copyWith(color: AppColors.water)),
+                      Text(anchor.name, style: textTheme.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      const SizedBox(height: 2),
+                      InfoChip(icon: anchor.suggested ? Icons.auto_awesome_outlined : Icons.edit_location_alt_outlined, label: origin),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

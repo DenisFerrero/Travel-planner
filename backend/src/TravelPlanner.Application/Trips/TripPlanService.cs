@@ -31,6 +31,19 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
             if (day is null)
                 return ServiceResult<bool>.NotFound();
 
+            var lodgings = await LodgingsAsync(tripId, ct);
+            var startBefore = DayAnchors.Start(day, lodgings);
+            if (input.Start is not null || input.End is not null)
+            {
+                var start = input.Start is null ? day.StartAnchor : await ParseAnchorAsync(userId, input.Start, lodgings, errors, "start", ct);
+                var end = input.End is null ? day.EndAnchor : await ParseAnchorAsync(userId, input.End, lodgings, errors, "end", ct);
+                if (errors.Any)
+                    return ServiceResult<bool>.Invalid(errors.ToDictionary());
+                day.StartAnchor = start!;
+                day.EndAnchor = end!;
+            }
+            ResetFirstLegIfStartMoved(day, startBefore, lodgings);
+
             day.Title = Text.Clean(input.Title);
             day.Notes = Text.Clean(input.Notes);
             if (input.StartTime is not null)
@@ -240,7 +253,49 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
         }, ct);
 
     private async Task RecordDayAsync(TripMutation m, TripDay day, CancellationToken ct) =>
-        m.Upsert("day", day.Id, await dtos.DayAsync(day, m.TimeZone, callProviders: false, ct));
+        m.Upsert("day", day.Id, await dtos.DayAsync(day, await LodgingsAsync(day.TripId, ct), m.TimeZone, callProviders: false, ct));
+
+    private Task<List<Lodging>> LodgingsAsync(Guid tripId, CancellationToken ct) =>
+        db.Lodgings.AsNoTracking().Where(l => l.TripId == tripId).ToListAsync(ct);
+
+    /// <summary>La tratta verso la prima tappa parte dal punto di partenza: se questo si sposta, il percorso scelto non vale più.</summary>
+    internal static void ResetFirstLegIfStartMoved(TripDay day, ResolvedAnchor? before, IReadOnlyList<Lodging> lodgings)
+    {
+        var after = DayAnchors.Start(day, lodgings);
+        if ((before?.Latitude, before?.Longitude) != (after?.Latitude, after?.Longitude) && day.Stops.MinBy(s => s.SortOrder) is { } first)
+            ResetLeg(first);
+    }
+
+    private async Task<DayAnchor?> ParseAnchorAsync(Guid userId, DayAnchorInput input, List<Lodging> lodgings, ValidationErrors errors, string field, CancellationToken ct)
+    {
+        switch (input.Kind)
+        {
+            case AnchorKind.Auto or AnchorKind.None:
+                return new DayAnchor(input.Kind.Value);
+            case AnchorKind.Lodging:
+                if (lodgings.Any(l => l.Id == input.LodgingId))
+                    return new DayAnchor(AnchorKind.Lodging, input.LodgingId);
+                errors.Add(field, "Pernottamento non trovato in questo viaggio.");
+                return null;
+            case AnchorKind.Custom when input.PlaceId is { } placeId:
+                var place = await db.Places.AsNoTracking().FirstOrDefaultAsync(p => p.Id == placeId && p.OwnerId == userId, ct);
+                if (place is not null)
+                    return new DayAnchor(AnchorKind.Custom, null, place.Name, place.Location.Y, place.Location.X);
+                errors.Add(field, "Luogo non trovato tra i tuoi luoghi salvati.");
+                return null;
+            case AnchorKind.Custom:
+                var name = input.Name?.Trim();
+                if (string.IsNullOrEmpty(name) || name.Length > 200 || input.Latitude is not (>= -90 and <= 90) || input.Longitude is not (>= -180 and <= 180))
+                {
+                    errors.Add(field, "Indica nome e posizione del punto.");
+                    return null;
+                }
+                return new DayAnchor(AnchorKind.Custom, null, name, Math.Round(input.Latitude.Value, 6), Math.Round(input.Longitude.Value, 6));
+            default:
+                errors.Add(field, "Scegli come impostare il punto.");
+                return null;
+        }
+    }
 
     private Task<TripDay?> LoadDayAsync(Guid tripId, Guid dayId, CancellationToken ct) =>
         db.TripDays.Include(d => d.Stops).FirstOrDefaultAsync(d => d.Id == dayId && d.TripId == tripId, ct);
@@ -266,7 +321,7 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
     }
 
     /// <summary>Il mezzo scelto resta (è una preferenza su come arrivare), il percorso no.</summary>
-    private static void ResetLeg(Stop stop)
+    internal static void ResetLeg(Stop stop)
     {
         stop.RouteOption = 0;
         if (stop.Via.Count > 0)

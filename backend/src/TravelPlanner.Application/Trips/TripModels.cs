@@ -28,12 +28,48 @@ public record TripDto(
     TripRole Role,
     long Version,
     List<TripMemberDto> Members,
-    List<TripDayDto> Days);
+    List<TripDayDto> Days,
+    List<LodgingDto> Lodgings);
+
+/// <summary>Pernottamento: notti da <see cref="CheckIn"/> a <see cref="CheckOut"/> escluso.</summary>
+public record LodgingDto(
+    Guid Id,
+    Guid? PlaceId,
+    string Name,
+    double Latitude,
+    double Longitude,
+    string? Address,
+    DateOnly CheckIn,
+    int Nights,
+    DateOnly CheckOut,
+    string? Notes);
+
+/// <summary>
+/// Punto di partenza o di arrivo effettivo della giornata. <see cref="Suggested"/> = scelto in automatico dai
+/// pernottamenti. <see cref="Minute"/>: partenza oppure arrivo previsto. <see cref="Leg"/>: per l'arrivo, la tratta
+/// dall'ultima tappa (la tratta verso la prima tappa sta nella tappa).
+/// </summary>
+public record DayAnchorDto(string Name, double Latitude, double Longitude, Guid? LodgingId, bool Suggested, int Minute, LegDto? Leg);
 
 public record TripMemberDto(Guid UserId, string Email, string DisplayName, TripRole Role);
 
 /// <summary>Giornata. Gli orari sono "HH:mm" locali del viaggio.</summary>
-public record TripDayDto(Guid Id, DateOnly Date, string? Title, string? Notes, string StartTime, TravelMode DefaultMode, List<StopDto> Stops);
+/// <summary>
+/// Giornata. Gli orari sono "HH:mm" locali del viaggio. <see cref="Start"/> e <see cref="End"/> sono i punti effettivi,
+/// <see cref="StartSetting"/> ed <see cref="EndSetting"/> le impostazioni scelte (Auto = consigliati dai pernottamenti).
+/// </summary>
+public record TripDayDto(
+    Guid Id,
+    DateOnly Date,
+    string? Title,
+    string? Notes,
+    string StartTime,
+    TravelMode DefaultMode,
+    List<StopDto> Stops,
+    DayAnchorDto? Start,
+    DayAnchorDto? End,
+    DayAnchor StartSetting,
+    DayAnchor EndSetting);
 
 /// <summary>
 /// Tappa con gli orari calcolati: <see cref="ArrivalMinute"/> e <see cref="DepartureMinute"/> sono minuti dalla
@@ -72,7 +108,25 @@ public record MemberInput(string? Email, TripRole? Role);
 
 public record MemberRoleInput(TripRole? Role);
 
-public record DayInput(string? Title, string? Notes, string? StartTime, TravelMode? DefaultMode = null);
+/// <summary><see cref="Start"/> ed <see cref="End"/> null = invariati.</summary>
+public record DayInput(string? Title, string? Notes, string? StartTime, TravelMode? DefaultMode = null, DayAnchorInput? Start = null, DayAnchorInput? End = null);
+
+/// <summary>
+/// Punto di partenza o arrivo: Auto (consigliato dai pernottamenti), None, Lodging (<see cref="LodgingId"/>)
+/// oppure Custom (nome e coordinate, o un luogo salvato con <see cref="PlaceId"/>).
+/// </summary>
+public record DayAnchorInput(AnchorKind? Kind, Guid? LodgingId = null, Guid? PlaceId = null, string? Name = null, double? Latitude = null, double? Longitude = null);
+
+/// <summary>Pernottamento da un luogo salvato (<see cref="PlaceId"/>) oppure da nome e coordinate.</summary>
+public record LodgingInput(
+    Guid? PlaceId,
+    string? Name,
+    double? Latitude,
+    double? Longitude,
+    string? Address,
+    DateOnly? CheckIn,
+    int? Nights,
+    string? Notes);
 
 /// <summary>
 /// Mezzo della tratta verso la tappa (null = quello della giornata), alternativa scelta e punti di passaggio

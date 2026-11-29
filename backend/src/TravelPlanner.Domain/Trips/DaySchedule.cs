@@ -14,10 +14,12 @@ public static class DaySchedule
     public static IReadOnlyList<ScheduledStop> Compute(
         TimeOnly start,
         IReadOnlyList<(int DurationMinutes, TimeOnly? FixedTime)> stops,
-        IReadOnlyList<int>? travelMinutes = null)
+        IReadOnlyList<int>? travelMinutes = null,
+        int startTravelMinutes = 0)
     {
         var result = new List<ScheduledStop>(stops.Count);
-        var clock = start.Hour * 60 + start.Minute;
+        // Con un punto di partenza (es. l'hotel) si arriva alla prima tappa dopo il primo spostamento.
+        var clock = start.Hour * 60 + start.Minute + startTravelMinutes;
         for (var i = 0; i < stops.Count; i++)
         {
             if (i > 0 && travelMinutes is not null && i - 1 < travelMinutes.Count)

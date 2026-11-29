@@ -87,6 +87,7 @@ class Trip {
     required this.version,
     required this.members,
     required this.days,
+    this.lodgings = const [],
     this.description,
   });
 
@@ -102,6 +103,12 @@ class Trip {
   final List<TripMember> members;
   final List<TripDay> days;
 
+  /// Pernottamenti in ordine di arrivo.
+  final List<Lodging> lodgings;
+
+  /// Alloggio in cui si dorme la notte di [date], se c'è.
+  Lodging? lodgingForNight(DateTime date) => lodgings.where((l) => l.coversNight(date)).firstOrNull;
+
   factory Trip.fromJson(Map<String, dynamic> json) => Trip(
         id: json['id'] as String,
         name: json['name'] as String,
@@ -114,6 +121,126 @@ class Trip {
         version: json['version'] as int,
         members: [for (final m in json['members'] as List) TripMember.fromJson(m as Map<String, dynamic>)],
         days: [for (final d in json['days'] as List) TripDay.fromJson(d as Map<String, dynamic>)],
+        lodgings: [for (final l in json['lodgings'] as List? ?? const []) Lodging.fromJson(l as Map<String, dynamic>)],
+      );
+}
+
+/// Pernottamento: notti da [checkIn] a [checkOut] escluso.
+class Lodging {
+  const Lodging({
+    required this.id,
+    required this.name,
+    required this.latitude,
+    required this.longitude,
+    required this.checkIn,
+    required this.nights,
+    this.placeId,
+    this.address,
+    this.notes,
+  });
+
+  final String id;
+  final String? placeId;
+  final String name;
+  final double latitude;
+  final double longitude;
+  final String? address;
+  final DateTime checkIn;
+  final int nights;
+  final String? notes;
+
+  DateTime get checkOut => DateTime(checkIn.year, checkIn.month, checkIn.day + nights);
+
+  bool coversNight(DateTime date) {
+    final night = DateTime(date.year, date.month, date.day);
+    return !night.isBefore(checkIn) && night.isBefore(checkOut);
+  }
+
+  factory Lodging.fromJson(Map<String, dynamic> json) => Lodging(
+        id: json['id'] as String,
+        placeId: json['placeId'] as String?,
+        name: json['name'] as String,
+        latitude: (json['latitude'] as num).toDouble(),
+        longitude: (json['longitude'] as num).toDouble(),
+        address: json['address'] as String?,
+        checkIn: _date(json['checkIn']),
+        nights: json['nights'] as int,
+        notes: json['notes'] as String?,
+      );
+}
+
+/// Come si sceglie la partenza o l'arrivo di una giornata, allineato all'enum AnchorKind dell'API.
+enum AnchorKind {
+  auto('Auto'),
+  none('None'),
+  lodging('Lodging'),
+  custom('Custom');
+
+  const AnchorKind(this.apiName);
+
+  final String apiName;
+
+  static AnchorKind fromApi(String? value) => AnchorKind.values.firstWhere((k) => k.apiName == value, orElse: () => AnchorKind.auto);
+}
+
+/// Impostazione della partenza o dell'arrivo; si usa anche per modificarla.
+class AnchorSetting {
+  const AnchorSetting(this.kind, {this.lodgingId, this.placeId, this.name, this.latitude, this.longitude});
+
+  static const auto = AnchorSetting(AnchorKind.auto);
+
+  final AnchorKind kind;
+  final String? lodgingId;
+
+  /// Solo in modifica: luogo salvato da usare come punto personalizzato.
+  final String? placeId;
+  final String? name;
+  final double? latitude;
+  final double? longitude;
+
+  factory AnchorSetting.fromJson(Map<String, dynamic>? json) => json == null
+      ? auto
+      : AnchorSetting(
+          AnchorKind.fromApi(json['kind'] as String?),
+          lodgingId: json['lodgingId'] as String?,
+          name: json['name'] as String?,
+          latitude: (json['latitude'] as num?)?.toDouble(),
+          longitude: (json['longitude'] as num?)?.toDouble(),
+        );
+
+  Map<String, dynamic> toJson() => {
+        'kind': kind.apiName,
+        'lodgingId': ?lodgingId,
+        'placeId': ?placeId,
+        'name': ?name,
+        'latitude': ?latitude,
+        'longitude': ?longitude,
+      };
+}
+
+/// Partenza o arrivo effettivo della giornata. [suggested] = scelto in automatico dai pernottamenti;
+/// [minute] = ora di partenza oppure di arrivo; [leg] (solo per l'arrivo) = tratta dall'ultima tappa.
+class DayAnchor {
+  const DayAnchor({required this.name, required this.latitude, required this.longitude, required this.suggested, required this.minute, this.lodgingId, this.leg});
+
+  final String name;
+  final double latitude;
+  final double longitude;
+  final String? lodgingId;
+  final bool suggested;
+  final int minute;
+  final Leg? leg;
+
+  bool get isLodging => lodgingId != null;
+
+  factory DayAnchor.fromJson(Map<String, dynamic> json) => DayAnchor(
+        name: json['name'] as String,
+        latitude: (json['latitude'] as num).toDouble(),
+        longitude: (json['longitude'] as num).toDouble(),
+        lodgingId: json['lodgingId'] as String?,
+        suggested: json['suggested'] as bool? ?? false,
+        minute: json['minute'] as int,
+        leg: json['leg'] == null ? null : Leg.fromJson(json['leg'] as Map<String, dynamic>),
       );
 }
 
@@ -148,6 +275,10 @@ class TripDay {
     this.title,
     this.notes,
     this.defaultMode = TravelMode.walk,
+    this.start,
+    this.end,
+    this.startSetting = AnchorSetting.auto,
+    this.endSetting = AnchorSetting.auto,
   });
 
   final String id;
@@ -161,6 +292,15 @@ class TripDay {
   /// Mezzo usato per le tratte senza un mezzo scelto.
   final TravelMode defaultMode;
   final List<TripStop> stops;
+
+  /// Da dove si parte (es. l'hotel) e dove si arriva la sera, se ci sono.
+  final DayAnchor? start;
+  final DayAnchor? end;
+  final AnchorSetting startSetting;
+  final AnchorSetting endSetting;
+
+  /// Tratte della giornata, compresa quella finale verso il punto di arrivo.
+  List<Leg> get legs => [for (final s in stops) ?s.leg, ?end?.leg];
 
   /// Minuti totali dalla partenza alla fine dell'ultima tappa.
   int get plannedMinutes {
@@ -177,6 +317,10 @@ class TripDay {
         startTime: json['startTime'] as String,
         defaultMode: TravelMode.fromApi(json['defaultMode'] as String?),
         stops: [for (final s in json['stops'] as List) TripStop.fromJson(s as Map<String, dynamic>)],
+        start: json['start'] == null ? null : DayAnchor.fromJson(json['start'] as Map<String, dynamic>),
+        end: json['end'] == null ? null : DayAnchor.fromJson(json['end'] as Map<String, dynamic>),
+        startSetting: AnchorSetting.fromJson(json['startSetting'] as Map<String, dynamic>?),
+        endSetting: AnchorSetting.fromJson(json['endSetting'] as Map<String, dynamic>?),
       );
 }
 
@@ -471,7 +615,7 @@ class OptimizedStop {
 }
 
 class TourSummary {
-  const TourSummary({required this.stops, required this.travelMinutes, required this.endMinute, required this.lateMinutes, required this.openingIssues});
+  const TourSummary({required this.stops, required this.travelMinutes, required this.endMinute, required this.lateMinutes, required this.openingIssues, this.endTravelMinutes = 0});
 
   final List<OptimizedStop> stops;
   final int travelMinutes;
@@ -479,18 +623,22 @@ class TourSummary {
   final int lateMinutes;
   final int openingIssues;
 
+  /// Tratta verso il punto di arrivo (0 se non c'è).
+  final int endTravelMinutes;
+
   factory TourSummary.fromJson(Map<String, dynamic> json) => TourSummary(
         stops: [for (final s in json['stops'] as List) OptimizedStop.fromJson(s as Map<String, dynamic>)],
         travelMinutes: json['travelMinutes'] as int,
         endMinute: json['endMinute'] as int,
         lateMinutes: json['lateMinutes'] as int,
         openingIssues: json['openingIssues'] as int,
+        endTravelMinutes: json['endTravelMinutes'] as int? ?? 0,
       );
 }
 
 /// Proposta di riordino: [improved] falso = l'ordine attuale è già il migliore trovato.
 class OptimizationResult {
-  const OptimizationResult({required this.mode, required this.source, required this.improved, required this.current, required this.proposed});
+  const OptimizationResult({required this.mode, required this.source, required this.improved, required this.current, required this.proposed, this.start, this.end});
 
   final TravelMode mode;
 
@@ -500,11 +648,17 @@ class OptimizationResult {
   final TourSummary current;
   final TourSummary proposed;
 
+  /// Punti di partenza e arrivo fissi della giornata (es. l'hotel).
+  final String? start;
+  final String? end;
+
   factory OptimizationResult.fromJson(Map<String, dynamic> json) => OptimizationResult(
         mode: TravelMode.fromApi(json['mode'] as String?),
         source: json['source'] as String,
         improved: json['improved'] as bool,
         current: TourSummary.fromJson(json['current'] as Map<String, dynamic>),
         proposed: TourSummary.fromJson(json['proposed'] as Map<String, dynamic>),
+        start: json['start'] as String?,
+        end: json['end'] as String?,
       );
 }

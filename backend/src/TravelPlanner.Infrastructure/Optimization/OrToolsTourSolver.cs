@@ -21,14 +21,20 @@ public class OrToolsTourSolver : ITourSolver
     public int[] Solve(TourProblem problem, TimeSpan timeLimit, CancellationToken ct = default)
     {
         var n = problem.Count;
-        if (n <= 2)
+        if (n <= 1 || (n == 2 && problem.FromStart is null && problem.ToEnd is null))
             return Enumerable.Range(0, n).ToArray();
 
         int startNode = n, endNode = n + 1;
         var manager = new RoutingIndexManager(n + 2, 1, [startNode], [endNode]);
         var routing = new RoutingModel(manager);
 
-        long Travel(int from, int to) => from >= n || to >= n ? 0 : problem.Travel[from, to];
+        long Travel(int from, int to) => (from, to) switch
+        {
+            _ when from < n && to < n => problem.Travel[from, to],
+            _ when from == startNode && to < n => problem.FromStart?[to] ?? 0,
+            _ when to == endNode && from < n => problem.ToEnd?[from] ?? 0,
+            _ => 0,
+        };
 
         var travelCallback = routing.RegisterTransitCallback((from, to) => Travel(manager.IndexToNode(from), manager.IndexToNode(to)));
         routing.SetArcCostEvaluatorOfAllVehicles(travelCallback);
