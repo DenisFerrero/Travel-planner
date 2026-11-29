@@ -114,6 +114,29 @@ public class BudgetTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Empty(trip.Expenses);
     }
 
+    [Fact]
+    public async Task ExpensesLink_IsSavedForEveryone_AndOnlyHttpsIsAccepted()
+    {
+        var (owner, viewer, _, trip) = await SharedTripAsync("Viewer");
+        var url = $"/api/trips/{trip.Id}/expenses-link";
+        const string tricount = "https://tricount.com/tAbCdEfGhIjKlMnOp";
+
+        var http = await owner.PutAsJsonAsync(url, new { url = "http://tricount.com/x" });
+        Assert.Equal(HttpStatusCode.BadRequest, http.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await viewer.PutAsJsonAsync(url, new { url = tricount })).StatusCode);
+
+        trip = await Read(await owner.PutAsJsonAsync(url, new { url = $"  {tricount} " }));
+        Assert.Equal(tricount, trip.ExpensesUrl);
+        Assert.Equal(tricount, (await viewer.GetFromJsonAsync<TripDto>($"/api/trips/{trip.Id}", ApiJson.Options))!.ExpensesUrl);
+
+        // Modificare nome e date non tocca il link.
+        trip = await Read(await owner.PutAsJsonAsync($"/api/trips/{trip.Id}", new { name = "Lisbona e Sintra", startDate = "2027-06-02", endDate = "2027-06-03" }));
+        Assert.Equal(tricount, trip.ExpensesUrl);
+
+        trip = await Read(await owner.PutAsJsonAsync(url, new { url = "" }));
+        Assert.Null(trip.ExpensesUrl);
+    }
+
     private static MultipartFormDataContent Upload(string fileName, byte[] content, Guid? stopId = null)
     {
         var form = new MultipartFormDataContent();

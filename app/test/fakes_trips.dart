@@ -205,7 +205,7 @@ Leg _leg(Place a, Place b, TravelMode mode, bool isDefault, int option, int seed
 }
 
 class FakeTripsRepository implements TripsRepository {
-  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false, bool withBudget = false}) {
+  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false, bool withBudget = false, this.expensesUrl}) {
     if (empty) return;
     if (withBudget) _sampleBudget();
     if (withHotel) _lodgings.add(_Lodging('l-1', sampleHotel, DateTime(2027, 4, 10), 3, notes: 'Check-in dalle 14'));
@@ -309,7 +309,7 @@ class FakeTripsRepository implements TripsRepository {
         }(),
     ];
     return Trip(
-      id: 't-roma', name: _name, startDate: _days.first.date, endDate: _days.last.date, timeZone: 'Europe/Rome', currency: 'EUR',
+      id: 't-roma', name: _name, startDate: _days.first.date, endDate: _days.last.date, timeZone: 'Europe/Rome', currency: 'EUR', expensesUrl: expensesUrl,
       role: role, version: _version, members: List.of(members), days: days,
       lodgings: [for (final l in _lodgings..sort((a, b) => a.checkIn.compareTo(b.checkIn))) l.toModel()],
       expenses: List.of(expenses), attachments: List.of(attachments),
@@ -470,6 +470,14 @@ class FakeTripsRepository implements TripsRepository {
           createdAt: at, expenseId: 'e-1'),
       Attachment(id: 'a-3', fileName: 'Mappa metro.png', contentType: 'image/png', size: 820000, uploadedBy: _person('u-3'), createdAt: at),
     ]);
+  }
+
+  String? expensesUrl;
+
+  @override
+  Future<Trip> setExpensesLink(String tripId, String? url) async {
+    expensesUrl = url;
+    return _changed();
   }
 
   @override

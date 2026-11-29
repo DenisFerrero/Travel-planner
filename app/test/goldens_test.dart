@@ -134,7 +134,8 @@ void main() {
     });
 
     goldenTest('spese - $name', (tester) async {
-      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withBudget: true));
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'),
+          trips: FakeTripsRepository(withHotel: true, withBudget: true, expensesUrl: 'https://tricount.com/tRomaPrimavera2027'));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Spese'));

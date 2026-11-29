@@ -86,6 +86,7 @@ class Trip {
     required this.endDate,
     required this.timeZone,
     required this.currency,
+    this.expensesUrl,
     required this.role,
     required this.version,
     required this.members,
@@ -103,6 +104,9 @@ class Trip {
   final DateTime endDate;
   final String timeZone;
   final String currency;
+
+  /// Link al gestore di spese esterno del gruppo (es. il tricount condiviso).
+  final String? expensesUrl;
   final TripRole role;
   final int version;
   final List<TripMember> members;
@@ -124,6 +128,7 @@ class Trip {
         endDate: _date(json['endDate']),
         timeZone: json['timeZone'] as String,
         currency: json['currency'] as String,
+        expensesUrl: json['expensesUrl'] as String?,
         role: TripRole.fromApi(json['role'] as String?),
         version: json['version'] as int,
         members: [for (final m in json['members'] as List) TripMember.fromJson(m as Map<String, dynamic>)],

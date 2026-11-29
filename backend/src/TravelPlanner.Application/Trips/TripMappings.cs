@@ -16,6 +16,7 @@ public static class TripMappings
         trip.EndDate,
         trip.TimeZone,
         trip.Currency,
+        trip.ExpensesUrl,
         role,
         trip.Version,
         trip.Members
