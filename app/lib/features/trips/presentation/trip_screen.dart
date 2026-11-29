@@ -3,11 +3,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/formatting.dart';
+import '../../../core/map/offline_maps.dart';
 import '../../../core/offline/connectivity.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../auth/application/auth_controller.dart';
 import '../application/trip_controller.dart';
+import '../application/offline_map.dart';
 import '../application/offline_sync.dart';
 import '../application/trip_live.dart';
 import '../data/trip_models.dart';
@@ -20,6 +22,7 @@ import 'documents_view.dart';
 import 'live_widgets.dart';
 import 'lodgings_sheet.dart';
 import 'members_dialog.dart';
+import 'offline_map_dialog.dart';
 import 'trip_form_dialog.dart';
 
 /// Sezioni della schermata del viaggio.
@@ -112,6 +115,7 @@ class _TripScreenState extends ConsumerState<TripScreen> {
     );
     if (confirmed != true || !mounted) return;
     await ref.read(tripsRepositoryProvider).delete(trip.id);
+    await ref.read(offlineMapStoreProvider).delete(trip.id);
     ref.invalidate(tripsProvider);
     if (mounted) context.go('/trips');
   }
@@ -315,6 +319,7 @@ class _TripHeader extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final offline = ref.watch(connectivityProvider) == NetworkStatus.offline;
     final savedAt = offline ? ref.watch(tripSavedAtProvider(trip.id)).value : null;
+    final offlineMaps = ref.watch(offlineMapsAvailableProvider);
     final menu = PopupMenuButton<String>(
       tooltip: 'Altre azioni',
       icon: const Icon(Icons.more_vert),
@@ -323,12 +328,14 @@ class _TripHeader extends ConsumerWidget {
         'members' => onMembers(),
         'lodgings' => onLodgings(),
         'delete' => onDelete(),
+        'offline-map' => showOfflineMapDialog(context, trip),
         _ => null,
       },
       itemBuilder: (_) => [
         if (trip.role.canEdit) const PopupMenuItem(value: 'edit', child: Text('Modifica nome e date')),
         if (compact) const PopupMenuItem(value: 'members', child: Text('Partecipanti')),
         if (compact) const PopupMenuItem(value: 'lodgings', child: Text('Pernottamenti')),
+        if (offlineMaps) const PopupMenuItem(value: 'offline-map', child: Text('Mappa offline')),
         if (trip.role.isOwner) const PopupMenuItem(value: 'delete', child: Text('Elimina viaggio')),
       ],
     );
@@ -388,7 +395,7 @@ class _TripHeader extends ConsumerWidget {
             const SizedBox(width: 12),
             OutlinedButton.icon(onPressed: onMembers, icon: const Icon(Icons.group_outlined, size: 20), label: const Text('Partecipanti')),
           ],
-          if (trip.role.canEdit || compact) menu,
+          if (trip.role.canEdit || compact || offlineMaps) menu,
         ],
       ),
     );

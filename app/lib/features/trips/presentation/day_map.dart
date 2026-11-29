@@ -3,15 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/config.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/trip_models.dart';
 import '../data/trips_repository.dart';
 import 'leg_widgets.dart';
 import 'lodgings_sheet.dart';
-
-/// URL dei tile di sfondo; nullo = solo percorso su fondo neutro (test, sviluppo offline).
-final mapTileUrlProvider = Provider<String?>((ref) => mapTileUrl.isEmpty ? null : mapTileUrl);
+import 'map_background.dart';
 
 /// Mappa della giornata: tappe numerate, alloggi o punti di partenza e arrivo, tratte colorate per mezzo
 /// (tratteggiate se stimate).
@@ -76,7 +73,7 @@ class DayMap extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tileUrl = ref.watch(mapTileUrlProvider);
+    final background = ref.watch(mapAttributionProvider);
     final hasTransit = day.legs.any((l) => l.source == 'otp');
     final transitAttribution = hasTransit ? ref.watch(routingStatusProvider).value?.transitAttribution : null;
     final points = [for (final s in day.stops) LatLng(s.latitude, s.longitude)];
@@ -86,7 +83,7 @@ class DayMap extends ConsumerWidget {
       if (day.end case final a? when a.latitude != day.start?.latitude || a.longitude != day.start?.longitude) (a, LatLng(a.latitude, a.longitude)),
     ];
     final allPoints = [...points, for (final (_, p) in anchors) p];
-    final credits = [if (tileUrl != null) mapAttribution, ?transitAttribution];
+    final credits = [?background, ?transitAttribution];
 
     return FlutterMap(
       // Cambiando giornata o tappe la mappa si ricentra.
@@ -101,7 +98,7 @@ class DayMap extends ConsumerWidget {
         interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
       ),
       children: [
-        if (tileUrl != null) TileLayer(urlTemplate: tileUrl, userAgentPackageName: 'travel_planner', maxZoom: 19),
+        const MapBackground(),
         PolylineLayer(polylines: _polylines()),
         MarkerLayer(
           markers: [
