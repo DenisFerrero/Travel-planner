@@ -33,6 +33,9 @@ public static class DependencyInjection
         services.AddScoped<TripMemberService>();
         services.AddScoped<TripPlanService>();
         services.AddScoped<LodgingService>();
+        services.AddScoped<ExpenseService>();
+        services.AddScoped<AttachmentService>();
+        services.Configure<AttachmentOptions>(configuration.GetSection(AttachmentOptions.SectionName));
         services.Configure<OptimizationOptions>(configuration.GetSection(OptimizationOptions.SectionName));
         services.AddScoped<DayOptimizer>();
         return services;

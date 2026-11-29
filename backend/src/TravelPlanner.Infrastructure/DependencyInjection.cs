@@ -11,6 +11,7 @@ using TravelPlanner.Infrastructure.Optimization;
 using TravelPlanner.Infrastructure.Persistence;
 using TravelPlanner.Infrastructure.Routing;
 using TravelPlanner.Infrastructure.Security;
+using TravelPlanner.Infrastructure.Storage;
 
 namespace TravelPlanner.Infrastructure;
 
@@ -37,6 +38,9 @@ public static class DependencyInjection
         services.AddScoped<IEmailSender, SmtpEmailSender>();
 
         services.AddSingleton<ITourSolver, OrToolsTourSolver>();
+
+        services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
+        services.AddSingleton<IFileStorage, LocalFileStorage>();
 
         // Valhalla e OpenTripPlanner sono facoltativi: i client si registrano sempre,
         // RoutingAvailability decide se chiamarli (Routing:*:Enabled) e li mette in pausa se non rispondono.

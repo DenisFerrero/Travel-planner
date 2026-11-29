@@ -16,16 +16,19 @@ Map<String, dynamic> mutableJson(Object? json) => jsonDecode(jsonEncode(json)) a
 
 final _stopPath = RegExp(r'^/api/trips/([^/]+)/stops/([^/]+)$');
 final _dayPath = RegExp(r'^/api/trips/([^/]+)/days/([^/]+)$');
+final _expensesPath = RegExp(r'^/api/trips/([^/]+)/expenses(?:/([^/]+))?$');
 
 /// Viaggio interessato da una modifica, se il percorso è di un viaggio.
 String? tripOfPath(String path) => RegExp(r'^/api/trips/([^/]+)/').firstMatch(path)?.group(1);
 
 /// Applica offline una modifica al viaggio salvato. Sono possibili solo quelle che non richiedono di ricalcolare
-/// i percorsi: dettagli di una tappa, titolo/note/ora di partenza della giornata, eliminazione di una tappa.
+/// i percorsi: dettagli di una tappa, titolo/note/ora di partenza della giornata, eliminazione di una tappa, spese.
 /// Restituisce null se la modifica richiede la connessione.
 OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String path, Map<String, dynamic>? body) {
   final trip = mutableJson(cachedTrip);
   final days = [for (final d in trip['days'] as List) d as Map<String, dynamic>];
+
+  if (_expensesPath.firstMatch(path) case final m?) return _expenseOffline(trip, method, m.group(2), body);
 
   if (_stopPath.firstMatch(path) case final m?) {
     final stopId = m.group(2)!;
@@ -73,6 +76,70 @@ OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String
     return OfflineEdit(trip, 'Modifica di ${Fmt.longDate(DateTime.parse(day['date'] as String))}');
   }
   return null;
+}
+
+/// Spese: si possono aggiungere (con l'id generato dal client), modificare ed eliminare anche offline.
+OfflineEdit? _expenseOffline(Map<String, dynamic> trip, String method, String? expenseId, Map<String, dynamic>? body) {
+  final expenses = (trip['expenses'] as List?) ?? (trip['expenses'] = <dynamic>[]);
+  final index = expenseId == null ? -1 : expenses.indexWhere((e) => (e as Map)['id'] == expenseId);
+
+  if (method == 'DELETE' && index >= 0) {
+    final removed = expenses.removeAt(index) as Map;
+    for (final a in (trip['attachments'] as List? ?? const [])) {
+      if ((a as Map)['expenseId'] == expenseId) a['expenseId'] = null;
+    }
+    return OfflineEdit(trip, 'Eliminazione della spesa “${removed['description']}”');
+  }
+  if (body == null || body['amount'] is! num || (body['description'] as String?)?.trim().isEmpty != false) return null;
+
+  final members = {for (final m in trip['members'] as List) (m as Map)['userId']: m['displayName']};
+  final previous = index >= 0 ? expenses[index] as Map<String, dynamic> : null;
+  // Nomi anche di chi non partecipa più ma era già nella spesa.
+  final known = <Object?, Object?>{
+    if (previous != null) ...{
+      (previous['paidBy'] as Map)['userId']: (previous['paidBy'] as Map)['displayName'],
+      for (final p in previous['splitBetween'] as List) (p as Map)['userId']: p['displayName'],
+    },
+    ...members,
+  };
+  Map<String, dynamic> person(Object? id) => {'userId': id, 'displayName': known[id] ?? 'Ex partecipante', 'isMember': members.containsKey(id)};
+
+  final tripCurrency = trip['currency'] as String;
+  final currency = ((body['currency'] as String?)?.trim().toUpperCase()).nullIfEmpty ?? tripCurrency;
+  final rate = currency == tripCurrency ? 1.0 : (body['exchangeRate'] as num?)?.toDouble();
+  if (rate == null || rate <= 0 || !known.containsKey(body['paidByUserId'])) return null;
+  final split = [for (final id in (body['splitBetween'] as List?) ?? const []) id];
+  final amount = (body['amount'] as num).toDouble();
+
+  final expense = <String, dynamic>{
+    'id': previous?['id'] ?? body['id'],
+    'description': (body['description'] as String).trim(),
+    'category': body['category'] ?? 'Other',
+    'amount': amount,
+    'currency': currency,
+    'exchangeRate': rate,
+    'amountInTripCurrency': (amount * rate * 100).round() / 100,
+    'paidBy': person(body['paidByUserId']),
+    'splitBetween': [for (final id in split.isEmpty ? members.keys : split) person(id)],
+    'date': body['date'],
+    'dayId': body['dayId'],
+    'stopId': body['stopId'],
+    'notes': _clean(body['notes']),
+    'createdAt': previous?['createdAt'] ?? DateTime.now().toUtc().toIso8601String(),
+  };
+  if (method == 'POST' && expenseId == null && expense['id'] != null) {
+    expenses.add(expense);
+    return OfflineEdit(trip, 'Nuova spesa “${expense['description']}”');
+  }
+  if (method == 'PUT' && index >= 0) {
+    expenses[index] = expense;
+    return OfflineEdit(trip, 'Modifica della spesa “${expense['description']}”');
+  }
+  return null;
+}
+
+extension on String? {
+  String? get nullIfEmpty => this == null || this!.isEmpty ? null : this;
 }
 
 /// Ricalcola gli orari della giornata a cascata come il server, con le durate delle tratte già note

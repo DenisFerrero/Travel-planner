@@ -33,6 +33,10 @@ public interface IAppDbContext
 
     DbSet<Lodging> Lodgings { get; }
 
+    DbSet<Expense> Expenses { get; }
+
+    DbSet<Attachment> Attachments { get; }
+
     DbSet<TripChange> TripChanges { get; }
 
     DbSet<RouteCacheEntry> RouteCache { get; }

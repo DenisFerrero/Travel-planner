@@ -205,8 +205,9 @@ Leg _leg(Place a, Place b, TravelMode mode, bool isDefault, int option, int seed
 }
 
 class FakeTripsRepository implements TripsRepository {
-  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false}) {
+  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false, bool withBudget = false}) {
     if (empty) return;
+    if (withBudget) _sampleBudget();
     if (withHotel) _lodgings.add(_Lodging('l-1', sampleHotel, DateTime(2027, 4, 10), 3, notes: 'Check-in dalle 14'));
     final place = {for (final p in samplePlaces) p.id: p};
     final d1 = _Day('d-1', DateTime(2027, 4, 10), title: 'Roma antica');
@@ -311,6 +312,7 @@ class FakeTripsRepository implements TripsRepository {
       id: 't-roma', name: _name, startDate: _days.first.date, endDate: _days.last.date, timeZone: 'Europe/Rome', currency: 'EUR',
       role: role, version: _version, members: List.of(members), days: days,
       lodgings: [for (final l in _lodgings..sort((a, b) => a.checkIn.compareTo(b.checkIn))) l.toModel()],
+      expenses: List.of(expenses), attachments: List.of(attachments),
     );
   }
 
@@ -424,6 +426,103 @@ class FakeTripsRepository implements TripsRepository {
     }
     return _changed();
   }
+
+  final expenses = <Expense>[];
+  final attachments = <Attachment>[];
+  var _nextId = 1;
+
+  /// File caricati (per i test): nome → byte.
+  final uploads = <String, List<int>>{};
+
+  PersonRef _person(String userId) {
+    final m = members.where((m) => m.userId == userId).firstOrNull;
+    return PersonRef(userId: userId, displayName: m?.displayName ?? 'Ex partecipante', isMember: m != null);
+  }
+
+  Expense _expense(String id, ExpenseDraft d, DateTime createdAt) {
+    final rate = d.currency == 'EUR' ? 1.0 : d.exchangeRate!;
+    return Expense(
+      id: id, description: d.description, category: d.category, amountCents: d.amountCents, currency: d.currency, exchangeRate: rate,
+      tripAmountCents: (d.amountCents * rate).round(), paidBy: _person(d.paidByUserId),
+      splitBetween: [for (final u in d.splitBetween.isEmpty ? members.map((m) => m.userId) : d.splitBetween) _person(u)],
+      dayId: d.dayId, stopId: d.stopId, notes: d.notes, createdAt: createdAt,
+    );
+  }
+
+  void _sampleBudget() {
+    final at = DateTime(2027, 4, 10, 9);
+    ExpenseDraft draft(String description, ExpenseCategory c, int cents, String paidBy,
+            {List<String> split = const [], String? dayId, String? stopId, String currency = 'EUR', double? rate}) =>
+        ExpenseDraft(description: description, category: c, amountCents: cents, currency: currency, exchangeRate: rate,
+            paidByUserId: paidBy, splitBetween: split, dayId: dayId, stopId: stopId);
+    expenses.addAll([
+      _expense('e-1', draft('Hotel Campo de’ Fiori, 3 notti', ExpenseCategory.lodging, 54000, 'u-admin'), at),
+      _expense('e-2', draft('Biglietti Colosseo e Fori', ExpenseCategory.tickets, 5400, 'u-2', dayId: 'd-1', stopId: 's-1'), at),
+      _expense('e-3', draft('Pranzo da Enzo al 29', ExpenseCategory.food, 8650, 'u-2', dayId: 'd-1', stopId: 's-3'), at),
+      _expense('e-4', draft('Musei Vaticani', ExpenseCategory.tickets, 4000, 'u-admin', split: ['u-admin', 'u-2'], dayId: 'd-2', stopId: 's-5'), at),
+      _expense('e-5', draft('Treno da Milano', ExpenseCategory.transport, 11980, 'u-3'), at),
+      _expense('e-6', draft('Libro di fotografie', ExpenseCategory.shopping, 3500, 'u-3', split: ['u-3'], currency: 'CHF', rate: 1.05), at),
+    ]);
+    attachments.addAll([
+      Attachment(id: 'a-1', fileName: 'Biglietti Colosseo.pdf', contentType: 'application/pdf', size: 248000, uploadedBy: _person('u-2'),
+          createdAt: at, dayId: 'd-1', stopId: 's-1'),
+      Attachment(id: 'a-2', fileName: 'Prenotazione hotel.pdf', contentType: 'application/pdf', size: 1468006, uploadedBy: _person('u-admin'),
+          createdAt: at, expenseId: 'e-1'),
+      Attachment(id: 'a-3', fileName: 'Mappa metro.png', contentType: 'image/png', size: 820000, uploadedBy: _person('u-3'), createdAt: at),
+    ]);
+  }
+
+  @override
+  Future<Trip> createExpense(String tripId, ExpenseDraft draft) async {
+    expenses.add(_expense('e-new-${_nextId++}', draft, DateTime.now()));
+    return _changed();
+  }
+
+  @override
+  Future<Trip> updateExpense(String tripId, String expenseId, ExpenseDraft draft, {int? baseVersion}) async {
+    final i = expenses.indexWhere((e) => e.id == expenseId);
+    expenses[i] = _expense(expenseId, draft, expenses[i].createdAt ?? DateTime.now());
+    return _changed();
+  }
+
+  @override
+  Future<Trip> deleteExpense(String tripId, String expenseId) async {
+    expenses.removeWhere((e) => e.id == expenseId);
+    return _changed();
+  }
+
+  @override
+  Future<Trip> uploadAttachment(String tripId, {required List<int> bytes, required String fileName, AttachmentLinks links = AttachmentLinks.none}) async {
+    uploads[fileName] = bytes;
+    final lower = fileName.toLowerCase();
+    attachments.add(Attachment(
+      id: 'a-new-${_nextId++}', fileName: fileName, size: bytes.length, uploadedBy: _person('u-admin'), createdAt: DateTime.now(),
+      contentType: lower.endsWith('.pdf') ? 'application/pdf' : lower.endsWith('.txt') ? 'text/plain' : 'image/jpeg',
+      dayId: links.dayId, stopId: links.stopId, lodgingId: links.lodgingId, expenseId: links.expenseId,
+    ));
+    return _changed();
+  }
+
+  @override
+  Future<Trip> updateAttachmentLinks(String tripId, String attachmentId, AttachmentLinks links) async {
+    final i = attachments.indexWhere((a) => a.id == attachmentId);
+    final a = attachments[i];
+    attachments[i] = Attachment(
+      id: a.id, fileName: a.fileName, contentType: a.contentType, size: a.size, uploadedBy: a.uploadedBy, createdAt: a.createdAt,
+      dayId: links.dayId, stopId: links.stopId, lodgingId: links.lodgingId, expenseId: links.expenseId,
+    );
+    return _changed();
+  }
+
+  @override
+  Future<Trip> deleteAttachment(String tripId, String attachmentId) async {
+    attachments.removeWhere((a) => a.id == attachmentId);
+    return _changed();
+  }
+
+  @override
+  Future<Uri> attachmentUrl(String tripId, String attachmentId, {bool download = false}) async =>
+      Uri.parse('https://example.com/api/attachments/$attachmentId/content?expires=1&signature=x${download ? '&download=true' : ''}');
 
   @override
   Future<Trip> updateLeg(String tripId, String stopId, {TravelMode? mode, int? option, List<List<double>>? via, int? baseVersion}) async {

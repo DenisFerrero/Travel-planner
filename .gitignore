@@ -17,3 +17,6 @@ build/
 # Infra
 infra/.env
 infra/data/
+
+# Allegati caricati in sviluppo
+backend/src/TravelPlanner.Api/data/

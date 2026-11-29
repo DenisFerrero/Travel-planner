@@ -2,7 +2,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/config.dart';
 import '../../../core/formatting.dart';
+import '../../../core/ids.dart';
 import 'trip_models.dart';
 
 final tripsRepositoryProvider = Provider<TripsRepository>((ref) => TripsRepository(ref.watch(apiClientProvider)));
@@ -80,6 +82,36 @@ class TripsRepository {
 
   Future<Trip> deleteLodging(String tripId, String lodgingId) async =>
       _trip(await callApi(() => _dio.delete('/api/trips/$tripId/lodgings/$lodgingId')));
+
+  /// Nuova spesa con un id generato qui: se la richiesta parte di nuovo (es. dalla coda offline) non si duplica.
+  Future<Trip> createExpense(String tripId, ExpenseDraft draft) async =>
+      _trip(await callApi(() => _dio.post('/api/trips/$tripId/expenses', data: {'id': newId(), ...draft.toJson()})));
+
+  Future<Trip> updateExpense(String tripId, String expenseId, ExpenseDraft draft, {int? baseVersion}) async =>
+      _trip(await callApi(() => _dio.put('/api/trips/$tripId/expenses/$expenseId', data: {...draft.toJson(), 'baseVersion': ?baseVersion})));
+
+  Future<Trip> deleteExpense(String tripId, String expenseId) async =>
+      _trip(await callApi(() => _dio.delete('/api/trips/$tripId/expenses/$expenseId')));
+
+  Future<Trip> uploadAttachment(String tripId, {required List<int> bytes, required String fileName, AttachmentLinks links = AttachmentLinks.none}) async =>
+      _trip(await callApi(() => _dio.post('/api/trips/$tripId/attachments',
+          data: FormData.fromMap({
+            'file': MultipartFile.fromBytes(bytes, filename: fileName),
+            for (final e in links.toJson().entries) if (e.value != null) e.key: e.value,
+          }))));
+
+  Future<Trip> updateAttachmentLinks(String tripId, String attachmentId, AttachmentLinks links) async =>
+      _trip(await callApi(() => _dio.put('/api/trips/$tripId/attachments/$attachmentId', data: links.toJson())));
+
+  Future<Trip> deleteAttachment(String tripId, String attachmentId) async =>
+      _trip(await callApi(() => _dio.delete('/api/trips/$tripId/attachments/$attachmentId')));
+
+  /// Indirizzo temporaneo (pochi minuti) per aprire il file nel browser o scaricarlo.
+  Future<Uri> attachmentUrl(String tripId, String attachmentId, {bool download = false}) async {
+    final response = await callApi(() => _dio.post<Map<String, dynamic>>('/api/trips/$tripId/attachments/$attachmentId/link'));
+    final url = Uri.parse('$apiBaseUrl${response.data!['url']}');
+    return download ? url.replace(queryParameters: {...url.queryParameters, 'download': 'true'}) : url;
+  }
 
   /// [mode] nullo = mezzo predefinito della giornata; [option] = alternativa scelta;
   /// [via] = punti di passaggio [lat, lon] (nullo = invariati, vuoto = nessuno).
