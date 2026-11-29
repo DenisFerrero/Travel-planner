@@ -99,6 +99,7 @@ app.MapMeEndpoints();
 app.MapAdminUserEndpoints();
 app.MapPlaceEndpoints();
 app.MapTripEndpoints();
+app.MapBudgetEndpoints();
 app.MapHub<TripHub>("/hubs/trips");
 
 app.Run();

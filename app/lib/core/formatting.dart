@@ -47,6 +47,24 @@ abstract final class Fmt {
     return km < 10 ? '${km.toStringAsFixed(1).replaceAll('.', ',')} km' : '${km.round()} km';
   }
 
+  static const _currencySymbols = {'EUR': '€', 'GBP': '£', 'USD': r'$', 'JPY': '¥', 'CHF': 'CHF'};
+
+  /// Importo in centesimi: "1.234,50 €", "10,99 £", "120,00 SEK".
+  static String money(int cents, String currency) {
+    final negative = cents < 0;
+    final abs = cents.abs();
+    final units = (abs ~/ 100).toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
+    final text = '${negative ? '−' : ''}$units,${(abs % 100).toString().padLeft(2, '0')}';
+    return '$text ${_currencySymbols[currency] ?? currency}';
+  }
+
+  /// "820 KB", "1,4 MB"
+  static String fileSize(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).round()} KB';
+    return '${(bytes / 1024 / 1024).toStringAsFixed(1).replaceAll('.', ',')} MB';
+  }
+
   /// "yyyy-MM-dd" per l'API.
   static String isoDate(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

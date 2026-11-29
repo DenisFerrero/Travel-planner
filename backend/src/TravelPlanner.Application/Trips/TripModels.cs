@@ -25,11 +25,14 @@ public record TripDto(
     DateOnly EndDate,
     string TimeZone,
     string Currency,
+    string? ExpensesUrl,
     TripRole Role,
     long Version,
     List<TripMemberDto> Members,
     List<TripDayDto> Days,
-    List<LodgingDto> Lodgings);
+    List<LodgingDto> Lodgings,
+    List<ExpenseDto> Expenses,
+    List<AttachmentDto> Attachments);
 
 /// <summary>Pernottamento: notti da <see cref="CheckIn"/> a <see cref="CheckOut"/> escluso.</summary>
 public record LodgingDto(
@@ -103,6 +106,9 @@ public record StopDto(
 public record OpeningDto(string Status, string? Hours, int? OpensAt, int? ClosesAt);
 
 public record TripInput(string? Name, string? Description, DateOnly? StartDate, DateOnly? EndDate, string? TimeZone, string? Currency);
+
+/// <summary>Link al gestore di spese esterno; null o vuoto lo toglie.</summary>
+public record ExpensesLinkInput(string? Url);
 
 public record MemberInput(string? Email, TripRole? Role);
 

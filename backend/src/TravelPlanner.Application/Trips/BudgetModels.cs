@@ -1,0 +1,61 @@
+using TravelPlanner.Domain.Trips;
+
+namespace TravelPlanner.Application.Trips;
+
+/// <summary>Persona citata da spese o allegati; <see cref="IsMember"/> = false se non partecipa più al viaggio.</summary>
+public record PersonDto(Guid UserId, string DisplayName, bool IsMember);
+
+/// <summary>Spesa con l'importo già convertito nella valuta del viaggio.</summary>
+public record ExpenseDto(
+    Guid Id,
+    string Description,
+    ExpenseCategory Category,
+    decimal Amount,
+    string Currency,
+    decimal ExchangeRate,
+    decimal AmountInTripCurrency,
+    PersonDto PaidBy,
+    List<PersonDto> SplitBetween,
+    DateOnly? Date,
+    Guid? DayId,
+    Guid? StopId,
+    string? Notes,
+    DateTimeOffset CreatedAt);
+
+public record AttachmentDto(
+    Guid Id,
+    string FileName,
+    string ContentType,
+    long Size,
+    Guid? DayId,
+    Guid? StopId,
+    Guid? LodgingId,
+    Guid? ExpenseId,
+    PersonDto UploadedBy,
+    DateTimeOffset CreatedAt);
+
+/// <summary>
+/// Nuova spesa o modifica. <see cref="Id"/>: facoltativo, lo genera il client per le spese create offline
+/// (un secondo invio con lo stesso id non la duplica). <see cref="ExchangeRate"/>: obbligatorio se la valuta
+/// è diversa da quella del viaggio. <see cref="SplitBetween"/> vuoto o assente = tutti i partecipanti.
+/// </summary>
+public record ExpenseInput(
+    Guid? Id,
+    string? Description,
+    ExpenseCategory? Category,
+    decimal? Amount,
+    string? Currency,
+    decimal? ExchangeRate,
+    Guid? PaidByUserId,
+    List<Guid>? SplitBetween,
+    DateOnly? Date,
+    Guid? DayId,
+    Guid? StopId,
+    string? Notes,
+    long? BaseVersion = null);
+
+/// <summary>Collegamenti di un allegato (tutti facoltativi).</summary>
+public record AttachmentLinks(Guid? DayId, Guid? StopId, Guid? LodgingId, Guid? ExpenseId);
+
+/// <summary>Indirizzo temporaneo per aprire o scaricare un allegato senza intestazioni di autenticazione.</summary>
+public record AttachmentLinkDto(string Url, DateTimeOffset ExpiresAt);

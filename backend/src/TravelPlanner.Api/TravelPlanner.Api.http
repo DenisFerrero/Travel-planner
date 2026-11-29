@@ -151,3 +151,28 @@ Content-Type: application/json
 # Tempo reale: hub SignalR su /hubs/trips?access_token=...
 # Metodi: JoinTrip(tripId, dayId), ViewDay(tripId, dayId), LeaveTrip(tripId)
 # Eventi: TripChanged, Presence, TripDeleted, AccessRevoked
+
+### Spese: nuova spesa in un'altra valuta (splitBetween vuoto = tutti)
+# @name expense
+POST {{host}}/api/trips/{{trip.response.body.id}}/expenses
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{ "description": "Souvenir", "category": "Shopping", "amount": 10.99, "currency": "GBP", "exchangeRate": 1.1765, "paidByUserId": "{{trip.response.body.members[0].userId}}" }
+
+### Documenti: caricamento multipart
+# @name attachment
+POST {{host}}/api/trips/{{trip.response.body.id}}/attachments
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: multipart/form-data; boundary=confine
+
+--confine
+Content-Disposition: form-data; name="file"; filename="biglietto.txt"
+Content-Type: text/plain
+
+Biglietto di prova
+--confine--
+
+### Documenti: link temporaneo per aprirlo nel browser
+POST {{host}}/api/trips/{{trip.response.body.id}}/attachments/{{attachment.response.body.attachments[0].id}}/link
+Authorization: Bearer {{login.response.body.accessToken}}

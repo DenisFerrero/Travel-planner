@@ -1,0 +1,92 @@
+using TravelPlanner.Domain.Users;
+
+namespace TravelPlanner.Domain.Trips;
+
+public enum ExpenseCategory
+{
+    Lodging,
+    Transport,
+    Food,
+    Tickets,
+    Shopping,
+    Other,
+}
+
+/// <summary>
+/// Spesa del viaggio, pagata da un partecipante e divisa in parti uguali tra <see cref="SplitBetween"/>.
+/// Può essere in un'altra valuta: <see cref="ExchangeRate"/> la converte nella valuta del viaggio.
+/// </summary>
+public class Expense
+{
+    public const decimal MaxAmount = 10_000_000m;
+
+    /// <summary>Può arrivare dal client (spese create offline): così un nuovo invio non la duplica.</summary>
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+
+    public Guid TripId { get; set; }
+
+    public required string Description { get; set; }
+
+    public ExpenseCategory Category { get; set; }
+
+    public decimal Amount { get; set; }
+
+    /// <summary>Valuta ISO 4217 della spesa.</summary>
+    public required string Currency { get; set; }
+
+    /// <summary>Unità della valuta del viaggio per un'unità della valuta della spesa (1 se coincidono).</summary>
+    public decimal ExchangeRate { get; set; } = 1m;
+
+    public Guid PaidByUserId { get; set; }
+
+    public User PaidBy { get; set; } = null!;
+
+    /// <summary>Partecipanti tra cui si divide la spesa (parti uguali).</summary>
+    public List<Guid> SplitBetween { get; set; } = [];
+
+    /// <summary>Giorno della spesa, se non è legata a una giornata.</summary>
+    public DateOnly? Date { get; set; }
+
+    public Guid? DayId { get; set; }
+
+    public Guid? StopId { get; set; }
+
+    public string? Notes { get; set; }
+
+    public Guid CreatedByUserId { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public decimal AmountInTripCurrency => Math.Round(Amount * ExchangeRate, 2, MidpointRounding.AwayFromZero);
+}
+
+/// <summary>Documento del viaggio (biglietto, prenotazione, foto) collegabile a giornata, tappa, pernottamento o spesa.</summary>
+public class Attachment
+{
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+
+    public Guid TripId { get; set; }
+
+    public required string FileName { get; set; }
+
+    public required string ContentType { get; set; }
+
+    public long Size { get; set; }
+
+    /// <summary>Percorso nello spazio di archiviazione (es. "trips/{tripId}/{id}").</summary>
+    public required string StorageKey { get; set; }
+
+    public Guid? DayId { get; set; }
+
+    public Guid? StopId { get; set; }
+
+    public Guid? LodgingId { get; set; }
+
+    public Guid? ExpenseId { get; set; }
+
+    public Guid UploadedByUserId { get; set; }
+
+    public User UploadedBy { get; set; } = null!;
+
+    public DateTimeOffset CreatedAt { get; set; }
+}

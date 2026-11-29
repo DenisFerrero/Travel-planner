@@ -1,0 +1,208 @@
+import 'package:material_ui/material_ui.dart';
+
+DateTime? _date(Object? value) {
+  if (value == null) return null;
+  final parts = (value as String).split('-').map(int.parse).toList();
+  return DateTime(parts[0], parts[1], parts[2]);
+}
+
+/// Importo dell'API (decimale) in centesimi, per fare i conti senza errori di arrotondamento.
+int toCents(Object? value) => ((value as num) * 100).round();
+
+enum ExpenseCategory {
+  lodging('Lodging', 'Alloggio', Icons.hotel_outlined, Color(0xFF2F7F8A)),
+  transport('Transport', 'Trasporti', Icons.directions_transit_outlined, Color(0xFF5A6B91)),
+  food('Food', 'Cibo', Icons.restaurant_outlined, Color(0xFFC0792A)),
+  tickets('Tickets', 'Biglietti e visite', Icons.confirmation_number_outlined, Color(0xFF8C5E14)),
+  shopping('Shopping', 'Acquisti', Icons.shopping_bag_outlined, Color(0xFF7A5C8E)),
+  other('Other', 'Altro', Icons.more_horiz, Color(0xFF55696D));
+
+  const ExpenseCategory(this.apiName, this.label, this.icon, this.color);
+
+  final String apiName;
+  final String label;
+  final IconData icon;
+  final Color color;
+
+  static ExpenseCategory fromApi(String? value) => values.firstWhere((c) => c.apiName == value, orElse: () => other);
+}
+
+/// Persona citata da una spesa o da un allegato; [isMember] = false se non partecipa più al viaggio.
+class PersonRef {
+  const PersonRef({required this.userId, required this.displayName, this.isMember = true});
+
+  final String userId;
+  final String displayName;
+  final bool isMember;
+
+  /// Nome breve per le righe compatte: "Giulia" da "Giulia Bianchi".
+  String get firstName => displayName.trim().split(RegExp(r'\s+')).first;
+
+  factory PersonRef.fromJson(Map<String, dynamic> json) =>
+      PersonRef(userId: json['userId'] as String, displayName: json['displayName'] as String, isMember: json['isMember'] as bool? ?? true);
+}
+
+class Expense {
+  const Expense({
+    required this.id,
+    required this.description,
+    required this.category,
+    required this.amountCents,
+    required this.currency,
+    required this.exchangeRate,
+    required this.tripAmountCents,
+    required this.paidBy,
+    required this.splitBetween,
+    this.date,
+    this.dayId,
+    this.stopId,
+    this.notes,
+    this.createdAt,
+  });
+
+  final String id;
+  final String description;
+  final ExpenseCategory category;
+
+  /// Importo nella valuta della spesa, in centesimi.
+  final int amountCents;
+  final String currency;
+  final double exchangeRate;
+
+  /// Importo convertito nella valuta del viaggio, in centesimi.
+  final int tripAmountCents;
+  final PersonRef paidBy;
+  final List<PersonRef> splitBetween;
+  final DateTime? date;
+  final String? dayId;
+  final String? stopId;
+  final String? notes;
+  final DateTime? createdAt;
+
+  factory Expense.fromJson(Map<String, dynamic> json) => Expense(
+        id: json['id'] as String,
+        description: json['description'] as String,
+        category: ExpenseCategory.fromApi(json['category'] as String?),
+        amountCents: toCents(json['amount']),
+        currency: json['currency'] as String,
+        exchangeRate: (json['exchangeRate'] as num).toDouble(),
+        tripAmountCents: toCents(json['amountInTripCurrency']),
+        paidBy: PersonRef.fromJson(json['paidBy'] as Map<String, dynamic>),
+        splitBetween: [for (final p in json['splitBetween'] as List) PersonRef.fromJson(p as Map<String, dynamic>)],
+        date: _date(json['date']),
+        dayId: json['dayId'] as String?,
+        stopId: json['stopId'] as String?,
+        notes: json['notes'] as String?,
+        createdAt: json['createdAt'] == null ? null : DateTime.parse(json['createdAt'] as String).toLocal(),
+      );
+}
+
+/// Nuova spesa o modifica, come la invia il client.
+class ExpenseDraft {
+  const ExpenseDraft({
+    required this.description,
+    required this.category,
+    required this.amountCents,
+    required this.currency,
+    required this.paidByUserId,
+    required this.splitBetween,
+    this.exchangeRate,
+    this.dayId,
+    this.stopId,
+    this.notes,
+  });
+
+  final String description;
+  final ExpenseCategory category;
+  final int amountCents;
+  final String currency;
+  final double? exchangeRate;
+  final String paidByUserId;
+  final List<String> splitBetween;
+  final String? dayId;
+  final String? stopId;
+  final String? notes;
+
+  Map<String, dynamic> toJson() => {
+        'description': description,
+        'category': category.apiName,
+        'amount': amountCents / 100,
+        'currency': currency,
+        'exchangeRate': ?exchangeRate,
+        'paidByUserId': paidByUserId,
+        'splitBetween': splitBetween,
+        'dayId': dayId,
+        'stopId': stopId,
+        'notes': notes,
+      };
+}
+
+enum AttachmentKind {
+  pdf(Icons.picture_as_pdf_outlined, Color(0xFFB3261E)),
+  image(Icons.image_outlined, Color(0xFF2F7F8A)),
+  text(Icons.description_outlined, Color(0xFF55696D));
+
+  const AttachmentKind(this.icon, this.color);
+
+  final IconData icon;
+  final Color color;
+}
+
+class Attachment {
+  const Attachment({
+    required this.id,
+    required this.fileName,
+    required this.contentType,
+    required this.size,
+    required this.uploadedBy,
+    required this.createdAt,
+    this.dayId,
+    this.stopId,
+    this.lodgingId,
+    this.expenseId,
+  });
+
+  final String id;
+  final String fileName;
+  final String contentType;
+  final int size;
+  final PersonRef uploadedBy;
+  final DateTime createdAt;
+  final String? dayId;
+  final String? stopId;
+  final String? lodgingId;
+  final String? expenseId;
+
+  AttachmentKind get kind => contentType == 'application/pdf'
+      ? AttachmentKind.pdf
+      : contentType.startsWith('image/')
+          ? AttachmentKind.image
+          : AttachmentKind.text;
+
+  factory Attachment.fromJson(Map<String, dynamic> json) => Attachment(
+        id: json['id'] as String,
+        fileName: json['fileName'] as String,
+        contentType: json['contentType'] as String,
+        size: json['size'] as int,
+        uploadedBy: PersonRef.fromJson(json['uploadedBy'] as Map<String, dynamic>),
+        createdAt: DateTime.parse(json['createdAt'] as String).toLocal(),
+        dayId: json['dayId'] as String?,
+        stopId: json['stopId'] as String?,
+        lodgingId: json['lodgingId'] as String?,
+        expenseId: json['expenseId'] as String?,
+      );
+}
+
+/// Collegamenti di un allegato (tutti facoltativi).
+class AttachmentLinks {
+  const AttachmentLinks({this.dayId, this.stopId, this.lodgingId, this.expenseId});
+
+  static const none = AttachmentLinks();
+
+  final String? dayId;
+  final String? stopId;
+  final String? lodgingId;
+  final String? expenseId;
+
+  Map<String, dynamic> toJson() => {'dayId': dayId, 'stopId': stopId, 'lodgingId': lodgingId, 'expenseId': expenseId};
+}
