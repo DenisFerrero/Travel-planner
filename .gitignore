@@ -20,3 +20,7 @@ infra/data/
 
 # Allegati caricati in sviluppo
 backend/src/TravelPlanner.Api/data/
+
+# Produzione
+infra/.env.production
+infra/backups/
