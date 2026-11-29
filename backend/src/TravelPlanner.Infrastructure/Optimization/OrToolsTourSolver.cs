@@ -1,0 +1,92 @@
+using Google.OrTools.ConstraintSolver;
+using Google.Protobuf.WellKnownTypes;
+using TravelPlanner.Application.Optimization;
+
+namespace TravelPlanner.Infrastructure.Optimization;
+
+/// <summary>
+/// Ordine di visita con Google OR-Tools: un solo "veicolo" (il viaggiatore) che parte da un nodo fittizio
+/// e finisce in un altro, così inizio e fine sono liberi o vincolati alla prima/ultima tappa.
+/// Costo: minuti di spostamento più durata complessiva della giornata (attese comprese);
+/// arrivare dopo un orario fisso o fuori dagli orari di apertura costa molto di più.
+/// </summary>
+public class OrToolsTourSolver : ITourSolver
+{
+    /// <summary>Penalità per minuto di ritardo su un orario fisso.</summary>
+    public const long LatePenalty = 100;
+
+    /// <summary>Penalità per minuto oltre la chiusura (visita che finirebbe a luogo chiuso).</summary>
+    public const long ClosedPenalty = 50;
+
+    public int[] Solve(TourProblem problem, TimeSpan timeLimit, CancellationToken ct = default)
+    {
+        var n = problem.Count;
+        if (n <= 2)
+            return Enumerable.Range(0, n).ToArray();
+
+        int startNode = n, endNode = n + 1;
+        var manager = new RoutingIndexManager(n + 2, 1, [startNode], [endNode]);
+        var routing = new RoutingModel(manager);
+
+        long Travel(int from, int to) => from >= n || to >= n ? 0 : problem.Travel[from, to];
+
+        var travelCallback = routing.RegisterTransitCallback((from, to) => Travel(manager.IndexToNode(from), manager.IndexToNode(to)));
+        routing.SetArcCostEvaluatorOfAllVehicles(travelCallback);
+
+        // Tempo: arrivo al nodo successivo = inizio visita + durata + spostamento (le attese sono slack).
+        var timeCallback = routing.RegisterTransitCallback((from, to) =>
+        {
+            var a = manager.IndexToNode(from);
+            var b = manager.IndexToNode(to);
+            return (a < n ? problem.Service[a] : 0) + Travel(a, b);
+        });
+        const long horizon = 3 * 1440;
+        routing.AddDimension(timeCallback, 1440, horizon, false, "Time");
+        var time = routing.GetDimensionOrDie("Time");
+        time.SetSpanCostCoefficientForAllVehicles(1);
+        time.CumulVar(routing.Start(0)).SetRange(problem.StartMinute, problem.StartMinute);
+
+        for (var i = 0; i < n; i++)
+        {
+            var index = manager.NodeToIndex(i);
+            var earliest = problem.StartMinute;
+            if (problem.FixedMinute[i] is { } fixedAt)
+            {
+                // Non si inizia prima dell'orario fissato; arrivare dopo è possibile ma costa.
+                earliest = Math.Max(earliest, fixedAt);
+                time.SetCumulVarSoftUpperBound(index, fixedAt, LatePenalty);
+            }
+            if (problem.Window[i] is { } window)
+            {
+                earliest = Math.Max(earliest, window.Open);
+                time.SetCumulVarSoftUpperBound(index, Math.Max(window.Open, window.Close - problem.Service[i]), ClosedPenalty);
+            }
+            time.CumulVar(index).SetMin(earliest);
+        }
+
+        if (problem.KeepFirst)
+            routing.NextVar(routing.Start(0)).SetValues([manager.NodeToIndex(0)]);
+        if (problem.KeepLast)
+            routing.NextVar(manager.NodeToIndex(n - 1)).SetValues([routing.End(0)]);
+
+        var parameters = operations_research_constraint_solver.DefaultRoutingSearchParameters();
+        parameters.FirstSolutionStrategy = FirstSolutionStrategy.Types.Value.PathCheapestArc;
+        parameters.LocalSearchMetaheuristic = LocalSearchMetaheuristic.Types.Value.GuidedLocalSearch;
+        // La ricerca guidata usa tutto il tempo concesso: per poche tappe ne basta molto meno.
+        parameters.TimeLimit = Duration.FromTimeSpan(TimeSpan.FromMilliseconds(Math.Min(timeLimit.TotalMilliseconds, 120.0 * n)));
+
+        ct.ThrowIfCancellationRequested();
+        var solution = routing.SolveWithParameters(parameters);
+        if (solution is null)
+            return Enumerable.Range(0, n).ToArray();
+
+        var order = new List<int>(n);
+        var current = solution.Value(routing.NextVar(routing.Start(0)));
+        while (!routing.IsEnd(current))
+        {
+            order.Add(manager.IndexToNode(current));
+            current = solution.Value(routing.NextVar(current));
+        }
+        return order.ToArray();
+    }
+}

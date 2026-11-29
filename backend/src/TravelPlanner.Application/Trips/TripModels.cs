@@ -101,6 +101,9 @@ public record StopUpdateInput(string? Name, int? DurationMinutes, string? FixedT
 /// <summary>Sposta una tappa: <see cref="DayId"/> assente = stessa giornata, <see cref="Position"/> assente = in fondo.</summary>
 public record StopMoveInput(Guid? DayId, int? Position);
 
+/// <summary>Tutte le tappe della giornata nel nuovo ordine.</summary>
+public record DayOrderInput(List<Guid>? StopIds);
+
 public record TripChangeDto(long Version, string Entity, Guid EntityId, string Op, JsonElement? Data, Guid UserId, DateTimeOffset CreatedAt);
 
 public record TripChangesDto(long Version, List<TripChangeDto> Changes, bool HasMore);

@@ -43,6 +43,9 @@ public interface IStreetRoutingProvider
     /// </summary>
     Task<IReadOnlyList<RouteOption>> RouteAsync(TravelMode mode, IReadOnlyList<GeoPoint> locations, CancellationToken ct = default);
 
+    /// <summary>Tempi in secondi tra tutte le coppie di punti; null dove non esiste un percorso.</summary>
+    Task<int?[][]> MatrixAsync(TravelMode mode, IReadOnlyList<GeoPoint> points, CancellationToken ct = default);
+
     Task<bool> ProbeAsync(CancellationToken ct = default);
 }
 

@@ -38,6 +38,18 @@ public class FakeStreetRouting : IStreetRoutingProvider
         return Task.FromResult(options);
     }
 
+    public int MatrixCalls;
+
+    /// <summary>Un minuto ogni 100 m in linea d'aria: abbastanza per verificare l'ordine.</summary>
+    public Task<int?[][]> MatrixAsync(TravelMode mode, IReadOnlyList<GeoPoint> points, CancellationToken ct = default)
+    {
+        Interlocked.Increment(ref MatrixCalls);
+        if (Fail)
+            throw new RoutingUnavailableException("spento");
+        var matrix = points.Select(a => points.Select(b => (int?)(int)(TravelPlanner.Application.Places.GeoMath.DistanceMeters(a.Latitude, a.Longitude, b.Latitude, b.Longitude) * 0.6)).ToArray()).ToArray();
+        return Task.FromResult(matrix);
+    }
+
     public Task<bool> ProbeAsync(CancellationToken ct = default) => Task.FromResult(!Fail);
 }
 

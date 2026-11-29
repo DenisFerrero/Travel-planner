@@ -17,12 +17,7 @@ public class ValhallaRoutingProvider(HttpClient http) : IStreetRoutingProvider
         {
             // I punti intermedi sono di passaggio ("through"): niente sosta e nessuna inversione forzata.
             locations = locations.Select((p, i) => new { lat = p.Latitude, lon = p.Longitude, type = i == 0 || i == locations.Count - 1 ? "break" : "through" }),
-            costing = mode switch
-            {
-                TravelMode.Bike => "bicycle",
-                TravelMode.Car => "auto",
-                _ => "pedestrian",
-            },
+            costing = Costing(mode),
             // Valhalla calcola alternative solo tra due punti.
             alternates = locations.Count == 2 ? Alternates : 0,
             units = "kilometers",
@@ -58,6 +53,39 @@ public class ValhallaRoutingProvider(HttpClient http) : IStreetRoutingProvider
         }
     }
 
+    public async Task<int?[][]> MatrixAsync(TravelMode mode, IReadOnlyList<GeoPoint> points, CancellationToken ct = default)
+    {
+        var locations = points.Select(p => new { lat = p.Latitude, lon = p.Longitude }).ToList();
+        var request = new { sources = locations, targets = locations, costing = Costing(mode), units = "kilometers" };
+
+        HttpResponseMessage response;
+        try
+        {
+            response = await http.PostAsJsonAsync("sources_to_targets", request, ct);
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+        {
+            throw new RoutingUnavailableException("Valhalla non risponde.", e);
+        }
+
+        using (response)
+        {
+            if (!response.IsSuccessStatusCode)
+                throw new RoutingUnavailableException($"Valhalla ha risposto {(int)response.StatusCode} alla matrice dei tempi.");
+            var body = await response.Content.ReadFromJsonAsync<MatrixResponse>(ct);
+            if (body?.SourcesToTargets is not { } rows || rows.Count != points.Count)
+                throw new RoutingUnavailableException("Matrice dei tempi di Valhalla incompleta.");
+            return rows.Select(row => row.Select(c => c.Time is { } t ? (int?)(int)Math.Round(t) : null).ToArray()).ToArray();
+        }
+    }
+
+    private static string Costing(TravelMode mode) => mode switch
+    {
+        TravelMode.Bike => "bicycle",
+        TravelMode.Car => "auto",
+        _ => "pedestrian",
+    };
+
     public async Task<bool> ProbeAsync(CancellationToken ct = default)
     {
         try
@@ -90,6 +118,10 @@ public class ValhallaRoutingProvider(HttpClient http) : IStreetRoutingProvider
             path,
             streets.Count > 0 ? string.Join(", ", streets) : null);
     }
+
+    internal record MatrixResponse([property: JsonPropertyName("sources_to_targets")] List<List<MatrixCell>>? SourcesToTargets);
+
+    internal record MatrixCell(double? Time, double? Distance);
 
     internal record RouteResponse(Trip? Trip, List<Alternate>? Alternates);
 

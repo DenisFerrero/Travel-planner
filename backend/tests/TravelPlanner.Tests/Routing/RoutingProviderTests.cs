@@ -64,6 +64,25 @@ public class RoutingProviderTests
         await Assert.ThrowsAsync<RoutingUnavailableException>(() => broken.RouteAsync(TravelMode.Car, [PortaNuova, PiazzaCastello]));
     }
 
+    [Fact]
+    public async Task Valhalla_Matrix_MapsSecondsAndUnreachableCells()
+    {
+        const string body = """
+            { "sources_to_targets": [
+                [ { "time": 0, "distance": 0 }, { "time": 862.4, "distance": 1.2 } ],
+                [ { "time": 870, "distance": 1.2 }, { "time": null, "distance": null } ] ] }
+            """;
+        var handler = new StubHandler(HttpStatusCode.OK, body);
+        var provider = new ValhallaRoutingProvider(new HttpClient(handler) { BaseAddress = new Uri("http://v/") });
+
+        var matrix = await provider.MatrixAsync(TravelMode.Bike, [PortaNuova, PiazzaCastello]);
+
+        Assert.Contains("\"costing\":\"bicycle\"", handler.LastBody);
+        Assert.Equal(862, matrix[0][1]);
+        Assert.Equal(870, matrix[1][0]);
+        Assert.Null(matrix[1][1]);
+    }
+
     private static string OtpResponse(DateTimeOffset start, bool withTransit = true)
     {
         long Ms(int minutes) => start.AddMinutes(minutes).ToUnixTimeMilliseconds();

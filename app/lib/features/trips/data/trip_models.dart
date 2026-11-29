@@ -444,3 +444,67 @@ class OpeningInfo {
         closesAt: json['closesAt'] as int?,
       );
 }
+
+/// Tappa nell'ordine valutato dall'ottimizzazione.
+class OptimizedStop {
+  const OptimizedStop({required this.id, required this.name, required this.arrivalMinute, required this.departureMinute, required this.travelMinutes, required this.lateMinutes, this.opening});
+
+  final String id;
+  final String name;
+  final int arrivalMinute;
+  final int departureMinute;
+  final int travelMinutes;
+  final int lateMinutes;
+
+  /// Problema con gli orari di apertura (closed, beforeOpening, ...), oppure null.
+  final String? opening;
+
+  factory OptimizedStop.fromJson(Map<String, dynamic> json) => OptimizedStop(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        arrivalMinute: json['arrivalMinute'] as int,
+        departureMinute: json['departureMinute'] as int,
+        travelMinutes: json['travelMinutes'] as int,
+        lateMinutes: json['lateMinutes'] as int,
+        opening: json['opening'] as String?,
+      );
+}
+
+class TourSummary {
+  const TourSummary({required this.stops, required this.travelMinutes, required this.endMinute, required this.lateMinutes, required this.openingIssues});
+
+  final List<OptimizedStop> stops;
+  final int travelMinutes;
+  final int endMinute;
+  final int lateMinutes;
+  final int openingIssues;
+
+  factory TourSummary.fromJson(Map<String, dynamic> json) => TourSummary(
+        stops: [for (final s in json['stops'] as List) OptimizedStop.fromJson(s as Map<String, dynamic>)],
+        travelMinutes: json['travelMinutes'] as int,
+        endMinute: json['endMinute'] as int,
+        lateMinutes: json['lateMinutes'] as int,
+        openingIssues: json['openingIssues'] as int,
+      );
+}
+
+/// Proposta di riordino: [improved] falso = l'ordine attuale è già il migliore trovato.
+class OptimizationResult {
+  const OptimizationResult({required this.mode, required this.source, required this.improved, required this.current, required this.proposed});
+
+  final TravelMode mode;
+
+  /// valhalla, otp oppure estimate.
+  final String source;
+  final bool improved;
+  final TourSummary current;
+  final TourSummary proposed;
+
+  factory OptimizationResult.fromJson(Map<String, dynamic> json) => OptimizationResult(
+        mode: TravelMode.fromApi(json['mode'] as String?),
+        source: json['source'] as String,
+        improved: json['improved'] as bool,
+        current: TourSummary.fromJson(json['current'] as Map<String, dynamic>),
+        proposed: TourSummary.fromJson(json['proposed'] as Map<String, dynamic>),
+      );
+}
