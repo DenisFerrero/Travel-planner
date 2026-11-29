@@ -151,7 +151,7 @@ public class TripChange
     /// <summary>Versione del viaggio prodotta dalla modifica. Più voci possono condividere la stessa versione.</summary>
     public long Version { get; set; }
 
-    /// <summary>Tipo di entità: trip, member, day, stop, lodging.</summary>
+    /// <summary>Tipo di entità: trip, member, day, daysettings, stop, lodging.</summary>
     public required string Entity { get; set; }
 
     public Guid EntityId { get; set; }

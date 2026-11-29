@@ -140,3 +140,14 @@ Authorization: Bearer {{login.response.body.accessToken}}
 Content-Type: application/json
 
 { "startTime": "09:00", "start": { "kind": "Custom", "name": "Area camper", "latitude": 41.88, "longitude": 12.47 }, "end": { "kind": "Auto" } }
+
+### Modifica di una tappa con controllo dei conflitti (409 se un altro l'ha cambiata dopo la versione indicata)
+PUT {{host}}/api/trips/{{trip.response.body.id}}/stops/{{trip.response.body.days[0].stops[0].id}}
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{ "name": "Colosseo e Foro", "durationMinutes": 120, "baseVersion": {{trip.response.body.version}} }
+
+# Tempo reale: hub SignalR su /hubs/trips?access_token=...
+# Metodi: JoinTrip(tripId, dayId), ViewDay(tripId, dayId), LeaveTrip(tripId)
+# Eventi: TripChanged, Presence, TripDeleted, AccessRevoked

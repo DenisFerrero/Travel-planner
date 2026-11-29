@@ -5,6 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:travel_planner/main.dart';
 
+import 'package:travel_planner/features/trips/data/trip_realtime.dart';
+
+import 'fake_realtime.dart';
 import 'fakes_trips.dart';
 import 'helpers.dart';
 
@@ -73,6 +76,17 @@ void main() {
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_day_hotel_$name.png'));
+    });
+
+    goldenTest('giornata con altri collegati - $name', (tester) async {
+      final realtime = FakeTripRealtime(viewers: const [
+        Viewer(userId: 'u-admin', displayName: 'Giulia Bianchi', dayId: 'd-1'),
+        Viewer(userId: 'u-2', displayName: 'Marco Rossi', dayId: 'd-2'),
+      ]);
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), realtime: realtime);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_live_$name.png'));
     });
 
     goldenTest('pernottamenti - $name', (tester) async {

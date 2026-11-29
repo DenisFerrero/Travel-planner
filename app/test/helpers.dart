@@ -12,9 +12,11 @@ import 'package:travel_planner/features/auth/data/auth_models.dart';
 import 'package:travel_planner/features/auth/data/auth_repository.dart';
 import 'package:travel_planner/features/auth/data/token_storage.dart';
 import 'package:travel_planner/features/places/data/places_repository.dart';
+import 'package:travel_planner/features/trips/data/trip_realtime.dart';
 import 'package:travel_planner/features/trips/data/trips_repository.dart';
 import 'package:travel_planner/main.dart';
 
+import 'fake_realtime.dart';
 import 'fakes_trips.dart';
 
 const desktopSize = Size(1440, 900);
@@ -115,6 +117,7 @@ Future<void> pumpApp(
   FakeAdminUsersRepository? adminUsers,
   FakeTripsRepository? trips,
   FakePlacesRepository? places,
+  FakeTripRealtime? realtime,
 }) async {
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
@@ -127,6 +130,7 @@ Future<void> pumpApp(
       adminUsersRepositoryProvider.overrideWithValue(adminUsers ?? FakeAdminUsersRepository()),
       tripsRepositoryProvider.overrideWithValue(trips ?? FakeTripsRepository()),
       placesRepositoryProvider.overrideWithValue(places ?? FakePlacesRepository()),
+      tripRealtimeProvider.overrideWithValue(realtime ?? FakeTripRealtime()),
       // Niente tile dalla rete nei test: la mappa mostra solo tappe e percorsi.
       mapTileUrlProvider.overrideWithValue(null),
     ],

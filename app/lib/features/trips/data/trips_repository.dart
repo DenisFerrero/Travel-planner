@@ -42,8 +42,10 @@ class TripsRepository {
   Future<void> delete(String id) => callApi(() => _dio.delete('/api/trips/$id'));
 
   /// [start] e [end] nulli = partenza e arrivo invariati.
+  /// [baseVersion] (anche nelle altre modifiche): versione del viaggio su cui l'utente ha lavorato; se nel frattempo
+  /// qualcun altro ha cambiato lo stesso elemento il server rifiuta con 409.
   Future<Trip> updateDay(String tripId, String dayId,
-          {String? title, String? notes, required String startTime, TravelMode? defaultMode, AnchorSetting? start, AnchorSetting? end}) async =>
+          {String? title, String? notes, required String startTime, TravelMode? defaultMode, AnchorSetting? start, AnchorSetting? end, int? baseVersion}) async =>
       _trip(await callApi(() => _dio.patch('/api/trips/$tripId/days/$dayId', data: {
             'title': title,
             'notes': notes,
@@ -51,6 +53,7 @@ class TripsRepository {
             'defaultMode': ?defaultMode?.apiName,
             'start': ?start?.toJson(),
             'end': ?end?.toJson(),
+            'baseVersion': ?baseVersion,
           })));
 
   /// Nuovo pernottamento da un luogo salvato.
@@ -64,13 +67,15 @@ class TripsRepository {
           })));
 
   /// [placeId] nullo = stesso luogo di prima.
-  Future<Trip> updateLodging(String tripId, String lodgingId, {String? placeId, required String name, required DateTime checkIn, required int nights, String? notes}) async =>
+  Future<Trip> updateLodging(String tripId, String lodgingId,
+          {String? placeId, required String name, required DateTime checkIn, required int nights, String? notes, int? baseVersion}) async =>
       _trip(await callApi(() => _dio.put('/api/trips/$tripId/lodgings/$lodgingId', data: {
             'placeId': ?placeId,
             'name': name,
             'checkIn': Fmt.isoDate(checkIn),
             'nights': nights,
             'notes': notes,
+            'baseVersion': ?baseVersion,
           })));
 
   Future<Trip> deleteLodging(String tripId, String lodgingId) async =>
@@ -78,11 +83,12 @@ class TripsRepository {
 
   /// [mode] nullo = mezzo predefinito della giornata; [option] = alternativa scelta;
   /// [via] = punti di passaggio [lat, lon] (nullo = invariati, vuoto = nessuno).
-  Future<Trip> updateLeg(String tripId, String stopId, {TravelMode? mode, int? option, List<List<double>>? via}) async =>
+  Future<Trip> updateLeg(String tripId, String stopId, {TravelMode? mode, int? option, List<List<double>>? via, int? baseVersion}) async =>
       _trip(await callApi(() => _dio.put('/api/trips/$tripId/stops/$stopId/leg', data: {
             'mode': mode?.apiName,
             'option': ?option,
             'via': ?via?.map((p) => {'latitude': p[0], 'longitude': p[1]}).toList(),
+            'baseVersion': ?baseVersion,
           })));
 
   /// Proposta di ordine migliore per la giornata; non modifica nulla.
@@ -107,13 +113,15 @@ class TripsRepository {
   Future<Trip> addStopFromPlace(String tripId, String dayId, String placeId) async =>
       _trip(await callApi(() => _dio.post('/api/trips/$tripId/days/$dayId/stops', data: {'placeId': placeId})));
 
-  Future<Trip> updateStop(String tripId, String stopId, {required String name, required int durationMinutes, String? fixedTime, String? notes, String? openingHours}) async =>
+  Future<Trip> updateStop(String tripId, String stopId,
+          {required String name, required int durationMinutes, String? fixedTime, String? notes, String? openingHours, int? baseVersion}) async =>
       _trip(await callApi(() => _dio.put('/api/trips/$tripId/stops/$stopId', data: {
             'name': name,
             'durationMinutes': durationMinutes,
             'fixedTime': fixedTime,
             'notes': notes,
             'openingHours': openingHours,
+            'baseVersion': ?baseVersion,
           })));
 
   Future<Trip> moveStop(String tripId, String stopId, {String? dayId, int? position}) async =>

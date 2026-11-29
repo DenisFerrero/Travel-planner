@@ -1,8 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Common;
+using TravelPlanner.Application.Realtime;
 using TravelPlanner.Domain.Trips;
 
 namespace TravelPlanner.Application.Trips;
@@ -46,8 +48,9 @@ public class TripMutation(Guid tripId, long version, Guid userId, TripRole role,
 /// <summary>
 /// Esegue le modifiche a un viaggio in modo serializzato: controlla il ruolo, incrementa la versione del viaggio
 /// (il lock sulla riga mette in fila le modifiche concorrenti) e scrive il registro nella stessa transazione.
+/// Dopo il salvataggio avvisa in tempo reale gli altri partecipanti.
 /// </summary>
-public class TripMutator(IAppDbContext db, TimeProvider clock)
+public class TripMutator(IAppDbContext db, TimeProvider clock, ITripNotifier notifier, ILogger<TripMutator> logger)
 {
     public async Task<ServiceResult<T>> RunAsync<T>(
         Guid tripId,
@@ -81,7 +84,36 @@ public class TripMutator(IAppDbContext db, TimeProvider clock)
         db.TripChanges.AddRange(mutation.Changes);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
+
+        try
+        {
+            await notifier.TripChangedAsync(new TripChangedEvent(tripId, version, userId, mutation.Changes.Select(c => c.Entity).Distinct().ToList()), ct);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            // La modifica è salvata: chi non riceve l'avviso la vedrà al prossimo caricamento.
+            logger.LogWarning(e, "Avviso in tempo reale non inviato per il viaggio {TripId}", tripId);
+        }
         return result;
+    }
+
+    /// <summary>
+    /// Conflitto di modifica: qualcun altro ha cambiato l'elemento dopo la versione che l'utente aveva davanti
+    /// (<paramref name="baseVersion"/>, assente = nessun controllo). Restituisce il messaggio da mostrare, oppure null.
+    /// </summary>
+    public async Task<string?> ConflictAsync(TripMutation m, long? baseVersion, string entity, Guid entityId, string what, CancellationToken ct = default)
+    {
+        if (baseVersion is not { } since)
+            return null;
+        var other = await db.TripChanges
+            .Where(c => c.TripId == m.TripId && c.Entity == entity && c.EntityId == entityId && c.Version > since && c.UserId != m.UserId)
+            .OrderByDescending(c => c.Version)
+            .Select(c => (Guid?)c.UserId)
+            .FirstOrDefaultAsync(ct);
+        if (other is null)
+            return null;
+        var name = await db.Users.Where(u => u.Id == other).Select(u => u.DisplayName).FirstOrDefaultAsync(ct) ?? "Un altro partecipante";
+        return $"{name} ha appena modificato {what}: controlla i dati aggiornati e salva di nuovo.";
     }
 
     /// <summary>Ruolo dell'utente nel viaggio, null se non partecipa.</summary>

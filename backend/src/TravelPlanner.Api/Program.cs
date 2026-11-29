@@ -5,8 +5,10 @@ using Microsoft.IdentityModel.Tokens;
 using TravelPlanner.Api;
 using TravelPlanner.Api.Auth;
 using TravelPlanner.Api.Endpoints;
+using TravelPlanner.Api.Realtime;
 using TravelPlanner.Application;
 using TravelPlanner.Application.Abstractions;
+using TravelPlanner.Application.Realtime;
 using TravelPlanner.Application.Users;
 using TravelPlanner.Infrastructure;
 using TravelPlanner.Infrastructure.Persistence;
@@ -32,8 +34,22 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             IssuerSigningKey = jwtOptions.GetSecurityKey(),
             ClockSkew = TimeSpan.FromSeconds(30),
         };
+        // I WebSocket del browser non mandano intestazioni: il token arriva nella query della connessione all'hub.
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var token = context.Request.Query["access_token"];
+                if (!string.IsNullOrEmpty(token) && context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+                    context.Token = token;
+                return Task.CompletedTask;
+            },
+        };
     });
 builder.Services.AddTravelPlannerAuthorization();
+builder.Services.AddSignalR().AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddSingleton<PresenceTracker>();
+builder.Services.AddSingleton<ITripNotifier, SignalRTripNotifier>();
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddTravelPlannerRateLimiting(builder.Configuration);
 
@@ -83,6 +99,7 @@ app.MapMeEndpoints();
 app.MapAdminUserEndpoints();
 app.MapPlaceEndpoints();
 app.MapTripEndpoints();
+app.MapHub<TripHub>("/hubs/trips");
 
 app.Run();
 

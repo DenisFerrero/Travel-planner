@@ -11,7 +11,7 @@ namespace TravelPlanner.Application.Trips;
 /// Pernottamenti del viaggio. Diventano partenza e arrivo consigliati delle giornate: ogni modifica registra
 /// anche le giornate il cui punto di partenza o di arrivo cambia.
 /// </summary>
-public class LodgingService(IAppDbContext db, TripService trips, TripDtoBuilder dtos)
+public class LodgingService(IAppDbContext db, TripService trips, TripDtoBuilder dtos, TripMutator mutator)
 {
     private static readonly GeometryFactory Geometry = new(new PrecisionModel(), 4326);
 
@@ -33,6 +33,8 @@ public class LodgingService(IAppDbContext db, TripService trips, TripDtoBuilder 
         {
             if (trip.Lodgings.FirstOrDefault(l => l.Id == lodgingId) is not { } lodging)
                 return ServiceResult<bool>.NotFound();
+            if (await mutator.ConflictAsync(m, input.BaseVersion, "lodging", lodgingId, "questo pernottamento", ct) is { } conflict)
+                return ServiceResult<bool>.Conflict(conflict);
             var errors = await ApplyAsync(userId, trip, lodging, input, ct);
             if (errors.Any)
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
