@@ -1,24 +1,39 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n.dart';
+
 /// Categorie dei luoghi, allineate all'enum PlaceCategory dell'API.
 enum PlaceCategory {
-  sight('Sight', 'Da vedere', Icons.account_balance_outlined),
-  museum('Museum', 'Museo', Icons.museum_outlined),
-  restaurant('Restaurant', 'Ristorante', Icons.restaurant),
-  cafe('Cafe', 'Caffè', Icons.local_cafe_outlined),
-  bar('Bar', 'Bar', Icons.local_bar_outlined),
-  shop('Shop', 'Negozio', Icons.storefront_outlined),
-  park('Park', 'Parco', Icons.park_outlined),
-  viewpoint('Viewpoint', 'Panorama', Icons.landscape_outlined),
-  accommodation('Accommodation', 'Alloggio', Icons.hotel_outlined),
-  transport('Transport', 'Trasporti', Icons.train_outlined),
-  other('Other', 'Altro', Icons.place_outlined);
+  sight('Sight', Icons.account_balance_outlined),
+  museum('Museum', Icons.museum_outlined),
+  restaurant('Restaurant', Icons.restaurant),
+  cafe('Cafe', Icons.local_cafe_outlined),
+  bar('Bar', Icons.local_bar_outlined),
+  shop('Shop', Icons.storefront_outlined),
+  park('Park', Icons.park_outlined),
+  viewpoint('Viewpoint', Icons.landscape_outlined),
+  accommodation('Accommodation', Icons.hotel_outlined),
+  transport('Transport', Icons.train_outlined),
+  other('Other', Icons.place_outlined);
 
-  const PlaceCategory(this.apiName, this.label, this.icon);
+  const PlaceCategory(this.apiName, this.icon);
 
   final String apiName;
-  final String label;
   final IconData icon;
+
+  String get label => switch (this) {
+        sight => l10n.placeCategorySight,
+        museum => l10n.placeCategoryMuseum,
+        restaurant => l10n.placeCategoryRestaurant,
+        cafe => l10n.placeCategoryCafe,
+        bar => l10n.placeCategoryBar,
+        shop => l10n.placeCategoryShop,
+        park => l10n.placeCategoryPark,
+        viewpoint => l10n.placeCategoryViewpoint,
+        accommodation => l10n.placeCategoryAccommodation,
+        transport => l10n.placeCategoryTransport,
+        other => l10n.placeCategoryOther,
+      };
 
   static PlaceCategory fromApi(String? value) =>
       PlaceCategory.values.firstWhere((c) => c.apiName == value, orElse: () => PlaceCategory.other);

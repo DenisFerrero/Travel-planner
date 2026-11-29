@@ -1,10 +1,13 @@
 name: app
 
 on:
+  # Su main i test li lancia la pipeline delle immagini (images.yml), prima di pubblicarle.
   push:
+    branches-ignore: [main]
     paths: ["app/**", ".github/workflows/app.yml"]
   pull_request:
     paths: ["app/**", ".github/workflows/app.yml"]
+  workflow_call:
 
 jobs:
   analyze-test:
@@ -16,6 +19,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
+          # Stessa versione dell'immagine web (app/Dockerfile).
+          flutter-version: 3.50.1
           channel: stable
       - run: flutter pub get
       - run: flutter analyze

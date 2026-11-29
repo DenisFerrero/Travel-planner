@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../l10n.dart';
 import '../offline/offline_interceptor.dart';
 
 /// Errore restituito dall'API (ProblemDetails) o di rete, con un messaggio già pronto per l'utente.
@@ -14,11 +15,11 @@ class ApiException implements Exception {
     final response = error.response;
     if (error.error case final OfflineUnavailable offline) return ApiException(offline.message);
     if (response == null) {
-      return ApiException('Impossibile contattare il server. Controlla la connessione e riprova.');
+      return ApiException(l10n.errorNoServer);
     }
 
     final data = response.data;
-    var message = 'Si è verificato un errore (codice ${response.statusCode}). Riprova.';
+    var message = l10n.errorGeneric(response.statusCode ?? 0);
     final fieldErrors = <String, List<String>>{};
     if (data is Map) {
       if (data['errors'] is Map) {

@@ -1,6 +1,9 @@
 # Produzione su VPS: Caddy (HTTPS automatico) davanti ad app web e API, Postgres/PostGIS, backup notturni.
 # Valhalla e OpenTripPlanner sono facoltativi (profilo "routing"): senza, l'API usa tempi stimati.
 #
+# App web e API arrivano come immagini pronte da GitHub Container Registry (le pubblica la pipeline a ogni
+# rilascio) e Watchtower le aggiorna da solo. Con `deploy.sh --build` si compilano invece in locale dai sorgenti.
+#
 #   cp infra/.env.production.example infra/.env.production   # e compilarlo
 #   infra/scripts/deploy.sh
 #
@@ -8,9 +11,15 @@
 name: travelplanner
 
 services:
+  # Immagine web: Caddy con l'app Flutter e infra/Caddyfile già dentro (app/Dockerfile).
   caddy:
-    image: caddy:2.10
+    image: ${IMAGE_REGISTRY:-ghcr.io/denisferrero}/travel-planner-web:${IMAGE_TAG:-latest}
+    build:
+      context: ..
+      dockerfile: app/Dockerfile
     restart: unless-stopped
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
     ports:
       - "80:80"
       - "443:443"
@@ -19,9 +28,6 @@ services:
       DOMAIN: ${DOMAIN:?Imposta DOMAIN in .env.production}
       ACME_EMAIL: ${ACME_EMAIL:?Imposta ACME_EMAIL in .env.production}
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      # Build dell'app web (infra/scripts/deploy.sh la crea con l'API sullo stesso dominio).
-      - ../app/build/web:/srv/web:ro
       # Basemap vettoriale (infra/scripts/build-basemap.sh); la cartella può restare vuota.
       - ./data/tiles:/srv/tiles:ro
       - caddy-data:/data
@@ -30,11 +36,13 @@ services:
       - api
 
   api:
+    image: ${IMAGE_REGISTRY:-ghcr.io/denisferrero}/travel-planner-api:${IMAGE_TAG:-latest}
     build:
       context: ../backend
       dockerfile: src/TravelPlanner.Api/Dockerfile
-    image: travelplanner-api
     restart: unless-stopped
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
     environment:
       ConnectionStrings__Default: Host=postgres;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Imposta JWT_SIGNING_KEY}
@@ -51,6 +59,8 @@ services:
       Routing__Transit__Enabled: ${TRANSIT_ENABLED:-false}
       Routing__Transit__Attribution: ${TRANSIT_ATTRIBUTION:-}
       Map__BasemapUrl: ${MAP_BASEMAP_URL:-}
+      Map__TileUrl: ${MAP_TILE_URL:-}
+      Map__TileAttribution: ${MAP_ATTRIBUTION:-© OpenStreetMap}
     volumes:
       - attachments:/data/attachments
     depends_on:
@@ -92,6 +102,24 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
+  # Aggiornamenti automatici: controlla il registro e riavvia con la nuova immagine solo i servizi con
+  # l'etichetta com.centurylinklabs.watchtower.enable (app web e API; il database no). Le migrazioni del
+  # database partono da sole all'avvio dell'API, dopo il backup notturno (BACKUP_HOUR).
+  # Fork mantenuto di containrrr/watchtower (archiviato e non compatibile con Docker 29).
+  watchtower:
+    image: ghcr.io/nicholas-fedor/watchtower:1.24.0
+    restart: unless-stopped
+    environment:
+      WATCHTOWER_LABEL_ENABLE: "true"
+      WATCHTOWER_CLEANUP: "true"
+      # Formato cron con i secondi: ogni giorno alle 4:00 (fuso TZ).
+      WATCHTOWER_SCHEDULE: ${WATCHTOWER_SCHEDULE:-0 0 4 * * *}
+      TZ: ${TZ:-Europe/Rome}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Immagini private su GHCR: dopo `docker login ghcr.io` sulla VPS, togliere il commento.
+      # - ${HOME}/.docker/config.json:/config.json:ro
 
   # Percorsi a piedi, in bici e in auto. Dati da infra/scripts/build-region.sh.
   valhalla:

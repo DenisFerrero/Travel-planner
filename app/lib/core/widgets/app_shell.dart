@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n.dart';
 import '../../features/auth/application/auth_controller.dart';
 import '../../features/trips/presentation/offline_bar.dart';
 import '../theme/app_theme.dart';
@@ -27,10 +28,10 @@ class AppShell extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     final isAdmin = auth is Authenticated && auth.user.isAdmin;
     final destinations = [
-      const _Destination('/trips', 'Viaggi', Icons.map_outlined, Icons.map),
-      const _Destination('/places', 'Luoghi', Icons.bookmark_border, Icons.bookmark),
-      if (isAdmin) const _Destination('/admin/users', 'Utenti', Icons.group_outlined, Icons.group),
-      const _Destination('/account', 'Account', Icons.person_outline, Icons.person),
+      _Destination('/trips', l10n.navTrips, Icons.map_outlined, Icons.map),
+      _Destination('/places', l10n.navPlaces, Icons.bookmark_border, Icons.bookmark),
+      if (isAdmin) _Destination('/admin/users', l10n.navUsers, Icons.group_outlined, Icons.group),
+      _Destination('/account', l10n.navAccount, Icons.person_outline, Icons.person),
     ];
     final selected = destinations.indexWhere((d) => location.startsWith(d.path)).clamp(0, destinations.length - 1);
     void onSelect(int index) => context.go(destinations[index].path);

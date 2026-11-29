@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n.dart';
 import '../../../core/formatting.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
@@ -109,7 +110,7 @@ class _RouteEditorState extends ConsumerState<_RouteEditor> {
     final compact = MediaQuery.sizeOf(context).width < Breakpoints.medium;
     final textTheme = Theme.of(context).textTheme;
     if (current == null || leg == null) {
-      return const Material(child: Center(child: Text('Questa tratta non esiste più.')));
+      return Material(child: Center(child: Text(l10n.routeGone)));
     }
     final (a, index, to) = current;
     final b = [to.latitude, to.longitude];
@@ -119,7 +120,7 @@ class _RouteEditorState extends ConsumerState<_RouteEditor> {
     void add(LatLng p) {
       if (_busy) return;
       if (via.length >= maxWaypoints) {
-        showMessage(context, 'Al massimo $maxWaypoints punti di passaggio per tratta.');
+        showMessage(context, l10n.routeMaxWaypoints(maxWaypoints));
         return;
       }
       final point = [p.latitude, p.longitude];
@@ -169,7 +170,7 @@ class _RouteEditorState extends ConsumerState<_RouteEditor> {
                 width: 36,
                 height: 36,
                 child: Tooltip(
-                  message: 'Togli questo punto',
+                  message: l10n.routeRemovePoint,
                   child: GestureDetector(
                     key: ValueKey('waypoint-$i'),
                     onTap: _busy ? null : () => _save([...via]..removeAt(i)),
@@ -197,14 +198,14 @@ class _RouteEditorState extends ConsumerState<_RouteEditor> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '${Fmt.duration(leg.durationMinutes)} ${leg.mode.phrase}, ${Fmt.distance(leg.distanceMeters)}${leg.isEstimate ? ' (stima)' : ''}',
+          '${Fmt.duration(leg.durationMinutes)} ${leg.mode.phrase}, ${Fmt.distance(leg.distanceMeters)}${leg.isEstimate ? l10n.routeEstimateSuffix : ''}',
           style: textTheme.titleMedium,
         ),
         const SizedBox(height: 2),
         Text(
           via.isEmpty
-              ? 'Tocca la mappa nei punti da cui vuoi passare: il percorso si ricalcola.'
-              : 'Tocca un punto bianco per toglierlo, o la mappa per aggiungerne un altro (al massimo $maxWaypoints).',
+              ? l10n.routeTapToAdd
+              : l10n.routeTapToEdit(maxWaypoints),
           style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
         ),
       ],
@@ -217,10 +218,10 @@ class _RouteEditorState extends ConsumerState<_RouteEditor> {
           TextButton.icon(
             onPressed: _busy ? null : () => _save(const []),
             icon: const Icon(Icons.layers_clear_outlined, size: 18),
-            label: const Text('Togli tutti i punti'),
+            label: Text(l10n.routeClearAll),
           ),
         const SizedBox(width: 8),
-        FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fatto')),
+        FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.commonDone)),
       ],
     );
 
@@ -234,10 +235,10 @@ class _RouteEditorState extends ConsumerState<_RouteEditor> {
       ],
     );
 
-    final title = Text('Strade per ${to.name}', maxLines: 1, overflow: TextOverflow.ellipsis);
+    final title = Text(l10n.routeTitle(to.name), maxLines: 1, overflow: TextOverflow.ellipsis);
     if (compact) {
       return Scaffold(
-        appBar: AppBar(title: title, leading: IconButton(tooltip: 'Chiudi', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close))),
+        appBar: AppBar(title: title, leading: IconButton(tooltip: l10n.commonClose, onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close))),
         body: SafeArea(top: false, child: body),
       );
     }
@@ -251,7 +252,7 @@ class _RouteEditorState extends ConsumerState<_RouteEditor> {
             child: Row(
               children: [
                 Expanded(child: DefaultTextStyle(style: textTheme.titleLarge!, child: title)),
-                IconButton(tooltip: 'Chiudi', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
+                IconButton(tooltip: l10n.commonClose, onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
               ],
             ),
           ),

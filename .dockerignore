@@ -1,0 +1,13 @@
+# Contesto dell'immagine web (app/Dockerfile): servono solo app/ e infra/Caddyfile.
+.git
+.github
+backend
+infra/data
+infra/backups
+infra/.env*
+app/build
+app/.dart_tool
+app/android/.gradle
+app/android/app/build
+app/test/failures
+**/*.apk

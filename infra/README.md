@@ -62,9 +62,11 @@ Lo script di provisioning per regioni configurabili (`regions.yml`) arriva in M9
 
 ## Produzione
 
-Su una VPS con Docker: Caddy (HTTPS automatico con Let's Encrypt) serve l'app web e, sotto `/api` e `/hubs`,
-l'API, tutto sullo stesso dominio. Postgres/PostGIS e gli allegati stanno in volumi Docker; un servizio fa i
-backup ogni notte. Valhalla e OTP restano facoltativi.
+Su una VPS con Docker: l'immagine `travel-planner-web` (Caddy con HTTPS automatico e l'app web già compilata)
+serve l'app e, sotto `/api` e `/hubs`, l'API (`travel-planner-api`), tutto sullo stesso dominio. Le due immagini
+le pubblica la pipeline `images` su `ghcr.io/denisferrero/` (amd64 e arm64) e **Watchtower** le aggiorna ogni
+notte alle 4:00. Postgres/PostGIS e gli allegati stanno in volumi Docker; un servizio fa i backup ogni notte alle 3:00.
+Valhalla e OTP restano facoltativi. Guida completa: `docs/produzione.md` (sito GitHub Pages).
 
 ### Prima installazione
 
@@ -78,10 +80,19 @@ backup ogni notte. Valhalla e OTP restano facoltativi.
    L'API non parte se mancano o se sono rimasti i segreti di sviluppo: il motivo è nei log.
 3. Pubblicare:
    ```bash
-   infra/scripts/deploy.sh             # compila l'app web e avvia tutto
-   infra/scripts/deploy.sh --skip-web  # sulla VPS senza Flutter, dopo aver copiato app/build/web
+   infra/scripts/deploy.sh             # scarica le immagini da GHCR e avvia tutto
+   infra/scripts/deploy.sh --build     # compila le immagini sulla VPS dai sorgenti
    ```
-   Le migrazioni del database partono da sole all'avvio dell'API. Per aggiornare: `git pull` e di nuovo `deploy.sh`.
+   Le migrazioni del database partono da sole all'avvio dell'API.
+
+### Aggiornamenti
+
+Watchtower aggiorna solo i servizi con l'etichetta `com.centurylinklabs.watchtower.enable` (app web e API), seguendo
+il tag `IMAGE_TAG` di `.env.production`: `latest` (ogni push su `main`), `1` o `1.2` (rilasci semver), oppure un tag
+fisso per non aggiornare. Si usa il fork mantenuto `ghcr.io/nicholas-fedor/watchtower`: l'originale containrrr è
+archiviato e non parla con Docker 29. Per un aggiornamento immediato: `infra/scripts/deploy.sh`.
+Se i pacchetti su GHCR sono privati: `docker login ghcr.io` sulla VPS e il volume `config.json` del servizio
+`watchtower` (commentato nel compose).
 
 ### Controlli e log
 
@@ -132,13 +143,13 @@ infra/scripts/build-basemap.sh torino milano    # più regioni nello stesso file
 ```
 
 Poi `MAP_BASEMAP_URL=/tiles/basemap.pmtiles` in `.env.production` e `infra/scripts/deploy.sh`: l'API comunica
-l'indirizzo all'app, che non va ricompilata. Per aggiornare i dati basta rilanciare lo script (anche da cron).
+l'indirizzo all'app (`GET /api/map`), che non va ricompilata. Per aggiornare i dati basta rilanciare lo script (anche da cron).
 
 - Una mappa offline scarica tutta la zona fino al livello 11 e le vie (fino al 15) entro 1,5 km da ogni luogo:
   per una città con una decina di luoghi pochi MB. Se si aggiungono tappe lontane, l'app propone di aggiornarla.
 - Sul web la mappa vettoriale si legge solo online (lo spazio del browser non basta per i tile).
-- Senza `MAP_BASEMAP_URL` l'app usa i tile raster di `MAP_TILE_URL` e `MAP_ATTRIBUTION` (fissati al momento della
-  build). I tile di tile.openstreetmap.org sono ammessi solo per un uso leggero e con l'attribuzione: con più
+- Senza `MAP_BASEMAP_URL` l'app usa i tile raster di `MAP_TILE_URL` e `MAP_ATTRIBUTION`, anche questi comunicati
+  dall'API (senza, quelli di `--dart-define` dell'app). I tile di tile.openstreetmap.org sono ammessi solo per un uso leggero e con l'attribuzione: con più
   utenti serve un fornitore (MapTiler, Stadia, Thunderforest...). In quel caso niente mappe offline.
 
 In sviluppo: `infra/scripts/build-basemap.sh torino`, poi

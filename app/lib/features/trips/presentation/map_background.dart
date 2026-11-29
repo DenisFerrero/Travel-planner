@@ -9,8 +9,12 @@ import '../../../core/map/offline_maps.dart';
 import '../../../core/map/pmtiles.dart';
 import '../data/trips_repository.dart';
 
-/// URL dei tile raster, usati se il server non pubblica un basemap; nullo = solo percorso su fondo neutro.
-final mapTileUrlProvider = Provider<String?>((ref) => mapTileUrl.isEmpty ? null : mapTileUrl);
+/// Tile raster, usati se il server non pubblica un basemap: quelli indicati dal server, altrimenti quelli della build.
+/// Nullo = solo percorso su fondo neutro.
+final rasterTilesProvider = Provider<RasterTiles?>((ref) {
+  if (ref.watch(mapConfigProvider).value?.tiles case final tiles?) return tiles;
+  return mapTileUrl.isEmpty ? null : const RasterTiles(url: mapTileUrl, attribution: mapAttribution);
+});
 
 /// Basemap vettoriale del server, anche senza rete per le zone scaricate. Nullo se il server non ne ha uno.
 final basemapProvider = FutureProvider<Basemap?>((ref) async {
@@ -33,7 +37,7 @@ final mapAttributionProvider = Provider<String?>((ref) {
   final basemap = ref.watch(basemapProvider);
   if (basemap.isLoading) return null;
   if (basemap.value case final b?) return b.attribution;
-  return ref.watch(mapTileUrlProvider) == null ? null : mapAttribution;
+  return ref.watch(rasterTilesProvider)?.attribution;
 });
 
 /// Sfondo delle mappe: basemap vettoriale se disponibile, altrimenti tile raster.
@@ -48,8 +52,8 @@ class MapBackground extends ConsumerWidget {
     if (basemap.value case final b?) {
       return VectorTileLayer(tileProviders: TileProviders({'protomaps': b.tiles}), theme: b.theme);
     }
-    final url = ref.watch(mapTileUrlProvider);
-    if (url == null) return const SizedBox.shrink();
-    return TileLayer(urlTemplate: url, userAgentPackageName: 'travel_planner', maxZoom: 19);
+    final tiles = ref.watch(rasterTilesProvider);
+    if (tiles == null) return const SizedBox.shrink();
+    return TileLayer(urlTemplate: tiles.url, userAgentPackageName: 'travel_planner', maxZoom: 19);
   }
 }

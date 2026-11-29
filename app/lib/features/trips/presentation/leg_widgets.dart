@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/l10n.dart';
 import 'route_editor.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,10 +19,10 @@ Color modeColor(TravelMode mode) => switch (mode) {
     };
 
 String estimateExplanation(String? reason) => switch (reason) {
-      'disabled' => 'Il calcolo dei percorsi non è attivo sul server: tempo stimato sulla distanza in linea d’aria.',
-      'unavailable' => 'Il servizio dei percorsi non risponde: tempo stimato sulla distanza in linea d’aria. Riapri più tardi per il percorso reale.',
-      'noRoute' => 'Nessun percorso trovato con questo mezzo: tempo stimato sulla distanza in linea d’aria.',
-      _ => 'Percorso in calcolo: per ora un tempo stimato sulla distanza in linea d’aria.',
+      'disabled' => l10n.estimateDisabled,
+      'unavailable' => l10n.estimateUnavailable,
+      'noRoute' => l10n.estimateNoRoute,
+      _ => l10n.estimatePending,
     };
 
 /// Seconda riga della tratta: strade principali, linee dei mezzi o "stima".
@@ -29,7 +30,7 @@ String _legDetail(Leg leg) {
   final option = leg.options.isEmpty ? null : leg.options[leg.optionIndex.clamp(0, leg.options.length - 1)];
   final parts = <String>[Fmt.distance(leg.distanceMeters)];
   if (leg.isEstimate) {
-    parts.add('stima');
+    parts.add(l10n.estimate);
   } else if (option?.summary != null) {
     parts.add(option!.summary!);
   }
@@ -92,7 +93,7 @@ class LegRow extends StatelessWidget {
                         ),
                         if (leg.isEstimate || leg.indicative)
                           Tooltip(
-                            message: leg.isEstimate ? estimateExplanation(leg.estimateReason) : 'Orari indicativi',
+                            message: leg.isEstimate ? estimateExplanation(leg.estimateReason) : l10n.legIndicativeTimes,
                             child: const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Icon(Icons.info_outline, size: 18, color: AppColors.muted)),
                           ),
                         if (onTap != null) const Icon(Icons.chevron_right, color: AppColors.muted),
@@ -178,7 +179,7 @@ class _LegSheetState extends ConsumerState<_LegSheet> {
     // La prima tappa ha una tratta solo se la giornata parte da un alloggio o da un altro punto.
     final leg = index >= 0 ? day!.stops[index].leg : null;
     if (trip == null || day == null || leg == null) {
-      return const SizedBox(height: 200, child: Center(child: Text('Questa tratta non esiste più.')));
+      return SizedBox(height: 200, child: Center(child: Text(l10n.routeGone)));
     }
 
     final (fromName, departure) = index > 0 ? (day.stops[index - 1].name, day.stops[index - 1].departureMinute) : (day.start!.name, day.start!.minute);
@@ -192,7 +193,7 @@ class _LegSheetState extends ConsumerState<_LegSheet> {
       padding: EdgeInsets.fromLTRB(compact ? 16 : 24, compact ? 8 : 0, compact ? 16 : 24, 24),
       shrinkWrap: !compact,
       children: [
-        Text('Partenza ${Fmt.clock(departure)}, arrivo ${Fmt.clock(to.arrivalMinute)}', style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
+        Text(l10n.legDepartArrive(Fmt.clock(departure), Fmt.clock(to.arrivalMinute)), style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
         const SizedBox(height: 16),
         if (canEdit) ...[
           SegmentedButton<TravelMode>(
@@ -212,7 +213,7 @@ class _LegSheetState extends ConsumerState<_LegSheet> {
               child: TextButton.icon(
                 onPressed: _busy ? null : () => _update(resetMode: true),
                 icon: const Icon(Icons.undo, size: 18),
-                label: Text('Usa il mezzo della giornata (${day.defaultMode.label.toLowerCase()})'),
+                label: Text(l10n.legUseDayMode(day.defaultMode.label.toLowerCase())),
               ),
             ),
           ],
@@ -224,21 +225,21 @@ class _LegSheetState extends ConsumerState<_LegSheet> {
         if (_busy) const LinearProgressIndicator(minHeight: 2) else const SizedBox(height: 2),
         if (leg.isEstimate) _Notice(icon: Icons.straighten, text: estimateExplanation(leg.estimateReason)),
         if (leg.indicative)
-          const _Notice(
+          _Notice(
             icon: Icons.event_repeat,
-            text: 'Orari indicativi: la data è oltre il calendario pubblicato dall’azienda, si usano le corse dello stesso giorno della settimana.',
+            text: l10n.legBeyondCalendar,
           ),
         if (canEdit && leg.mode != TravelMode.transit) ...[
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: _busy ? null : () => showRouteEditor(context, tripId: widget.tripId, stopId: widget.stopId),
             icon: const Icon(Icons.alt_route, size: 20),
-            label: Text(leg.via.isEmpty ? 'Scegli le strade sulla mappa' : 'Modifica i punti di passaggio (${leg.via.length})'),
+            label: Text(leg.via.isEmpty ? l10n.legPickStreets : l10n.legEditWaypoints(leg.via.length)),
           ),
         ],
         if (leg.options.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Text(leg.options.length == 1 ? 'Percorso' : 'Percorsi possibili', style: textTheme.titleMedium),
+          Text(leg.options.length == 1 ? l10n.legRoute : l10n.legRoutes, style: textTheme.titleMedium),
           const SizedBox(height: 8),
           for (var i = 0; i < leg.options.length; i++)
             _OptionTile(
@@ -252,7 +253,7 @@ class _LegSheetState extends ConsumerState<_LegSheet> {
           _Notice(icon: Icons.route_outlined, text: '${Fmt.duration(leg.durationMinutes)} ${leg.mode.phrase}, ${Fmt.distance(leg.distanceMeters)}.'),
         if (leg.steps != null && leg.steps!.isNotEmpty) ...[
           const SizedBox(height: 16),
-          Text('Come arrivare', style: textTheme.titleMedium),
+          Text(l10n.legHowToGetThere, style: textTheme.titleMedium),
           const SizedBox(height: 8),
           for (final step in leg.steps!) _StepTile(step: step),
         ],
@@ -266,7 +267,7 @@ class _LegSheetState extends ConsumerState<_LegSheet> {
     final title = Text('$fromName – ${to.name}', maxLines: 2, overflow: TextOverflow.ellipsis);
     if (compact) {
       return Scaffold(
-        appBar: AppBar(title: title, leading: IconButton(tooltip: 'Chiudi', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close))),
+        appBar: AppBar(title: title, leading: IconButton(tooltip: l10n.commonClose, onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close))),
         body: content,
       );
     }
@@ -279,7 +280,7 @@ class _LegSheetState extends ConsumerState<_LegSheet> {
           child: Row(
             children: [
               Expanded(child: DefaultTextStyle(style: textTheme.titleLarge!, child: title)),
-              IconButton(tooltip: 'Chiudi', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
+              IconButton(tooltip: l10n.commonClose, onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
             ],
           ),
         ),
@@ -321,7 +322,7 @@ class _OptionTile extends StatelessWidget {
     final facts = <String>[
       Fmt.distance(option.distanceMeters),
       if (option.startMinute != null && option.endMinute != null) '${Fmt.clock(option.startMinute!)}–${Fmt.clock(option.endMinute!)}',
-      if (mode == TravelMode.transit && option.transfers > 0) option.transfers == 1 ? '1 cambio' : '${option.transfers} cambi',
+      if (mode == TravelMode.transit && option.transfers > 0) l10n.legTransfers(option.transfers),
     ];
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -344,7 +345,7 @@ class _OptionTile extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(option.summary ?? (index == 0 ? 'Percorso consigliato' : 'Alternativa $index'), style: textTheme.titleSmall),
+                      Text(option.summary ?? (index == 0 ? l10n.legRecommended : l10n.legAlternative(index)), style: textTheme.titleSmall),
                       Text(facts.join(', '), style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
                     ],
                   ),
@@ -370,11 +371,11 @@ class _StepTile extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final color = step.isWalk ? AppColors.water : modeColor(TravelMode.transit);
     final title = step.isWalk
-        ? 'A piedi${step.to != null ? ' fino a ${step.to}' : ''}'
-        : '${step.modeName} ${step.line}${step.headsign != null ? ' verso ${step.headsign}' : ''}';
+        ? (step.to != null ? l10n.stepWalkTo(step.to!) : l10n.transitWalk)
+        : '${step.modeName} ${step.line}${step.headsign != null ? l10n.stepTowards(step.headsign!) : ''}';
     final detail = step.isWalk
         ? '${Fmt.distance(step.distanceMeters)}, ${Fmt.duration(step.endMinute - step.startMinute)}'
-        : 'Sali a ${step.from ?? 'fermata'}, scendi a ${step.to ?? 'fermata'}';
+        : l10n.stepBoardAlight(step.from ?? l10n.stepStop, step.to ?? l10n.stepStop);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(

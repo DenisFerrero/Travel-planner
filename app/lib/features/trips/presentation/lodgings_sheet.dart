@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n.dart';
 import '../../../core/formatting.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
@@ -11,7 +12,7 @@ import 'add_stop_sheet.dart';
 
 /// "2 notti, da sab 10 a lun 12 apr"
 String lodgingNights(Lodging l) =>
-    '${l.nights == 1 ? '1 notte' : '${l.nights} notti'}, da ${Fmt.shortDate(l.checkIn)} a ${Fmt.shortDate(l.checkOut)}';
+    l10n.lodgingNights(l.nights, Fmt.shortDate(l.checkIn), Fmt.shortDate(l.checkOut));
 
 /// Elenco dei pernottamenti del viaggio, da cui si aggiungono e modificano.
 Future<void> showLodgingsSheet(BuildContext context, String tripId) =>
@@ -36,15 +37,14 @@ class _LodgingsSheet extends ConsumerWidget {
       padding: EdgeInsets.fromLTRB(compact ? 16 : 24, 0, compact ? 16 : 24, 16),
       children: [
         Text(
-          'L’alloggio diventa la partenza consigliata del mattino dopo e l’arrivo della sera, '
-          'anche nell’ottimizzazione dell’ordine. In ogni giornata puoi scegliere un altro punto.',
+          l10n.lodgingsIntro,
           style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
         ),
         const SizedBox(height: 12),
         if (trip.lodgings.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: InfoChip(icon: Icons.hotel_outlined, label: 'Nessun pernottamento indicato.', wrap: true),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: InfoChip(icon: Icons.hotel_outlined, label: l10n.lodgingsNone, wrap: true),
           ),
         for (final l in trip.lodgings)
           LodgingTile(lodging: l, onTap: canEdit ? () => showLodgingDialog(context, trip, lodging: l) : null),
@@ -52,7 +52,7 @@ class _LodgingsSheet extends ConsumerWidget {
           const SizedBox(height: 8),
           InfoChip(
             icon: Icons.nights_stay_outlined,
-            label: 'Senza alloggio la notte di ${uncovered.map((d) => Fmt.shortDate(d)).join(', ')}',
+            label: l10n.lodgingsUncovered(uncovered.map((d) => Fmt.shortDate(d)).join(', ')),
             color: AppColors.muted,
             wrap: true,
           ),
@@ -68,16 +68,16 @@ class _LodgingsSheet extends ConsumerWidget {
               child: FilledButton.icon(
                 onPressed: () => showLodgingDialog(context, trip),
                 icon: const Icon(Icons.add),
-                label: const Text('Aggiungi pernottamento'),
+                label: Text(l10n.lodgingsAdd),
               ),
             ),
           )
         : const SizedBox(height: 16);
 
-    const title = Text('Pernottamenti');
+    final title = Text(l10n.tripMenuLodgings);
     if (compact) {
       return Scaffold(
-        appBar: AppBar(title: title, leading: IconButton(tooltip: 'Chiudi', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close))),
+        appBar: AppBar(title: title, leading: IconButton(tooltip: l10n.commonClose, onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close))),
         body: Column(children: [Expanded(child: list), SafeArea(top: false, child: add)]),
       );
     }
@@ -90,7 +90,7 @@ class _LodgingsSheet extends ConsumerWidget {
           child: Row(
             children: [
               Expanded(child: DefaultTextStyle(style: textTheme.titleLarge!, child: title)),
-              IconButton(tooltip: 'Chiudi', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
+              IconButton(tooltip: l10n.commonClose, onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
             ],
           ),
         ),
@@ -214,7 +214,7 @@ class _LodgingDialogState extends ConsumerState<_LodgingDialog> {
 
   Future<void> _pickPlace() async {
     final near = widget.trip.days.expand((d) => d.stops).firstOrNull;
-    final place = await showPlacePicker(context, title: 'Dove dormi?', subtitle: 'Hotel, appartamento, campeggio…', near: near == null ? null : (near.latitude, near.longitude));
+    final place = await showPlacePicker(context, title: l10n.lodgingWhere, subtitle: l10n.lodgingWhereHint, near: near == null ? null : (near.latitude, near.longitude));
     if (place == null || !mounted) return;
     setState(() {
       _place = place;
@@ -228,7 +228,7 @@ class _LodgingDialogState extends ConsumerState<_LodgingDialog> {
 
   Future<void> _save() async {
     if (widget.lodging == null && _place == null) {
-      setState(() => _error = 'Scegli dove si trova l’alloggio.');
+      setState(() => _error = l10n.lodgingPlaceRequired);
       return;
     }
     setState(() => _busy = true);
@@ -256,7 +256,7 @@ class _LodgingDialogState extends ConsumerState<_LodgingDialog> {
     if (!mounted) return;
     if (error == null) {
       Navigator.of(context).pop();
-      showMessage(context, '“${widget.lodging!.name}” rimosso dai pernottamenti.');
+      showMessage(context, l10n.lodgingRemoved(widget.lodging!.name));
     } else {
       setState(() {
         _busy = false;
@@ -274,7 +274,7 @@ class _LodgingDialogState extends ConsumerState<_LodgingDialog> {
     final checkOut = DateTime(_checkIn.year, _checkIn.month, _checkIn.day + _nights);
 
     return AlertDialog(
-      title: Text(widget.lodging == null ? 'Nuovo pernottamento' : 'Modifica pernottamento'),
+      title: Text(widget.lodging == null ? l10n.lodgingNew : l10n.lodgingEdit),
       content: SizedBox(
         width: 440,
         child: SingleChildScrollView(
@@ -294,8 +294,8 @@ class _LodgingDialogState extends ConsumerState<_LodgingDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(placeName ?? 'Scegli il luogo', style: textTheme.titleSmall),
-                          Text(placeAddress ?? (placeName == null ? 'Dai tuoi luoghi o cercandolo su OpenStreetMap' : 'Tocca per cambiare'),
+                          Text(placeName ?? l10n.lodgingPickPlace, style: textTheme.titleSmall),
+                          Text(placeAddress ?? (placeName == null ? l10n.lodgingPickPlaceHint : l10n.lodgingTapToChange),
                               style: textTheme.bodySmall?.copyWith(color: AppColors.muted), maxLines: 2, overflow: TextOverflow.ellipsis),
                         ],
                       ),
@@ -305,7 +305,7 @@ class _LodgingDialogState extends ConsumerState<_LodgingDialog> {
                 ),
               ),
               const SizedBox(height: 16),
-              TextField(controller: _name, decoration: const InputDecoration(labelText: 'Nome'), textCapitalization: TextCapitalization.sentences),
+              TextField(controller: _name, decoration: InputDecoration(labelText: l10n.fieldName), textCapitalization: TextCapitalization.sentences),
               const SizedBox(height: 16),
               Row(
                 children: [
@@ -314,7 +314,7 @@ class _LodgingDialogState extends ConsumerState<_LodgingDialog> {
                     child: DropdownButtonFormField<DateTime>(
                       key: const Key('lodging-check-in'),
                       initialValue: _checkIn,
-                      decoration: const InputDecoration(labelText: 'Prima notte'),
+                      decoration: InputDecoration(labelText: l10n.lodgingFirstNight),
                       items: [for (final d in _nightsOfTrip) DropdownMenuItem(value: d, child: Text(Fmt.shortDate(d)))],
                       onChanged: (d) => setState(() {
                         _checkIn = d!;
@@ -328,7 +328,7 @@ class _LodgingDialogState extends ConsumerState<_LodgingDialog> {
                     child: DropdownButtonFormField<int>(
                       key: ValueKey('lodging-nights-$_maxNights'),
                       initialValue: _nights.clamp(1, nights.last),
-                      decoration: const InputDecoration(labelText: 'Notti'),
+                      decoration: InputDecoration(labelText: l10n.lodgingNightsField),
                       items: [for (final n in nights) DropdownMenuItem(value: n, child: Text('$n'))],
                       onChanged: (n) => setState(() => _nights = n!),
                     ),
@@ -336,9 +336,9 @@ class _LodgingDialogState extends ConsumerState<_LodgingDialog> {
                 ],
               ),
               const SizedBox(height: 8),
-              Text('Partenza ${Fmt.longDate(checkOut)}', style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+              Text(l10n.lodgingCheckout(Fmt.longDate(checkOut)), style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
               const SizedBox(height: 16),
-              TextField(controller: _notes, decoration: const InputDecoration(labelText: 'Note (prenotazione, orari del check-in…)'), maxLines: 2),
+              TextField(controller: _notes, decoration: InputDecoration(labelText: l10n.lodgingNotes), maxLines: 2),
               if (_error != null) ...[
                 const SizedBox(height: 12),
                 Text(_error!, style: textTheme.bodyMedium?.copyWith(color: AppColors.error)),
@@ -352,10 +352,10 @@ class _LodgingDialogState extends ConsumerState<_LodgingDialog> {
           TextButton(
             style: TextButton.styleFrom(foregroundColor: AppColors.error),
             onPressed: _busy ? null : _delete,
-            child: const Text('Elimina'),
+            child: Text(l10n.commonDelete),
           ),
-        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: const Text('Annulla')),
-        FilledButton(onPressed: _busy ? null : _save, child: const Text('Salva')),
+        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: Text(l10n.commonCancel)),
+        FilledButton(onPressed: _busy ? null : _save, child: Text(l10n.commonSave)),
       ],
     );
   }
