@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TravelPlanner.Domain.Places;
+using TravelPlanner.Domain.Routing;
 using TravelPlanner.Domain.Trips;
 
 namespace TravelPlanner.Infrastructure.Persistence.Configurations;
@@ -37,6 +38,7 @@ public class TripDayConfiguration : IEntityTypeConfiguration<TripDay>
         builder.HasIndex(d => new { d.TripId, d.Date });
         builder.Property(d => d.Title).HasMaxLength(100);
         builder.Property(d => d.Notes).HasMaxLength(4000);
+        builder.Property(d => d.DefaultMode).HasConversion<string>().HasMaxLength(20);
         builder.HasMany(d => d.Stops).WithOne().HasForeignKey(s => s.DayId).OnDelete(DeleteBehavior.Cascade);
     }
 }
@@ -51,6 +53,7 @@ public class StopConfiguration : IEntityTypeConfiguration<Stop>
         builder.Property(s => s.Address).HasMaxLength(300);
         builder.Property(s => s.Category).HasConversion<string>().HasMaxLength(30);
         builder.Property(s => s.OpeningHours).HasMaxLength(255);
+        builder.Property(s => s.ArrivalMode).HasConversion<string>().HasMaxLength(20);
         builder.Property(s => s.Notes).HasMaxLength(4000);
         // Il luogo d'origine può sparire: la tappa conserva la sua copia dei dati.
         builder.HasOne<Place>().WithMany().HasForeignKey(s => s.PlaceId).OnDelete(DeleteBehavior.SetNull);
@@ -66,5 +69,18 @@ public class TripChangeConfiguration : IEntityTypeConfiguration<TripChange>
         builder.Property(c => c.Op).HasMaxLength(10);
         builder.Property(c => c.Data).HasColumnType("jsonb");
         builder.HasOne<Trip>().WithMany().HasForeignKey(c => c.TripId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class RouteCacheEntryConfiguration : IEntityTypeConfiguration<RouteCacheEntry>
+{
+    public void Configure(EntityTypeBuilder<RouteCacheEntry> builder)
+    {
+        builder.ToTable("route_cache");
+        builder.HasKey(e => e.Key);
+        builder.Property(e => e.Key).HasMaxLength(200);
+        builder.Property(e => e.Mode).HasConversion<string>().HasMaxLength(20);
+        builder.Property(e => e.Provider).HasMaxLength(20);
+        builder.Property(e => e.Options).HasColumnType("jsonb");
     }
 }

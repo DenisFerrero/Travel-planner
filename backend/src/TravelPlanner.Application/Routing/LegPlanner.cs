@@ -1,0 +1,183 @@
+using System.Globalization;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using TravelPlanner.Application.Abstractions;
+using TravelPlanner.Application.Places;
+using TravelPlanner.Application.Trips;
+using TravelPlanner.Domain.Routing;
+using TravelPlanner.Domain.Trips;
+
+namespace TravelPlanner.Application.Routing;
+
+public record RouteOptionDto(int DurationMinutes, int DistanceMeters, string? Summary, int? StartMinute, int? EndMinute, int Transfers);
+
+/// <summary>
+/// Tratta per arrivare a una tappa dalla precedente.
+/// <see cref="Source"/>: valhalla, otp oppure estimate (linea d'aria); <see cref="EstimateReason"/> spiega perché si è stimato:
+/// disabled (servizio spento), unavailable (non risponde), noRoute (nessun percorso), pending (calcolo non ancora fatto).
+/// <see cref="DurationMinutes"/> comprende per i mezzi pubblici anche l'attesa alla fermata.
+/// </summary>
+public record LegDto(
+    TravelMode Mode,
+    bool IsDefaultMode,
+    string Source,
+    string? EstimateReason,
+    int DurationMinutes,
+    int DistanceMeters,
+    int OptionIndex,
+    List<RouteOptionDto> Options,
+    double[][] Path,
+    List<TransitStep>? Steps,
+    bool Indicative);
+
+/// <summary>
+/// Calcola le tratte di una giornata in ordine: per i mezzi pubblici serve l'ora di partenza, che dipende
+/// dalle tratte precedenti. Usa la cache dei percorsi e, se attivi, Valhalla e OpenTripPlanner; altrimenti stima.
+/// </summary>
+public class LegPlanner(
+    IAppDbContext db,
+    IStreetRoutingProvider street,
+    ITransitRoutingProvider transit,
+    RoutingAvailability availability,
+    TimeProvider clock,
+    ILogger<LegPlanner> logger)
+{
+    public const string SourceEstimate = "estimate";
+
+    private static readonly JsonSerializerOptions Json = TripMutation.Json;
+
+    /// <param name="callProviders">False dentro le modifiche al viaggio: niente chiamate esterne mentre la riga è bloccata.</param>
+    public async Task<IReadOnlyList<LegDto?>> PlanDayAsync(TripDay day, IReadOnlyList<Stop> stops, string timeZone, bool callProviders, CancellationToken ct = default)
+    {
+        var legs = new LegDto?[stops.Count];
+        var travel = new List<int>();
+        for (var i = 1; i < stops.Count; i++)
+        {
+            var schedule = DaySchedule.Compute(day.StartTime, stops.Take(i).Select(s => (s.DurationMinutes, s.FixedTime)).ToList(), travel);
+            var departure = schedule[i - 1].DepartureMinute;
+            var leg = await PlanLegAsync(day, stops[i - 1], stops[i], departure, timeZone, callProviders, ct);
+            legs[i] = leg;
+            travel.Add(leg.DurationMinutes);
+        }
+        return legs;
+    }
+
+    private async Task<LegDto> PlanLegAsync(TripDay day, Stop from, Stop to, int departureMinute, string timeZone, bool callProviders, CancellationToken ct)
+    {
+        var mode = to.ArrivalMode ?? day.DefaultMode;
+        var a = new GeoPoint(from.Location.Y, from.Location.X);
+        var b = new GeoPoint(to.Location.Y, to.Location.X);
+        var service = mode == TravelMode.Transit ? RoutingService.Transit : RoutingService.Valhalla;
+        var key = CacheKey(mode, a, b, mode == TravelMode.Transit ? (day.Date, departureMinute) : null);
+
+        string source;
+        string? reason = null;
+        IReadOnlyList<RouteOption> options;
+
+        var cached = await db.RouteCache.AsNoTracking().FirstOrDefaultAsync(e => e.Key == key, ct);
+        if (cached is not null)
+        {
+            options = JsonSerializer.Deserialize<List<RouteOption>>(cached.Options, Json) ?? [];
+            source = cached.Provider;
+        }
+        else if (callProviders && availability.IsUsable(service))
+        {
+            source = service == RoutingService.Transit ? "otp" : "valhalla";
+            try
+            {
+                options = service == RoutingService.Transit
+                    ? await transit.PlanAsync(a, b, day.Date, day.Date.ToDateTime(TimeOnly.MinValue).AddMinutes(departureMinute), timeZone, ct)
+                    : await street.RouteAsync(mode, a, b, ct);
+                availability.ReportSuccess(service);
+                await db.UpsertRouteCacheAsync(new RouteCacheEntry
+                {
+                    Key = key,
+                    Mode = mode,
+                    Provider = source,
+                    Options = JsonSerializer.Serialize(options, Json),
+                    CreatedAt = clock.GetUtcNow(),
+                }, ct);
+            }
+            catch (RoutingUnavailableException e)
+            {
+                logger.LogWarning(e, "Servizio di percorso {Service} non disponibile, uso la stima", service);
+                availability.ReportFailure(service);
+                options = [];
+                reason = "unavailable";
+            }
+        }
+        else
+        {
+            options = [];
+            source = SourceEstimate;
+            reason = !availability.IsEnabled(service) ? "disabled" : callProviders ? "unavailable" : "pending";
+        }
+
+        if (options.Count == 0)
+        {
+            reason ??= "noRoute";
+            source = SourceEstimate;
+            options = [RouteEstimator.Estimate(mode, a, b)];
+        }
+
+        var index = Math.Clamp(to.RouteOption, 0, options.Count - 1);
+        var dtos = options.Select(o => ToOptionDto(o, departureMinute)).ToList();
+        var chosen = options[index];
+        return new LegDto(
+            mode,
+            to.ArrivalMode is null,
+            source,
+            reason,
+            dtos[index].DurationMinutes,
+            chosen.DistanceMeters,
+            index,
+            dtos,
+            chosen.Path,
+            chosen.Steps,
+            chosen.Indicative);
+    }
+
+    private static RouteOptionDto ToOptionDto(RouteOption option, int departureMinute)
+    {
+        // Mezzi pubblici: dalla partenza dalla tappa all'arrivo, attesa compresa.
+        var minutes = option.EndMinute is { } end
+            ? Math.Max(0, end - departureMinute)
+            : (int)Math.Ceiling(option.DurationSeconds / 60.0);
+        var transfers = Math.Max(0, (option.Steps?.Count(s => s.Line is not null) ?? 0) - 1);
+        return new RouteOptionDto(minutes, option.DistanceMeters, option.Summary, option.StartMinute, option.EndMinute, transfers);
+    }
+
+    internal static string CacheKey(TravelMode mode, GeoPoint from, GeoPoint to, (DateOnly Date, int Minute)? departure)
+    {
+        static string P(GeoPoint p) => string.Create(CultureInfo.InvariantCulture, $"{p.Latitude:F5},{p.Longitude:F5}");
+        var key = $"{mode}|{P(from)}|{P(to)}";
+        return departure is { } d ? key + string.Create(CultureInfo.InvariantCulture, $"|{d.Date:yyyy-MM-dd}|{d.Minute}") : key;
+    }
+}
+
+/// <summary>Stima in linea d'aria quando i servizi di percorso non sono disponibili.</summary>
+public static class RouteEstimator
+{
+    /// <summary>Le strade non sono dritte: la distanza reale è in media un terzo più lunga.</summary>
+    public const double DetourFactor = 1.3;
+
+    public static RouteOption Estimate(TravelMode mode, GeoPoint from, GeoPoint to)
+    {
+        var meters = GeoMath.DistanceMeters(from.Latitude, from.Longitude, to.Latitude, to.Longitude) * DetourFactor;
+        var seconds = mode switch
+        {
+            TravelMode.Walk => meters / KmhToMs(4.5),
+            TravelMode.Bike => meters / KmhToMs(14),
+            TravelMode.Car => meters / KmhToMs(25) + 5 * 60,
+            // Attesa e accesso alla fermata più la velocità commerciale urbana; a piedi se conviene.
+            _ => Math.Min(meters / KmhToMs(4.5), 10 * 60 + meters / KmhToMs(18)),
+        };
+        return new RouteOption(
+            (int)Math.Round(seconds),
+            (int)Math.Round(meters),
+            [[from.Latitude, from.Longitude], [to.Latitude, to.Longitude]]);
+    }
+
+    private static double KmhToMs(double kmh) => kmh / 3.6;
+}

@@ -8,6 +8,7 @@ import '../../../core/widgets/feedback.dart';
 import '../application/trip_controller.dart';
 import '../data/trip_models.dart';
 import '../data/trips_repository.dart';
+import 'day_map.dart';
 import 'day_timeline.dart';
 import 'members_dialog.dart';
 import 'trip_form_dialog.dart';
@@ -24,6 +25,12 @@ class TripScreen extends ConsumerStatefulWidget {
 
 class _TripScreenState extends ConsumerState<TripScreen> {
   String? _selectedDayId;
+
+  /// Su schermi stretti mostra la mappa al posto dell'elenco delle tappe.
+  var _showMap = false;
+
+  /// Da questa larghezza mappa e tappe stanno affiancate.
+  static const _mapPaneWidth = 1200.0;
 
   TripDay _selectedDay(Trip trip) =>
       trip.days.firstWhere((d) => d.id == _selectedDayId, orElse: () => trip.days.first);
@@ -71,6 +78,25 @@ class _TripScreenState extends ConsumerState<TripScreen> {
           onDelete: () => _delete(trip),
         );
         final timeline = DayTimeline(trip: trip, day: day, dayIndex: trip.days.indexOf(day));
+        final hasMap = day.stops.isNotEmpty;
+        final sideMap = width >= _mapPaneWidth;
+        final dayView = hasMap && !sideMap
+            ? Stack(
+                children: [
+                  Positioned.fill(child: _showMap ? DayMap(day: day) : timeline),
+                  Positioned(
+                    right: 16,
+                    bottom: 16,
+                    child: FloatingActionButton.extended(
+                      heroTag: null,
+                      onPressed: () => setState(() => _showMap = !_showMap),
+                      icon: Icon(_showMap ? Icons.view_agenda_outlined : Icons.map_outlined),
+                      label: Text(_showMap ? 'Tappe' : 'Mappa'),
+                    ),
+                  ),
+                ],
+              )
+            : timeline;
 
         if (compact) {
           return Column(
@@ -79,7 +105,7 @@ class _TripScreenState extends ConsumerState<TripScreen> {
               header,
               _DayStrip(trip: trip, selected: day, onSelect: (d) => setState(() => _selectedDayId = d.id)),
               const Divider(),
-              Expanded(child: timeline),
+              Expanded(child: dayView),
             ],
           );
         }
@@ -97,7 +123,12 @@ class _TripScreenState extends ConsumerState<TripScreen> {
                     child: _DayList(trip: trip, selected: day, onSelect: (d) => setState(() => _selectedDayId = d.id)),
                   ),
                   const VerticalDivider(width: 1),
-                  Expanded(child: timeline),
+                  if (sideMap) ...[
+                    SizedBox(width: 600, child: timeline),
+                    const VerticalDivider(width: 1),
+                    Expanded(child: hasMap ? DayMap(day: day) : const _MapPlaceholder()),
+                  ] else
+                    Expanded(child: dayView),
                 ],
               ),
             ),
@@ -318,6 +349,31 @@ class _DayStrip extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _MapPlaceholder extends StatelessWidget {
+  const _MapPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: AppColors.paper,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.map_outlined, size: 40, color: AppColors.contour),
+              const SizedBox(height: 12),
+              Text('Le tappe della giornata compariranno qui, con i percorsi tra l’una e l’altra.',
+                  textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
+            ],
+          ),
+        ),
       ),
     );
   }

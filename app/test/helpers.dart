@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:travel_planner/core/api/api_exception.dart';
+import 'package:travel_planner/features/trips/presentation/day_map.dart';
 import 'package:travel_planner/features/admin/admin_users_repository.dart';
 import 'package:travel_planner/features/auth/application/auth_controller.dart';
 import 'package:travel_planner/features/auth/data/auth_models.dart';
@@ -126,6 +127,8 @@ Future<void> pumpApp(
       adminUsersRepositoryProvider.overrideWithValue(adminUsers ?? FakeAdminUsersRepository()),
       tripsRepositoryProvider.overrideWithValue(trips ?? FakeTripsRepository()),
       placesRepositoryProvider.overrideWithValue(places ?? FakePlacesRepository()),
+      // Niente tile dalla rete nei test: la mappa mostra solo tappe e percorsi.
+      mapTileUrlProvider.overrideWithValue(null),
     ],
     child: const TravelPlannerApp(),
   ));

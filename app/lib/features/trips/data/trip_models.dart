@@ -1,4 +1,25 @@
+import 'package:material_ui/material_ui.dart';
+
 import '../../places/data/place_models.dart';
+
+/// Mezzo di una tratta, allineato all'enum TravelMode dell'API.
+enum TravelMode {
+  walk('Walk', 'A piedi', 'a piedi', Icons.directions_walk),
+  bike('Bike', 'Bici', 'in bici', Icons.directions_bike),
+  car('Car', 'Auto', 'in auto', Icons.directions_car_outlined),
+  transit('Transit', 'Mezzi', 'con i mezzi', Icons.directions_transit_outlined);
+
+  const TravelMode(this.apiName, this.label, this.phrase, this.icon);
+
+  final String apiName;
+  final String label;
+
+  /// Per le frasi: "12 min a piedi".
+  final String phrase;
+  final IconData icon;
+
+  static TravelMode fromApi(String? value) => TravelMode.values.firstWhere((m) => m.apiName == value, orElse: () => TravelMode.walk);
+}
 
 enum TripRole {
   viewer('Viewer', 'Può vedere'),
@@ -119,7 +140,15 @@ class TripMember {
 }
 
 class TripDay {
-  const TripDay({required this.id, required this.date, required this.startTime, required this.stops, this.title, this.notes});
+  const TripDay({
+    required this.id,
+    required this.date,
+    required this.startTime,
+    required this.stops,
+    this.title,
+    this.notes,
+    this.defaultMode = TravelMode.walk,
+  });
 
   final String id;
   final DateTime date;
@@ -128,6 +157,9 @@ class TripDay {
 
   /// "HH:mm"
   final String startTime;
+
+  /// Mezzo usato per le tratte senza un mezzo scelto.
+  final TravelMode defaultMode;
   final List<TripStop> stops;
 
   /// Minuti totali dalla partenza alla fine dell'ultima tappa.
@@ -143,6 +175,7 @@ class TripDay {
         title: json['title'] as String?,
         notes: json['notes'] as String?,
         startTime: json['startTime'] as String,
+        defaultMode: TravelMode.fromApi(json['defaultMode'] as String?),
         stops: [for (final s in json['stops'] as List) TripStop.fromJson(s as Map<String, dynamic>)],
       );
 }
@@ -165,6 +198,7 @@ class TripStop {
     this.openingHours,
     this.fixedTime,
     this.notes,
+    this.leg,
   });
 
   final String id;
@@ -186,6 +220,15 @@ class TripStop {
   final int waitMinutes;
   final int lateMinutes;
 
+  /// Tratta per arrivare qui dalla tappa precedente (assente per la prima).
+  final Leg? leg;
+
+  TripStop withoutLeg() => TripStop(
+        id: id, dayId: dayId, placeId: placeId, name: name, latitude: latitude, longitude: longitude, address: address, category: category,
+        openingHours: openingHours, durationMinutes: durationMinutes, fixedTime: fixedTime, notes: notes, arrivalMinute: arrivalMinute,
+        departureMinute: departureMinute, waitMinutes: waitMinutes, lateMinutes: lateMinutes,
+      );
+
   factory TripStop.fromJson(Map<String, dynamic> json) => TripStop(
         id: json['id'] as String,
         dayId: json['dayId'] as String,
@@ -203,5 +246,169 @@ class TripStop {
         departureMinute: json['departureMinute'] as int,
         waitMinutes: json['waitMinutes'] as int,
         lateMinutes: json['lateMinutes'] as int,
+        leg: json['leg'] == null ? null : Leg.fromJson(json['leg'] as Map<String, dynamic>),
       );
+}
+
+List<List<double>> _path(Object? value) => [
+      for (final p in value as List? ?? const []) [for (final c in p as List) (c as num).toDouble()],
+    ];
+
+/// Tratta calcolata da Valhalla/OpenTripPlanner oppure stimata in linea d'aria.
+class Leg {
+  const Leg({
+    required this.mode,
+    required this.isDefaultMode,
+    required this.source,
+    required this.durationMinutes,
+    required this.distanceMeters,
+    required this.optionIndex,
+    required this.options,
+    required this.path,
+    this.estimateReason,
+    this.steps,
+    this.indicative = false,
+  });
+
+  final TravelMode mode;
+  final bool isDefaultMode;
+
+  /// valhalla, otp oppure estimate.
+  final String source;
+
+  /// disabled, unavailable, noRoute, pending.
+  final String? estimateReason;
+  final int durationMinutes;
+  final int distanceMeters;
+  final int optionIndex;
+  final List<RouteOptionInfo> options;
+
+  /// Punti [lat, lon].
+  final List<List<double>> path;
+  final List<TransitStep>? steps;
+
+  /// Orari dei mezzi presi da un giorno simile: la data è fuori dal calendario dell'azienda.
+  final bool indicative;
+
+  bool get isEstimate => source == 'estimate';
+
+  factory Leg.fromJson(Map<String, dynamic> json) => Leg(
+        mode: TravelMode.fromApi(json['mode'] as String?),
+        isDefaultMode: json['isDefaultMode'] as bool,
+        source: json['source'] as String,
+        estimateReason: json['estimateReason'] as String?,
+        durationMinutes: json['durationMinutes'] as int,
+        distanceMeters: json['distanceMeters'] as int,
+        optionIndex: json['optionIndex'] as int,
+        options: [for (final o in json['options'] as List) RouteOptionInfo.fromJson(o as Map<String, dynamic>)],
+        path: _path(json['path']),
+        steps: json['steps'] == null ? null : [for (final s in json['steps'] as List) TransitStep.fromJson(s as Map<String, dynamic>)],
+        indicative: json['indicative'] as bool? ?? false,
+      );
+}
+
+class RouteOptionInfo {
+  const RouteOptionInfo({required this.durationMinutes, required this.distanceMeters, this.summary, this.startMinute, this.endMinute, this.transfers = 0});
+
+  final int durationMinutes;
+  final int distanceMeters;
+  final String? summary;
+  final int? startMinute;
+  final int? endMinute;
+  final int transfers;
+
+  factory RouteOptionInfo.fromJson(Map<String, dynamic> json) => RouteOptionInfo(
+        durationMinutes: json['durationMinutes'] as int,
+        distanceMeters: json['distanceMeters'] as int,
+        summary: json['summary'] as String?,
+        startMinute: json['startMinute'] as int?,
+        endMinute: json['endMinute'] as int?,
+        transfers: json['transfers'] as int? ?? 0,
+      );
+}
+
+/// Tratto di un itinerario con i mezzi: a piedi (line nulla) o su una linea.
+class TransitStep {
+  const TransitStep({
+    required this.mode,
+    required this.startMinute,
+    required this.endMinute,
+    required this.distanceMeters,
+    required this.path,
+    this.line,
+    this.headsign,
+    this.from,
+    this.to,
+  });
+
+  /// WALK, BUS, TRAM, SUBWAY, RAIL...
+  final String mode;
+  final String? line;
+  final String? headsign;
+  final String? from;
+  final String? to;
+  final int startMinute;
+  final int endMinute;
+  final int distanceMeters;
+  final List<List<double>> path;
+
+  bool get isWalk => line == null;
+
+  String get modeName => switch (mode) {
+        'BUS' => 'Bus',
+        'TRAM' => 'Tram',
+        'SUBWAY' => 'Metro',
+        'RAIL' => 'Treno',
+        'FUNICULAR' => 'Funicolare',
+        'FERRY' => 'Traghetto',
+        _ => isWalk ? 'A piedi' : mode,
+      };
+
+  IconData get icon => switch (mode) {
+        'BUS' => Icons.directions_bus_outlined,
+        'TRAM' => Icons.tram_outlined,
+        'SUBWAY' => Icons.subway_outlined,
+        'RAIL' => Icons.train_outlined,
+        'FERRY' => Icons.directions_boat_outlined,
+        _ => isWalk ? Icons.directions_walk : Icons.directions_transit_outlined,
+      };
+
+  factory TransitStep.fromJson(Map<String, dynamic> json) => TransitStep(
+        mode: json['mode'] as String,
+        line: json['line'] as String?,
+        headsign: json['headsign'] as String?,
+        from: json['from'] as String?,
+        to: json['to'] as String?,
+        startMinute: json['startMinute'] as int,
+        endMinute: json['endMinute'] as int,
+        distanceMeters: json['distanceMeters'] as int,
+        path: _path(json['path']),
+      );
+}
+
+/// Stato di Valhalla e OpenTripPlanner lato server.
+class RoutingStatus {
+  const RoutingStatus({required this.streetEnabled, required this.streetAvailable, required this.transitEnabled, required this.transitAvailable, this.transitAttribution});
+
+  final bool streetEnabled;
+  final bool streetAvailable;
+  final bool transitEnabled;
+  final bool transitAvailable;
+
+  /// Crediti del feed GTFS da mostrare con gli orari dei mezzi.
+  final String? transitAttribution;
+
+  bool get allUsable => streetEnabled && streetAvailable && transitEnabled && transitAvailable;
+
+  factory RoutingStatus.fromJson(Map<String, dynamic> json) {
+    final street = json['street'] as Map<String, dynamic>;
+    final transit = json['transit'] as Map<String, dynamic>;
+    return RoutingStatus(
+      streetEnabled: street['enabled'] as bool,
+      streetAvailable: street['available'] as bool,
+      transitEnabled: transit['enabled'] as bool,
+      transitAvailable: transit['available'] as bool,
+      transitAttribution: transit['attribution'] as String?,
+    );
+  }
 }

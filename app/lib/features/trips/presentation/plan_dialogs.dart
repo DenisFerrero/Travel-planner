@@ -107,6 +107,7 @@ class _DayDialogState extends ConsumerState<_DayDialog> {
   late final _title = TextEditingController(text: widget.day.title);
   late final _notes = TextEditingController(text: widget.day.notes);
   late String _startTime = widget.day.startTime;
+  late TravelMode _mode = widget.day.defaultMode;
   var _busy = false;
   String? _error;
 
@@ -125,6 +126,7 @@ class _DayDialogState extends ConsumerState<_DayDialog> {
           title: _title.text.trim(),
           notes: _notes.text.trim(),
           startTime: _startTime,
+          defaultMode: _mode,
         ));
     if (!mounted) return;
     if (error == null) {
@@ -160,6 +162,17 @@ class _DayDialogState extends ConsumerState<_DayDialog> {
             final picked = await _pickTime(context, _startTime, 'Ora di partenza');
             if (picked != null) setState(() => _startTime = _formatTime(picked));
           },
+        ),
+        const SizedBox(height: 16),
+        DropdownButtonFormField<TravelMode>(
+          initialValue: _mode,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Come ci si sposta', helperText: 'Vale per le tratte senza un mezzo scelto.', helperMaxLines: 2),
+          items: [
+            for (final m in TravelMode.values)
+              DropdownMenuItem(value: m, child: Row(children: [Icon(m.icon, size: 20), const SizedBox(width: 10), Text(m.label)])),
+          ],
+          onChanged: (m) => setState(() => _mode = m ?? _mode),
         ),
         const SizedBox(height: 16),
         TextField(controller: _notes, minLines: 2, maxLines: 5, decoration: const InputDecoration(labelText: 'Note')),

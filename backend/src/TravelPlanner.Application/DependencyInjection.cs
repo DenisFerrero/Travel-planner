@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TravelPlanner.Application.Auth;
 using TravelPlanner.Application.Places;
+using TravelPlanner.Application.Routing;
 using TravelPlanner.Application.Trips;
 using TravelPlanner.Application.Users;
 
@@ -18,6 +19,10 @@ public static class DependencyInjection
         services.AddScoped<UserAdminService>();
         services.AddScoped<PlaceService>();
         services.AddScoped<CollectionService>();
+        services.Configure<RoutingOptions>(configuration.GetSection(RoutingOptions.SectionName));
+        services.AddSingleton<RoutingAvailability>();
+        services.AddScoped<LegPlanner>();
+        services.AddScoped<TripDtoBuilder>();
         services.AddScoped<TripMutator>();
         services.AddScoped<TripService>();
         services.AddScoped<TripMemberService>();

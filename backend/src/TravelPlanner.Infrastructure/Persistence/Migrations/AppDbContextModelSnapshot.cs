@@ -271,6 +271,40 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.ToTable("tags", (string)null);
                 });
 
+            modelBuilder.Entity("TravelPlanner.Domain.Routing.RouteCacheEntry", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("key");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("mode");
+
+                    b.Property<string>("Options")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("options");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("provider");
+
+                    b.HasKey("Key")
+                        .HasName("pk_route_cache");
+
+                    b.ToTable("route_cache", (string)null);
+                });
+
             modelBuilder.Entity("TravelPlanner.Domain.Trips.Stop", b =>
                 {
                     b.Property<Guid>("Id")
@@ -282,6 +316,11 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
                         .HasColumnName("address");
+
+                    b.Property<string>("ArrivalMode")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("arrival_mode");
 
                     b.Property<string>("Category")
                         .IsRequired()
@@ -325,6 +364,10 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("PlaceId")
                         .HasColumnType("uuid")
                         .HasColumnName("place_id");
+
+                    b.Property<int>("RouteOption")
+                        .HasColumnType("integer")
+                        .HasColumnName("route_option");
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer")
@@ -462,6 +505,12 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date")
                         .HasColumnName("date");
+
+                    b.Property<string>("DefaultMode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("default_mode");
 
                     b.Property<string>("Notes")
                         .HasMaxLength(4000)

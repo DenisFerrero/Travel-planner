@@ -76,7 +76,7 @@ public class TripTests(ApiFactory factory) : IClassFixture<ApiFactory>
         trip = await AddStopAsync(client, trip, 0, Stop("Fori Imperiali", 60));
         trip = await AddStopAsync(client, trip, 0, Stop("Pranzo", 60, fixedTime: "13:00"));
         // Inserita in testa.
-        trip = await AddStopAsync(client, trip, 0, new { name = "Colazione", latitude = 41.9, longitude = 12.5, durationMinutes = 30, position = 0 });
+        trip = await AddStopAsync(client, trip, 0, new { name = "Colazione", latitude = 41.89, longitude = 12.49, durationMinutes = 30, position = 0 });
 
         var day = trip.Days[0];
         Assert.Equal(["Colazione", "Colosseo", "Fori Imperiali", "Pranzo"], day.Stops.Select(s => s.Name));

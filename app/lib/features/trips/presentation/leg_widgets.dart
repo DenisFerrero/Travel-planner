@@ -1,0 +1,384 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/formatting.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/feedback.dart';
+import '../application/trip_controller.dart';
+import '../data/trip_models.dart';
+import '../data/trips_repository.dart';
+
+/// Colore del mezzo, uguale in timeline e mappa.
+Color modeColor(TravelMode mode) => switch (mode) {
+      TravelMode.walk => AppColors.water,
+      TravelMode.bike => const Color(0xFF4F8A3C),
+      TravelMode.car => AppColors.inkSoft,
+      TravelMode.transit => const Color(0xFFC07A00),
+    };
+
+String estimateExplanation(String? reason) => switch (reason) {
+      'disabled' => 'Il calcolo dei percorsi non è attivo sul server: tempo stimato sulla distanza in linea d’aria.',
+      'unavailable' => 'Il servizio dei percorsi non risponde: tempo stimato sulla distanza in linea d’aria. Riapri più tardi per il percorso reale.',
+      'noRoute' => 'Nessun percorso trovato con questo mezzo: tempo stimato sulla distanza in linea d’aria.',
+      _ => 'Percorso in calcolo: per ora un tempo stimato sulla distanza in linea d’aria.',
+    };
+
+/// Seconda riga della tratta: strade principali, linee dei mezzi o "stima".
+String _legDetail(Leg leg) {
+  final option = leg.options.isEmpty ? null : leg.options[leg.optionIndex.clamp(0, leg.options.length - 1)];
+  final parts = <String>[Fmt.distance(leg.distanceMeters)];
+  if (leg.isEstimate) {
+    parts.add('stima');
+  } else if (option?.summary != null) {
+    parts.add(option!.summary!);
+  }
+  return parts.join(', ');
+}
+
+/// Tratta tra due tappe nella timeline: linea del colore del mezzo e riepilogo toccabile.
+class LegRow extends StatelessWidget {
+  const LegRow({super.key, required this.leg, required this.timeWidth, required this.lineWidth, required this.onTap});
+
+  final Leg leg;
+  final double timeWidth;
+  final double lineWidth;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final color = leg.isEstimate ? AppColors.muted : modeColor(leg.mode);
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(width: timeWidth),
+          SizedBox(width: lineWidth, child: CustomPaint(painter: _LegLinePainter(color: color, dotted: leg.isEstimate))),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Material(
+                color: AppColors.surface,
+                shape: RoundedRectangleBorder(side: BorderSide(color: AppColors.contour.withValues(alpha: 0.7)), borderRadius: BorderRadius.circular(6)),
+                child: InkWell(
+                  key: ValueKey('leg-${leg.mode.apiName}-${leg.durationMinutes}'),
+                  onTap: onTap,
+                  borderRadius: BorderRadius.circular(6),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
+                    child: Row(
+                      children: [
+                        Icon(leg.mode.icon, size: 20, color: color),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${Fmt.duration(leg.durationMinutes)} ${leg.mode.phrase}',
+                                style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                              Text(
+                                _legDetail(leg),
+                                style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (leg.isEstimate || leg.indicative)
+                          Tooltip(
+                            message: leg.isEstimate ? estimateExplanation(leg.estimateReason) : 'Orari indicativi',
+                            child: const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Icon(Icons.info_outline, size: 18, color: AppColors.muted)),
+                          ),
+                        const Icon(Icons.chevron_right, color: AppColors.muted),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LegLinePainter extends CustomPainter {
+  const _LegLinePainter({required this.color, required this.dotted});
+
+  final Color color;
+  final bool dotted;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = dotted ? 3 : 4
+      ..strokeCap = StrokeCap.round;
+    final x = size.width / 2;
+    if (!dotted) {
+      canvas.drawLine(Offset(x, 2), Offset(x, size.height - 2), paint);
+      return;
+    }
+    for (var y = 3.0; y < size.height - 2; y += 8) {
+      canvas.drawCircle(Offset(x, y), 1.6, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LegLinePainter old) => old.color != color || old.dotted != dotted;
+}
+
+/// Dettaglio della tratta verso [stopId]: mezzo, alternative e, per i mezzi pubblici, linee e cambi.
+Future<void> showLegSheet(BuildContext context, {required String tripId, required String stopId}) =>
+    showAdaptiveSheet<void>(context, builder: (_) => _LegSheet(tripId: tripId, stopId: stopId));
+
+class _LegSheet extends ConsumerStatefulWidget {
+  const _LegSheet({required this.tripId, required this.stopId});
+
+  final String tripId;
+  final String stopId;
+
+  @override
+  ConsumerState<_LegSheet> createState() => _LegSheetState();
+}
+
+class _LegSheetState extends ConsumerState<_LegSheet> {
+  var _busy = false;
+
+  Future<void> _update({TravelMode? mode, int? option, bool resetMode = false}) async {
+    setState(() => _busy = true);
+    final error = await ref
+        .read(tripControllerProvider(widget.tripId).notifier)
+        .mutate((r) => r.updateLeg(widget.tripId, widget.stopId, mode: resetMode ? null : mode, option: option));
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (error != null) showMessage(context, error);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final trip = ref.watch(tripControllerProvider(widget.tripId)).value;
+    final day = trip?.days.where((d) => d.stops.any((s) => s.id == widget.stopId)).firstOrNull;
+    final index = day?.stops.indexWhere((s) => s.id == widget.stopId) ?? -1;
+    final leg = index > 0 ? day!.stops[index].leg : null;
+    if (trip == null || day == null || leg == null) {
+      return const SizedBox(height: 200, child: Center(child: Text('Questa tratta non esiste più.')));
+    }
+
+    final from = day.stops[index - 1];
+    final to = day.stops[index];
+    final canEdit = trip.role.canEdit;
+    final textTheme = Theme.of(context).textTheme;
+    final compact = MediaQuery.sizeOf(context).width < Breakpoints.medium;
+    final attribution = leg.source == 'otp' ? ref.watch(routingStatusProvider).value?.transitAttribution : null;
+
+    final content = ListView(
+      padding: EdgeInsets.fromLTRB(compact ? 16 : 24, compact ? 8 : 0, compact ? 16 : 24, 24),
+      shrinkWrap: !compact,
+      children: [
+        Text('Partenza ${Fmt.clock(from.departureMinute)}, arrivo ${Fmt.clock(to.arrivalMinute)}', style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
+        const SizedBox(height: 16),
+        if (canEdit) ...[
+          SegmentedButton<TravelMode>(
+            showSelectedIcon: false,
+            segments: [
+              for (final m in TravelMode.values)
+                // Su mobile non c'è spazio per icona ed etichetta in quattro segmenti.
+                ButtonSegment(value: m, icon: compact ? null : Icon(m.icon, size: 18), label: Text(m.label, maxLines: 1, softWrap: false)),
+            ],
+            selected: {leg.mode},
+            onSelectionChanged: _busy ? null : (s) => _update(mode: s.first),
+          ),
+          if (!leg.isDefaultMode) ...[
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _busy ? null : () => _update(resetMode: true),
+                icon: const Icon(Icons.undo, size: 18),
+                label: Text('Usa il mezzo della giornata (${day.defaultMode.label.toLowerCase()})'),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+        ] else ...[
+          InfoChip(icon: leg.mode.icon, label: leg.mode.label, color: modeColor(leg.mode)),
+          const SizedBox(height: 12),
+        ],
+        if (_busy) const LinearProgressIndicator(minHeight: 2) else const SizedBox(height: 2),
+        if (leg.isEstimate) _Notice(icon: Icons.straighten, text: estimateExplanation(leg.estimateReason)),
+        if (leg.indicative)
+          const _Notice(
+            icon: Icons.event_repeat,
+            text: 'Orari indicativi: la data è oltre il calendario pubblicato dall’azienda, si usano le corse dello stesso giorno della settimana.',
+          ),
+        if (leg.options.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(leg.options.length == 1 ? 'Percorso' : 'Percorsi possibili', style: textTheme.titleMedium),
+          const SizedBox(height: 8),
+          for (var i = 0; i < leg.options.length; i++)
+            _OptionTile(
+              option: leg.options[i],
+              index: i,
+              mode: leg.mode,
+              selected: i == leg.optionIndex,
+              onTap: canEdit && !_busy && i != leg.optionIndex ? () => _update(mode: leg.isDefaultMode ? null : leg.mode, option: i) : null,
+            ),
+        ] else
+          _Notice(icon: Icons.route_outlined, text: '${Fmt.duration(leg.durationMinutes)} ${leg.mode.phrase}, ${Fmt.distance(leg.distanceMeters)}.'),
+        if (leg.steps != null && leg.steps!.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text('Come arrivare', style: textTheme.titleMedium),
+          const SizedBox(height: 8),
+          for (final step in leg.steps!) _StepTile(step: step),
+        ],
+        if (attribution != null) ...[
+          const SizedBox(height: 16),
+          Text(attribution, style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+        ],
+      ],
+    );
+
+    final title = Text('${from.name} – ${to.name}', maxLines: 2, overflow: TextOverflow.ellipsis);
+    if (compact) {
+      return Scaffold(
+        appBar: AppBar(title: title, leading: IconButton(tooltip: 'Chiudi', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close))),
+        body: content,
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 20, 12, 4),
+          child: Row(
+            children: [
+              Expanded(child: DefaultTextStyle(style: textTheme.titleLarge!, child: title)),
+              IconButton(tooltip: 'Chiudi', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
+            ],
+          ),
+        ),
+        Flexible(child: content),
+      ],
+    );
+  }
+}
+
+class _Notice extends StatelessWidget {
+  const _Notice({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(6)),
+      child: InfoChip(icon: icon, label: text, wrap: true, color: AppColors.ink),
+    );
+  }
+}
+
+class _OptionTile extends StatelessWidget {
+  const _OptionTile({required this.option, required this.index, required this.mode, required this.selected, required this.onTap});
+
+  final RouteOptionInfo option;
+  final int index;
+  final TravelMode mode;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final facts = <String>[
+      Fmt.distance(option.distanceMeters),
+      if (option.startMinute != null && option.endMinute != null) '${Fmt.clock(option.startMinute!)}–${Fmt.clock(option.endMinute!)}',
+      if (mode == TravelMode.transit && option.transfers > 0) option.transfers == 1 ? '1 cambio' : '${option.transfers} cambi',
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: selected ? const Color(0xFFFBE3B0) : AppColors.surface,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: selected ? AppColors.ink : AppColors.contour, width: selected ? 1.5 : 1),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(6),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            child: Row(
+              children: [
+                Icon(selected ? Icons.radio_button_checked : Icons.radio_button_unchecked, size: 20, color: selected ? AppColors.ink : AppColors.muted),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(option.summary ?? (index == 0 ? 'Percorso consigliato' : 'Alternativa $index'), style: textTheme.titleSmall),
+                      Text(facts.join(', '), style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(Fmt.duration(option.durationMinutes), style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StepTile extends StatelessWidget {
+  const _StepTile({required this.step});
+
+  final TransitStep step;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final color = step.isWalk ? AppColors.water : modeColor(TravelMode.transit);
+    final title = step.isWalk
+        ? 'A piedi${step.to != null ? ' fino a ${step.to}' : ''}'
+        : '${step.modeName} ${step.line}${step.headsign != null ? ' verso ${step.headsign}' : ''}';
+    final detail = step.isWalk
+        ? '${Fmt.distance(step.distanceMeters)}, ${Fmt.duration(step.endMinute - step.startMinute)}'
+        : 'Sali a ${step.from ?? 'fermata'}, scendi a ${step.to ?? 'fermata'}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(width: 44, child: Text(Fmt.clock(step.startMinute), style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700))),
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
+            child: Icon(step.icon, size: 18, color: color),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: textTheme.titleSmall),
+                Text(detail, style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

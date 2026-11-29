@@ -47,11 +47,26 @@ Un viaggio (`/api/trips`) ha una giornata per ogni data; cambiando la data di in
 con le loro tappe. Le tappe nascono da un luogo salvato (nome e coordinate vengono copiati) o da nome e
 coordinate, si riordinano e si spostano tra giornate (`/stops/{id}/move`). Gli orari si calcolano a cascata
 dall'ora di partenza della giornata; una tappa con orario fisso non inizia prima di quell'ora e, se non si
-arriva in tempo, il ritardo viene segnalato. I tempi di spostamento tra le tappe arrivano con le tratte (M4).
+arriva in tempo, il ritardo viene segnalato. Tra una tappa e l'altra il tempo di spostamento viene dalla tratta.
 
 Partecipanti e ruoli: proprietario (gestisce partecipanti, elimina il viaggio), può modificare, può vedere.
 Si aggiungono solo persone che hanno già un account. Ogni modifica incrementa la versione del viaggio e
 finisce nel registro `/api/trips/{id}/changes?since=N`, base per il realtime (M6) e l'offline (M7).
+
+## Tratte e mappa
+
+Ogni tappa (tranne la prima) ha la tratta per arrivarci: a piedi, in bici, in auto o con i mezzi. La giornata ha
+un mezzo predefinito; la singola tratta può cambiarlo e scegliere tra le alternative
+(`PUT /api/trips/{id}/stops/{stopId}/leg`). Piedi, bici e auto vengono da **Valhalla**; i mezzi pubblici da
+**OpenTripPlanner**, calcolati sull'orario reale di partenza dalla tappa precedente (linee, fermate, cambi).
+I percorsi si salvano in cache in `route_cache`.
+
+Entrambi i servizi sono **facoltativi**: spenti, disattivati o irraggiungibili, l'API stima la tratta in linea
+d'aria e lo dice (`source: "estimate"`, `estimateReason`). Dettagli e comandi in [infra/README.md](infra/README.md).
+
+L'app mostra le tratte nella timeline e la mappa della giornata (affiancata sopra i 1200 px, con il pulsante
+"Mappa" su schermi più stretti). Lo sfondo della mappa si imposta con `--dart-define=MAP_TILE_URL=...`
+(predefinito: tile di OpenStreetMap, adatte solo allo sviluppo).
 
 ## Test
 
