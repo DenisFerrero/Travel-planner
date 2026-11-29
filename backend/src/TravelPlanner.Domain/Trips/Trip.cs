@@ -1,0 +1,139 @@
+using NetTopologySuite.Geometries;
+using TravelPlanner.Domain.Places;
+using TravelPlanner.Domain.Users;
+
+namespace TravelPlanner.Domain.Trips;
+
+/// <summary>Ruolo di un partecipante. L'ordine conta: ogni ruolo include i permessi dei precedenti.</summary>
+public enum TripRole
+{
+    Viewer,
+    Editor,
+    Owner,
+}
+
+public class Trip
+{
+    public const int MaxDays = 60;
+
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+
+    public required string Name { get; set; }
+
+    public string? Description { get; set; }
+
+    public DateOnly StartDate { get; set; }
+
+    public DateOnly EndDate { get; set; }
+
+    /// <summary>Fuso orario IANA della destinazione, es. "Europe/Rome": gli orari delle tappe sono locali.</summary>
+    public string TimeZone { get; set; } = "Europe/Rome";
+
+    /// <summary>Valuta ISO 4217 del budget.</summary>
+    public string Currency { get; set; } = "EUR";
+
+    /// <summary>
+    /// Versione del viaggio, incrementata a ogni modifica di viaggio, giornate, tappe o partecipanti.
+    /// È il numero progressivo del registro modifiche usato da realtime e sincronizzazione offline.
+    /// </summary>
+    public long Version { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public DateTimeOffset UpdatedAt { get; set; }
+
+    public List<TripMember> Members { get; set; } = [];
+
+    public List<TripDay> Days { get; set; } = [];
+}
+
+public class TripMember
+{
+    public Guid TripId { get; set; }
+
+    public Guid UserId { get; set; }
+
+    public User User { get; set; } = null!;
+
+    public TripRole Role { get; set; }
+
+    public DateTimeOffset AddedAt { get; set; }
+}
+
+public class TripDay
+{
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+
+    public Guid TripId { get; set; }
+
+    public DateOnly Date { get; set; }
+
+    public string? Title { get; set; }
+
+    public string? Notes { get; set; }
+
+    /// <summary>Ora di partenza della giornata, da cui si calcolano gli orari delle tappe.</summary>
+    public TimeOnly StartTime { get; set; } = new(9, 0);
+
+    public List<Stop> Stops { get; set; } = [];
+}
+
+/// <summary>
+/// Tappa di una giornata. Può nascere da un luogo salvato (<see cref="PlaceId"/>): nome e coordinate sono copiati,
+/// così il viaggio resta integro se il luogo viene modificato o eliminato.
+/// </summary>
+public class Stop
+{
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+
+    public Guid DayId { get; set; }
+
+    public Guid? PlaceId { get; set; }
+
+    public required string Name { get; set; }
+
+    /// <summary>Coordinate WGS84 (SRID 4326): X = longitudine, Y = latitudine.</summary>
+    public required Point Location { get; set; }
+
+    public string? Address { get; set; }
+
+    public PlaceCategory Category { get; set; } = PlaceCategory.Other;
+
+    public string? OpeningHours { get; set; }
+
+    /// <summary>Posizione nella giornata, a partire da 0.</summary>
+    public int SortOrder { get; set; }
+
+    public int DurationMinutes { get; set; } = 60;
+
+    /// <summary>Orario di arrivo vincolato (es. visita prenotata). Se assente l'orario si calcola dalle tappe precedenti.</summary>
+    public TimeOnly? FixedTime { get; set; }
+
+    public string? Notes { get; set; }
+}
+
+/// <summary>Voce del registro modifiche di un viaggio.</summary>
+public class TripChange
+{
+    public long Id { get; set; }
+
+    public Guid TripId { get; set; }
+
+    /// <summary>Versione del viaggio prodotta dalla modifica. Più voci possono condividere la stessa versione.</summary>
+    public long Version { get; set; }
+
+    /// <summary>Tipo di entità: trip, member, day, stop.</summary>
+    public required string Entity { get; set; }
+
+    public Guid EntityId { get; set; }
+
+    /// <summary>Operazione: upsert oppure delete.</summary>
+    public required string Op { get; set; }
+
+    /// <summary>Stato dell'entità dopo la modifica (JSON), assente per le eliminazioni.</summary>
+    public string? Data { get; set; }
+
+    public Guid UserId { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+}

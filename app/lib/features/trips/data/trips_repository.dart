@@ -1,0 +1,80 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/api/api_client.dart';
+import '../../../core/formatting.dart';
+import 'trip_models.dart';
+
+final tripsRepositoryProvider = Provider<TripsRepository>((ref) => TripsRepository(ref.watch(apiClientProvider)));
+
+/// Le modifiche restituiscono il viaggio completo aggiornato, già con gli orari ricalcolati.
+class TripsRepository {
+  TripsRepository(this._dio);
+
+  final Dio _dio;
+
+  Future<List<TripSummary>> list() async {
+    final response = await callApi(() => _dio.get('/api/trips'));
+    return [for (final item in response.data as List) TripSummary.fromJson(item as Map<String, dynamic>)];
+  }
+
+  Future<Trip> get(String id) async => _trip(await callApi(() => _dio.get('/api/trips/$id')));
+
+  Future<Trip> create({required String name, required DateTime startDate, required DateTime endDate}) async =>
+      _trip(await callApi(() => _dio.post('/api/trips', data: {
+            'name': name,
+            'startDate': Fmt.isoDate(startDate),
+            'endDate': Fmt.isoDate(endDate),
+          })));
+
+  Future<Trip> update(Trip trip, {required String name, required DateTime startDate, required DateTime endDate}) async =>
+      _trip(await callApi(() => _dio.put('/api/trips/${trip.id}', data: {
+            'name': name,
+            'description': trip.description,
+            'startDate': Fmt.isoDate(startDate),
+            'endDate': Fmt.isoDate(endDate),
+            'timeZone': trip.timeZone,
+            'currency': trip.currency,
+          })));
+
+  Future<void> delete(String id) => callApi(() => _dio.delete('/api/trips/$id'));
+
+  Future<Trip> updateDay(String tripId, String dayId, {String? title, String? notes, required String startTime}) async =>
+      _trip(await callApi(() => _dio.patch('/api/trips/$tripId/days/$dayId', data: {
+            'title': title,
+            'notes': notes,
+            'startTime': startTime,
+          })));
+
+  Future<Trip> addStopFromPlace(String tripId, String dayId, String placeId) async =>
+      _trip(await callApi(() => _dio.post('/api/trips/$tripId/days/$dayId/stops', data: {'placeId': placeId})));
+
+  Future<Trip> updateStop(String tripId, String stopId, {required String name, required int durationMinutes, String? fixedTime, String? notes}) async =>
+      _trip(await callApi(() => _dio.put('/api/trips/$tripId/stops/$stopId', data: {
+            'name': name,
+            'durationMinutes': durationMinutes,
+            'fixedTime': fixedTime,
+            'notes': notes,
+          })));
+
+  Future<Trip> moveStop(String tripId, String stopId, {String? dayId, int? position}) async =>
+      _trip(await callApi(() => _dio.post('/api/trips/$tripId/stops/$stopId/move', data: {
+            'dayId': ?dayId,
+            'position': ?position,
+          })));
+
+  Future<Trip> deleteStop(String tripId, String stopId) async =>
+      _trip(await callApi(() => _dio.delete('/api/trips/$tripId/stops/$stopId')));
+
+  Future<Trip> addMember(String tripId, String email, TripRole role) async =>
+      _trip(await callApi(() => _dio.post('/api/trips/$tripId/members', data: {'email': email, 'role': role.apiName})));
+
+  Future<Trip> changeMemberRole(String tripId, String userId, TripRole role) async =>
+      _trip(await callApi(() => _dio.patch('/api/trips/$tripId/members/$userId', data: {'role': role.apiName})));
+
+  Future<void> removeMember(String tripId, String userId) => callApi(() => _dio.delete('/api/trips/$tripId/members/$userId'));
+
+  Trip _trip(Response<dynamic> response) => Trip.fromJson(response.data as Map<String, dynamic>);
+}
+
+final tripsProvider = FutureProvider.autoDispose<List<TripSummary>>((ref) => ref.watch(tripsRepositoryProvider).list());

@@ -1,0 +1,46 @@
+/// Formattazione in italiano di date, orari e durate.
+abstract final class Fmt {
+  static const _weekdays = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
+  static const _weekdaysLong = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
+  static const _months = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+  static const _monthsLong = [
+    'gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno',
+    'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre',
+  ];
+
+  /// "sab 10 apr"
+  static String shortDate(DateTime d) => '${_weekdays[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}';
+
+  /// "sabato 10 aprile"
+  static String longDate(DateTime d) => '${_weekdaysLong[d.weekday - 1]} ${d.day} ${_monthsLong[d.month - 1]}';
+
+  /// "10–12 aprile 2027", "28 aprile – 3 maggio 2027", "30 dic 2026 – 2 gen 2027"
+  static String dateRange(DateTime start, DateTime end) {
+    if (start.year != end.year) {
+      return '${start.day} ${_months[start.month - 1]} ${start.year} – ${end.day} ${_months[end.month - 1]} ${end.year}';
+    }
+    if (start.month != end.month) {
+      return '${start.day} ${_monthsLong[start.month - 1]} – ${end.day} ${_monthsLong[end.month - 1]} ${end.year}';
+    }
+    if (start.day == end.day) return '${start.day} ${_monthsLong[start.month - 1]} ${start.year}';
+    return '${start.day}–${end.day} ${_monthsLong[start.month - 1]} ${start.year}';
+  }
+
+  /// Minuti dalla mezzanotte in "HH:mm"; oltre le 24 si riparte da 00 (giorno dopo).
+  static String clock(int minuteOfDay) {
+    final m = minuteOfDay % 1440;
+    return '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';
+  }
+
+  /// "45 min", "1 h", "2 h 30"
+  static String duration(int minutes) {
+    if (minutes < 60) return '$minutes min';
+    final h = minutes ~/ 60;
+    final m = minutes % 60;
+    return m == 0 ? '$h h' : '$h h ${m.toString().padLeft(2, '0')}';
+  }
+
+  /// "yyyy-MM-dd" per l'API.
+  static String isoDate(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+}

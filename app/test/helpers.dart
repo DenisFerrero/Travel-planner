@@ -10,7 +10,11 @@ import 'package:travel_planner/features/auth/application/auth_controller.dart';
 import 'package:travel_planner/features/auth/data/auth_models.dart';
 import 'package:travel_planner/features/auth/data/auth_repository.dart';
 import 'package:travel_planner/features/auth/data/token_storage.dart';
+import 'package:travel_planner/features/places/data/places_repository.dart';
+import 'package:travel_planner/features/trips/data/trips_repository.dart';
 import 'package:travel_planner/main.dart';
+
+import 'fakes_trips.dart';
 
 const desktopSize = Size(1440, 900);
 const mobileSize = Size(390, 844);
@@ -108,6 +112,8 @@ Future<void> pumpApp(
   FakeAuthRepository? auth,
   FakeTokenStorage? storage,
   FakeAdminUsersRepository? adminUsers,
+  FakeTripsRepository? trips,
+  FakePlacesRepository? places,
 }) async {
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
@@ -118,6 +124,8 @@ Future<void> pumpApp(
       authRepositoryProvider.overrideWithValue(auth ?? FakeAuthRepository()),
       tokenStorageProvider.overrideWithValue(storage ?? FakeTokenStorage()),
       adminUsersRepositoryProvider.overrideWithValue(adminUsers ?? FakeAdminUsersRepository()),
+      tripsRepositoryProvider.overrideWithValue(trips ?? FakeTripsRepository()),
+      placesRepositoryProvider.overrideWithValue(places ?? FakePlacesRepository()),
     ],
     child: const TravelPlannerApp(),
   ));

@@ -74,3 +74,29 @@ Content-Type: application/json
 # Filtri: q, category, tag, collectionId, bbox (minLon,minLat,maxLon,maxLat), nearLat/nearLon/radiusKm, limit
 GET {{host}}/api/places?nearLat=41.8902&nearLon=12.4922&radiusKm=5
 Authorization: Bearer {{login.response.body.accessToken}}
+
+### Viaggi (M3)
+# @name trip
+POST {{host}}/api/trips
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{ "name": "Roma in primavera", "startDate": "2027-04-10", "endDate": "2027-04-12" }
+
+###
+POST {{host}}/api/trips/{{trip.response.body.id}}/days/{{trip.response.body.days[0].id}}/stops
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{ "name": "Colosseo", "latitude": 41.8902, "longitude": 12.4922, "durationMinutes": 90, "fixedTime": "09:30" }
+
+###
+POST {{host}}/api/trips/{{trip.response.body.id}}/members
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{ "email": "amico@example.com", "role": "Editor" }
+
+###
+GET {{host}}/api/trips/{{trip.response.body.id}}/changes?since=0
+Authorization: Bearer {{login.response.body.accessToken}}

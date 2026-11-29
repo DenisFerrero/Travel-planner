@@ -80,6 +80,7 @@ app.MapAuthEndpoints();
 app.MapMeEndpoints();
 app.MapAdminUserEndpoints();
 app.MapPlaceEndpoints();
+app.MapTripEndpoints();
 
 app.Run();
 

@@ -84,6 +84,16 @@ ThemeData buildAppTheme() {
         textStyle: const TextStyle(fontFamily: fontFamily, fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: SegmentedButton.styleFrom(
+        selectedBackgroundColor: const Color(0xFFFBE3B0),
+        selectedForegroundColor: AppColors.ink,
+        foregroundColor: AppColors.ink,
+        side: const BorderSide(color: AppColors.contour),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        textStyle: const TextStyle(fontFamily: fontFamily, fontSize: 15, fontWeight: FontWeight.w600),
+      ),
+    ),
     dividerTheme: const DividerThemeData(color: AppColors.contour, space: 1, thickness: 1),
     dialogTheme: DialogThemeData(
       backgroundColor: AppColors.surface,

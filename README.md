@@ -41,6 +41,18 @@ La ricerca di nuovi luoghi usa OpenStreetMap tramite Photon (`/api/geocoding/sea
 in sviluppo l'istanza pubblica `photon.komoot.io` (uso moderato), in produzione un'istanza self-hosted
 (`Geocoding__PhotonBaseUrl`).
 
+## Viaggi, giornate e tappe
+
+Un viaggio (`/api/trips`) ha una giornata per ogni data; cambiando la data di inizio le giornate si spostano
+con le loro tappe. Le tappe nascono da un luogo salvato (nome e coordinate vengono copiati) o da nome e
+coordinate, si riordinano e si spostano tra giornate (`/stops/{id}/move`). Gli orari si calcolano a cascata
+dall'ora di partenza della giornata; una tappa con orario fisso non inizia prima di quell'ora e, se non si
+arriva in tempo, il ritardo viene segnalato. I tempi di spostamento tra le tappe arrivano con le tratte (M4).
+
+Partecipanti e ruoli: proprietario (gestisce partecipanti, elimina il viaggio), può modificare, può vedere.
+Si aggiungono solo persone che hanno già un account. Ogni modifica incrementa la versione del viaggio e
+finisce nel registro `/api/trips/{id}/changes?since=N`, base per il realtime (M6) e l'offline (M7).
+
 ## Test
 
 ```bash

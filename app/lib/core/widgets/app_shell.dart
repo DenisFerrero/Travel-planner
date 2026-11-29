@@ -27,6 +27,7 @@ class AppShell extends ConsumerWidget {
     final isAdmin = auth is Authenticated && auth.user.isAdmin;
     final destinations = [
       const _Destination('/trips', 'Viaggi', Icons.map_outlined, Icons.map),
+      const _Destination('/places', 'Luoghi', Icons.bookmark_border, Icons.bookmark),
       if (isAdmin) const _Destination('/admin/users', 'Utenti', Icons.group_outlined, Icons.group),
       const _Destination('/account', 'Account', Icons.person_outline, Icons.person),
     ];

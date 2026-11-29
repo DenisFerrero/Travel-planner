@@ -1,6 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using TravelPlanner.Domain.Auth;
 using TravelPlanner.Domain.Places;
+using TravelPlanner.Domain.Trips;
 using TravelPlanner.Domain.Users;
 
 namespace TravelPlanner.Application.Abstractions;
@@ -18,6 +21,23 @@ public interface IAppDbContext
     DbSet<Tag> Tags { get; }
 
     DbSet<Collection> Collections { get; }
+
+    DbSet<Trip> Trips { get; }
+
+    DbSet<TripMember> TripMembers { get; }
+
+    DbSet<TripDay> TripDays { get; }
+
+    DbSet<Stop> Stops { get; }
+
+    DbSet<TripChange> TripChanges { get; }
+
+    DatabaseFacade Database { get; }
+
+    ChangeTracker ChangeTracker { get; }
+
+    /// <summary>Incrementa atomicamente la versione del viaggio (bloccandone la riga fino alla fine della transazione) e la restituisce.</summary>
+    Task<long> IncrementTripVersionAsync(Guid tripId, DateTimeOffset now, CancellationToken cancellationToken = default);
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

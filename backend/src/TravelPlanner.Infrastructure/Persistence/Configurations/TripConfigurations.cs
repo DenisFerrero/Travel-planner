@@ -1,0 +1,70 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using TravelPlanner.Domain.Places;
+using TravelPlanner.Domain.Trips;
+
+namespace TravelPlanner.Infrastructure.Persistence.Configurations;
+
+public class TripConfiguration : IEntityTypeConfiguration<Trip>
+{
+    public void Configure(EntityTypeBuilder<Trip> builder)
+    {
+        builder.Property(t => t.Name).HasMaxLength(120);
+        builder.Property(t => t.Description).HasMaxLength(4000);
+        builder.Property(t => t.TimeZone).HasMaxLength(64);
+        builder.Property(t => t.Currency).HasMaxLength(3);
+        builder.HasMany(t => t.Members).WithOne().HasForeignKey(m => m.TripId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(t => t.Days).WithOne().HasForeignKey(d => d.TripId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class TripMemberConfiguration : IEntityTypeConfiguration<TripMember>
+{
+    public void Configure(EntityTypeBuilder<TripMember> builder)
+    {
+        builder.HasKey(m => new { m.TripId, m.UserId });
+        builder.HasIndex(m => m.UserId);
+        builder.Property(m => m.Role).HasConversion<string>().HasMaxLength(20);
+        builder.HasOne(m => m.User).WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class TripDayConfiguration : IEntityTypeConfiguration<TripDay>
+{
+    public void Configure(EntityTypeBuilder<TripDay> builder)
+    {
+        // Non univoco: spostando le date del viaggio le giornate cambiano data in blocco.
+        builder.HasIndex(d => new { d.TripId, d.Date });
+        builder.Property(d => d.Title).HasMaxLength(100);
+        builder.Property(d => d.Notes).HasMaxLength(4000);
+        builder.HasMany(d => d.Stops).WithOne().HasForeignKey(s => s.DayId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class StopConfiguration : IEntityTypeConfiguration<Stop>
+{
+    public void Configure(EntityTypeBuilder<Stop> builder)
+    {
+        builder.HasIndex(s => new { s.DayId, s.SortOrder });
+        builder.Property(s => s.Name).HasMaxLength(200);
+        builder.Property(s => s.Location).HasColumnType("geography (point, 4326)");
+        builder.Property(s => s.Address).HasMaxLength(300);
+        builder.Property(s => s.Category).HasConversion<string>().HasMaxLength(30);
+        builder.Property(s => s.OpeningHours).HasMaxLength(255);
+        builder.Property(s => s.Notes).HasMaxLength(4000);
+        // Il luogo d'origine può sparire: la tappa conserva la sua copia dei dati.
+        builder.HasOne<Place>().WithMany().HasForeignKey(s => s.PlaceId).OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+public class TripChangeConfiguration : IEntityTypeConfiguration<TripChange>
+{
+    public void Configure(EntityTypeBuilder<TripChange> builder)
+    {
+        builder.HasIndex(c => new { c.TripId, c.Version });
+        builder.Property(c => c.Entity).HasMaxLength(20);
+        builder.Property(c => c.Op).HasMaxLength(10);
+        builder.Property(c => c.Data).HasColumnType("jsonb");
+        builder.HasOne<Trip>().WithMany().HasForeignKey(c => c.TripId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

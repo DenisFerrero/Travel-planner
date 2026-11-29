@@ -6,7 +6,9 @@ import '../features/admin/admin_users_screen.dart';
 import '../features/auth/application/auth_controller.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/home/account_screen.dart';
-import '../features/home/trips_screen.dart';
+import '../features/places/presentation/places_screen.dart';
+import '../features/trips/presentation/trip_screen.dart';
+import '../features/trips/presentation/trips_screen.dart';
 import 'theme/app_theme.dart';
 import 'widgets/app_shell.dart';
 
@@ -37,6 +39,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, child) => AppShell(location: state.matchedLocation, child: child),
         routes: [
           GoRoute(path: '/trips', builder: (_, _) => const TripsScreen()),
+          GoRoute(path: '/trips/:id', builder: (_, state) => TripScreen(key: ValueKey(state.pathParameters['id']), tripId: state.pathParameters['id']!)),
+          GoRoute(path: '/places', builder: (_, _) => const PlacesScreen()),
           GoRoute(path: '/admin/users', builder: (_, _) => const AdminUsersScreen()),
           GoRoute(path: '/account', builder: (_, _) => const AccountScreen()),
         ],
