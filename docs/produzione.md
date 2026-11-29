@@ -11,7 +11,7 @@ flowchart LR
     backup[backup notturno] --> db
     watchtower[Watchtower] -.->|nuove immagini| web
     watchtower -.-> api
-    api -.->|facoltativi| routing[Valhalla, OpenTripPlanner]
+    api -.->|facoltativi| routing[Valhalla, OpenTripPlanner, Photon]
   end
   ghcr[(GitHub Container Registry)] -.-> watchtower
 ```
@@ -46,8 +46,8 @@ Entrambe le immagini sono pubblicate dalla [pipeline](ci-cd.md) su `ghcr.io/deni
    il motivo è nei log.
 3. Avviare:
    ```bash
-   infra/scripts/deploy.sh             # scarica le immagini e avvia tutto
-   infra/scripts/deploy.sh --routing   # anche Valhalla e OpenTripPlanner
+   infra/scripts/deploy.sh                         # scarica le immagini e avvia tutto
+   infra/scripts/deploy.sh --routing --geocoding   # anche Valhalla, OpenTripPlanner e Photon
    ```
    Lo script aspetta che `https://<dominio>/health/ready` risponda.
 4. Entrare con l'email dell'amministratore e invitare gli altri dalla pagina **Utenti**.
@@ -120,7 +120,9 @@ per tenere quella locale usare un tag che non esiste su GHCR (es. `IMAGE_TAG=loc
 | `ADMIN_EMAIL` | primo amministratore, creato all'avvio |
 | `SMTP_*` | invio dei codici di accesso |
 | `IMAGE_REGISTRY`, `IMAGE_TAG`, `WATCHTOWER_SCHEDULE` | immagini e aggiornamenti |
+| `REGIONS` | zone coperte, file di `infra/regions` ([Mappe e percorsi](mappe-e-percorsi.md#zone-coperte)) |
 | `MAP_BASEMAP_URL`, `MAP_TILE_URL`, `MAP_ATTRIBUTION` | sfondo delle mappe ([Mappe e percorsi](mappe-e-percorsi.md)) |
+| `GEOCODING_URL`, `GEOCODING_FALLBACK_URL`, `PHOTON_HEAP`, `PHOTON_VERSION` | ricerca dei luoghi ([Mappe e percorsi](mappe-e-percorsi.md#ricerca-dei-luoghi)) |
 | `VALHALLA_ENABLED`, `TRANSIT_ENABLED`, `TRANSIT_ATTRIBUTION`, `OTP_*` | percorsi reali |
 | `BACKUP_HOUR`, `BACKUP_KEEP_DAYS`, `BACKUP_DIR`, `TZ` | backup ([Backup e ripristino](backup.md)) |
 

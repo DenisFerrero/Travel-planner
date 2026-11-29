@@ -1632,4 +1632,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tripAllTrips => 'All trips';
+
+  @override
+  String coverageOutside(int count, String regions) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places in this trip are outside the covered areas',
+      one: 'One place in this trip is outside the covered areas',
+    );
+    return '$_temp0 ($regions)';
+  }
+
+  @override
+  String get coverageRouting => 'travel times there are estimates.';
+
+  @override
+  String get coverageMap =>
+      'the map there is less detailed and can\'t be downloaded for offline use.';
+
+  @override
+  String get coverageBoth =>
+      'travel times there are estimates and the map is less detailed.';
+
+  @override
+  String coveragePlaces(String places) {
+    return 'Outside: $places';
+  }
+
+  @override
+  String coverageMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more',
+      one: 'one more',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get coverageHide => 'Hide';
 }

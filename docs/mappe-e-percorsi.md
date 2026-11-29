@@ -1,5 +1,20 @@
 # Mappe e percorsi
 
+## Zone coperte
+
+Ogni regione è un file in `infra/regions/` (`torino.env` è l'esempio) con il nome, il riquadro (`BBOX`) e le
+fonti dei dati: estratto OSM e feed GTFS per i percorsi, dump di Photon per la ricerca. Le regioni attive si
+indicano in `.env.production`:
+
+```bash
+REGIONS=torino milano
+```
+
+Gli script di questa pagina usano queste regioni quando non ne ricevono altre, e l'API le comunica all'app
+(`GET /api/regions`) con quello che c'è in ciascuna: percorsi reali, orari dei mezzi, mappa dettagliata. Se un
+viaggio ha tappe o alloggi fuori da tutte le zone, l'app lo segnala sopra il programma. Senza `REGIONS` l'avviso
+non compare.
+
 ## Sfondo delle mappe
 
 L'app chiede all'API quale sfondo usare (`GET /api/map`), quindi si cambia dalla configurazione del server.
@@ -69,3 +84,42 @@ indicativi.
 Quando la VPS è sotto carico si possono fermare (`docker compose … stop valhalla otp`): l'API passa alle stime
 alla prima richiesta e riprova da sola ogni minuto. Per non chiamarli affatto: `VALHALLA_ENABLED=false`,
 `TRANSIT_ENABLED=false`. Lo stato è in `GET /api/routing/status` e in `/health`.
+
+## Ricerca dei luoghi
+
+La ricerca usa [Photon](https://github.com/komoot/photon) su dati OpenStreetMap. Di base l'API interroga
+l'istanza pubblica `photon.komoot.io`, che va bene per un uso leggero ma senza garanzie. Con un'istanza propria
+la ricerca non dipende da terzi e porta anche **orari di apertura, sito e telefono** dei luoghi, che l'app
+salva insieme al luogo.
+
+I dati sono i dump per paese di [GraphHopper](https://download1.graphhopper.com/public/), aggiornati ogni
+settimana: l'Italia pesa circa 600 MB compressi. Nel file della regione:
+
+```bash
+PHOTON_DUMP_URL=https://download1.graphhopper.com/public/europe/italy/photon-dump-italy-1.0-latest.jsonl.zst
+PHOTON_COUNTRIES=it,sm,va
+```
+
+Poi:
+
+```bash
+infra/scripts/build-geocoding.sh            # regioni di REGIONS; oppure: build-geocoding.sh torino
+```
+
+e in `.env.production` `GEOCODING_URL=http://photon:2322`, quindi `infra/scripts/deploy.sh --geocoding`.
+Lo script scarica il dump (solo se è cambiato), lo importa con le lingue italiana e inglese e sostituisce il
+database: durante l'importazione, che per l'Italia richiede qualche decina di minuti, Photon continua a
+rispondere con i dati precedenti. Per tenerli aggiornati basta rilanciarlo, anche da cron una volta a settimana.
+
+- **Risorse**: per un paese come l'Italia si stimano qualche GB di disco e `PHOTON_HEAP=2g` (memoria Java):
+  alla prima importazione conviene controllare con `docker stats` e alzare `PHOTON_HEAP` se serve.
+- **Più paesi**: Photon importa un dump alla volta. Regioni dello stesso paese lo condividono; per paesi diversi
+  serve un dump che li contenga tutti (es. quello di un continente), indicato nella prima regione.
+- **Riserva**: se l'istanza propria è ferma o non trova nulla, l'API prova `GEOCODING_FALLBACK_URL` (di base
+  quella pubblica); vuota, nessuna riserva. Attenzione: per luoghi fuori dai paesi importati la ricerca locale
+  può comunque trovare risultati simili per nome e la riserva non scatta.
+- **Versione**: l'immagine `travel-planner-photon` porta la versione di Photon come tag (`PHOTON_VERSION`).
+  Watchtower non la aggiorna: cambiando versione va rilanciato lo script per reimportare i dati.
+
+In sviluppo: `infra/scripts/build-geocoding.sh --compose infra/docker-compose.dev.yml torino` e l'API avviata con
+`Geocoding__PhotonBaseUrl=http://localhost:2322`.

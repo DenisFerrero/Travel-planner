@@ -52,7 +52,10 @@ calcoli degli orari) e vanno in una coda inviata al ritorno della rete, con la l
 (`lib/core/map/pmtiles.dart`); le mappe offline sono gli stessi tile salvati in un file per viaggio.
 
 **Servizi esterni facoltativi.** Valhalla, OpenTripPlanner e Photon possono mancare o non rispondere: l'API
-passa a stime dichiarate come tali e riprova da sola.
+passa a stime dichiarate come tali e riprova da sola; la ricerca dei luoghi ripiega su un'istanza di riserva.
+
+**Zone coperte.** Le regioni di `infra/regions` indicate in `REGIONS` sono lette dall'API (montate in `/regions`)
+e pubblicate in `GET /api/regions`; l'app confronta tappe e alloggi con i loro riquadri, anche offline.
 
 **Lingue.** I testi dell'app sono in file ARB (italiano come modello). I messaggi del server sono scritti in
 italiano e tradotti al confine HTTP secondo `Accept-Language`. Vedi [Lingue](lingue.md).

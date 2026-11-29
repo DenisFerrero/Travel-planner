@@ -200,7 +200,13 @@ public class PlaceTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var results = await client.GetFromJsonAsync<List<GeocodingResultBody>>("/api/geocoding/search?q=colosseo&lat=41.9&lon=12.5&limit=50");
         Assert.Equal("Colosseo", Assert.Single(results!).Name);
-        Assert.Equal(("colosseo", 41.9, 12.5, 25), factory.Geocoding.LastSearch);
+        Assert.Equal(("colosseo", 41.9, 12.5, 25, "it"), factory.Geocoding.LastSearch);
+
+        // I nomi dei luoghi nella lingua dell'app.
+        using var english = new HttpRequestMessage(HttpMethod.Get, "/api/geocoding/search?q=colosseo");
+        english.Headers.AcceptLanguage.ParseAdd("en-GB");
+        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(english)).StatusCode);
+        Assert.Equal("en", factory.Geocoding.LastSearch!.Value.Language);
 
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/geocoding/search?q=c")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/geocoding/reverse?lat=41.89&lon=12.49")).StatusCode);

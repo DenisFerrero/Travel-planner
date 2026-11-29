@@ -74,3 +74,37 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  # Photon (ricerca dei luoghi self-hosted): tag = versione di Photon, perché il database dipende da quella.
+  # Il compose di produzione la fissa con PHOTON_VERSION e Watchtower non la aggiorna.
+  photon:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: version
+        run: |
+          echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+          echo "photon=$(sed -n 's/^ARG PHOTON_VERSION=//p' infra/photon/Dockerfile)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: infra
+          file: infra/photon/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ghcr.io/${{ steps.version.outputs.owner }}/travel-planner-photon:${{ steps.version.outputs.photon }}
+          cache-from: type=gha,scope=travel-planner-photon
+          cache-to: type=gha,mode=max,scope=travel-planner-photon
