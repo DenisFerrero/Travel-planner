@@ -1635,4 +1635,45 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get tripAllTrips => 'Tutti i viaggi';
+
+  @override
+  String coverageOutside(int count, String regions) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count luoghi del viaggio sono fuori dalle zone coperte',
+      one: 'Un luogo del viaggio è fuori dalle zone coperte',
+    );
+    return '$_temp0 ($regions)';
+  }
+
+  @override
+  String get coverageRouting => 'lì i tempi di percorso sono stimati.';
+
+  @override
+  String get coverageMap =>
+      'lì la mappa è meno dettagliata e non si scarica per l\'uso offline.';
+
+  @override
+  String get coverageBoth =>
+      'lì i tempi di percorso sono stimati e la mappa è meno dettagliata.';
+
+  @override
+  String coveragePlaces(String places) {
+    return 'Fuori zona: $places';
+  }
+
+  @override
+  String coverageMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'altri $count',
+      one: 'un altro',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get coverageHide => 'Nascondi';
 }

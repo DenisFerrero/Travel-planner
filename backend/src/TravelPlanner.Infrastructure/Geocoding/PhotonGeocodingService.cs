@@ -13,12 +13,18 @@ public class GeocodingOptions
     public const string SectionName = "Geocoding";
 
     /// <summary>
-    /// Istanza Photon. In sviluppo si può usare quella pubblica (uso moderato); in produzione va self-hosted
-    /// insieme agli estratti OSM delle regioni configurate.
+    /// Istanza Photon. In sviluppo si può usare quella pubblica (uso moderato); in produzione quella self-hosted
+    /// (servizio "photon", dati da infra/scripts/build-geocoding.sh).
     /// </summary>
     public string PhotonBaseUrl { get; set; } = "https://photon.komoot.io";
 
-    /// <summary>Lingua dei risultati supportata dall'istanza (es. "en", "de"); vuota = nomi locali.</summary>
+    /// <summary>
+    /// Istanza di riserva (es. quella pubblica), usata se la principale non risponde o non trova nulla: un'istanza
+    /// self-hosted contiene solo i paesi importati. Vuota = nessuna riserva.
+    /// </summary>
+    public string? FallbackBaseUrl { get; set; }
+
+    /// <summary>Lingua fissa dei risultati (es. "de"). Vuota = quella della richiesta.</summary>
     public string? Language { get; set; }
 
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(8);
@@ -29,35 +35,65 @@ public class PhotonGeocodingService(HttpClient http, IOptions<GeocodingOptions> 
 {
     private readonly GeocodingOptions _options = options.Value;
 
-    public async Task<IReadOnlyList<GeocodingResult>> SearchAsync(string query, double? latitude, double? longitude, int limit, CancellationToken ct = default)
+    public async Task<IReadOnlyList<GeocodingResult>> SearchAsync(string query, double? latitude, double? longitude, int limit, string? language = null, CancellationToken ct = default)
     {
         var url = $"api?q={Uri.EscapeDataString(query)}&limit={limit}";
         if (latitude is { } lat && longitude is { } lon)
             url += $"&lat={Format(lat)}&lon={Format(lon)}";
-        var collection = await GetAsync(url, ct);
-        return collection.Features.Select(ToResult).OfType<GeocodingResult>().ToList();
+        return await GetAsync(url, language, ct);
     }
 
-    public async Task<GeocodingResult?> ReverseAsync(double latitude, double longitude, CancellationToken ct = default)
-    {
-        var collection = await GetAsync($"reverse?lat={Format(latitude)}&lon={Format(longitude)}&limit=1", ct);
-        return collection.Features.Select(ToResult).OfType<GeocodingResult>().FirstOrDefault();
-    }
+    public async Task<GeocodingResult?> ReverseAsync(double latitude, double longitude, string? language = null, CancellationToken ct = default) =>
+        (await GetAsync($"reverse?lat={Format(latitude)}&lon={Format(longitude)}&limit=1", language, ct)).FirstOrDefault();
 
-    private async Task<PhotonFeatureCollection> GetAsync(string relativeUrl, CancellationToken ct)
+    private async Task<IReadOnlyList<GeocodingResult>> GetAsync(string relativeUrl, string? language, CancellationToken ct)
     {
-        if (!string.IsNullOrEmpty(_options.Language))
-            relativeUrl += $"&lang={Uri.EscapeDataString(_options.Language)}";
+        var lang = string.IsNullOrEmpty(_options.Language) ? language : _options.Language;
+        if (!string.IsNullOrEmpty(lang))
+            relativeUrl += $"&lang={Uri.EscapeDataString(lang)}";
+
+        var fallback = FallbackUri();
         try
         {
-            return await http.GetFromJsonAsync<PhotonFeatureCollection>(relativeUrl, ct) ?? new PhotonFeatureCollection();
+            var results = await FetchAsync(new Uri(relativeUrl, UriKind.Relative), ct);
+            if (results.Count > 0 || fallback is null)
+                return results;
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException && !ct.IsCancellationRequested)
+        catch (Exception e) when (IsUnavailable(e, ct))
         {
             logger.LogWarning(e, "Ricerca Photon non riuscita: {Url}", relativeUrl);
+            if (fallback is null)
+                throw new GeocodingUnavailableException("La ricerca dei luoghi non è al momento disponibile. Riprova tra poco.", e);
+        }
+
+        try
+        {
+            return await FetchAsync(new Uri(fallback, relativeUrl), ct);
+        }
+        catch (Exception e) when (IsUnavailable(e, ct))
+        {
+            logger.LogWarning(e, "Ricerca Photon di riserva non riuscita: {Url}", relativeUrl);
             throw new GeocodingUnavailableException("La ricerca dei luoghi non è al momento disponibile. Riprova tra poco.", e);
         }
     }
+
+    private async Task<IReadOnlyList<GeocodingResult>> FetchAsync(Uri url, CancellationToken ct)
+    {
+        var collection = await http.GetFromJsonAsync<PhotonFeatureCollection>(url, ct) ?? new PhotonFeatureCollection();
+        return collection.Features.Select(ToResult).OfType<GeocodingResult>().ToList();
+    }
+
+    /// <summary>L'istanza di riserva, se configurata e diversa dalla principale.</summary>
+    private Uri? FallbackUri()
+    {
+        if (string.IsNullOrWhiteSpace(_options.FallbackBaseUrl))
+            return null;
+        var fallback = new Uri(_options.FallbackBaseUrl.TrimEnd('/') + "/");
+        return fallback == http.BaseAddress ? null : fallback;
+    }
+
+    private static bool IsUnavailable(Exception e, CancellationToken ct) =>
+        e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException && !ct.IsCancellationRequested;
 
     internal static GeocodingResult? ToResult(PhotonFeature feature)
     {
@@ -81,8 +117,17 @@ public class PhotonGeocodingService(HttpClient http, IOptions<GeocodingOptions> 
             _ => null,
         };
         var osmTag = p.OsmKey is null ? null : $"{p.OsmKey}={p.OsmValue}";
-        return new GeocodingResult(name, lat, lon, address, MapCategory(p.OsmKey, p.OsmValue), osmRef, osmTag);
+        var extra = p.Extra ?? [];
+        return new GeocodingResult(name, lat, lon, address, MapCategory(p.OsmKey, p.OsmValue), osmRef, osmTag,
+            OpeningHours: Extra(extra, 255, "opening_hours"),
+            Website: Extra(extra, 500, "website", "contact:website", "url"),
+            Phone: Extra(extra, 50, "phone", "contact:phone"));
     }
+
+    /// <summary>Primo tag OSM presente tra quelli indicati; scartato se più lungo di quanto accetta il luogo.</summary>
+    private static string? Extra(Dictionary<string, string> extra, int maxLength, params string[] keys) =>
+        keys.Select(key => extra.GetValueOrDefault(key)?.Trim()).FirstOrDefault(value => !string.IsNullOrEmpty(value)) is { } value
+            && value.Length <= maxLength ? value : null;
 
     /// <summary>Traduce la coppia chiave/valore OSM nella categoria dell'app.</summary>
     internal static PlaceCategory MapCategory(string? key, string? value) => (key, value) switch
@@ -142,4 +187,5 @@ internal class PhotonProperties
     [JsonPropertyName("osm_id")] public long? OsmId { get; set; }
     [JsonPropertyName("osm_key")] public string? OsmKey { get; set; }
     [JsonPropertyName("osm_value")] public string? OsmValue { get; set; }
+    [JsonPropertyName("extra")] public Dictionary<string, string>? Extra { get; set; }
 }

@@ -4,6 +4,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:travel_planner/core/map/regions.dart';
 import 'package:travel_planner/core/offline/connectivity.dart';
 import 'package:travel_planner/core/offline/offline_interceptor.dart';
 import 'package:travel_planner/main.dart';
@@ -317,6 +318,14 @@ void main() {
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_day_estimates_$name.png'));
+    });
+
+    goldenTest('giornata fuori dalle zone coperte - $name', (tester) async {
+      const centro = CoverageRegion(id: 'roma', name: 'Roma centro', west: 12.46, south: 41.85, east: 12.55, north: 41.95, routing: true, basemap: true);
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, coverage: const [centro]));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_day_outside_$name.png'));
     });
 
     goldenTest('modifica giornata - $name', (tester) async {

@@ -20,6 +20,7 @@ import 'budget_view.dart';
 import 'day_map.dart';
 import 'day_timeline.dart';
 import 'documents_view.dart';
+import 'coverage_notice.dart';
 import 'live_widgets.dart';
 import 'lodgings_sheet.dart';
 import 'members_dialog.dart';
@@ -199,6 +200,7 @@ class _TripScreenState extends ConsumerState<TripScreen> {
             children: [
               header,
               tabs,
+              CoverageNotice(key: ValueKey(trip.id), trip: trip),
               _DayStrip(trip: trip, viewers: live.viewers, selected: day, onSelect: _select),
               const Divider(),
               Expanded(child: dayView),
@@ -210,6 +212,7 @@ class _TripScreenState extends ConsumerState<TripScreen> {
           children: [
             header,
             if (!inlineTabs) tabs,
+            CoverageNotice(key: ValueKey(trip.id), trip: trip),
             const Divider(),
             Expanded(
               child: Row(

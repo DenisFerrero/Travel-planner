@@ -6,6 +6,7 @@ import '../../../core/config.dart';
 import '../../../core/formatting.dart';
 import '../../../core/ids.dart';
 import '../../../core/map/basemap.dart';
+import '../../../core/map/regions.dart';
 import 'trip_models.dart';
 
 final tripsRepositoryProvider = Provider<TripsRepository>((ref) => TripsRepository(ref.watch(apiClientProvider)));
@@ -17,6 +18,9 @@ final mapConfigProvider = FutureProvider<MapConfig>((ref) => ref.watch(tripsRepo
 
 /// Basemap vettoriale del server (nullo se non configurato: si usano i tile raster).
 final basemapConfigProvider = FutureProvider<BasemapConfig?>((ref) async => (await ref.watch(mapConfigProvider.future)).basemap);
+
+/// Zone coperte dall'installazione (percorsi reali, mappa dettagliata); vuoto se il server non ne dichiara.
+final regionsProvider = FutureProvider<List<CoverageRegion>>((ref) => ref.watch(tripsRepositoryProvider).regions());
 
 /// Le modifiche restituiscono il viaggio completo aggiornato, già con gli orari ricalcolati.
 class TripsRepository {
@@ -156,6 +160,11 @@ class TripsRepository {
   Future<MapConfig> mapConfig() async {
     final response = await callApi(() => _dio.get<Map<String, dynamic>>('/api/map'));
     return MapConfig.fromJson(response.data!, apiBaseUrl);
+  }
+
+  Future<List<CoverageRegion>> regions() async {
+    final response = await callApi(() => _dio.get<List<dynamic>>('/api/regions'));
+    return [for (final item in response.data!) CoverageRegion.fromJson(item as Map<String, dynamic>)];
   }
 
   Future<Trip> addStopFromPlace(String tripId, String dayId, String placeId) async =>

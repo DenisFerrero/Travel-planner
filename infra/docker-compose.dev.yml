@@ -73,5 +73,20 @@ services:
     volumes:
       - ./data/otp:/var/opentripplanner
 
+  # Ricerca dei luoghi self-hosted (facoltativa: senza, l'API usa photon.komoot.io).
+  # infra/scripts/build-geocoding.sh --compose infra/docker-compose.dev.yml torino, poi l'API con
+  # Geocoding__PhotonBaseUrl=http://localhost:2322
+  photon:
+    build:
+      context: .
+      dockerfile: photon/Dockerfile
+    profiles: ["geocoding"]
+    environment:
+      PHOTON_HEAP: 1g
+    ports:
+      - "2322:2322"
+    volumes:
+      - ./data/photon:/photon
+
 volumes:
   postgres-data:
