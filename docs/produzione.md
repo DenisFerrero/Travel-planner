@@ -1,0 +1,127 @@
+# Produzione e aggiornamenti
+
+Su una VPS con Docker, tutto sullo stesso dominio:
+
+```mermaid
+flowchart LR
+  user([Browser e telefoni]) -->|HTTPS| web
+  subgraph VPS
+    web["travel-planner-web<br/>Caddy + app web"] -->|/api, /hubs| api[travel-planner-api]
+    api --> db[(Postgres + PostGIS)]
+    backup[backup notturno] --> db
+    watchtower[Watchtower] -.->|nuove immagini| web
+    watchtower -.-> api
+    api -.->|facoltativi| routing[Valhalla, OpenTripPlanner]
+  end
+  ghcr[(GitHub Container Registry)] -.-> watchtower
+```
+
+- **travel-planner-web**: Caddy con l'app web già compilata. Ottiene e rinnova da solo il certificato HTTPS
+  (Let's Encrypt), serve l'app, il basemap delle mappe e inoltra `/api` e `/hubs` all'API.
+- **travel-planner-api**: l'API .NET; all'avvio aggiorna lo schema del database.
+- **Watchtower** controlla ogni notte se ci sono nuove immagini e riavvia solo app web e API.
+
+Entrambe le immagini sono pubblicate dalla [pipeline](ci-cd.md) su `ghcr.io/denisferrero/`, per amd64 e arm64.
+
+## Requisiti
+
+- VPS Linux con Docker Engine e il plugin Compose; 2 GB di RAM bastano senza servizi di percorso
+  (vedi [Mappe e percorsi](mappe-e-percorsi.md) per quanto serve con Valhalla e OpenTripPlanner).
+- Un dominio con il record A/AAAA verso la VPS e le porte 80 e 443 aperte.
+- Un server SMTP per i codici di accesso (Brevo, Postmark, Amazon SES…), con SPF e DKIM configurati sul dominio.
+
+## Prima installazione
+
+1. Scaricare il repository sulla VPS (servono `infra/` e gli script):
+   ```bash
+   git clone https://github.com/DenisFerrero/Travel-planner.git && cd Travel-planner
+   ```
+2. Configurare:
+   ```bash
+   cp infra/.env.production.example infra/.env.production
+   openssl rand -base64 48   # una volta per JWT_SIGNING_KEY e una per HASH_PEPPER
+   ```
+   Nel file: dominio, email per Let's Encrypt, password del database, i due segreti, l'email del primo
+   amministratore e il server SMTP. L'API non parte se manca qualcosa o se sono rimasti i segreti di sviluppo:
+   il motivo è nei log.
+3. Avviare:
+   ```bash
+   infra/scripts/deploy.sh             # scarica le immagini e avvia tutto
+   infra/scripts/deploy.sh --routing   # anche Valhalla e OpenTripPlanner
+   ```
+   Lo script aspetta che `https://<dominio>/health/ready` risponda.
+4. Entrare con l'email dell'amministratore e invitare gli altri dalla pagina **Utenti**.
+
+## Aggiornamenti automatici
+
+Watchtower (il fork mantenuto [nicholas-fedor/watchtower](https://github.com/nicholas-fedor/watchtower):
+l'originale è archiviato e non funziona con Docker 29) controlla il registro ogni giorno alle 4:00, dopo il
+backup delle 3:00. Se trova una nuova immagine per app web o API la scarica, riavvia il servizio ed elimina
+quella vecchia. Il database non viene mai toccato: ha un'etichetta diversa.
+
+Quale versione seguire si sceglie con `IMAGE_TAG` in `.env.production`:
+
+| `IMAGE_TAG` | Cosa arriva |
+|---|---|
+| `latest` | ogni modifica del ramo `main` che passa i test |
+| `1` | i rilasci 1.x.y (nessun cambio di versione principale) |
+| `1.2` | solo le correzioni 1.2.x |
+| `1.2.3` o `sha-…` | versione fissa: Watchtower non aggiorna nulla |
+
+Altre impostazioni:
+
+- `WATCHTOWER_SCHEDULE`: quando controllare, in formato cron con i secondi (`0 0 4 * * *`).
+- **Pacchetti privati**: se le immagini su GHCR non sono pubbliche, sulla VPS
+  `docker login ghcr.io` con un token che ha `read:packages`, poi togliere il commento al volume
+  `config.json` del servizio `watchtower` in `infra/docker-compose.yml`.
+- **Avvisi**: Watchtower può notificare gli aggiornamenti (email, Telegram, ntfy…) con
+  `WATCHTOWER_NOTIFICATION_URL`, da aggiungere al servizio; vedi la sua documentazione.
+
+Aggiornamento immediato, senza aspettare la notte:
+
+```bash
+infra/scripts/deploy.sh
+```
+
+!!! warning "Tornare a una versione precedente"
+    Le migrazioni del database vanno solo avanti. Per tornare indietro: fissare `IMAGE_TAG` alla versione
+    precedente e, se lo schema era cambiato, ripristinare il backup della notte prima
+    (vedi [Backup e ripristino](backup.md)).
+
+## Compilare in locale
+
+Con modifiche non ancora pubblicate, le immagini si possono costruire sulla VPS dai sorgenti:
+
+```bash
+infra/scripts/deploy.sh --build
+```
+
+Finché `IMAGE_TAG` punta a un tag pubblicato, la notte dopo Watchtower rimetterà l'immagine del registro:
+per tenere quella locale usare un tag che non esiste su GHCR (es. `IMAGE_TAG=locale`).
+
+## Controlli e log
+
+- `https://<dominio>/health/live`: il processo risponde; `/health/ready`: anche il database;
+  `/health`: tutto, compresi i servizi di percorso (`Degraded` se spenti, non un errore).
+- Log in JSON, una riga per evento:
+  ```bash
+  docker compose -f infra/docker-compose.yml --env-file infra/.env.production logs -f api caddy watchtower
+  ```
+- Un servizio esterno (Uptime Kuma, healthchecks.io…) può interrogare `/health/ready` e avvisare se smette di
+  rispondere.
+
+## Configurazione
+
+| Variabile | A cosa serve |
+|---|---|
+| `DOMAIN`, `ACME_EMAIL` | dominio pubblico e contatto per Let's Encrypt |
+| `POSTGRES_*` | database |
+| `JWT_SIGNING_KEY`, `HASH_PEPPER` | segreti dell'API (almeno 32 caratteri, diversi) |
+| `ADMIN_EMAIL` | primo amministratore, creato all'avvio |
+| `SMTP_*` | invio dei codici di accesso |
+| `IMAGE_REGISTRY`, `IMAGE_TAG`, `WATCHTOWER_SCHEDULE` | immagini e aggiornamenti |
+| `MAP_BASEMAP_URL`, `MAP_TILE_URL`, `MAP_ATTRIBUTION` | sfondo delle mappe ([Mappe e percorsi](mappe-e-percorsi.md)) |
+| `VALHALLA_ENABLED`, `TRANSIT_ENABLED`, `TRANSIT_ATTRIBUTION`, `OTP_*` | percorsi reali |
+| `BACKUP_HOUR`, `BACKUP_KEEP_DAYS`, `BACKUP_DIR`, `TZ` | backup ([Backup e ripristino](backup.md)) |
+
+Le impostazioni della mappa arrivano all'app dall'API: si cambiano senza ricompilare l'app, né web né Android.

@@ -1,0 +1,142 @@
+# Funzionalità
+
+## Accesso
+
+Gli account li crea un amministratore: chi non è invitato non riceve codici. Si entra con l'email e un codice di
+6 cifre che scade in 10 minuti, nella lingua dell'app. Sul web la sessione resta in un cookie HttpOnly, su Android
+nell'archivio sicuro del telefono.
+
+<div class="phones" markdown>
+<figure markdown>
+![Accesso](screens/login_email_mobile.png){ .screen }
+<figcaption>Accesso, con il cambio di lingua</figcaption>
+</figure>
+<figure markdown>
+![Utenti](screens/admin_users_mobile.png){ .screen }
+<figcaption>Gestione degli utenti (amministratori)</figcaption>
+</figure>
+<figure markdown>
+![Account](screens/account_mobile.png){ .screen }
+<figcaption>Account e lingua</figcaption>
+</figure>
+</div>
+
+## Luoghi
+
+Ogni persona salva i propri luoghi (musei, ristoranti, panorami…), indipendenti dai viaggi, e li organizza in
+collezioni e tag. Si cercano su OpenStreetMap; nome, categoria e orari di apertura arrivano già compilati.
+
+![Luoghi salvati](screens/places_desktop.png){ .screen }
+
+## Viaggi e giornate
+
+Un viaggio ha una giornata per ogni data. Le tappe nascono dai luoghi salvati o da una ricerca, si riordinano
+trascinandole e si spostano tra giornate. Gli orari si calcolano dall'ora di partenza: durata della visita più
+tempo della tratta. L'app segnala:
+
+- le tappe con **orario fisso** (visite prenotate) che non si riescono a rispettare;
+- quelle in cui si arriva **fuori dall'orario di apertura** (formato OpenStreetMap, es. `Tu-Su 09:00-19:00`).
+
+Con i **pernottamenti** la giornata parte dall'alloggio della notte prima e torna a quello della sera; si può
+scegliere un altro punto o nessuno.
+
+<div class="phones" markdown>
+<figure markdown>
+![Giornata](screens/trip_day_hotel_mobile.png){ .screen }
+<figcaption>Partenza e arrivo dall'hotel</figcaption>
+</figure>
+<figure markdown>
+![Orari non rispettati](screens/trip_day_late_mobile.png){ .screen }
+<figcaption>Avvisi su orari fissi e aperture</figcaption>
+</figure>
+<figure markdown>
+![Pernottamenti](screens/lodgings_mobile.png){ .screen }
+<figcaption>Pernottamenti</figcaption>
+</figure>
+</div>
+
+## Tratte
+
+Ogni tappa ha la tratta per arrivarci. La giornata ha un mezzo predefinito e ogni tratta può cambiarlo e
+scegliere tra le alternative. A piedi, in bici e in auto si scelgono anche le strade, toccando la mappa nei punti
+da cui passare. Con i mezzi pubblici l'app mostra linee, fermate, cambi e orari reali.
+
+![Scelta delle strade sulla mappa](screens/route_editor_desktop.png){ .screen }
+
+I servizi di percorso sono facoltativi: senza, i tempi sono stimati dalla distanza in linea d'aria e l'app lo
+indica. Vedi [Mappe e percorsi](mappe-e-percorsi.md).
+
+## Ottimizzazione dell'ordine
+
+"Ottimizza l'ordine" propone l'ordine di visita che riduce gli spostamenti, rispettando orari fissi, orari di
+apertura e punti di partenza e arrivo. Mostra il confronto con l'ordine attuale e cambia il viaggio solo se si
+applica.
+
+![Proposta di un nuovo ordine](screens/optimize_hotel_desktop.png){ .screen }
+
+## Insieme, in tempo reale
+
+I partecipanti hanno un ruolo: proprietario, può modificare, può vedere. Chi ha il viaggio aperto vede subito le
+modifiche degli altri e dove si trovano (anello giallo, iniziali accanto alla giornata). Se due persone cambiano
+la stessa tappa, la seconda viene avvisata e vede i dati aggiornati prima di salvare di nuovo.
+
+![Altri partecipanti collegati](screens/trip_live_desktop.png){ .screen }
+
+## Senza rete
+
+L'app conserva sul dispositivo i viaggi aperti e quelli in programma. Senza rete:
+
+- viaggi, luoghi e tratte già calcolate restano consultabili;
+- i dettagli di tappe e giornate e le spese si modificano e partono al ritorno della rete; i conflitti con le
+  modifiche degli altri vengono elencati;
+- su Android la **mappa offline** del viaggio (vie intorno a tappe e alloggi) si scarica dal menu del viaggio.
+
+<div class="phones" markdown>
+<figure markdown>
+![Offline](screens/trip_offline_mobile.png){ .screen }
+<figcaption>Viaggio consultato offline</figcaption>
+</figure>
+<figure markdown>
+![Mappa offline](screens/offline_map_saved_mobile.png){ .screen }
+<figcaption>Mappa offline scaricata</figcaption>
+</figure>
+</div>
+
+## Spese e documenti
+
+Spese con categoria, valuta (con il cambio), chi ha pagato e tra chi si divide; il riepilogo calcola i saldi e i
+pagamenti che pareggiano i conti, anche offline. Chi usa Tricount può collegare il tricount del gruppo.
+Biglietti e prenotazioni (PDF, immagini, testo, fino a 20 MB) si caricano e si collegano a giornate, tappe,
+pernottamenti o spese.
+
+<div class="phones" markdown>
+<figure markdown>
+![Spese](screens/budget_mobile.png){ .screen }
+<figcaption>Riepilogo delle spese</figcaption>
+</figure>
+<figure markdown>
+![Nuova spesa](screens/expense_dialog_mobile.png){ .screen }
+<figcaption>Nuova spesa</figcaption>
+</figure>
+<figure markdown>
+![Documenti](screens/documents_mobile.png){ .screen }
+<figcaption>Documenti del viaggio</figcaption>
+</figure>
+</div>
+
+## Italiano e inglese
+
+L'app usa la lingua del dispositivo se è italiano o inglese, altrimenti l'inglese; dalla schermata di accesso o
+dall'account si sceglie una lingua fissa. Date, numeri e importi seguono la lingua, e anche i messaggi del server
+e l'email con il codice arrivano nella lingua scelta.
+
+<div class="phones" markdown>
+<figure markdown>
+![Giornata in inglese](screens/en_trip_day_mobile.png){ .screen }
+<figcaption>La giornata in inglese</figcaption>
+</figure>
+<figure markdown>
+![Spese in inglese](screens/en_budget_mobile.png){ .screen }
+<figcaption>Spese con importi all'inglese</figcaption>
+</figure>
+</div>

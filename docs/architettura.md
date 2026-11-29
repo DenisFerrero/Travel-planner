@@ -1,0 +1,71 @@
+# Architettura
+
+```mermaid
+flowchart TB
+  subgraph Client["App Flutter (web e Android)"]
+    ui[Schermate] --> state[Riverpod]
+    state --> rest[dio: REST]
+    state --> hub[SignalR]
+    state --> store[(sembast: dati e coda offline)]
+    state --> tiles[(mappe offline)]
+  end
+  rest --> api
+  hub --> api
+  subgraph Server["API ASP.NET Core (.NET 10)"]
+    api[Endpoint e TripHub] --> services[Servizi applicativi]
+    services --> ef[EF Core + NetTopologySuite]
+    services --> routing[Percorsi: Valhalla, OTP, stime]
+    services --> solver[OR-Tools]
+    services --> mail[MailKit]
+    services --> files[Allegati su disco]
+  end
+  ef --> pg[(PostgreSQL + PostGIS)]
+```
+
+## Repository
+
+| Cartella | Contenuto |
+|---|---|
+| `app/` | client Flutter: `lib/core` (API, offline, mappe, tema, lingue), `lib/features` (accesso, luoghi, viaggi, amministrazione) |
+| `backend/src/TravelPlanner.Domain` | entità e regole (orari, pernottamenti, orari di apertura) |
+| `backend/src/TravelPlanner.Application` | casi d'uso, validazione, ottimizzazione, permessi |
+| `backend/src/TravelPlanner.Infrastructure` | database, servizi di percorso, geocodifica, email, archivio file |
+| `backend/src/TravelPlanner.Api` | endpoint, hub SignalR, autenticazione, lingue delle risposte |
+| `infra/` | compose di sviluppo e produzione, Caddy, script per regioni, basemap e backup |
+| `docs/` | questo sito |
+
+## Scelte principali
+
+**Il server è la fonte di verità.** Ogni modifica passa dall'API REST, che valida i permessi, ricalcola orari e
+tratte e restituisce il viaggio completo. Ogni modifica incrementa la versione del viaggio e finisce in un
+registro (`/api/trips/{id}/changes?since=N`) usato sia dal tempo reale sia dall'offline.
+
+**Tempo reale.** L'hub SignalR `/hubs/trips` avvisa i partecipanti collegati (`TripChanged`), che ricaricano il
+viaggio, e tiene la presenza (chi guarda quale giornata). I conflitti si riconoscono dalla versione che l'utente
+aveva davanti (`baseVersion`): se nel frattempo un altro ha cambiato lo stesso elemento, la risposta è 409.
+
+**Offline.** L'app salva le risposte del server in sembast (file privato su Android, IndexedDB sul web) e,
+senza rete, risponde con quelle. Le modifiche ammesse offline si applicano subito sul dispositivo (con gli stessi
+calcoli degli orari) e vanno in una coda inviata al ritorno della rete, con la loro `baseVersion`.
+
+**Mappe.** Il basemap è un file PMTiles letto a pezzi con richieste HTTP Range da un lettore scritto apposta
+(`lib/core/map/pmtiles.dart`); le mappe offline sono gli stessi tile salvati in un file per viaggio.
+
+**Servizi esterni facoltativi.** Valhalla, OpenTripPlanner e Photon possono mancare o non rispondere: l'API
+passa a stime dichiarate come tali e riprova da sola.
+
+**Lingue.** I testi dell'app sono in file ARB (italiano come modello). I messaggi del server sono scritti in
+italiano e tradotti al confine HTTP secondo `Accept-Language`. Vedi [Lingue](lingue.md).
+
+## Modello dei dati
+
+| Entità | Contenuto |
+|---|---|
+| `User`, `OtpCode`, `RefreshToken` | account su invito, codici di accesso, sessioni a rotazione |
+| `Place`, `Collection`, `Tag` | luoghi personali (`geography` PostGIS), collezioni e tag |
+| `Trip`, `TripMember` | viaggio, partecipanti con ruolo |
+| `TripDay`, `Stop` | giornate e tappe (copia di nome e coordinate del luogo); la tappa porta anche la tratta per arrivarci: mezzo, alternativa scelta, punti di passaggio |
+| `Lodging` | pernottamenti, da cui partenza e arrivo consigliati delle giornate |
+| `Expense`, `Attachment` | spese con divisione tra partecipanti, documenti |
+| `TripChange` | registro delle modifiche con versione |
+| `RouteCacheEntry` | percorsi già calcolati |

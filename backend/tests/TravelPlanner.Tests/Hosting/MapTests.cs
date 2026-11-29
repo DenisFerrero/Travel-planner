@@ -13,6 +13,22 @@ public class MapTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var client = await factory.CreateUserClientAsync();
         var config = await client.GetFromJsonAsync<MapConfigDto>("/api/map");
         Assert.Null(config!.Basemap);
+        Assert.Null(config.Tiles);
+    }
+
+    [Fact]
+    public async Task ConfiguredRasterTiles_ArePublishedToTheApp()
+    {
+        using var configured = factory.WithWebHostBuilder(b => b
+            .UseSetting("Map:TileUrl", "https://tiles.example.com/{z}/{x}/{y}.png")
+            .UseSetting("Map:TileAttribution", "© Esempio, © OpenStreetMap"));
+        var auth = await factory.LoginAsync(factory.CreateClient(), await factory.RegisterUserAsync());
+        var client = configured.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", auth.AccessToken);
+
+        var config = await client.GetFromJsonAsync<MapConfigDto>("/api/map");
+        Assert.Equal("https://tiles.example.com/{z}/{x}/{y}.png", config!.Tiles!.Url);
+        Assert.Equal("© Esempio, © OpenStreetMap", config.Tiles.Attribution);
     }
 
     [Fact]

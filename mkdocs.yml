@@ -1,0 +1,75 @@
+site_name: Travel Planner
+site_description: Pianificare viaggi, luoghi e giornate con percorsi a piedi, in bici, in auto e con i mezzi pubblici.
+site_url: https://denisferrero.github.io/Travel-planner/
+repo_url: https://github.com/DenisFerrero/Travel-planner
+repo_name: DenisFerrero/Travel-planner
+edit_uri: edit/main/docs/
+copyright: Dati delle mappe © OpenStreetMap contributors
+
+theme:
+  name: material
+  language: it
+  font: false
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Tema scuro
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Tema chiaro
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - content.code.copy
+    - search.highlight
+  icon:
+    logo: material/map-marker-path
+    repo: fontawesome/brands/github
+
+extra_css:
+  - stylesheets/extra.css
+
+# Gli screenshot sono i riferimenti grafici dei test dell'app (app/test/goldens), copiati a ogni build.
+hooks:
+  - docs/hooks/screens.py
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+
+nav:
+  - Panoramica: index.md
+  - Funzionalità: funzionalita.md
+  - Installazione:
+      - Produzione e aggiornamenti: produzione.md
+      - Mappe e percorsi: mappe-e-percorsi.md
+      - Backup e ripristino: backup.md
+      - App Android: android.md
+  - Sviluppo:
+      - Architettura: architettura.md
+      - Ambiente di sviluppo: sviluppo.md
+      - Lingue: lingue.md
+      - Pipeline CI/CD: ci-cd.md

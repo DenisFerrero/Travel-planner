@@ -12,8 +12,11 @@ final tripsRepositoryProvider = Provider<TripsRepository>((ref) => TripsReposito
 
 final routingStatusProvider = FutureProvider.autoDispose<RoutingStatus>((ref) => ref.watch(tripsRepositoryProvider).routingStatus());
 
+/// Mappa indicata dal server.
+final mapConfigProvider = FutureProvider<MapConfig>((ref) => ref.watch(tripsRepositoryProvider).mapConfig());
+
 /// Basemap vettoriale del server (nullo se non configurato: si usano i tile raster).
-final basemapConfigProvider = FutureProvider<BasemapConfig?>((ref) => ref.watch(tripsRepositoryProvider).basemap());
+final basemapConfigProvider = FutureProvider<BasemapConfig?>((ref) async => (await ref.watch(mapConfigProvider.future)).basemap);
 
 /// Le modifiche restituiscono il viaggio completo aggiornato, già con gli orari ricalcolati.
 class TripsRepository {
@@ -150,10 +153,9 @@ class TripsRepository {
     return RoutingStatus.fromJson(response.data!);
   }
 
-  Future<BasemapConfig?> basemap() async {
+  Future<MapConfig> mapConfig() async {
     final response = await callApi(() => _dio.get<Map<String, dynamic>>('/api/map'));
-    final basemap = response.data!['basemap'] as Map<String, dynamic>?;
-    return basemap == null ? null : BasemapConfig.fromJson(basemap, apiBaseUrl);
+    return MapConfig.fromJson(response.data!, apiBaseUrl);
   }
 
   Future<Trip> addStopFromPlace(String tripId, String dayId, String placeId) async =>

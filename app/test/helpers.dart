@@ -176,7 +176,7 @@ Future<void> pumpApp(
       profileLanguageSaverProvider.overrideWithValue((language) async => savedLanguages?.add(language)),
       ...overrides,
       // Niente tile dalla rete nei test: la mappa mostra solo tappe e percorsi.
-      mapTileUrlProvider.overrideWithValue(null),
+      rasterTilesProvider.overrideWithValue(null),
     ],
     child: const TravelPlannerApp(),
   ));

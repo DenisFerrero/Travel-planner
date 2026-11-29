@@ -1,0 +1,67 @@
+/* Stessi colori dell'app: inchiostro, carta, curve di livello, sentiero, acqua. */
+@font-face {
+  font-family: "Overpass";
+  src: url("../assets/fonts/Overpass-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Overpass";
+  src: url("../assets/fonts/Overpass-SemiBold.ttf") format("truetype");
+  font-weight: 500 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Overpass";
+  src: url("../assets/fonts/Overpass-ExtraBold.ttf") format("truetype");
+  font-weight: 700 900;
+  font-display: swap;
+}
+
+:root {
+  --md-text-font: "Overpass", system-ui, sans-serif;
+  --md-primary-fg-color: #12343b;
+  --md-primary-fg-color--light: #2f7f8a;
+  --md-primary-fg-color--dark: #0b2227;
+  --md-accent-fg-color: #2f7f8a;
+  --tp-trail: #f2b134;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #12343b;
+  --md-accent-fg-color: #f2b134;
+  --md-default-bg-color: #0f1f22;
+  --md-typeset-a-color: #7cc3cc;
+}
+
+[data-md-color-scheme="default"] {
+  --md-default-bg-color: #f7f9f7;
+}
+
+.md-header {
+  border-bottom: 3px solid var(--tp-trail);
+}
+
+/* Screenshot: desktop a tutta larghezza, mobile affiancati. */
+.md-typeset img.screen {
+  border: 1px solid #b9cbc4;
+  border-radius: 6px;
+}
+
+.md-typeset .phones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.md-typeset .phones figure {
+  margin: 0;
+}
+
+.md-typeset .phones figcaption {
+  font-size: 0.7rem;
+  color: var(--md-default-fg-color--light);
+}
