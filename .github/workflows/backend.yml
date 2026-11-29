@@ -16,8 +16,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
       - run: dotnet restore
@@ -29,6 +29,6 @@ jobs:
     if: github.workflow == 'backend'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # L'immagine di produzione deve continuare a compilarsi (stesso Dockerfile pubblicato su GHCR).
       - run: docker build -f backend/src/TravelPlanner.Api/Dockerfile -t travel-planner-api backend
