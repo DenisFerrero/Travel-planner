@@ -1190,5 +1190,36 @@
   "expenseStopOptional": "Tappa (facoltativa)",
   "expenseNoStop": "Nessuna tappa in particolare",
   "openingClosed": "Chiuso in questo giorno",
-  "tripAllTrips": "Tutti i viaggi"
+  "tripAllTrips": "Tutti i viaggi",
+  "coverageOutside": "{count, plural, =1{Un luogo del viaggio è fuori dalle zone coperte} other{{count} luoghi del viaggio sono fuori dalle zone coperte}} ({regions})",
+  "@coverageOutside": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "regions": {
+        "type": "String"
+      }
+    }
+  },
+  "coverageRouting": "lì i tempi di percorso sono stimati.",
+  "coverageMap": "lì la mappa è meno dettagliata e non si scarica per l'uso offline.",
+  "coverageBoth": "lì i tempi di percorso sono stimati e la mappa è meno dettagliata.",
+  "coveragePlaces": "Fuori zona: {places}",
+  "@coveragePlaces": {
+    "placeholders": {
+      "places": {
+        "type": "String"
+      }
+    }
+  },
+  "coverageMore": "{count, plural, =1{un altro} other{altri {count}}}",
+  "@coverageMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coverageHide": "Nascondi"
 }

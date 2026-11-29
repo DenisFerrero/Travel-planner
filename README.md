@@ -40,9 +40,11 @@ In produzione vanno impostati come segreti `Jwt__SigningKey`, `Security__HashPep
 Ogni utente salva i propri punti di interesse (`/api/places`), indipendenti dai viaggi, e li organizza in
 collezioni (`/api/collections`) e tag (`/api/tags`). L'elenco dei luoghi si filtra per testo, categoria, tag,
 collezione, area visibile della mappa (bbox) o distanza da un punto (PostGIS, colonna `geography`).
-La ricerca di nuovi luoghi usa OpenStreetMap tramite Photon (`/api/geocoding/search` e `/reverse`):
-in sviluppo l'istanza pubblica `photon.komoot.io` (uso moderato), in produzione un'istanza self-hosted
-(`Geocoding__PhotonBaseUrl`).
+La ricerca di nuovi luoghi usa OpenStreetMap tramite Photon (`/api/geocoding/search` e `/reverse`), nella lingua
+della richiesta: in sviluppo l'istanza pubblica `photon.komoot.io` (uso moderato), in produzione quella
+self-hosted del profilo `geocoding` (`infra/scripts/build-geocoding.sh`), che porta anche orari, sito e telefono,
+con l'istanza pubblica come riserva (`Geocoding__FallbackBaseUrl`). Le zone coperte dall'installazione sono in
+`GET /api/regions`.
 
 ## Viaggi, giornate e tappe
 

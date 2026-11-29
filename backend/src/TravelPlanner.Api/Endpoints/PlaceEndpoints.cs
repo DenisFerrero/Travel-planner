@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using TravelPlanner.Api.Auth;
+using TravelPlanner.Api.Localization;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Places;
 using TravelPlanner.Domain.Places;
@@ -75,20 +76,20 @@ public static class PlaceEndpoints
 
         var geocoding = app.MapGroup("/api/geocoding").WithTags("Ricerca luoghi").RequireAuthorization();
 
-        geocoding.MapGet("/search", async (string? q, double? lat, double? lon, int? limit, IGeocodingService geocoder, CancellationToken ct) =>
+        geocoding.MapGet("/search", async (string? q, double? lat, double? lon, int? limit, IGeocodingService geocoder, HttpContext http, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(q) || q.Trim().Length < 2)
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["q"] = ["Scrivi almeno 2 caratteri da cercare."] });
             if ((lat is null) != (lon is null))
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["near"] = ["Specifica sia lat sia lon."] });
-            return await Geocode(async () => Results.Ok(await geocoder.SearchAsync(q.Trim(), lat, lon, Math.Clamp(limit ?? 10, 1, 25), ct)));
+            return await Geocode(async () => Results.Ok(await geocoder.SearchAsync(q.Trim(), lat, lon, Math.Clamp(limit ?? 10, 1, 25), http.RequestLanguage(), ct)));
         });
 
-        geocoding.MapGet("/reverse", async (double lat, double lon, IGeocodingService geocoder, CancellationToken ct) =>
+        geocoding.MapGet("/reverse", async (double lat, double lon, IGeocodingService geocoder, HttpContext http, CancellationToken ct) =>
         {
             if (lat is < -90 or > 90 || lon is < -180 or > 180)
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["coordinates"] = ["Coordinate non valide."] });
-            return await Geocode(async () => await geocoder.ReverseAsync(lat, lon, ct) is { } result ? Results.Ok(result) : Results.NotFound());
+            return await Geocode(async () => await geocoder.ReverseAsync(lat, lon, http.RequestLanguage(), ct) is { } result ? Results.Ok(result) : Results.NotFound());
         });
 
         return app;
