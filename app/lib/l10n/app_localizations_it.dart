@@ -1,0 +1,1638 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Italian (`it`).
+class AppLocalizationsIt extends AppLocalizations {
+  AppLocalizationsIt([String locale = 'it']) : super(locale);
+
+  @override
+  String get appTitle => 'Travel Planner';
+
+  @override
+  String get commonRetry => 'Riprova';
+
+  @override
+  String get commonCancel => 'Annulla';
+
+  @override
+  String get commonClose => 'Chiudi';
+
+  @override
+  String get commonSave => 'Salva';
+
+  @override
+  String get commonDelete => 'Elimina';
+
+  @override
+  String get navTrips => 'Viaggi';
+
+  @override
+  String get navPlaces => 'Luoghi';
+
+  @override
+  String get navUsers => 'Utenti';
+
+  @override
+  String get navAccount => 'Account';
+
+  @override
+  String get errorNoServer =>
+      'Impossibile contattare il server. Controlla la connessione e riprova.';
+
+  @override
+  String errorGeneric(int code) {
+    return 'Si è verificato un errore (codice $code). Riprova.';
+  }
+
+  @override
+  String get offlineNotSaved =>
+      'Sei offline e questi dati non sono salvati sul dispositivo. Riprova quando torna la connessione.';
+
+  @override
+  String get offlineNeedsConnection =>
+      'Sei offline: questa modifica richiede la connessione. Da offline puoi cambiare i dettagli delle tappe e delle giornate.';
+
+  @override
+  String offlineEditStop(String name) {
+    return 'Modifica della tappa “$name”';
+  }
+
+  @override
+  String offlineDeleteStop(String name) {
+    return 'Eliminazione della tappa “$name”';
+  }
+
+  @override
+  String offlineEditDay(String day) {
+    return 'Modifica di $day';
+  }
+
+  @override
+  String offlineDeleteExpense(String name) {
+    return 'Eliminazione della spesa “$name”';
+  }
+
+  @override
+  String offlineNewExpense(String name) {
+    return 'Nuova spesa “$name”';
+  }
+
+  @override
+  String offlineEditExpense(String name) {
+    return 'Modifica della spesa “$name”';
+  }
+
+  @override
+  String get formerMember => 'Ex partecipante';
+
+  @override
+  String get loginTagline => 'Luoghi, giornate e percorsi in un unico piano.';
+
+  @override
+  String get loginInvalidEmail =>
+      'Inserisci un indirizzo email valido, ad esempio nome@esempio.it.';
+
+  @override
+  String get loginCodeLength => 'Il codice è composto da 6 cifre.';
+
+  @override
+  String get loginTitle => 'Accedi';
+
+  @override
+  String get loginCheckMail => 'Controlla la posta';
+
+  @override
+  String get loginEmailHint =>
+      'Inserisci l\'email del tuo account: ti invieremo un codice di accesso.';
+
+  @override
+  String loginCodeHint(String email) {
+    return 'Se $email è registrata, riceverai un codice di 6 cifre. Il codice scade tra 10 minuti.';
+  }
+
+  @override
+  String get fieldEmail => 'Email';
+
+  @override
+  String get loginCodeField => 'Codice';
+
+  @override
+  String get loginSendCode => 'Invia codice';
+
+  @override
+  String get loginInviteOnly =>
+      'Gli account sono creati dall\'amministratore. Se non ne hai uno, chiedi un invito.';
+
+  @override
+  String loginResendIn(int seconds) {
+    return 'Nuovo codice tra $seconds s';
+  }
+
+  @override
+  String get loginResend => 'Invia un nuovo codice';
+
+  @override
+  String get loginOtherEmail => 'Usa un\'altra email';
+
+  @override
+  String get adminNever => 'Mai';
+
+  @override
+  String get adminAddUser => 'Aggiungi utente';
+
+  @override
+  String get fieldName => 'Nome';
+
+  @override
+  String get fieldRole => 'Ruolo';
+
+  @override
+  String get adminLastLogin => 'Ultimo accesso';
+
+  @override
+  String adminLastLoginValue(String value) {
+    return 'Ultimo accesso: $value';
+  }
+
+  @override
+  String get adminActive => 'Attivo';
+
+  @override
+  String get roleUser => 'Utente';
+
+  @override
+  String get roleAdmin => 'Amministratore';
+
+  @override
+  String get adminAddUserHint =>
+      'La persona potrà accedere con questa email ricevendo un codice.';
+
+  @override
+  String get fieldNameOptional => 'Nome (facoltativo)';
+
+  @override
+  String get adminCanManage => 'Può aggiungere e disattivare utenti.';
+
+  @override
+  String get accountLogoutPendingTitle => 'Uscire senza inviare le modifiche?';
+
+  @override
+  String accountLogoutPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Ci sono $count modifiche fatte offline non ancora inviate: uscendo andranno perse. Torna online per inviarle.',
+      one: 'C’è una modifica fatta offline non ancora inviata: uscendo andrà persa. Torna online per inviarla.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountLogoutAnyway => 'Esci comunque';
+
+  @override
+  String get accountLogout => 'Esci';
+
+  @override
+  String get accountLanguage => 'Lingua';
+
+  @override
+  String get languageSystem => 'Dispositivo';
+
+  @override
+  String get placeCategorySight => 'Da vedere';
+
+  @override
+  String get placeCategoryMuseum => 'Museo';
+
+  @override
+  String get placeCategoryRestaurant => 'Ristorante';
+
+  @override
+  String get placeCategoryCafe => 'Caffè';
+
+  @override
+  String get placeCategoryBar => 'Bar';
+
+  @override
+  String get placeCategoryShop => 'Negozio';
+
+  @override
+  String get placeCategoryPark => 'Parco';
+
+  @override
+  String get placeCategoryViewpoint => 'Panorama';
+
+  @override
+  String get placeCategoryAccommodation => 'Alloggio';
+
+  @override
+  String get placeCategoryTransport => 'Trasporti';
+
+  @override
+  String get placeCategoryOther => 'Altro';
+
+  @override
+  String get placesDeleteTitle => 'Eliminare il luogo?';
+
+  @override
+  String placesDeleteBody(String name) {
+    return '“$name” sparirà dai tuoi luoghi. Le tappe dei viaggi che lo usano restano.';
+  }
+
+  @override
+  String get placesAdd => 'Aggiungi luogo';
+
+  @override
+  String get placesSearchHint => 'Cerca tra i tuoi luoghi';
+
+  @override
+  String get placesEmptyTitle => 'Nessun luogo salvato';
+
+  @override
+  String get placesEmptyBody =>
+      'Salva musei, ristoranti e panorami che vuoi vedere: li ritrovi qui quando costruisci le giornate di un viaggio.';
+
+  @override
+  String get placesNoMatch => 'Nessun luogo corrisponde alla ricerca.';
+
+  @override
+  String deleteNamed(String name) {
+    return 'Elimina $name';
+  }
+
+  @override
+  String placesSaved(String name) {
+    return '“$name” salvato nei tuoi luoghi.';
+  }
+
+  @override
+  String get placesSearchOsm => 'Cerca su OpenStreetMap';
+
+  @override
+  String get placesCollectionOptional => 'Collezione (facoltativa)';
+
+  @override
+  String get placesNoCollection => 'Nessuna';
+
+  @override
+  String get placesSearchPrompt =>
+      'Scrivi il nome di un luogo, una via o una città.';
+
+  @override
+  String get placesNoResults => 'Nessun risultato.';
+
+  @override
+  String get modeWalk => 'A piedi';
+
+  @override
+  String get modeBike => 'Bici';
+
+  @override
+  String get modeCar => 'Auto';
+
+  @override
+  String get modeTransit => 'Mezzi';
+
+  @override
+  String get modeWalkPhrase => 'a piedi';
+
+  @override
+  String get modeBikePhrase => 'in bici';
+
+  @override
+  String get modeCarPhrase => 'in auto';
+
+  @override
+  String get modeTransitPhrase => 'con i mezzi';
+
+  @override
+  String get roleViewer => 'Può vedere';
+
+  @override
+  String get roleEditor => 'Può modificare';
+
+  @override
+  String get roleOwner => 'Proprietario';
+
+  @override
+  String get transitBus => 'Bus';
+
+  @override
+  String get transitTram => 'Tram';
+
+  @override
+  String get transitSubway => 'Metro';
+
+  @override
+  String get transitRail => 'Treno';
+
+  @override
+  String get transitFunicular => 'Funicolare';
+
+  @override
+  String get transitFerry => 'Traghetto';
+
+  @override
+  String get transitWalk => 'A piedi';
+
+  @override
+  String get expenseLodging => 'Alloggio';
+
+  @override
+  String get expenseTransport => 'Trasporti';
+
+  @override
+  String get expenseFood => 'Cibo';
+
+  @override
+  String get expenseTickets => 'Biglietti e visite';
+
+  @override
+  String get expenseShopping => 'Acquisti';
+
+  @override
+  String get expenseOther => 'Altro';
+
+  @override
+  String get tripsTitle => 'I tuoi viaggi';
+
+  @override
+  String get tripsNew => 'Nuovo viaggio';
+
+  @override
+  String get tripsEmptyTitle => 'Nessun viaggio in programma';
+
+  @override
+  String get tripsEmptyBody =>
+      'Crea un viaggio con le date: le giornate si preparano da sole, poi aggiungi le tappe dai tuoi luoghi.';
+
+  @override
+  String tripsDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count giornate',
+      one: '1 giornata',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tripsStops(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tappe',
+      one: '1 tappa',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tripsMembers(int count) {
+    return '$count partecipanti';
+  }
+
+  @override
+  String get tripsAvailableOffline => 'Disponibile offline';
+
+  @override
+  String get tripsSharedEdit => 'Condiviso con te, puoi modificarlo';
+
+  @override
+  String get tripsSharedView => 'Condiviso con te in sola lettura';
+
+  @override
+  String get tripFormDatesHelp => 'Date del viaggio';
+
+  @override
+  String get tripFormConfirm => 'Conferma';
+
+  @override
+  String get tripFormNameRequired => 'Dai un nome al viaggio.';
+
+  @override
+  String get tripFormDatesRequired => 'Scegli le date di inizio e fine.';
+
+  @override
+  String get tripFormEditTitle => 'Modifica viaggio';
+
+  @override
+  String get tripFormNameHint => 'Es. Roma in primavera';
+
+  @override
+  String get tripFormDates => 'Date';
+
+  @override
+  String get tripFormDaysHint => 'Si crea una giornata per ogni data.';
+
+  @override
+  String tripFormEditDays(int count) {
+    return '$count giornate. Se sposti l’inizio, le giornate si spostano insieme alle loro tappe.';
+  }
+
+  @override
+  String tripFormNewDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Verranno create $count giornate.',
+      one: 'Verrà creata 1 giornata.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tripFormCreate => 'Crea viaggio';
+
+  @override
+  String get membersTitle => 'Partecipanti';
+
+  @override
+  String get membersIntro =>
+      'Chi partecipa vede il viaggio. Chi può modificare aggiunge e sposta le tappe; il proprietario gestisce anche i partecipanti.';
+
+  @override
+  String get membersAddPerson => 'Aggiungi una persona';
+
+  @override
+  String get membersNeedsAccount =>
+      'Deve avere già un account: gli account li crea l’amministratore.';
+
+  @override
+  String get membersAdd => 'Aggiungi';
+
+  @override
+  String membersYou(String name) {
+    return '$name (tu)';
+  }
+
+  @override
+  String membersChangeRole(String name) {
+    return 'Cambia ruolo di $name';
+  }
+
+  @override
+  String get membersLeave => 'Esci dal viaggio';
+
+  @override
+  String get membersRemove => 'Rimuovi dal viaggio';
+
+  @override
+  String get membersLeaveShort => 'Esci';
+
+  @override
+  String get tripSomeoneElse => 'Un altro partecipante';
+
+  @override
+  String tripUpdatedBy(String name) {
+    return '$name ha aggiornato il viaggio';
+  }
+
+  @override
+  String get tripDeletedTitle => 'Il viaggio è stato eliminato';
+
+  @override
+  String get tripRevokedTitle => 'Non partecipi più a questo viaggio';
+
+  @override
+  String get tripDeletedBody =>
+      'Un proprietario ha eliminato il viaggio con tutte le giornate e le tappe.';
+
+  @override
+  String get tripRevokedBody =>
+      'Un proprietario ti ha tolto dai partecipanti: il viaggio non è più visibile per te.';
+
+  @override
+  String get tripBackToTrips => 'Torna ai viaggi';
+
+  @override
+  String get tripDeleteTitle => 'Eliminare il viaggio?';
+
+  @override
+  String tripDeleteBody(String name) {
+    return '“$name” verrà eliminato con tutte le giornate e le tappe, anche per gli altri partecipanti.';
+  }
+
+  @override
+  String get tripDelete => 'Elimina viaggio';
+
+  @override
+  String get tripShowStops => 'Tappe';
+
+  @override
+  String get tripShowMap => 'Mappa';
+
+  @override
+  String get tripSectionPlan => 'Programma';
+
+  @override
+  String get tripSectionBudget => 'Spese';
+
+  @override
+  String get tripSectionDocuments => 'Documenti';
+
+  @override
+  String tripSectionDocumentsCount(int count) {
+    return 'Documenti ($count)';
+  }
+
+  @override
+  String tripSavedToday(String time) {
+    return 'Dati delle $time';
+  }
+
+  @override
+  String tripSavedOn(String date, String time) {
+    return 'Dati di $date, $time';
+  }
+
+  @override
+  String get tripMoreActions => 'Altre azioni';
+
+  @override
+  String get tripMenuEdit => 'Modifica nome e date';
+
+  @override
+  String get tripMenuLodgings => 'Pernottamenti';
+
+  @override
+  String get tripMenuOfflineMap => 'Mappa offline';
+
+  @override
+  String get tripReadOnly => 'Sola lettura';
+
+  @override
+  String get tripSavedCopyHint =>
+      'Copia salvata sul dispositivo: le modifiche degli altri arriveranno al ritorno della rete.';
+
+  @override
+  String get tripLodgingsSet => 'Indica dove dormi';
+
+  @override
+  String get tripLodgingsManage => 'Gestisci';
+
+  @override
+  String get tripLodgingsSeeAll => 'Vedi tutti';
+
+  @override
+  String get tripNoStops => 'Nessuna tappa';
+
+  @override
+  String get tripMapEmpty =>
+      'Le tappe della giornata compariranno qui, con i percorsi tra l’una e l’altra.';
+
+  @override
+  String offlineToSendShort(int count) {
+    return '$count da inviare';
+  }
+
+  @override
+  String offlineToSend(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count modifiche da inviare',
+      one: '1 modifica da inviare',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get offlineBarShort => 'Sei offline';
+
+  @override
+  String get offlineBar =>
+      'Sei offline. Stai usando i dati salvati sul dispositivo; le modifiche ai dettagli di tappe e giornate partono al ritorno della rete.';
+
+  @override
+  String get offlineSendingShort => 'Invio delle modifiche…';
+
+  @override
+  String get offlineSending => 'Invio delle modifiche fatte offline…';
+
+  @override
+  String get offlineServerUnreachable =>
+      'Il server non è ancora raggiungibile.';
+
+  @override
+  String offlineSent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Inviate $count modifiche fatte offline',
+      one: 'Inviata la modifica fatta offline',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String offlineRejectedTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count modifiche fatte offline non sono state applicate',
+      one: 'Una modifica fatta offline non è stata applicata',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String offlineOthersSent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Le altre $count sono state inviate.',
+      one: 'Un’altra è stata inviata.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get offlineRejectedHint =>
+      'Il viaggio mostra ora i dati aggiornati: puoi rifare le modifiche se servono ancora.';
+
+  @override
+  String get commonGotIt => 'Ho capito';
+
+  @override
+  String liveInTrip(String name) {
+    return '$name è nel viaggio';
+  }
+
+  @override
+  String liveViewingDay(String name, int day, String date) {
+    return '$name sta guardando il giorno $day ($date)';
+  }
+
+  @override
+  String liveNotConnected(String name) {
+    return '$name · non collegato';
+  }
+
+  @override
+  String get liveReconnecting => 'Riconnessione…';
+
+  @override
+  String get liveOffHint =>
+      'Le modifiche degli altri compariranno quando la connessione torna. Le tue vengono salvate come sempre.';
+
+  @override
+  String get liveOff => 'Aggiornamenti dal vivo non attivi';
+
+  @override
+  String get offlineMapInterrupted =>
+      'Scaricamento interrotto. Controlla la connessione e riprova.';
+
+  @override
+  String get omPreparing => 'Preparazione dello scaricamento…';
+
+  @override
+  String get omDownloading => 'Scaricamento della mappa';
+
+  @override
+  String omProgress(String done, String total) {
+    return '$done di $total';
+  }
+
+  @override
+  String get omCanClose =>
+      'Puoi chiudere questa finestra: lo scaricamento continua.';
+
+  @override
+  String get omCancelDownload => 'Annulla scaricamento';
+
+  @override
+  String omDownloadedAt(String date, String time) {
+    return 'Scaricata $date alle $time';
+  }
+
+  @override
+  String omOnDevice(String size) {
+    return '$size sul dispositivo';
+  }
+
+  @override
+  String get omStale =>
+      'Hai aggiunto luoghi dopo lo scaricamento: aggiorna la mappa per vederli anche senza rete.';
+
+  @override
+  String get omCoverage =>
+      'Tappe, alloggi e le vie intorno si vedono anche senza rete; il resto della zona con meno dettagli.';
+
+  @override
+  String get omUpdate => 'Aggiorna';
+
+  @override
+  String get omIntro =>
+      'Scarica sul telefono la mappa dei luoghi del viaggio, per consultarla anche senza rete: le vie intorno a tappe e alloggi e, con meno dettagli, il resto della zona.';
+
+  @override
+  String get omNoPlaces =>
+      'Aggiungi tappe o alloggi per scaricare la mappa della loro zona.';
+
+  @override
+  String get omNeedsConnection =>
+      'Serve la connessione per scaricare la mappa.';
+
+  @override
+  String get omComputing => 'Calcolo della dimensione…';
+
+  @override
+  String omSize(String size) {
+    return 'Occupa circa $size.';
+  }
+
+  @override
+  String get omDownload => 'Scarica';
+
+  @override
+  String get routeGone => 'Questa tratta non esiste più.';
+
+  @override
+  String routeMaxWaypoints(int count) {
+    return 'Al massimo $count punti di passaggio per tratta.';
+  }
+
+  @override
+  String get routeRemovePoint => 'Togli questo punto';
+
+  @override
+  String get routeEstimateSuffix => ' (stima)';
+
+  @override
+  String get routeTapToAdd =>
+      'Tocca la mappa nei punti da cui vuoi passare: il percorso si ricalcola.';
+
+  @override
+  String routeTapToEdit(int count) {
+    return 'Tocca un punto bianco per toglierlo, o la mappa per aggiungerne un altro (al massimo $count).';
+  }
+
+  @override
+  String get routeClearAll => 'Togli tutti i punti';
+
+  @override
+  String get commonDone => 'Fatto';
+
+  @override
+  String routeTitle(String name) {
+    return 'Strade per $name';
+  }
+
+  @override
+  String get addStopTitle => 'Aggiungi tappa';
+
+  @override
+  String get addStopUsed => 'Già in questa giornata';
+
+  @override
+  String get addStopMine => 'I miei luoghi';
+
+  @override
+  String get addStopSearchNew => 'Cerca nuovi';
+
+  @override
+  String get addStopFilterHint => 'Filtra per nome o indirizzo';
+
+  @override
+  String get addStopSearchHint => 'Es. Colosseo, Trastevere, Via del Corso';
+
+  @override
+  String get addStopNoSaved =>
+      'Non hai ancora luoghi salvati. Passa a “Cerca nuovi” per trovarne uno su OpenStreetMap.';
+
+  @override
+  String get addStopNoMatch =>
+      'Nessun luogo salvato corrisponde. Prova con “Cerca nuovi”.';
+
+  @override
+  String get addStopTypeMore =>
+      'Scrivi almeno due lettere: il luogo scelto viene salvato anche tra i tuoi luoghi.';
+
+  @override
+  String get addStopNoResults =>
+      'Nessun risultato. Prova con un altro nome o aggiungi la città.';
+
+  @override
+  String stopMoved(String name, String date) {
+    return '“$name” spostata a $date.';
+  }
+
+  @override
+  String stopRemoved(String name) {
+    return '“$name” rimossa dalla giornata.';
+  }
+
+  @override
+  String get dayFreeTitle => 'Giornata libera';
+
+  @override
+  String get dayFreeBodyEdit =>
+      'Aggiungi le tappe dai tuoi luoghi salvati o cercandole su OpenStreetMap: gli orari si calcolano da soli.';
+
+  @override
+  String get dayFreeBody => 'Non ci sono ancora tappe in questa giornata.';
+
+  @override
+  String dayHeading(int day, String date) {
+    return 'Giorno $day, $date';
+  }
+
+  @override
+  String get dayUntitled => 'Giornata senza titolo';
+
+  @override
+  String get dayEdit => 'Modifica giornata';
+
+  @override
+  String dayStartsAt(String time) {
+    return 'Partenza $time';
+  }
+
+  @override
+  String dayDefaultMode(String mode) {
+    return 'Di base $mode';
+  }
+
+  @override
+  String dayExpectedEnd(String time) {
+    return 'Fine prevista $time';
+  }
+
+  @override
+  String dayExpectedArrival(String time) {
+    return 'Arrivo previsto $time';
+  }
+
+  @override
+  String get nextDaySuffix => ' (giorno dopo)';
+
+  @override
+  String dayTravelTime(String duration) {
+    return '$duration in movimento';
+  }
+
+  @override
+  String get dayEstimatedSuffix => ' (stimati)';
+
+  @override
+  String get dayPartlyEstimatedSuffix => ' (in parte stimati)';
+
+  @override
+  String dayLate(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count orari non rispettati',
+      one: '1 orario non rispettato',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dayClosed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tappe fuori orario di apertura',
+      one: '1 tappa fuori orario di apertura',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dayOptimize => 'Ottimizza l’ordine';
+
+  @override
+  String get anchorSuggested => 'Consigliato dai pernottamenti';
+
+  @override
+  String get anchorLodging => 'Pernottamento scelto';
+
+  @override
+  String get anchorPoint => 'Punto scelto';
+
+  @override
+  String get anchorStart => 'Partenza';
+
+  @override
+  String get anchorEnd => 'Arrivo';
+
+  @override
+  String stopAt(String time) {
+    return 'Alle $time';
+  }
+
+  @override
+  String stopLate(String duration) {
+    return 'Arrivo $duration dopo l’orario fissato';
+  }
+
+  @override
+  String stopWait(String duration) {
+    return '$duration liberi prima di questa tappa';
+  }
+
+  @override
+  String get stopActions => 'Azioni sulla tappa';
+
+  @override
+  String get stopEdit => 'Modifica';
+
+  @override
+  String get stopMove => 'Sposta in un’altra giornata';
+
+  @override
+  String get stopRemove => 'Rimuovi dalla giornata';
+
+  @override
+  String get dragToReorder => 'Trascina per riordinare';
+
+  @override
+  String openingHoursSuffix(String hours) {
+    return ' (orari del giorno: $hours)';
+  }
+
+  @override
+  String openingBefore(String time) {
+    return 'Si arriva prima dell’apertura: apre alle $time';
+  }
+
+  @override
+  String openingClosesDuring(String time) {
+    return 'Chiude alle $time, prima della fine della visita';
+  }
+
+  @override
+  String get openingAfter => 'Si arriva dopo la chiusura';
+
+  @override
+  String get estimateDisabled =>
+      'Il calcolo dei percorsi non è attivo sul server: tempo stimato sulla distanza in linea d’aria.';
+
+  @override
+  String get estimateUnavailable =>
+      'Il servizio dei percorsi non risponde: tempo stimato sulla distanza in linea d’aria. Riapri più tardi per il percorso reale.';
+
+  @override
+  String get estimateNoRoute =>
+      'Nessun percorso trovato con questo mezzo: tempo stimato sulla distanza in linea d’aria.';
+
+  @override
+  String get estimatePending =>
+      'Percorso in calcolo: per ora un tempo stimato sulla distanza in linea d’aria.';
+
+  @override
+  String get estimate => 'stima';
+
+  @override
+  String get legIndicativeTimes => 'Orari indicativi';
+
+  @override
+  String legDepartArrive(String departure, String arrival) {
+    return 'Partenza $departure, arrivo $arrival';
+  }
+
+  @override
+  String legUseDayMode(String mode) {
+    return 'Usa il mezzo della giornata ($mode)';
+  }
+
+  @override
+  String get legBeyondCalendar =>
+      'Orari indicativi: la data è oltre il calendario pubblicato dall’azienda, si usano le corse dello stesso giorno della settimana.';
+
+  @override
+  String get legPickStreets => 'Scegli le strade sulla mappa';
+
+  @override
+  String legEditWaypoints(int count) {
+    return 'Modifica i punti di passaggio ($count)';
+  }
+
+  @override
+  String get legRoute => 'Percorso';
+
+  @override
+  String get legRoutes => 'Percorsi possibili';
+
+  @override
+  String get legHowToGetThere => 'Come arrivare';
+
+  @override
+  String legTransfers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cambi',
+      one: '1 cambio',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get legRecommended => 'Percorso consigliato';
+
+  @override
+  String legAlternative(int n) {
+    return 'Alternativa $n';
+  }
+
+  @override
+  String stepWalkTo(String place) {
+    return 'A piedi fino a $place';
+  }
+
+  @override
+  String stepTowards(String headsign) {
+    return ' verso $headsign';
+  }
+
+  @override
+  String stepBoardAlight(String from, String to) {
+    return 'Sali a $from, scendi a $to';
+  }
+
+  @override
+  String get stepStop => 'fermata';
+
+  @override
+  String get optApplied =>
+      'Nuovo ordine applicato: orari e tratte sono stati ricalcolati.';
+
+  @override
+  String get optNoStops => 'Questa giornata non ha tappe.';
+
+  @override
+  String optIntro(String mode) {
+    return 'L’ordine che riduce gli spostamenti $mode, rispettando orari fissi e orari di apertura. Niente cambia finché non lo applichi.';
+  }
+
+  @override
+  String optStartFrom(String name) {
+    return 'Parti da $name';
+  }
+
+  @override
+  String optArriveAt(String name) {
+    return 'Arrivi a $name';
+  }
+
+  @override
+  String optFinishAt(String name) {
+    return 'Finisci a $name';
+  }
+
+  @override
+  String get optProposed => 'Ordine proposto';
+
+  @override
+  String get optCurrent => 'Ordine attuale';
+
+  @override
+  String get optEstimated =>
+      'Tempi stimati sulla distanza in linea d’aria: il servizio dei percorsi non è disponibile.';
+
+  @override
+  String get optKeepCurrent => 'Tieni l’ordine attuale';
+
+  @override
+  String get optApply => 'Applica';
+
+  @override
+  String get optAlreadyBest => 'L’ordine attuale è già il migliore trovato.';
+
+  @override
+  String get optTravelling => 'In movimento';
+
+  @override
+  String get optDayEnd => 'Fine della giornata';
+
+  @override
+  String optArrivalAt(String name) {
+    return 'Arrivo a $name';
+  }
+
+  @override
+  String get optLate => 'Ritardo sugli orari fissi';
+
+  @override
+  String get optClosed => 'Tappe fuori orario di apertura';
+
+  @override
+  String optWasNumber(int n) {
+    return 'prima era la $nª';
+  }
+
+  @override
+  String optLateBy(String duration) {
+    return '$duration di ritardo';
+  }
+
+  @override
+  String get optOutsideHours => 'fuori orario di apertura';
+
+  @override
+  String lodgingNights(int count, String from, String to) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notti',
+      one: '1 notte',
+    );
+    return '$_temp0, da $from a $to';
+  }
+
+  @override
+  String get lodgingsIntro =>
+      'L’alloggio diventa la partenza consigliata del mattino dopo e l’arrivo della sera, anche nell’ottimizzazione dell’ordine. In ogni giornata puoi scegliere un altro punto.';
+
+  @override
+  String get lodgingsNone => 'Nessun pernottamento indicato.';
+
+  @override
+  String lodgingsUncovered(String dates) {
+    return 'Senza alloggio la notte di $dates';
+  }
+
+  @override
+  String get lodgingsAdd => 'Aggiungi pernottamento';
+
+  @override
+  String get lodgingWhere => 'Dove dormi?';
+
+  @override
+  String get lodgingWhereHint => 'Hotel, appartamento, campeggio…';
+
+  @override
+  String get lodgingPlaceRequired => 'Scegli dove si trova l’alloggio.';
+
+  @override
+  String lodgingRemoved(String name) {
+    return '“$name” rimosso dai pernottamenti.';
+  }
+
+  @override
+  String get lodgingNew => 'Nuovo pernottamento';
+
+  @override
+  String get lodgingEdit => 'Modifica pernottamento';
+
+  @override
+  String get lodgingPickPlace => 'Scegli il luogo';
+
+  @override
+  String get lodgingPickPlaceHint =>
+      'Dai tuoi luoghi o cercandolo su OpenStreetMap';
+
+  @override
+  String get lodgingTapToChange => 'Tocca per cambiare';
+
+  @override
+  String get lodgingFirstNight => 'Prima notte';
+
+  @override
+  String get lodgingNightsField => 'Notti';
+
+  @override
+  String lodgingCheckout(String date) {
+    return 'Partenza $date';
+  }
+
+  @override
+  String get lodgingNotes => 'Note (prenotazione, orari del check-in…)';
+
+  @override
+  String get planClearTime => 'Togli orario';
+
+  @override
+  String get dayTitleField => 'Titolo';
+
+  @override
+  String get dayTitleHint => 'Es. Roma antica';
+
+  @override
+  String get dayStartTime => 'Ora di partenza';
+
+  @override
+  String get dayStartTimeHelp => 'Gli orari delle tappe partono da qui.';
+
+  @override
+  String get dayModeField => 'Come ci si sposta';
+
+  @override
+  String get dayModeHelp => 'Vale per le tratte senza un mezzo scelto.';
+
+  @override
+  String get dayStartFrom => 'Si parte da';
+
+  @override
+  String get dayEndAt => 'La sera si arriva a';
+
+  @override
+  String get fieldNotes => 'Note';
+
+  @override
+  String get anchorCustomHint =>
+      'Un punto qualsiasi, es. una tappa del viaggio on the road';
+
+  @override
+  String get anchorNoLodgings =>
+      'Aggiungi i pernottamenti per avere partenza e arrivo consigliati.';
+
+  @override
+  String get anchorAutoNone => 'Consigliato (nessun alloggio)';
+
+  @override
+  String anchorAuto(String name) {
+    return 'Consigliato: $name';
+  }
+
+  @override
+  String get anchorOther => 'Un altro punto…';
+
+  @override
+  String get anchorNone => 'Nessuno: dalla prima all’ultima tappa';
+
+  @override
+  String get stopNameRequired => 'Il nome è obbligatorio.';
+
+  @override
+  String get stopEditTitle => 'Modifica tappa';
+
+  @override
+  String get stopDuration => 'Durata della visita';
+
+  @override
+  String get stopFixedTime => 'Orario fisso (facoltativo)';
+
+  @override
+  String get stopFixedTimeHelp =>
+      'Per visite prenotate o appuntamenti: la tappa non inizia prima di quest’ora.';
+
+  @override
+  String get stopArrivalTime => 'Orario di arrivo';
+
+  @override
+  String get stopOpeningHours => 'Orari di apertura';
+
+  @override
+  String get stopOpeningHoursHelp =>
+      'Facoltativi, nel formato OpenStreetMap: es. Mo-Fr 09:00-13:00,15:00-19:00; Sa 10:00-13:00';
+
+  @override
+  String get stopNotesHint => 'Biglietti, prenotazioni, cosa non perdere';
+
+  @override
+  String get moveTo => 'Sposta in';
+
+  @override
+  String dayStopsLower(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tappe',
+      one: '1 tappa',
+      zero: 'nessuna tappa',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String docTooLarge(String name) {
+    return '“$name” supera 20 MB: caricane una versione più leggera.';
+  }
+
+  @override
+  String get docUpload => 'Carica documento';
+
+  @override
+  String get docEmptyTitle => 'Nessun documento';
+
+  @override
+  String get docEmptyBodyEdit =>
+      'Carica biglietti, prenotazioni e mappe (PDF, immagini o testo, fino a 20 MB): tutti i partecipanti li avranno a portata di mano.';
+
+  @override
+  String get docEmptyBody =>
+      'Biglietti e prenotazioni caricati dai partecipanti compariranno qui.';
+
+  @override
+  String docCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count documenti',
+      one: '1 documento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String docLinkExpense(String name) {
+    return 'Spesa: $name';
+  }
+
+  @override
+  String docLinkLodging(String name) {
+    return 'Pernottamento: $name';
+  }
+
+  @override
+  String docLinkDay(int day, String name) {
+    return 'Giorno $day, $name';
+  }
+
+  @override
+  String docOpenFailed(String name) {
+    return 'Non è stato possibile aprire “$name”.';
+  }
+
+  @override
+  String get docDeleteTitle => 'Eliminare il documento?';
+
+  @override
+  String docDeleteBody(String name) {
+    return '“$name” verrà eliminato anche per gli altri partecipanti.';
+  }
+
+  @override
+  String docDeleted(String name) {
+    return '“$name” eliminato.';
+  }
+
+  @override
+  String docMeta(String size, String name, String date) {
+    return '$size, caricato da $name $date';
+  }
+
+  @override
+  String get docActions => 'Azioni sul documento';
+
+  @override
+  String get docOpen => 'Apri';
+
+  @override
+  String get docDownload => 'Scarica';
+
+  @override
+  String get docLinkTo => 'Collega a…';
+
+  @override
+  String docUploaded(String name) {
+    return '“$name” caricato.';
+  }
+
+  @override
+  String get docWholeTrip => 'Tutto il viaggio';
+
+  @override
+  String get docLinkTitle => 'Collega il documento';
+
+  @override
+  String get docLinkedTo => 'Collegato a';
+
+  @override
+  String get docLinkedToHelp =>
+      'Lo ritrovi accanto alla giornata, alla tappa o alla spesa';
+
+  @override
+  String get docUploading => 'Caricamento…';
+
+  @override
+  String get docUploadShort => 'Carica';
+
+  @override
+  String get expenseAdd => 'Aggiungi spesa';
+
+  @override
+  String get expenseEmptyTitle => 'Nessuna spesa registrata';
+
+  @override
+  String get expenseEmptyBodyEdit =>
+      'Segna alloggi, biglietti e pasti man mano: vedrai quanto costa il viaggio e chi deve dare quanto a chi.';
+
+  @override
+  String get expenseEmptyBody =>
+      'Quando i partecipanti segneranno le spese, qui troverai il totale e i conti da pareggiare.';
+
+  @override
+  String get expenseFab => 'Spesa';
+
+  @override
+  String get linkOpenFailed => 'Non è stato possibile aprire il link.';
+
+  @override
+  String get linkUnlinked => 'Link scollegato dal viaggio.';
+
+  @override
+  String get linkTricount => 'Collega il tricount del gruppo';
+
+  @override
+  String linkOpenIn(String name) {
+    return 'Apri in $name';
+  }
+
+  @override
+  String get linkManage => 'Gestisci il link';
+
+  @override
+  String get linkChange => 'Cambia link';
+
+  @override
+  String get linkUnlink => 'Scollega';
+
+  @override
+  String linkGroupSplits(String name) {
+    return 'Il gruppo divide le spese su $name';
+  }
+
+  @override
+  String get linkGroupSplitsHint =>
+      'Qui puoi segnarle per vederle insieme al programma.';
+
+  @override
+  String get linkInvalid => 'Incolla il link completo, che inizia con https://';
+
+  @override
+  String get linkTricountHelp =>
+      'In Tricount apri il tricount del viaggio, scegli di invitare qualcuno e copia il link. Tutti i partecipanti lo troveranno qui, nella scheda Spese.';
+
+  @override
+  String get linkTricountField => 'Link del tricount';
+
+  @override
+  String get budgetTotal => 'Spesa totale';
+
+  @override
+  String budgetCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count spese',
+      one: '1 spesa',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String budgetPerPerson(String amount) {
+    return '$amount a testa';
+  }
+
+  @override
+  String get budgetByCategory => 'Per categoria';
+
+  @override
+  String get budgetBalances => 'Conti tra i partecipanti';
+
+  @override
+  String budgetFormerMember(String name) {
+    return '$name (non partecipa più)';
+  }
+
+  @override
+  String budgetPaidShare(String paid, String share) {
+    return 'Ha pagato $paid, quota $share';
+  }
+
+  @override
+  String get budgetEven => 'in pari';
+
+  @override
+  String get budgetSettled => 'I conti sono in pari';
+
+  @override
+  String get budgetToSettle => 'Per pareggiare';
+
+  @override
+  String get budgetNobodyOwes => 'Nessuno deve niente agli altri.';
+
+  @override
+  String get budgetGivesTo => ' dà a ';
+
+  @override
+  String get docWholeTripGroup => 'Tutto il viaggio';
+
+  @override
+  String listAnd(String rest, String last) {
+    return '$rest e $last';
+  }
+
+  @override
+  String get expenseSplitAll => 'divisa tra tutti';
+
+  @override
+  String expenseSplitOnly(String name) {
+    return 'solo per $name';
+  }
+
+  @override
+  String expenseSplitBetween(String names) {
+    return 'divisa tra $names';
+  }
+
+  @override
+  String expensePaidBy(String name) {
+    return 'Pagata da $name';
+  }
+
+  @override
+  String get formerSuffix => ' (ex)';
+
+  @override
+  String get expenseErrDescription => 'Scrivi a cosa si riferisce.';
+
+  @override
+  String get expenseErrAmount => 'Importo non valido, es. 12,50.';
+
+  @override
+  String get expenseErrRate => 'Indica il cambio.';
+
+  @override
+  String get expenseErrPaidBy => 'Chi ha pagato?';
+
+  @override
+  String get expenseErrSplit => 'Scegli almeno una persona.';
+
+  @override
+  String expenseDeleted(String name) {
+    return '“$name” eliminata dalle spese.';
+  }
+
+  @override
+  String get expenseNew => 'Nuova spesa';
+
+  @override
+  String get expenseEdit => 'Modifica spesa';
+
+  @override
+  String get expenseDelete => 'Elimina spesa';
+
+  @override
+  String get expenseDescription => 'Descrizione';
+
+  @override
+  String get expenseDescriptionHint => 'Es. Cena a Trastevere';
+
+  @override
+  String get expenseAmount => 'Importo';
+
+  @override
+  String get expenseCurrency => 'Valuta';
+
+  @override
+  String expenseRate(String from, String to) {
+    return 'Cambio: 1 $from in $to';
+  }
+
+  @override
+  String get expenseRateHelp => 'Il valore del cambio il giorno della spesa';
+
+  @override
+  String expenseRateEquals(String amount) {
+    return 'Pari a $amount';
+  }
+
+  @override
+  String get expenseCategory => 'Categoria';
+
+  @override
+  String get expensePaidByField => 'Pagata da';
+
+  @override
+  String get expenseSplitField => 'Divisa tra';
+
+  @override
+  String get expenseEveryone => 'Tutti';
+
+  @override
+  String get expenseOnePerson => 'Tutto a carico di una persona';
+
+  @override
+  String expenseAboutEach(String amount) {
+    return 'Circa $amount a testa';
+  }
+
+  @override
+  String get expenseDayOptional => 'Giornata (facoltativa)';
+
+  @override
+  String get expenseStopOptional => 'Tappa (facoltativa)';
+
+  @override
+  String get expenseNoStop => 'Nessuna tappa in particolare';
+
+  @override
+  String get openingClosed => 'Chiuso in questo giorno';
+
+  @override
+  String get tripAllTrips => 'Tutti i viaggi';
+}

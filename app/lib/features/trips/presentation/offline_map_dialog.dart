@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n.dart';
 import '../../../core/formatting.dart';
 import '../../../core/offline/connectivity.dart';
 import '../../../core/theme/app_theme.dart';
@@ -60,17 +61,17 @@ class _OfflineMapDialogState extends ConsumerState<_OfflineMapDialog> {
     } else if (state.downloading) {
       final total = state.total;
       body = [
-        Text(total == null ? 'Preparazione dello scaricamento…' : 'Scaricamento della mappa', style: textTheme.titleSmall),
+        Text(total == null ? l10n.omPreparing : l10n.omDownloading, style: textTheme.titleSmall),
         const SizedBox(height: 12),
         LinearProgressIndicator(value: total == null || total == 0 ? null : state.downloaded! / total),
         const SizedBox(height: 8),
-        if (total != null) Text('${Fmt.fileSize(state.downloaded!)} di ${Fmt.fileSize(total)}', style: muted),
+        if (total != null) Text(l10n.omProgress(Fmt.fileSize(state.downloaded!), Fmt.fileSize(total)), style: muted),
         const SizedBox(height: 12),
-        Text('Puoi chiudere questa finestra: lo scaricamento continua.', style: muted),
+        Text(l10n.omCanClose, style: muted),
       ];
       actions = [
-        TextButton(onPressed: _controller.cancel, child: const Text('Annulla scaricamento')),
-        FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Chiudi')),
+        TextButton(onPressed: _controller.cancel, child: Text(l10n.omCancelDownload)),
+        FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.commonClose)),
       ];
     } else if (area != null) {
       final at = area.downloadedAt;
@@ -83,8 +84,8 @@ class _OfflineMapDialogState extends ConsumerState<_OfflineMapDialog> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Scaricata ${Fmt.shortDate(at)} alle ${Fmt.clock(at.hour * 60 + at.minute)}', style: textTheme.titleSmall),
-                  Text('${Fmt.fileSize(area.bytes)} sul dispositivo', style: muted),
+                  Text(l10n.omDownloadedAt(Fmt.shortDate(at), Fmt.clock(at.hour * 60 + at.minute)), style: textTheme.titleSmall),
+                  Text(l10n.omOnDevice(Fmt.fileSize(area.bytes)), style: muted),
                 ],
               ),
             ),
@@ -92,49 +93,48 @@ class _OfflineMapDialogState extends ConsumerState<_OfflineMapDialog> {
         ),
         const SizedBox(height: 16),
         if (stale)
-          note(Icons.update, 'Hai aggiunto luoghi dopo lo scaricamento: aggiorna la mappa per vederli anche senza rete.', AppColors.trail)
+          note(Icons.update, l10n.omStale, AppColors.trail)
         else
-          Text('Tappe, alloggi e le vie intorno si vedono anche senza rete; il resto della zona con meno dettagli.', style: muted),
+          Text(l10n.omCoverage, style: muted),
       ];
       actions = [
-        TextButton(onPressed: _controller.delete, child: const Text('Elimina')),
+        TextButton(onPressed: _controller.delete, child: Text(l10n.commonDelete)),
         if (stale)
-          FilledButton(onPressed: offline ? null : () => _controller.download(_points), child: const Text('Aggiorna'))
+          FilledButton(onPressed: offline ? null : () => _controller.download(_points), child: Text(l10n.omUpdate))
         else ...[
-          OutlinedButton(onPressed: offline ? null : () => _controller.download(_points), child: const Text('Aggiorna')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Chiudi')),
+          OutlinedButton(onPressed: offline ? null : () => _controller.download(_points), child: Text(l10n.omUpdate)),
+          FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.commonClose)),
         ],
       ];
     } else {
       final estimate = state.estimate;
       body = [
         Text(
-          'Scarica sul telefono la mappa dei luoghi del viaggio, per consultarla anche senza rete: le vie intorno a '
-          'tappe e alloggi e, con meno dettagli, il resto della zona.',
+          l10n.omIntro,
           style: textTheme.bodyMedium,
         ),
         const SizedBox(height: 12),
         if (_points.isEmpty)
-          Text('Aggiungi tappe o alloggi per scaricare la mappa della loro zona.', style: muted)
+          Text(l10n.omNoPlaces, style: muted)
         else if (offline && estimate == null)
-          Text('Serve la connessione per scaricare la mappa.', style: muted)
+          Text(l10n.omNeedsConnection, style: muted)
         else if (estimate == null)
-          Text('Calcolo della dimensione…', style: muted)
+          Text(l10n.omComputing, style: muted)
         else
-          Text('Occupa circa ${Fmt.fileSize(estimate)}.', style: muted),
+          Text(l10n.omSize(Fmt.fileSize(estimate)), style: muted),
       ];
       actions = [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Chiudi')),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.commonClose)),
         FilledButton.icon(
           onPressed: _points.isEmpty || offline ? null : () => _controller.download(_points),
           icon: const Icon(Icons.download, size: 20),
-          label: const Text('Scarica'),
+          label: Text(l10n.omDownload),
         ),
       ];
     }
 
     return AlertDialog(
-      title: const Text('Mappa offline'),
+      title: Text(l10n.tripMenuOfflineMap),
       content: SizedBox(
         width: 440,
         child: Column(

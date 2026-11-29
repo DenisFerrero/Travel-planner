@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n.dart';
 import '../../../core/formatting.dart';
 import '../../../core/theme/app_theme.dart';
 import '../application/trip_controller.dart';
@@ -44,7 +45,7 @@ class _TimeField extends StatelessWidget {
           helperText: helper,
           helperMaxLines: 2,
           suffixIcon: value != null && onClear != null
-              ? IconButton(tooltip: 'Togli orario', onPressed: onClear, icon: const Icon(Icons.close))
+              ? IconButton(tooltip: l10n.planClearTime, onPressed: onClear, icon: const Icon(Icons.close))
               : const Icon(Icons.schedule),
         ),
         child: value == null ? null : Text(value!, style: Theme.of(context).textTheme.bodyLarge),
@@ -84,8 +85,8 @@ class _FormDialog extends StatelessWidget {
         ),
       ),
       actions: [
-        TextButton(onPressed: busy ? null : () => Navigator.of(context).pop(), child: const Text('Annulla')),
-        FilledButton(onPressed: busy ? null : onSave, child: const Text('Salva')),
+        TextButton(onPressed: busy ? null : () => Navigator.of(context).pop(), child: Text(l10n.commonCancel)),
+        FilledButton(onPressed: busy ? null : onSave, child: Text(l10n.commonSave)),
       ],
     );
   }
@@ -168,15 +169,15 @@ class _DayDialogState extends ConsumerState<_DayDialog> {
           controller: _title,
           autofocus: true,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(labelText: 'Titolo', hintText: 'Es. Roma antica'),
+          decoration: InputDecoration(labelText: l10n.dayTitleField, hintText: l10n.dayTitleHint),
         ),
         const SizedBox(height: 16),
         _TimeField(
-          label: 'Ora di partenza',
+          label: l10n.dayStartTime,
           value: _startTime,
-          helper: 'Gli orari delle tappe partono da qui.',
+          helper: l10n.dayStartTimeHelp,
           onPick: () async {
-            final picked = await _pickTime(context, _startTime, 'Ora di partenza');
+            final picked = await _pickTime(context, _startTime, l10n.dayStartTime);
             if (picked != null) setState(() => _startTime = _formatTime(picked));
           },
         ),
@@ -184,7 +185,7 @@ class _DayDialogState extends ConsumerState<_DayDialog> {
         DropdownButtonFormField<TravelMode>(
           initialValue: _mode,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Come ci si sposta', helperText: 'Vale per le tratte senza un mezzo scelto.', helperMaxLines: 2),
+          decoration: InputDecoration(labelText: l10n.dayModeField, helperText: l10n.dayModeHelp, helperMaxLines: 2),
           items: [
             for (final m in TravelMode.values)
               DropdownMenuItem(value: m, child: Row(children: [Icon(m.icon, size: 20), const SizedBox(width: 10), Text(m.label)])),
@@ -194,7 +195,7 @@ class _DayDialogState extends ConsumerState<_DayDialog> {
         const SizedBox(height: 16),
         _AnchorField(
           key: const Key('day-start'),
-          label: 'Si parte da',
+          label: l10n.dayStartFrom,
           setting: _start ?? widget.day.startSetting,
           suggested: widget.day.startSetting.kind == AnchorKind.auto ? widget.day.start?.name : null,
           lodgings: ref.watch(tripControllerProvider(widget.tripId)).value?.lodgings ?? const [],
@@ -203,14 +204,14 @@ class _DayDialogState extends ConsumerState<_DayDialog> {
         const SizedBox(height: 16),
         _AnchorField(
           key: const Key('day-end'),
-          label: 'La sera si arriva a',
+          label: l10n.dayEndAt,
           setting: _end ?? widget.day.endSetting,
           suggested: widget.day.endSetting.kind == AnchorKind.auto ? widget.day.end?.name : null,
           lodgings: ref.watch(tripControllerProvider(widget.tripId)).value?.lodgings ?? const [],
           onChanged: (s) => setState(() => _end = s),
         ),
         const SizedBox(height: 16),
-        TextField(controller: _notes, minLines: 2, maxLines: 5, decoration: const InputDecoration(labelText: 'Note')),
+        TextField(controller: _notes, minLines: 2, maxLines: 5, decoration: InputDecoration(labelText: l10n.fieldNotes)),
       ],
     );
   }
@@ -242,7 +243,7 @@ class _AnchorField extends StatelessWidget {
       case 'none':
         onChanged(const AnchorSetting(AnchorKind.none));
       case 'custom':
-        final place = await showPlacePicker(context, title: label, subtitle: 'Un punto qualsiasi, es. una tappa del viaggio on the road');
+        final place = await showPlacePicker(context, title: label, subtitle: l10n.anchorCustomHint);
         if (place != null) onChanged(AnchorSetting(AnchorKind.custom, placeId: place.id, name: place.name, latitude: place.latitude, longitude: place.longitude));
       case final String v when v.startsWith('lodging:'):
         onChanged(AnchorSetting(AnchorKind.lodging, lodgingId: v.substring(8)));
@@ -257,17 +258,17 @@ class _AnchorField extends StatelessWidget {
       isExpanded: true,
       decoration: InputDecoration(
         labelText: label,
-        helperText: lodgings.isEmpty ? 'Aggiungi i pernottamenti per avere partenza e arrivo consigliati.' : null,
+        helperText: lodgings.isEmpty ? l10n.anchorNoLodgings : null,
         helperMaxLines: 2,
       ),
       items: [
-        DropdownMenuItem(value: 'auto', child: _Option(icon: Icons.auto_awesome_outlined, text: suggested == null ? 'Consigliato (nessun alloggio)' : 'Consigliato: $suggested')),
+        DropdownMenuItem(value: 'auto', child: _Option(icon: Icons.auto_awesome_outlined, text: suggested == null ? l10n.anchorAutoNone : l10n.anchorAuto(suggested!))),
         for (final l in lodgings) DropdownMenuItem(value: 'lodging:${l.id}', child: _Option(icon: Icons.hotel_outlined, text: l.name)),
         DropdownMenuItem(
           value: 'custom',
-          child: _Option(icon: Icons.flag_outlined, text: setting.kind == AnchorKind.custom && setting.name != null ? setting.name! : 'Un altro punto…'),
+          child: _Option(icon: Icons.flag_outlined, text: setting.kind == AnchorKind.custom && setting.name != null ? setting.name! : l10n.anchorOther),
         ),
-        const DropdownMenuItem(value: 'none', child: _Option(icon: Icons.block, text: 'Nessuno: dalla prima all’ultima tappa')),
+        DropdownMenuItem(value: 'none', child: _Option(icon: Icons.block, text: l10n.anchorNone)),
       ],
       onChanged: (v) => _select(context, v),
     );
@@ -331,7 +332,7 @@ class _StopDialogState extends ConsumerState<_StopDialog> {
 
   Future<void> _save() async {
     if (_name.text.trim().isEmpty) {
-      setState(() => _error = 'Il nome è obbligatorio.');
+      setState(() => _error = l10n.stopNameRequired);
       return;
     }
     setState(() => _busy = true);
@@ -361,12 +362,12 @@ class _StopDialogState extends ConsumerState<_StopDialog> {
   Widget build(BuildContext context) {
     final durations = {..._durations, _duration}.toList()..sort();
     return _FormDialog(
-      title: 'Modifica tappa',
+      title: l10n.stopEditTitle,
       busy: _busy,
       error: _error,
       onSave: _save,
       children: [
-        TextField(controller: _name, decoration: const InputDecoration(labelText: 'Nome')),
+        TextField(controller: _name, decoration: InputDecoration(labelText: l10n.fieldName)),
         if (widget.stop.address != null) ...[
           const SizedBox(height: 6),
           Text(widget.stop.address!, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
@@ -374,18 +375,18 @@ class _StopDialogState extends ConsumerState<_StopDialog> {
         const SizedBox(height: 16),
         DropdownButtonFormField<int>(
           initialValue: _duration,
-          decoration: const InputDecoration(labelText: 'Durata della visita'),
+          decoration: InputDecoration(labelText: l10n.stopDuration),
           items: [for (final d in durations) DropdownMenuItem(value: d, child: Text(Fmt.duration(d)))],
           onChanged: (value) => setState(() => _duration = value ?? _duration),
         ),
         const SizedBox(height: 16),
         _TimeField(
           key: const Key('fixed-time-field'),
-          label: 'Orario fisso (facoltativo)',
+          label: l10n.stopFixedTime,
           value: _fixedTime,
-          helper: 'Per visite prenotate o appuntamenti: la tappa non inizia prima di quest’ora.',
+          helper: l10n.stopFixedTimeHelp,
           onPick: () async {
-            final picked = await _pickTime(context, _fixedTime, 'Orario di arrivo');
+            final picked = await _pickTime(context, _fixedTime, l10n.stopArrivalTime);
             if (picked != null) setState(() => _fixedTime = _formatTime(picked));
           },
           onClear: () => setState(() => _fixedTime = null),
@@ -394,15 +395,15 @@ class _StopDialogState extends ConsumerState<_StopDialog> {
         TextField(
           key: const Key('opening-hours-field'),
           controller: _openingHours,
-          decoration: const InputDecoration(
-            labelText: 'Orari di apertura',
+          decoration: InputDecoration(
+            labelText: l10n.stopOpeningHours,
             hintText: 'Tu-Su 09:00-19:00',
-            helperText: 'Facoltativi, nel formato OpenStreetMap: es. Mo-Fr 09:00-13:00,15:00-19:00; Sa 10:00-13:00',
+            helperText: l10n.stopOpeningHoursHelp,
             helperMaxLines: 4,
           ),
         ),
         const SizedBox(height: 16),
-        TextField(controller: _notes, minLines: 2, maxLines: 5, decoration: const InputDecoration(labelText: 'Note', hintText: 'Biglietti, prenotazioni, cosa non perdere')),
+        TextField(controller: _notes, minLines: 2, maxLines: 5, decoration: InputDecoration(labelText: l10n.fieldNotes, hintText: l10n.stopNotesHint)),
       ],
     );
   }
@@ -412,7 +413,7 @@ class _StopDialogState extends ConsumerState<_StopDialog> {
 Future<TripDay?> showMoveStopDialog(BuildContext context, Trip trip, TripDay current) => showDialog<TripDay>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: const Text('Sposta in'),
+        title: Text(l10n.moveTo),
         children: [
           for (final (i, day) in trip.days.indexed)
             if (day.id != current.id)
@@ -423,7 +424,7 @@ Future<TripDay?> showMoveStopDialog(BuildContext context, Trip trip, TripDay cur
                   children: [
                     SizedBox(width: 32, child: Text('${i + 1}', style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.muted))),
                     Expanded(child: Text(Fmt.longDate(day.date) + (day.title == null ? '' : ', ${day.title}'))),
-                    Text(day.stops.isEmpty ? 'nessuna tappa' : day.stops.length == 1 ? '1 tappa' : '${day.stops.length} tappe', style: const TextStyle(color: AppColors.muted)),
+                    Text(l10n.dayStopsLower(day.stops.length), style: const TextStyle(color: AppColors.muted)),
                   ],
                 ),
               ),

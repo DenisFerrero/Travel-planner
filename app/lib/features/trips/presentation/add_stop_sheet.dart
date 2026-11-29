@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/formatting.dart';
 import '../../../core/theme/app_theme.dart';
@@ -15,11 +16,11 @@ import '../data/trip_models.dart';
 Future<void> showAddStopSheet(BuildContext context, String tripId, TripDay day) => showAdaptiveSheet<void>(
       context,
       builder: (context) => PlacePickerSheet(
-        title: 'Aggiungi tappa',
+        title: l10n.addStopTitle,
         subtitle: Fmt.longDate(day.date) + (day.title == null ? '' : ', ${day.title}'),
         near: day.stops.isEmpty ? null : (day.stops.last.latitude, day.stops.last.longitude),
         usedPlaceIds: {for (final s in day.stops) ?s.placeId},
-        usedNote: 'Già in questa giornata',
+        usedNote: l10n.addStopUsed,
         onPick: (place) => ProviderScope.containerOf(context).read(tripControllerProvider(tripId).notifier).mutate((r) => r.addStopFromPlace(tripId, day.id, place.id)),
       ),
     );
@@ -121,7 +122,7 @@ class _PlacePickerSheetState extends ConsumerState<PlacePickerSheet> {
         backgroundColor: AppColors.surface,
         automaticallyImplyLeading: false,
         title: Text(widget.title),
-        actions: [IconButton(tooltip: 'Chiudi', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close))],
+        actions: [IconButton(tooltip: l10n.commonClose, onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close))],
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -135,9 +136,9 @@ class _PlacePickerSheetState extends ConsumerState<PlacePickerSheet> {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             child: SegmentedButton<_Source>(
               showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: _Source.saved, label: Text('I miei luoghi'), icon: Icon(Icons.bookmark_border)),
-                ButtonSegment(value: _Source.osm, label: Text('Cerca nuovi'), icon: Icon(Icons.travel_explore)),
+              segments: [
+                ButtonSegment(value: _Source.saved, label: Text(l10n.addStopMine), icon: const Icon(Icons.bookmark_border)),
+                ButtonSegment(value: _Source.osm, label: Text(l10n.addStopSearchNew), icon: const Icon(Icons.travel_explore)),
               ],
               selected: {_source},
               onSelectionChanged: (value) => setState(() {
@@ -155,7 +156,7 @@ class _PlacePickerSheetState extends ConsumerState<PlacePickerSheet> {
               onChanged: _onQueryChanged,
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search),
-                hintText: _source == _Source.saved ? 'Filtra per nome o indirizzo' : 'Es. Colosseo, Trastevere, Via del Corso',
+                hintText: _source == _Source.saved ? l10n.addStopFilterHint : l10n.addStopSearchHint,
               ),
             ),
           ),
@@ -204,8 +205,8 @@ class _PlacePickerSheetState extends ConsumerState<PlacePickerSheet> {
               if (list.isEmpty) {
                 return _Hint(
                   text: _query.isEmpty && _collectionId == null
-                      ? 'Non hai ancora luoghi salvati. Passa a “Cerca nuovi” per trovarne uno su OpenStreetMap.'
-                      : 'Nessun luogo salvato corrisponde. Prova con “Cerca nuovi”.',
+                      ? l10n.addStopNoSaved
+                      : l10n.addStopNoMatch,
                 );
               }
               return ListView.builder(
@@ -233,7 +234,7 @@ class _PlacePickerSheetState extends ConsumerState<PlacePickerSheet> {
 
   Widget _osmList() {
     if (_osmResults == null) {
-      return const _Hint(text: 'Scrivi almeno due lettere: il luogo scelto viene salvato anche tra i tuoi luoghi.');
+      return _Hint(text: l10n.addStopTypeMore);
     }
     return FutureBuilder<List<GeocodingResult>>(
       future: _osmResults,
@@ -241,7 +242,7 @@ class _PlacePickerSheetState extends ConsumerState<PlacePickerSheet> {
         if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
         if (snapshot.hasError) return _Hint(text: snapshot.error.toString());
         final results = snapshot.data!;
-        if (results.isEmpty) return const _Hint(text: 'Nessun risultato. Prova con un altro nome o aggiungi la città.');
+        if (results.isEmpty) return _Hint(text: l10n.addStopNoResults);
         return ListView.builder(
           padding: const EdgeInsets.only(bottom: 16),
           itemCount: results.length,

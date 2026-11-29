@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n.dart';
 import '../theme/app_theme.dart';
 
 void showMessage(BuildContext context, String message) {
@@ -25,7 +26,7 @@ class LoadError extends StatelessWidget {
         children: [
           Text(message, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.error)),
           const SizedBox(height: 12),
-          TextButton(onPressed: onRetry, child: const Text('Riprova')),
+          TextButton(onPressed: onRetry, child: Text(l10n.commonRetry)),
         ],
       ),
     );

@@ -1,0 +1,6 @@
+# Testi dell'app: l'italiano è la lingua di partenza, l'inglese la traduzione (flutter gen-l10n).
+arb-dir: lib/l10n
+template-arb-file: app_it.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false

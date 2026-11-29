@@ -9,6 +9,7 @@ import 'package:sembast/sembast_memory.dart';
 import 'package:travel_planner/core/api/api_exception.dart';
 import 'package:travel_planner/core/offline/connectivity.dart';
 import 'package:travel_planner/core/offline/offline_store.dart';
+import 'package:travel_planner/core/widgets/language.dart';
 import 'package:travel_planner/features/trips/presentation/map_background.dart';
 import 'package:travel_planner/features/admin/admin_users_repository.dart';
 import 'package:travel_planner/features/auth/application/auth_controller.dart';
@@ -152,10 +153,15 @@ Future<void> pumpApp(
   OfflineStore? offline,
   Future<bool> Function()? serverProbe,
   List<Override> overrides = const [],
+  Locale locale = const Locale('it'),
+  List<String>? savedLanguages,
 }) async {
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
+  // I test cercano i testi in italiano: dispositivo in italiano salvo diversa indicazione.
+  tester.platformDispatcher.localesTestValue = [locale];
+  addTearDown(tester.platformDispatcher.clearLocalesTestValue);
 
   await tester.pumpWidget(ProviderScope(
     overrides: [
@@ -167,6 +173,7 @@ Future<void> pumpApp(
       tripRealtimeProvider.overrideWithValue(realtime ?? FakeTripRealtime()),
       offlineStoreProvider.overrideWithValue(offline ?? memoryOfflineStore()),
       serverProbeProvider.overrideWithValue(serverProbe ?? () async => true),
+      profileLanguageSaverProvider.overrideWithValue((language) async => savedLanguages?.add(language)),
       ...overrides,
       // Niente tile dalla rete nei test: la mappa mostra solo tappe e percorsi.
       mapTileUrlProvider.overrideWithValue(null),
