@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n.dart';
 import '../../../core/offline/connectivity.dart';
 import '../../../core/offline/offline_store.dart';
 import '../../../core/theme/app_theme.dart';
@@ -13,7 +14,7 @@ class OfflineBar extends ConsumerWidget {
   const OfflineBar({super.key});
 
   static String changes(int n, {bool compact = false}) =>
-      compact ? '$n da inviare' : (n == 1 ? '1 modifica da inviare' : '$n modifiche da inviare');
+      compact ? l10n.offlineToSendShort(n) : l10n.offlineToSend(n);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -30,8 +31,8 @@ class OfflineBar extends ConsumerWidget {
     final compact = MediaQuery.sizeOf(context).width < Breakpoints.medium;
     final textStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.white);
     final message = offline
-        ? (compact ? 'Sei offline' : 'Sei offline. Stai usando i dati salvati sul dispositivo; le modifiche ai dettagli di tappe e giornate partono al ritorno della rete.')
-        : (compact ? 'Invio delle modifiche…' : 'Invio delle modifiche fatte offline…');
+        ? (compact ? l10n.offlineBarShort : l10n.offlineBar)
+        : (compact ? l10n.offlineSendingShort : l10n.offlineSending);
     return Material(
       color: AppColors.ink,
       child: Padding(
@@ -55,10 +56,10 @@ class OfflineBar extends ConsumerWidget {
                 style: TextButton.styleFrom(foregroundColor: Colors.white),
                 onPressed: () async {
                   if (!await ref.read(connectivityProvider.notifier).checkNow() && context.mounted) {
-                    showMessage(context, 'Il server non è ancora raggiungibile.');
+                    showMessage(context, l10n.offlineServerUnreachable);
                   }
                 },
-                child: const Text('Riprova'),
+                child: Text(l10n.commonRetry),
               ),
           ],
         ),
@@ -68,13 +69,13 @@ class OfflineBar extends ConsumerWidget {
 
   static void _showReport(BuildContext context, SyncReport report) {
     if (report.rejected.isEmpty) {
-      showMessage(context, report.sent == 1 ? 'Inviata la modifica fatta offline' : 'Inviate ${report.sent} modifiche fatte offline');
+      showMessage(context, l10n.offlineSent(report.sent));
       return;
     }
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(report.rejected.length == 1 ? 'Una modifica fatta offline non è stata applicata' : '${report.rejected.length} modifiche fatte offline non sono state applicate'),
+        title: Text(l10n.offlineRejectedTitle(report.rejected.length)),
         content: SizedBox(
           width: 480,
           child: Column(
@@ -82,7 +83,7 @@ class OfflineBar extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (report.sent > 0) ...[
-                Text(report.sent == 1 ? 'Un’altra è stata inviata.' : 'Le altre ${report.sent} sono state inviate.'),
+                Text(l10n.offlineOthersSent(report.sent)),
                 const SizedBox(height: 12),
               ],
               for (final (label, reason) in report.rejected)
@@ -96,11 +97,11 @@ class OfflineBar extends ConsumerWidget {
                     ],
                   ),
                 ),
-              const Text('Il viaggio mostra ora i dati aggiornati: puoi rifare le modifiche se servono ancora.'),
+              Text(l10n.offlineRejectedHint),
             ],
           ),
         ),
-        actions: [FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Ho capito'))],
+        actions: [FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.commonGotIt))],
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../core/l10n.dart';
 import '../../../core/map/map_download.dart';
 import '../../../core/map/offline_maps.dart';
 import '../../../core/map/pmtiles.dart';
@@ -140,7 +141,7 @@ class OfflineMapController extends Notifier<OfflineMapState> {
         loading: false,
         area: state.area,
         estimate: state.estimate,
-        error: 'Scaricamento interrotto. Controlla la connessione e riprova.',
+        error: l10n.offlineMapInterrupted,
       );
     }
   }

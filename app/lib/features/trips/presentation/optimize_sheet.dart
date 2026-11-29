@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/formatting.dart';
 import '../../../core/theme/app_theme.dart';
@@ -74,7 +75,7 @@ class _OptimizeSheetState extends ConsumerState<_OptimizeSheet> {
       return;
     }
     Navigator.of(context).pop();
-    showMessage(context, 'Nuovo ordine applicato: orari e tratte sono stati ricalcolati.');
+    showMessage(context, l10n.optApplied);
   }
 
   @override
@@ -84,37 +85,36 @@ class _OptimizeSheetState extends ConsumerState<_OptimizeSheet> {
     final textTheme = Theme.of(context).textTheme;
     final compact = MediaQuery.sizeOf(context).width < Breakpoints.medium;
     final result = _result;
-    if (day == null || day.stops.isEmpty) return const SizedBox(height: 200, child: Center(child: Text('Questa giornata non ha tappe.')));
+    if (day == null || day.stops.isEmpty) return SizedBox(height: 200, child: Center(child: Text(l10n.optNoStops)));
 
     final content = ListView(
       padding: EdgeInsets.fromLTRB(compact ? 16 : 24, compact ? 8 : 0, compact ? 16 : 24, 16),
       shrinkWrap: !compact,
       children: [
         Text(
-          'L’ordine che riduce gli spostamenti ${day.defaultMode.phrase}, rispettando orari fissi e orari di apertura. '
-          'Niente cambia finché non lo applichi.',
+          l10n.optIntro(day.defaultMode.phrase),
           style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
         ),
         const SizedBox(height: 8),
         if (day.start case final start?)
-          _FixedPoint(anchor: start, text: 'Parti da ${start.name}')
+          _FixedPoint(anchor: start, text: l10n.optStartFrom(start.name))
         else
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: _keepFirst,
-            title: Text('Parti da ${day.stops.first.name}'),
+            title: Text(l10n.optStartFrom(day.stops.first.name)),
             onChanged: _busy ? null : (v) {
               setState(() => _keepFirst = v);
               _compute();
             },
           ),
         if (day.end case final end?)
-          _FixedPoint(anchor: end, text: 'Arrivi a ${end.name}')
+          _FixedPoint(anchor: end, text: l10n.optArriveAt(end.name))
         else
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: _keepLast,
-            title: Text('Finisci a ${day.stops.last.name}'),
+            title: Text(l10n.optFinishAt(day.stops.last.name)),
             onChanged: _busy ? null : (v) {
               setState(() => _keepLast = v);
               _compute();
@@ -128,7 +128,7 @@ class _OptimizeSheetState extends ConsumerState<_OptimizeSheet> {
         else if (result != null) ...[
           _Verdict(result: result),
           const SizedBox(height: 16),
-          Text(result.improved ? 'Ordine proposto' : 'Ordine attuale', style: textTheme.titleMedium),
+          Text(result.improved ? l10n.optProposed : l10n.optCurrent, style: textTheme.titleMedium),
           const SizedBox(height: 8),
           if (result.start != null) _AnchorLine(minute: _minutes(day.startTime), name: result.start!, travel: null),
           for (final (i, stop) in result.proposed.stops.indexed)
@@ -137,7 +137,7 @@ class _OptimizeSheetState extends ConsumerState<_OptimizeSheet> {
           if (result.source == 'estimate') ...[
             const SizedBox(height: 8),
             Text(
-              'Tempi stimati sulla distanza in linea d’aria: il servizio dei percorsi non è disponibile.',
+              l10n.optEstimated,
               style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
             ),
           ],
@@ -150,19 +150,19 @@ class _OptimizeSheetState extends ConsumerState<_OptimizeSheet> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          TextButton(onPressed: _applying ? null : () => Navigator.of(context).pop(), child: Text(result?.improved ?? false ? 'Tieni l’ordine attuale' : 'Chiudi')),
+          TextButton(onPressed: _applying ? null : () => Navigator.of(context).pop(), child: Text(result?.improved ?? false ? l10n.optKeepCurrent : l10n.commonClose)),
           if (result?.improved ?? false) ...[
             const SizedBox(width: 8),
-            FilledButton(onPressed: _busy || _applying ? null : () => _apply(result!), child: const Text('Applica')),
+            FilledButton(onPressed: _busy || _applying ? null : () => _apply(result!), child: Text(l10n.optApply)),
           ],
         ],
       ),
     );
 
-    const title = Text('Ottimizza l’ordine');
+    final title = Text(l10n.dayOptimize);
     if (compact) {
       return Scaffold(
-        appBar: AppBar(title: title, leading: IconButton(tooltip: 'Chiudi', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close))),
+        appBar: AppBar(title: title, leading: IconButton(tooltip: l10n.commonClose, onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close))),
         body: Column(children: [Expanded(child: content), SafeArea(top: false, child: actions)]),
       );
     }
@@ -175,7 +175,7 @@ class _OptimizeSheetState extends ConsumerState<_OptimizeSheet> {
           child: Row(
             children: [
               Expanded(child: DefaultTextStyle(style: textTheme.titleLarge!, child: title)),
-              IconButton(tooltip: 'Chiudi', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
+              IconButton(tooltip: l10n.commonClose, onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
             ],
           ),
         ),
@@ -251,14 +251,14 @@ class _Verdict extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(6)),
-        child: const InfoChip(icon: Icons.check_circle_outline, label: 'L’ordine attuale è già il migliore trovato.', color: AppColors.ink, wrap: true),
+        child: InfoChip(icon: Icons.check_circle_outline, label: l10n.optAlreadyBest, color: AppColors.ink, wrap: true),
       );
     }
     final rows = <(String, String, String)>[
-      ('In movimento', Fmt.duration(c.travelMinutes), Fmt.duration(p.travelMinutes)),
-      (result.end == null ? 'Fine della giornata' : 'Arrivo a ${result.end}', Fmt.clock(c.endMinute), Fmt.clock(p.endMinute)),
-      if (c.lateMinutes > 0 || p.lateMinutes > 0) ('Ritardo sugli orari fissi', Fmt.duration(c.lateMinutes), Fmt.duration(p.lateMinutes)),
-      if (c.openingIssues > 0 || p.openingIssues > 0) ('Tappe fuori orario di apertura', '${c.openingIssues}', '${p.openingIssues}'),
+      (l10n.optTravelling, Fmt.duration(c.travelMinutes), Fmt.duration(p.travelMinutes)),
+      (result.end == null ? l10n.optDayEnd : l10n.optArrivalAt(result.end!), Fmt.clock(c.endMinute), Fmt.clock(p.endMinute)),
+      if (c.lateMinutes > 0 || p.lateMinutes > 0) (l10n.optLate, Fmt.duration(c.lateMinutes), Fmt.duration(p.lateMinutes)),
+      if (c.openingIssues > 0 || p.openingIssues > 0) (l10n.optClosed, '${c.openingIssues}', '${p.openingIssues}'),
     ];
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
@@ -295,9 +295,9 @@ class _ProposedStopRow extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final moved = previousIndex != index;
     final notes = [
-      if (moved) 'prima era la ${previousIndex + 1}ª',
-      if (stop.lateMinutes > 0) '${Fmt.duration(stop.lateMinutes)} di ritardo',
-      if (stop.opening != null) 'fuori orario di apertura',
+      if (moved) l10n.optWasNumber(previousIndex + 1),
+      if (stop.lateMinutes > 0) l10n.optLateBy(Fmt.duration(stop.lateMinutes)),
+      if (stop.opening != null) l10n.optOutsideHours,
     ];
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),

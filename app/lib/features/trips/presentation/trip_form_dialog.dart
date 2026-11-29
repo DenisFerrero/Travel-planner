@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/formatting.dart';
 import '../../../core/theme/app_theme.dart';
@@ -43,8 +44,8 @@ class _TripFormDialogState extends ConsumerState<TripFormDialog> {
       firstDate: DateTime(now.year - 1),
       lastDate: DateTime(now.year + 5),
       initialDateRange: _dates,
-      helpText: 'Date del viaggio',
-      saveText: 'Conferma',
+      helpText: l10n.tripFormDatesHelp,
+      saveText: l10n.tripFormConfirm,
     );
     if (picked != null) setState(() => _dates = picked);
   }
@@ -52,8 +53,8 @@ class _TripFormDialogState extends ConsumerState<TripFormDialog> {
   Future<void> _submit() async {
     final name = _name.text.trim();
     setState(() {
-      _nameError = name.isEmpty ? 'Dai un nome al viaggio.' : null;
-      _datesError = _dates == null ? 'Scegli le date di inizio e fine.' : null;
+      _nameError = name.isEmpty ? l10n.tripFormNameRequired : null;
+      _datesError = _dates == null ? l10n.tripFormDatesRequired : null;
     });
     if (_nameError != null || _datesError != null) return;
 
@@ -84,7 +85,7 @@ class _TripFormDialogState extends ConsumerState<TripFormDialog> {
     final textTheme = Theme.of(context).textTheme;
     final dayCount = _dates == null ? 0 : _dates!.end.difference(_dates!.start).inDays + 1;
     return AlertDialog(
-      title: Text(_isEdit ? 'Modifica viaggio' : 'Nuovo viaggio'),
+      title: Text(_isEdit ? l10n.tripFormEditTitle : l10n.tripsNew),
       content: SizedBox(
         width: 440,
         child: Column(
@@ -96,7 +97,7 @@ class _TripFormDialogState extends ConsumerState<TripFormDialog> {
               controller: _name,
               autofocus: !_isEdit,
               textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(labelText: 'Nome', hintText: 'Es. Roma in primavera', errorText: _nameError),
+              decoration: InputDecoration(labelText: l10n.fieldName, hintText: l10n.tripFormNameHint, errorText: _nameError),
             ),
             const SizedBox(height: 16),
             InkWell(
@@ -105,7 +106,7 @@ class _TripFormDialogState extends ConsumerState<TripFormDialog> {
               borderRadius: BorderRadius.circular(6),
               child: InputDecorator(
                 decoration: InputDecoration(
-                  labelText: 'Date',
+                  labelText: l10n.tripFormDates,
                   errorText: _datesError,
                   errorMaxLines: 3,
                   suffixIcon: const Icon(Icons.event_outlined),
@@ -117,18 +118,18 @@ class _TripFormDialogState extends ConsumerState<TripFormDialog> {
             const SizedBox(height: 8),
             Text(
               _dates == null
-                  ? 'Si crea una giornata per ogni data.'
+                  ? l10n.tripFormDaysHint
                   : _isEdit
-                      ? '$dayCount giornate. Se sposti l’inizio, le giornate si spostano insieme alle loro tappe.'
-                      : 'Verranno create $dayCount giornate.',
+                      ? l10n.tripFormEditDays(dayCount)
+                      : l10n.tripFormNewDays(dayCount),
               style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
             ),
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: const Text('Annulla')),
-        FilledButton(onPressed: _busy ? null : _submit, child: Text(_isEdit ? 'Salva' : 'Crea viaggio')),
+        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: Text(l10n.commonCancel)),
+        FilledButton(onPressed: _busy ? null : _submit, child: Text(_isEdit ? l10n.commonSave : l10n.tripFormCreate)),
       ],
     );
   }

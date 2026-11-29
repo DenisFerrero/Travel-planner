@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../l10n.dart';
 import '../formatting.dart';
 
 /// Modifica che si può fare anche senza connessione: cambia il viaggio salvato sul dispositivo e va in coda.
@@ -48,7 +49,7 @@ OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String
       // Gli orari di apertura si ricontrollano sul server.
       if (body['openingHours'] != null) stop['opening'] = null;
       reschedule(day);
-      return OfflineEdit(trip, 'Modifica della tappa “${stop['name']}”');
+      return OfflineEdit(trip, l10n.offlineEditStop('${stop['name']}'));
     }
     if (method == 'DELETE') {
       stops.removeAt(index);
@@ -56,7 +57,7 @@ OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String
       if (index < stops.length) (stops[index] as Map<String, dynamic>)['leg'] = null;
       if (index == stops.length && day['end'] is Map) (day['end'] as Map<String, dynamic>)['leg'] = null;
       reschedule(day);
-      return OfflineEdit(trip, 'Eliminazione della tappa “${stop['name']}”');
+      return OfflineEdit(trip, l10n.offlineDeleteStop('${stop['name']}'));
     }
     return null;
   }
@@ -73,7 +74,7 @@ OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String
       ..['startTime'] = body['startTime'] ?? day['startTime'];
     if (day['start'] is Map) (day['start'] as Map<String, dynamic>)['minute'] = _minutes(day['startTime'] as String);
     reschedule(day);
-    return OfflineEdit(trip, 'Modifica di ${Fmt.longDate(DateTime.parse(day['date'] as String))}');
+    return OfflineEdit(trip, l10n.offlineEditDay(Fmt.longDate(DateTime.parse(day['date'] as String))));
   }
   return null;
 }
@@ -88,7 +89,7 @@ OfflineEdit? _expenseOffline(Map<String, dynamic> trip, String method, String? e
     for (final a in (trip['attachments'] as List? ?? const [])) {
       if ((a as Map)['expenseId'] == expenseId) a['expenseId'] = null;
     }
-    return OfflineEdit(trip, 'Eliminazione della spesa “${removed['description']}”');
+    return OfflineEdit(trip, l10n.offlineDeleteExpense('${removed['description']}'));
   }
   if (body == null || body['amount'] is! num || (body['description'] as String?)?.trim().isEmpty != false) return null;
 
@@ -102,7 +103,7 @@ OfflineEdit? _expenseOffline(Map<String, dynamic> trip, String method, String? e
     },
     ...members,
   };
-  Map<String, dynamic> person(Object? id) => {'userId': id, 'displayName': known[id] ?? 'Ex partecipante', 'isMember': members.containsKey(id)};
+  Map<String, dynamic> person(Object? id) => {'userId': id, 'displayName': known[id] ?? l10n.formerMember, 'isMember': members.containsKey(id)};
 
   final tripCurrency = trip['currency'] as String;
   final currency = ((body['currency'] as String?)?.trim().toUpperCase()).nullIfEmpty ?? tripCurrency;
@@ -129,11 +130,11 @@ OfflineEdit? _expenseOffline(Map<String, dynamic> trip, String method, String? e
   };
   if (method == 'POST' && expenseId == null && expense['id'] != null) {
     expenses.add(expense);
-    return OfflineEdit(trip, 'Nuova spesa “${expense['description']}”');
+    return OfflineEdit(trip, l10n.offlineNewExpense('${expense['description']}'));
   }
   if (method == 'PUT' && index >= 0) {
     expenses[index] = expense;
-    return OfflineEdit(trip, 'Modifica della spesa “${expense['description']}”');
+    return OfflineEdit(trip, l10n.offlineEditExpense('${expense['description']}'));
   }
   return null;
 }

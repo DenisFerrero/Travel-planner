@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n.dart';
 import '../../../core/formatting.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
@@ -34,11 +35,11 @@ class DayTimeline extends ConsumerWidget {
         final target = await showMoveStopDialog(context, trip, day);
         if (target != null && context.mounted) {
           await _run(context, ref, (c) => c.mutate((r) => r.moveStop(trip.id, stop.id, dayId: target.id)));
-          if (context.mounted) showMessage(context, '“${stop.name}” spostata a ${Fmt.longDate(target.date)}.');
+          if (context.mounted) showMessage(context, l10n.stopMoved(stop.name, Fmt.longDate(target.date)));
         }
       case _StopAction.remove:
         final error = await controller.mutate((r) => r.deleteStop(trip.id, stop.id));
-        if (context.mounted) showMessage(context, error ?? '“${stop.name}” rimossa dalla giornata.');
+        if (context.mounted) showMessage(context, error ?? l10n.stopRemoved(stop.name));
     }
   }
 
@@ -90,7 +91,7 @@ class DayTimeline extends ConsumerWidget {
               child: OutlinedButton.icon(
                 onPressed: () => showAddStopSheet(context, trip.id, day),
                 icon: const Icon(Icons.add_location_alt_outlined, size: 20),
-                label: const Text('Aggiungi tappa'),
+                label: Text(l10n.addStopTitle),
               ),
             ),
           )
@@ -111,15 +112,15 @@ class DayTimeline extends ConsumerWidget {
               if (startRow != null || endRows != null) const SizedBox(height: 20),
               EmptyState(
                 icon: Icons.flag_outlined,
-                title: 'Giornata libera',
+                title: l10n.dayFreeTitle,
                 message: canEdit
-                    ? 'Aggiungi le tappe dai tuoi luoghi salvati o cercandole su OpenStreetMap: gli orari si calcolano da soli.'
-                    : 'Non ci sono ancora tappe in questa giornata.',
+                    ? l10n.dayFreeBodyEdit
+                    : l10n.dayFreeBody,
                 action: canEdit
                     ? FilledButton.icon(
                         onPressed: () => showAddStopSheet(context, trip.id, day),
                         icon: const Icon(Icons.add_location_alt_outlined),
-                        label: const Text('Aggiungi tappa'),
+                        label: Text(l10n.addStopTitle),
                       )
                     : null,
               ),
@@ -206,16 +207,16 @@ class _DayHeader extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Giorno ${dayIndex + 1}, ${Fmt.longDate(day.date)}', style: textTheme.labelLarge?.copyWith(color: AppColors.water)),
+                  Text(l10n.dayHeading(dayIndex + 1, Fmt.longDate(day.date)), style: textTheme.labelLarge?.copyWith(color: AppColors.water)),
                   const SizedBox(height: 2),
                   Text(
-                    day.title ?? (canEdit ? 'Giornata senza titolo' : Fmt.longDate(day.date)),
+                    day.title ?? (canEdit ? l10n.dayUntitled : Fmt.longDate(day.date)),
                     style: (compact ? textTheme.headlineSmall : textTheme.headlineMedium)?.copyWith(color: day.title == null ? AppColors.muted : null),
                   ),
                 ],
               ),
             ),
-            if (canEdit) IconButton(tooltip: 'Modifica giornata', onPressed: onEdit, icon: const Icon(Icons.edit_outlined)),
+            if (canEdit) IconButton(tooltip: l10n.dayEdit, onPressed: onEdit, icon: const Icon(Icons.edit_outlined)),
           ],
         ),
         const SizedBox(height: 10),
@@ -223,16 +224,16 @@ class _DayHeader extends StatelessWidget {
           spacing: 18,
           runSpacing: 6,
           children: [
-            InfoChip(icon: Icons.schedule, label: 'Partenza ${day.startTime}'),
-            InfoChip(icon: day.defaultMode.icon, label: 'Di base ${day.defaultMode.phrase}'),
+            InfoChip(icon: Icons.schedule, label: l10n.dayStartsAt(day.startTime)),
+            InfoChip(icon: day.defaultMode.icon, label: l10n.dayDefaultMode(day.defaultMode.phrase)),
             if (end != null)
-              InfoChip(icon: Icons.sports_score, label: '${day.end == null ? 'Fine prevista' : 'Arrivo previsto'} ${Fmt.clock(end)}${end >= 1440 ? ' (giorno dopo)' : ''}'),
-            if (day.stops.isNotEmpty) InfoChip(icon: Icons.place_outlined, label: day.stops.length == 1 ? '1 tappa' : '${day.stops.length} tappe'),
-            if (legs.isNotEmpty) InfoChip(icon: Icons.route_outlined, label: '${Fmt.duration(travel)} in movimento${estimated == 0 ? '' : estimated == legs.length ? ' (stimati)' : ' (in parte stimati)'}'),
+              InfoChip(icon: Icons.sports_score, label: '${day.end == null ? l10n.dayExpectedEnd(Fmt.clock(end)) : l10n.dayExpectedArrival(Fmt.clock(end))}${end >= 1440 ? l10n.nextDaySuffix : ''}'),
+            if (day.stops.isNotEmpty) InfoChip(icon: Icons.place_outlined, label: l10n.tripsStops(day.stops.length)),
+            if (legs.isNotEmpty) InfoChip(icon: Icons.route_outlined, label: '${l10n.dayTravelTime(Fmt.duration(travel))}${estimated == 0 ? '' : estimated == legs.length ? l10n.dayEstimatedSuffix : l10n.dayPartlyEstimatedSuffix}'),
             if (late > 0)
-              InfoChip(icon: Icons.warning_amber_rounded, label: late == 1 ? '1 orario non rispettato' : '$late orari non rispettati', color: AppColors.error),
+              InfoChip(icon: Icons.warning_amber_rounded, label: l10n.dayLate(late), color: AppColors.error),
             if (closed > 0)
-              InfoChip(icon: Icons.door_front_door_outlined, label: closed == 1 ? '1 tappa fuori orario di apertura' : '$closed tappe fuori orario di apertura', color: AppColors.error),
+              InfoChip(icon: Icons.door_front_door_outlined, label: l10n.dayClosed(closed), color: AppColors.error),
           ],
         ),
         if (day.notes != null) ...[const SizedBox(height: 12), Text(day.notes!, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted))],
@@ -243,9 +244,9 @@ class _DayHeader extends StatelessWidget {
             runSpacing: 8,
             children: [
               if (canEdit && day.stops.length >= 3)
-                OutlinedButton.icon(onPressed: onOptimize, icon: const Icon(Icons.swap_vert, size: 20), label: const Text('Ottimizza l’ordine')),
+                OutlinedButton.icon(onPressed: onOptimize, icon: const Icon(Icons.swap_vert, size: 20), label: Text(l10n.dayOptimize)),
               if (onAddLodging != null)
-                TextButton.icon(onPressed: onAddLodging, icon: const Icon(Icons.hotel_outlined, size: 20), label: const Text('Indica dove dormi')),
+                TextButton.icon(onPressed: onAddLodging, icon: const Icon(Icons.hotel_outlined, size: 20), label: Text(l10n.tripLodgingsSet)),
             ],
           ),
         ],
@@ -271,10 +272,10 @@ class _AnchorRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final origin = anchor.suggested
-        ? 'Consigliato dai pernottamenti'
+        ? l10n.anchorSuggested
         : anchor.isLodging
-            ? 'Pernottamento scelto'
-            : 'Punto scelto';
+            ? l10n.anchorLodging
+            : l10n.anchorPoint;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -308,7 +309,7 @@ class _AnchorRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(isStart ? 'Partenza' : 'Arrivo', style: textTheme.labelLarge?.copyWith(color: AppColors.water)),
+                      Text(isStart ? l10n.anchorStart : l10n.anchorEnd, style: textTheme.labelLarge?.copyWith(color: AppColors.water)),
                       Text(anchor.name, style: textTheme.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
                       const SizedBox(height: 2),
                       InfoChip(icon: anchor.suggested ? Icons.auto_awesome_outlined : Icons.edit_location_alt_outlined, label: origin),
@@ -422,7 +423,7 @@ class _StopRow extends StatelessWidget {
                         children: [
                           InfoChip(icon: stop.category.icon, label: stop.category.label),
                           InfoChip(icon: Icons.hourglass_empty, label: Fmt.duration(stop.durationMinutes)),
-                          if (stop.fixedTime != null) InfoChip(icon: Icons.push_pin_outlined, label: 'Alle ${stop.fixedTime}', color: AppColors.water),
+                          if (stop.fixedTime != null) InfoChip(icon: Icons.push_pin_outlined, label: l10n.stopAt(stop.fixedTime!), color: AppColors.water),
                         ],
                       ),
                       if (stop.opening case final opening? when opening.isProblem) ...[
@@ -433,13 +434,13 @@ class _StopRow extends StatelessWidget {
                         const SizedBox(height: 6),
                         InfoChip(
                           icon: Icons.warning_amber_rounded,
-                          label: 'Arrivo ${Fmt.duration(stop.lateMinutes)} dopo l’orario fissato',
+                          label: l10n.stopLate(Fmt.duration(stop.lateMinutes)),
                           color: AppColors.error,
                           wrap: true,
                         ),
                       ] else if (stop.waitMinutes > 0) ...[
                         const SizedBox(height: 6),
-                        InfoChip(icon: Icons.free_breakfast_outlined, label: '${Fmt.duration(stop.waitMinutes)} liberi prima di questa tappa', wrap: true),
+                        InfoChip(icon: Icons.free_breakfast_outlined, label: l10n.stopWait(Fmt.duration(stop.waitMinutes)), wrap: true),
                       ],
                       if (stop.notes != null) ...[
                         const SizedBox(height: 6),
@@ -460,13 +461,13 @@ class _StopRow extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: PopupMenuButton<_StopAction>(
-                      tooltip: 'Azioni sulla tappa',
+                      tooltip: l10n.stopActions,
                       icon: const Icon(Icons.more_vert, color: AppColors.muted),
                       onSelected: onAction,
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: _StopAction.edit, child: Text('Modifica')),
-                        PopupMenuItem(value: _StopAction.move, child: Text('Sposta in un’altra giornata')),
-                        PopupMenuItem(value: _StopAction.remove, child: Text('Rimuovi dalla giornata')),
+                      itemBuilder: (_) => [
+                        PopupMenuItem(value: _StopAction.edit, child: Text(l10n.stopEdit)),
+                        PopupMenuItem(value: _StopAction.move, child: Text(l10n.stopMove)),
+                        PopupMenuItem(value: _StopAction.remove, child: Text(l10n.stopRemove)),
                       ],
                     ),
                   ),
@@ -475,11 +476,11 @@ class _StopRow extends StatelessWidget {
                   alignment: Alignment.topCenter,
                   child: ReorderableDragStartListener(
                     index: index,
-                    child: const Padding(
-                      padding: EdgeInsets.fromLTRB(4, 14, 4, 0),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
                       child: Tooltip(
-                        message: 'Trascina per riordinare',
-                        child: Icon(Icons.drag_indicator, color: AppColors.muted),
+                        message: l10n.dragToReorder,
+                        child: const Icon(Icons.drag_indicator, color: AppColors.muted),
                       ),
                     ),
                   ),
@@ -532,11 +533,11 @@ class _RouteLinePainter extends CustomPainter {
 
 /// Avviso sugli orari di apertura, es. "Apre alle 14:00 (oggi 14:00–19:00)".
 String openingWarning(OpeningInfo opening) {
-  final hours = opening.hours == null ? '' : ' (orari del giorno: ${opening.hours})';
+  final hours = opening.hours == null ? '' : l10n.openingHoursSuffix(opening.hours!);
   return switch (opening.status) {
-    'closed' => 'Chiuso in questo giorno',
-    'beforeOpening' => 'Si arriva prima dell’apertura: apre alle ${Fmt.clock(opening.opensAt!)}$hours',
-    'closesDuringVisit' => 'Chiude alle ${Fmt.clock(opening.closesAt!)}, prima della fine della visita',
-    _ => 'Si arriva dopo la chiusura$hours',
+    'closed' => l10n.openingClosed,
+    'beforeOpening' => '${l10n.openingBefore(Fmt.clock(opening.opensAt!))}$hours',
+    'closesDuringVisit' => l10n.openingClosesDuring(Fmt.clock(opening.closesAt!)),
+    _ => '${l10n.openingAfter}$hours',
   };
 }

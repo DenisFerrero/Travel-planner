@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n.dart';
 import '../../../core/formatting.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_shell.dart';
@@ -27,11 +28,11 @@ class TripsScreen extends ConsumerWidget {
     final compact = MediaQuery.sizeOf(context).width < Breakpoints.medium;
 
     return PageScaffold(
-      title: 'I tuoi viaggi',
+      title: l10n.tripsTitle,
       action: trips.value?.isNotEmpty == true
           ? (compact
-              ? IconButton.filled(tooltip: 'Nuovo viaggio', onPressed: () => _create(context), icon: const Icon(Icons.add))
-              : FilledButton.icon(onPressed: () => _create(context), icon: const Icon(Icons.add), label: const Text('Nuovo viaggio')))
+              ? IconButton.filled(tooltip: l10n.tripsNew, onPressed: () => _create(context), icon: const Icon(Icons.add))
+              : FilledButton.icon(onPressed: () => _create(context), icon: const Icon(Icons.add), label: Text(l10n.tripsNew)))
           : null,
       child: trips.when(
         loading: () => const Align(alignment: Alignment.topLeft, child: CircularProgressIndicator()),
@@ -39,9 +40,9 @@ class TripsScreen extends ConsumerWidget {
         data: (list) => list.isEmpty
             ? EmptyState(
                 icon: Icons.route,
-                title: 'Nessun viaggio in programma',
-                message: 'Crea un viaggio con le date: le giornate si preparano da sole, poi aggiungi le tappe dai tuoi luoghi.',
-                action: FilledButton.icon(onPressed: () => _create(context), icon: const Icon(Icons.add), label: const Text('Nuovo viaggio')),
+                title: l10n.tripsEmptyTitle,
+                message: l10n.tripsEmptyBody,
+                action: FilledButton.icon(onPressed: () => _create(context), icon: const Icon(Icons.add), label: Text(l10n.tripsNew)),
               )
             : ListView.separated(
                 padding: const EdgeInsets.only(bottom: 32),
@@ -92,16 +93,16 @@ class _TripCard extends StatelessWidget {
                         runSpacing: 6,
                         children: [
                           InfoChip(icon: Icons.event_outlined, label: Fmt.dateRange(trip.startDate, trip.endDate)),
-                          InfoChip(icon: Icons.wb_sunny_outlined, label: trip.dayCount == 1 ? '1 giornata' : '${trip.dayCount} giornate'),
-                          InfoChip(icon: Icons.place_outlined, label: trip.stopCount == 1 ? '1 tappa' : '${trip.stopCount} tappe'),
-                          if (trip.memberCount > 1) InfoChip(icon: Icons.group_outlined, label: '${trip.memberCount} partecipanti'),
-                          if (offline) const InfoChip(icon: Icons.offline_pin_outlined, label: 'Disponibile offline', color: AppColors.water),
+                          InfoChip(icon: Icons.wb_sunny_outlined, label: l10n.tripsDays(trip.dayCount)),
+                          InfoChip(icon: Icons.place_outlined, label: l10n.tripsStops(trip.stopCount)),
+                          if (trip.memberCount > 1) InfoChip(icon: Icons.group_outlined, label: l10n.tripsMembers(trip.memberCount)),
+                          if (offline) InfoChip(icon: Icons.offline_pin_outlined, label: l10n.tripsAvailableOffline, color: AppColors.water),
                         ],
                       ),
                       if (!trip.role.isOwner) ...[
                         const SizedBox(height: 10),
                         Text(
-                          trip.role.canEdit ? 'Condiviso con te, puoi modificarlo' : 'Condiviso con te in sola lettura',
+                          trip.role.canEdit ? l10n.tripsSharedEdit : l10n.tripsSharedView,
                           style: textTheme.labelMedium?.copyWith(color: AppColors.water),
                         ),
                       ],
@@ -127,8 +128,6 @@ class _DateStub extends StatelessWidget {
 
   final DateTime date;
 
-  static const _months = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
-
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -143,7 +142,7 @@ class _DateStub extends StatelessWidget {
         children: [
           Text('${date.day}', style: const TextStyle(color: Colors.white, fontSize: 28, height: 1, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          Text(_months[date.month - 1], style: const TextStyle(color: AppColors.trail, fontSize: 15, fontWeight: FontWeight.w800)),
+          Text(Fmt.monthShort(date.month), style: const TextStyle(color: AppColors.trail, fontSize: 15, fontWeight: FontWeight.w800)),
           Text('${date.year}', style: const TextStyle(color: Color(0xFFB9CBC4), fontSize: 12)),
         ],
       ),

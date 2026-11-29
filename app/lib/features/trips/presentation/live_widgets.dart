@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n.dart';
 import '../../../core/formatting.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
@@ -24,8 +25,8 @@ String _initials(Trip trip, Viewer viewer) {
 /// Dove sta guardando un altro partecipante, es. "sta guardando il giorno 2 (sab 11 apr)".
 String viewerWhere(Trip trip, Viewer viewer) {
   final index = trip.days.indexWhere((d) => d.id == viewer.dayId);
-  if (index < 0) return '${viewer.displayName} è nel viaggio';
-  return '${viewer.displayName} sta guardando il giorno ${index + 1} (${Fmt.shortDate(trip.days[index].date)})';
+  if (index < 0) return l10n.liveInTrip(viewer.displayName);
+  return l10n.liveViewingDay(viewer.displayName, index + 1, Fmt.shortDate(trip.days[index].date));
 }
 
 class _Avatar extends StatelessWidget {
@@ -89,7 +90,7 @@ class PresenceAvatars extends StatelessWidget {
               child: Tooltip(
                 message: switch (online[shown[i].userId]) {
                   final v? => viewerWhere(trip, v),
-                  null => '${shown[i].displayName} · non collegato',
+                  null => l10n.liveNotConnected(shown[i].displayName),
                 },
                 child: _Avatar(
                   label: shown[i].initials,
@@ -158,10 +159,10 @@ class LiveStatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (status) {
-        RealtimeStatus.reconnecting => const InfoChip(icon: Icons.sync, label: 'Riconnessione…'),
-        RealtimeStatus.offline => const Tooltip(
-            message: 'Le modifiche degli altri compariranno quando la connessione torna. Le tue vengono salvate come sempre.',
-            child: InfoChip(icon: Icons.cloud_off_outlined, label: 'Aggiornamenti dal vivo non attivi'),
+        RealtimeStatus.reconnecting => InfoChip(icon: Icons.sync, label: l10n.liveReconnecting),
+        RealtimeStatus.offline => Tooltip(
+            message: l10n.liveOffHint,
+            child: InfoChip(icon: Icons.cloud_off_outlined, label: l10n.liveOff),
           ),
         _ => const SizedBox.shrink(),
       };

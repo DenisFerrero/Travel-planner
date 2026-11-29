@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n.dart';
 import '../../core/offline/offline_store.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_shell.dart';
+import '../../core/widgets/language.dart';
 import '../auth/application/auth_controller.dart';
 
 class AccountScreen extends ConsumerWidget {
@@ -16,16 +18,14 @@ class AccountScreen extends ConsumerWidget {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Uscire senza inviare le modifiche?'),
-          content: Text(pending.length == 1
-              ? 'C’è una modifica fatta offline non ancora inviata: uscendo andrà persa. Torna online per inviarla.'
-              : 'Ci sono ${pending.length} modifiche fatte offline non ancora inviate: uscendo andranno perse. Torna online per inviarle.'),
+          title: Text(l10n.accountLogoutPendingTitle),
+          content: Text(l10n.accountLogoutPending(pending.length)),
           actions: [
-            TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Annulla')),
+            TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.commonCancel)),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: AppColors.error),
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Esci comunque'),
+              child: Text(l10n.accountLogoutAnyway),
             ),
           ],
         ),
@@ -54,7 +54,7 @@ class AccountScreen extends ConsumerWidget {
         );
 
     return PageScaffold(
-      title: 'Account',
+      title: l10n.navAccount,
       child: Align(
         alignment: Alignment.topLeft,
         child: ConstrainedBox(
@@ -62,16 +62,39 @@ class AccountScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              row('Nome', user.displayName),
+              row(l10n.fieldName, user.displayName),
               const Divider(),
-              row('Email', user.email),
+              row(l10n.fieldEmail, user.email),
               const Divider(),
-              row('Ruolo', user.isAdmin ? 'Amministratore' : 'Utente'),
+              row(l10n.fieldRole, user.isAdmin ? l10n.roleAdmin : l10n.roleUser),
+              const Divider(),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 16,
+                  runSpacing: 8,
+                  children: [
+                    SizedBox(width: 110, child: Text(l10n.accountLanguage, style: textTheme.bodyLarge?.copyWith(color: AppColors.muted))),
+                    SegmentedButton<AppLanguage>(
+                      showSelectedIcon: false,
+                      segments: [
+                        ButtonSegment(value: AppLanguage.system, label: Text(l10n.languageSystem)),
+                        // Ogni lingua è scritta in quella lingua, per ritrovarla anche se non si capisce l'altra.
+                        const ButtonSegment(value: AppLanguage.it, label: Text('Italiano')),
+                        const ButtonSegment(value: AppLanguage.en, label: Text('English')),
+                      ],
+                      selected: {ref.watch(appLanguageProvider)},
+                      onSelectionChanged: (s) => changeLanguage(ref, s.single),
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: 32),
               OutlinedButton.icon(
                 onPressed: () => _logout(context, ref),
                 icon: const Icon(Icons.logout),
-                label: const Text('Esci'),
+                label: Text(l10n.accountLogout),
               ),
             ],
           ),

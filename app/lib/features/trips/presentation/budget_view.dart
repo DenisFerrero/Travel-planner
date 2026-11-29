@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n.dart';
 import '../../../core/formatting.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
@@ -27,7 +28,7 @@ class BudgetView extends StatelessWidget {
             key: const Key('add-expense'),
             onPressed: () => showExpenseDialog(context, trip),
             icon: const Icon(Icons.add),
-            label: const Text('Aggiungi spesa'),
+            label: Text(l10n.expenseAdd),
           )
         : null;
 
@@ -41,10 +42,10 @@ class BudgetView extends StatelessWidget {
           ],
           EmptyState(
             icon: Icons.account_balance_wallet_outlined,
-            title: 'Nessuna spesa registrata',
+            title: l10n.expenseEmptyTitle,
             message: trip.role.canEdit
-                ? 'Segna alloggi, biglietti e pasti man mano: vedrai quanto costa il viaggio e chi deve dare quanto a chi.'
-                : 'Quando i partecipanti segneranno le spese, qui troverai il totale e i conti da pareggiare.',
+                ? l10n.expenseEmptyBodyEdit
+                : l10n.expenseEmptyBody,
             action: add,
           ),
         ],
@@ -94,7 +95,7 @@ class BudgetView extends StatelessWidget {
               heroTag: null,
               onPressed: () => showExpenseDialog(context, trip),
               icon: const Icon(Icons.add),
-              label: const Text('Spesa'),
+              label: Text(l10n.expenseFab),
             ),
           ),
       ],
@@ -116,12 +117,12 @@ class ExternalExpensesLink extends ConsumerWidget {
 
   Future<void> _open(BuildContext context, WidgetRef ref, String url) async {
     final opened = await ref.read(documentsPlatformProvider).open(Uri.parse(url));
-    if (!opened && context.mounted) showMessage(context, 'Non è stato possibile aprire il link.');
+    if (!opened && context.mounted) showMessage(context, l10n.linkOpenFailed);
   }
 
   Future<void> _unlink(BuildContext context, WidgetRef ref) async {
     final error = await ref.read(tripControllerProvider(trip.id).notifier).mutate((r) => r.setExpensesLink(trip.id, null));
-    if (context.mounted) showMessage(context, error ?? 'Link scollegato dal viaggio.');
+    if (context.mounted) showMessage(context, error ?? l10n.linkUnlinked);
   }
 
   @override
@@ -134,7 +135,7 @@ class ExternalExpensesLink extends ConsumerWidget {
           key: const Key('link-expenses'),
           onPressed: () => showExpensesLinkDialog(context, trip),
           icon: const Icon(Icons.add_link),
-          label: const Text('Collega il tricount del gruppo'),
+          label: Text(l10n.linkTricount),
         ),
       );
     }
@@ -145,16 +146,16 @@ class ExternalExpensesLink extends ConsumerWidget {
       key: const Key('open-expenses'),
       onPressed: () => _open(context, ref, url),
       icon: const Icon(Icons.open_in_new, size: 18),
-      label: Text('Apri in $name'),
+      label: Text(l10n.linkOpenIn(name)),
     );
     final menu = trip.role.canEdit
         ? PopupMenuButton<String>(
-            tooltip: 'Gestisci il link',
+            tooltip: l10n.linkManage,
             icon: const Icon(Icons.more_vert),
             onSelected: (value) => value == 'edit' ? showExpensesLinkDialog(context, trip) : _unlink(context, ref),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'edit', child: Text('Cambia link')),
-              PopupMenuItem(value: 'unlink', child: Text('Scollega')),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'edit', child: Text(l10n.linkChange)),
+              PopupMenuItem(value: 'unlink', child: Text(l10n.linkUnlink)),
             ],
           )
         : null;
@@ -171,8 +172,8 @@ class ExternalExpensesLink extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Il gruppo divide le spese su $name', style: textTheme.titleSmall),
-              Text('Qui puoi segnarle per vederle insieme al programma.', style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+              Text(l10n.linkGroupSplits(name), style: textTheme.titleSmall),
+              Text(l10n.linkGroupSplitsHint, style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
             ],
           ),
         ),
@@ -220,7 +221,7 @@ class _ExpensesLinkDialogState extends ConsumerState<_ExpensesLinkDialog> {
   Future<void> _save() async {
     final url = _url.text.trim();
     if (!url.startsWith('https://') || Uri.tryParse(url)?.host.isNotEmpty != true) {
-      setState(() => _error = 'Incolla il link completo, che inizia con https://');
+      setState(() => _error = l10n.linkInvalid);
       return;
     }
     setState(() {
@@ -242,7 +243,7 @@ class _ExpensesLinkDialogState extends ConsumerState<_ExpensesLinkDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Collega il tricount del gruppo'),
+      title: Text(l10n.linkTricount),
       content: SizedBox(
         width: 440,
         child: Column(
@@ -250,8 +251,7 @@ class _ExpensesLinkDialogState extends ConsumerState<_ExpensesLinkDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'In Tricount apri il tricount del viaggio, scegli di invitare qualcuno e copia il link. '
-              'Tutti i partecipanti lo troveranno qui, nella scheda Spese.',
+              l10n.linkTricountHelp,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.muted),
             ),
             const SizedBox(height: 16),
@@ -260,14 +260,14 @@ class _ExpensesLinkDialogState extends ConsumerState<_ExpensesLinkDialog> {
               controller: _url,
               autofocus: true,
               keyboardType: TextInputType.url,
-              decoration: InputDecoration(labelText: 'Link del tricount', hintText: 'https://tricount.com/…', errorText: _error),
+              decoration: InputDecoration(labelText: l10n.linkTricountField, hintText: 'https://tricount.com/…', errorText: _error),
               onSubmitted: (_) => _busy ? null : _save(),
             ),
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: const Text('Annulla')),
+        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: Text(l10n.commonCancel)),
         FilledButton(key: const Key('save-expenses-url'), onPressed: _busy ? null : _save, child: const Text('Collega')),
       ],
     );
@@ -293,14 +293,14 @@ class _Total extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Spesa totale', style: textTheme.titleSmall?.copyWith(color: AppColors.muted)),
+              Text(l10n.budgetTotal, style: textTheme.titleSmall?.copyWith(color: AppColors.muted)),
               Text(
                 Fmt.money(summary.totalCents, trip.currency),
                 key: const Key('budget-total'),
                 style: textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800, color: AppColors.ink),
               ),
               Text(
-                [count == 1 ? '1 spesa' : '$count spese', if (people > 1) '${Fmt.money(summary.totalCents ~/ people, trip.currency)} a testa'].join(', '),
+                [l10n.budgetCount(count), if (people > 1) l10n.budgetPerPerson(Fmt.money(summary.totalCents ~/ people, trip.currency))].join(', '),
                 style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
               ),
             ],
@@ -326,7 +326,7 @@ class _Categories extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Per categoria', style: textTheme.titleMedium),
+        Text(l10n.budgetByCategory, style: textTheme.titleMedium),
         const SizedBox(height: 10),
         for (final (category, cents) in summary.byCategory)
           Padding(
@@ -381,7 +381,7 @@ class _Balances extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Conti tra i partecipanti', style: textTheme.titleMedium),
+        Text(l10n.budgetBalances, style: textTheme.titleMedium),
         const SizedBox(height: 8),
         for (final b in summary.people)
           Padding(
@@ -395,13 +395,13 @@ class _Balances extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        b.person.isMember ? b.person.displayName : '${b.person.displayName} (non partecipa più)',
+                        b.person.isMember ? b.person.displayName : l10n.budgetFormerMember(b.person.displayName),
                         style: textTheme.bodyLarge,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
-                        'Ha pagato ${Fmt.money(b.paidCents, trip.currency)}, quota ${Fmt.money(b.shareCents, trip.currency)}',
+                        l10n.budgetPaidShare(Fmt.money(b.paidCents, trip.currency), Fmt.money(b.shareCents, trip.currency)),
                         style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
                       ),
                     ],
@@ -409,7 +409,7 @@ class _Balances extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  b.balanceCents == 0 ? 'in pari' : '${b.balanceCents > 0 ? '+' : ''}${Fmt.money(b.balanceCents, trip.currency)}',
+                  b.balanceCents == 0 ? l10n.budgetEven : '${b.balanceCents > 0 ? '+' : ''}${Fmt.money(b.balanceCents, trip.currency)}',
                   style: textTheme.titleSmall?.copyWith(
                     color: b.balanceCents > 0
                         ? AppColors.water
@@ -428,11 +428,11 @@ class _Balances extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(summary.settlements.isEmpty ? 'I conti sono in pari' : 'Per pareggiare', style: textTheme.titleSmall),
+              Text(summary.settlements.isEmpty ? l10n.budgetSettled : l10n.budgetToSettle, style: textTheme.titleSmall),
               if (summary.settlements.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: Text('Nessuno deve niente agli altri.', style: textTheme.bodyMedium),
+                  child: Text(l10n.budgetNobodyOwes, style: textTheme.bodyMedium),
                 ),
               for (final s in summary.settlements)
                 Padding(
@@ -447,7 +447,7 @@ class _Balances extends StatelessWidget {
                                 text: s.from.firstName,
                                 style: const TextStyle(fontWeight: FontWeight.w700),
                               ),
-                              const TextSpan(text: ' dà a '),
+                              TextSpan(text: l10n.budgetGivesTo),
                               TextSpan(
                                 text: s.to.firstName,
                                 style: const TextStyle(fontWeight: FontWeight.w700),
@@ -503,7 +503,7 @@ class _ExpenseList extends StatelessWidget {
       for (final (i, day) in trip.days.indexed)
         if (trip.expenses.any((e) => e.dayId == day.id))
           (
-            'Giorno ${i + 1}, ${Fmt.shortDate(day.date)}',
+            l10n.docLinkDay(i + 1, Fmt.shortDate(day.date)),
             [
               for (final e in trip.expenses)
                 if (e.dayId == day.id) e,
@@ -511,7 +511,7 @@ class _ExpenseList extends StatelessWidget {
           ),
       if (trip.expenses.any((e) => e.dayId == null || trip.days.every((d) => d.id != e.dayId)))
         (
-          'Tutto il viaggio',
+          l10n.docWholeTrip,
           [
             for (final e in trip.expenses)
               if (e.dayId == null || trip.days.every((d) => d.id != e.dayId)) e,
@@ -521,7 +521,7 @@ class _ExpenseList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Spese', style: textTheme.titleMedium),
+        Text(l10n.tripSectionBudget, style: textTheme.titleMedium),
         for (final (title, expenses) in groups) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(0, 16, 0, 4),
@@ -548,7 +548,7 @@ class _ExpenseList extends StatelessWidget {
 /// "Giulia e Marco", "Giulia, Marco e Anna".
 String _names(List<PersonRef> people) {
   final names = people.map((p) => p.firstName).toList();
-  return names.length < 2 ? names.join() : '${names.sublist(0, names.length - 1).join(', ')} e ${names.last}';
+  return names.length < 2 ? names.join() : l10n.listAnd(names.sublist(0, names.length - 1).join(', '), names.last);
 }
 
 class _ExpenseTile extends StatelessWidget {
@@ -563,10 +563,10 @@ class _ExpenseTile extends StatelessWidget {
     final stop = expense.stopId == null ? null : trip.days.expand((d) => d.stops).where((s) => s.id == expense.stopId).firstOrNull;
     final everyone = expense.splitBetween.length == trip.members.length && trip.members.every((m) => expense.splitBetween.any((p) => p.userId == m.userId));
     final split = everyone
-        ? 'divisa tra tutti'
+        ? l10n.expenseSplitAll
         : expense.splitBetween.length == 1
-        ? 'solo per ${expense.splitBetween.single.firstName}'
-        : 'divisa tra ${_names(expense.splitBetween)}';
+        ? l10n.expenseSplitOnly(expense.splitBetween.single.firstName)
+        : l10n.expenseSplitBetween(_names(expense.splitBetween));
     final foreign = expense.currency != trip.currency;
     final files = trip.attachments.where((a) => a.expenseId == expense.id).length;
 
@@ -592,7 +592,7 @@ class _ExpenseTile extends StatelessWidget {
                   Text(expense.description, style: textTheme.bodyLarge, maxLines: 2, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 2),
                   Text(
-                    ['Pagata da ${expense.paidBy.firstName}${expense.paidBy.isMember ? '' : ' (ex)'}', split].join(', '),
+                    [l10n.expensePaidBy('${expense.paidBy.firstName}${expense.paidBy.isMember ? '' : l10n.formerSuffix}'), split].join(', '),
                     style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
                   ),
                   if (stop != null)
@@ -603,7 +603,7 @@ class _ExpenseTile extends StatelessWidget {
                   if (files > 0)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
-                      child: InfoChip(icon: Icons.attach_file, label: files == 1 ? '1 documento' : '$files documenti'),
+                      child: InfoChip(icon: Icons.attach_file, label: l10n.docCount(files)),
                     ),
                 ],
               ),
@@ -634,7 +634,12 @@ const _currencies = ['EUR', 'USD', 'GBP', 'CHF', 'JPY', 'CZK', 'PLN', 'HUF', 'SE
 /// "12,50", "12.50", "1.234,5" → centesimi; null se non è un importo valido con al massimo due decimali.
 int? parseCents(String text) {
   var t = text.replaceAll(RegExp(r'[\s€]'), '');
-  if (t.contains(',')) t = t.replaceAll('.', '').replaceAll(',', '.');
+  if (currentLanguage == 'en' && (t.contains('.') || !RegExp(r',\d{1,2}$').hasMatch(t))) {
+    // In inglese la virgola separa le migliaia ("1,234.50"); "12,50" resta comunque un decimale.
+    t = t.replaceAll(',', '');
+  } else if (t.contains(',')) {
+    t = t.replaceAll('.', '').replaceAll(',', '.');
+  }
   if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(t)) return null;
   return (double.parse(t) * 100).round();
 }
@@ -645,7 +650,7 @@ double? _parseRate(String text) {
   return value == null || value <= 0 ? null : value;
 }
 
-String _formatCents(int cents) => '${cents ~/ 100},${(cents % 100).toString().padLeft(2, '0')}';
+String _formatCents(int cents) => '${cents ~/ 100}${currentLanguage == 'it' ? ',' : '.'}${(cents % 100).toString().padLeft(2, '0')}';
 
 class _ExpenseDialog extends ConsumerStatefulWidget {
   const _ExpenseDialog({required this.trip, this.expense});
@@ -662,7 +667,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
   late final _description = TextEditingController(text: widget.expense?.description);
   late final _amount = TextEditingController(text: widget.expense == null ? null : _formatCents(widget.expense!.amountCents));
   late final _rate = TextEditingController(
-    text: widget.expense == null || widget.expense!.currency == widget.trip.currency ? null : widget.expense!.exchangeRate.toString().replaceAll('.', ','),
+    text: widget.expense == null || widget.expense!.currency == widget.trip.currency ? null : widget.expense!.exchangeRate.toString().replaceAll('.', currentLanguage == 'it' ? ',' : '.'),
   );
   late final _notes = TextEditingController(text: widget.expense?.notes);
   late var _category = widget.expense?.category ?? ExpenseCategory.food;
@@ -715,11 +720,11 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
       _fieldErrors
         ..clear()
         ..addAll({
-          if (_description.text.trim().isEmpty) 'description': 'Scrivi a cosa si riferisce.',
-          if (cents == null || cents <= 0) 'amount': 'Importo non valido, es. 12,50.',
-          if (foreign && rate == null) 'rate': 'Indica il cambio.',
-          if (_paidBy == null) 'paidBy': 'Chi ha pagato?',
-          if (_split.isEmpty) 'split': 'Scegli almeno una persona.',
+          if (_description.text.trim().isEmpty) 'description': l10n.expenseErrDescription,
+          if (cents == null || cents <= 0) 'amount': l10n.expenseErrAmount,
+          if (foreign && rate == null) 'rate': l10n.expenseErrRate,
+          if (_paidBy == null) 'paidBy': l10n.expenseErrPaidBy,
+          if (_split.isEmpty) 'split': l10n.expenseErrSplit,
         });
       _error = null;
     });
@@ -760,7 +765,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
     if (!mounted) return;
     if (error == null) {
       Navigator.of(context).pop();
-      showMessage(context, '“${widget.expense!.description}” eliminata dalle spese.');
+      showMessage(context, l10n.expenseDeleted(widget.expense!.description));
     } else {
       setState(() {
         _busy = false;
@@ -783,11 +788,11 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
     return Scaffold(
       backgroundColor: Theme.of(context).dialogTheme.backgroundColor ?? AppColors.surface,
       appBar: AppBar(
-        title: Text(widget.expense == null ? 'Nuova spesa' : 'Modifica spesa'),
+        title: Text(widget.expense == null ? l10n.expenseNew : l10n.expenseEdit),
         automaticallyImplyLeading: false,
-        leading: IconButton(tooltip: 'Chiudi', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
+        leading: IconButton(tooltip: l10n.commonClose, onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
         actions: [
-          if (widget.expense != null) IconButton(tooltip: 'Elimina spesa', onPressed: _busy ? null : _delete, icon: const Icon(Icons.delete_outline)),
+          if (widget.expense != null) IconButton(tooltip: l10n.expenseDelete, onPressed: _busy ? null : _delete, icon: const Icon(Icons.delete_outline)),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: FilledButton(key: const Key('save-expense'), onPressed: _busy ? null : _save, child: const Text('Salva')),
@@ -802,7 +807,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
             controller: _description,
             autofocus: widget.expense == null,
             textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(labelText: 'Descrizione', hintText: 'Es. Cena a Trastevere', errorText: _fieldErrors['description']),
+            decoration: InputDecoration(labelText: l10n.expenseDescription, hintText: l10n.expenseDescriptionHint, errorText: _fieldErrors['description']),
           ),
           const SizedBox(height: 16),
           Row(
@@ -816,7 +821,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))],
                   onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(labelText: 'Importo', errorText: _fieldErrors['amount']),
+                  decoration: InputDecoration(labelText: l10n.expenseAmount, errorText: _fieldErrors['amount']),
                 ),
               ),
               const SizedBox(width: 12),
@@ -826,7 +831,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
                   key: const Key('expense-currency'),
                   isExpanded: true,
                   initialValue: _currency,
-                  decoration: const InputDecoration(labelText: 'Valuta'),
+                  decoration: InputDecoration(labelText: l10n.expenseCurrency),
                   items: [for (final c in currencies) DropdownMenuItem(value: c, child: Text(c))],
                   onChanged: (c) => setState(() => _currency = c!),
                 ),
@@ -841,14 +846,14 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                labelText: 'Cambio: 1 $_currency in ${trip.currency}',
+                labelText: l10n.expenseRate(_currency, trip.currency),
                 errorText: _fieldErrors['rate'],
-                helperText: preview == null ? 'Il valore del cambio il giorno della spesa' : 'Pari a $preview',
+                helperText: preview == null ? l10n.expenseRateHelp : l10n.expenseRateEquals(preview),
               ),
             ),
           ],
           const SizedBox(height: 20),
-          Text('Categoria', style: textTheme.titleSmall),
+          Text(l10n.expenseCategory, style: textTheme.titleSmall),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -871,21 +876,21 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
             key: const Key('expense-paid-by'),
             isExpanded: true,
             initialValue: _paidBy,
-            decoration: InputDecoration(labelText: 'Pagata da', errorText: _fieldErrors['paidBy']),
+            decoration: InputDecoration(labelText: l10n.expensePaidByField, errorText: _fieldErrors['paidBy']),
             items: [for (final p in _people) DropdownMenuItem(value: p.userId, child: Text(p.displayName))],
             onChanged: (id) => setState(() => _paidBy = id),
           ),
           const SizedBox(height: 20),
           Row(
             children: [
-              Expanded(child: Text('Divisa tra', style: textTheme.titleSmall)),
+              Expanded(child: Text(l10n.expenseSplitField, style: textTheme.titleSmall)),
               TextButton(
                 onPressed: () => setState(
                   () => _split
                     ..clear()
                     ..addAll(trip.members.map((m) => m.userId)),
                 ),
-                child: const Text('Tutti'),
+                child: Text(l10n.expenseEveryone),
               ),
             ],
           ),
@@ -910,7 +915,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                _split.length == 1 ? 'Tutto a carico di una persona' : 'Circa ${Fmt.money((cents / _split.length).round(), _currency)} a testa',
+                _split.length == 1 ? l10n.expenseOnePerson : l10n.expenseAboutEach(Fmt.money((cents / _split.length).round(), _currency)),
                 style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
               ),
             ),
@@ -919,10 +924,10 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
             key: const Key('expense-day'),
             isExpanded: true,
             initialValue: _dayId,
-            decoration: const InputDecoration(labelText: 'Giornata (facoltativa)'),
+            decoration: InputDecoration(labelText: l10n.expenseDayOptional),
             items: [
-              const DropdownMenuItem(value: null, child: Text('Tutto il viaggio')),
-              for (final (i, d) in trip.days.indexed) DropdownMenuItem(value: d.id, child: Text('Giorno ${i + 1}, ${Fmt.shortDate(d.date)}')),
+              DropdownMenuItem(value: null, child: Text(l10n.docWholeTrip)),
+              for (final (i, d) in trip.days.indexed) DropdownMenuItem(value: d.id, child: Text(l10n.docLinkDay(i + 1, Fmt.shortDate(d.date)))),
             ],
             onChanged: (id) => setState(() {
               _dayId = id;
@@ -935,9 +940,9 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
               key: ValueKey('expense-stop-${day.id}'),
               isExpanded: true,
               initialValue: _stopId,
-              decoration: const InputDecoration(labelText: 'Tappa (facoltativa)'),
+              decoration: InputDecoration(labelText: l10n.expenseStopOptional),
               items: [
-                const DropdownMenuItem(value: null, child: Text('Nessuna tappa in particolare')),
+                DropdownMenuItem(value: null, child: Text(l10n.expenseNoStop)),
                 for (final s in day.stops)
                   DropdownMenuItem(
                     value: s.id,
@@ -953,7 +958,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
             minLines: 2,
             maxLines: 4,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Note'),
+            decoration: InputDecoration(labelText: l10n.fieldNotes),
           ),
           if (_error != null) ...[const SizedBox(height: 16), Text(_error!, style: textTheme.bodyMedium?.copyWith(color: AppColors.error))],
         ],

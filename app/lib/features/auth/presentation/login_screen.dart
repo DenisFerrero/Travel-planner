@@ -4,8 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/language.dart';
 import '../application/auth_controller.dart';
 import 'contour_panel.dart';
 
@@ -86,7 +88,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
 
   Future<void> _sendCode() async {
     if (!_emailPattern.hasMatch(_email)) {
-      setState(() => _error = 'Inserisci un indirizzo email valido, ad esempio nome@esempio.it.');
+      setState(() => _error = l10n.loginInvalidEmail);
       return;
     }
     await _run(() async {
@@ -100,7 +102,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
   Future<void> _verify() async {
     final code = _codeController.text.trim();
     if (code.length != 6) {
-      setState(() => _error = 'Il codice è composto da 6 cifre.');
+      setState(() => _error = l10n.loginCodeLength);
       return;
     }
     await _run(() => ref.read(authControllerProvider.notifier).verifyOtp(_email, code));
@@ -157,12 +159,12 @@ class _LoginFormState extends ConsumerState<LoginForm> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(isEmailStep ? 'Accedi' : 'Controlla la posta', style: textTheme.headlineMedium),
+          Text(isEmailStep ? l10n.loginTitle : l10n.loginCheckMail, style: textTheme.headlineMedium),
           const SizedBox(height: 12),
           Text(
             isEmailStep
-                ? "Inserisci l'email del tuo account: ti invieremo un codice di accesso."
-                : 'Se $_email è registrata, riceverai un codice di 6 cifre. Il codice scade tra 10 minuti.',
+                ? l10n.loginEmailHint
+                : l10n.loginCodeHint(_email),
             style: textTheme.bodyLarge?.copyWith(color: AppColors.muted),
           ),
           const SizedBox(height: 32),
@@ -176,7 +178,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
               autofillHints: const [AutofillHints.email],
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => _sendCode(),
-              decoration: InputDecoration(labelText: 'Email', errorText: _error, errorMaxLines: 3),
+              decoration: InputDecoration(labelText: l10n.fieldEmail, errorText: _error, errorMaxLines: 3),
             )
           else
             TextField(
@@ -193,7 +195,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
               },
               onSubmitted: (_) => _verify(),
               style: textTheme.headlineSmall?.copyWith(letterSpacing: 10),
-              decoration: InputDecoration(labelText: 'Codice', errorText: _error, errorMaxLines: 3),
+              decoration: InputDecoration(labelText: l10n.loginCodeField, errorText: _error, errorMaxLines: 3),
             ),
           const SizedBox(height: 20),
           SizedBox(
@@ -202,15 +204,15 @@ class _LoginFormState extends ConsumerState<LoginForm> {
               onPressed: _busy ? null : (isEmailStep ? _sendCode : _verify),
               child: _busy
                   ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                  : Text(isEmailStep ? 'Invia codice' : 'Accedi'),
+                  : Text(isEmailStep ? l10n.loginSendCode : l10n.loginTitle),
             ),
           ),
           const SizedBox(height: 16),
-          if (isEmailStep)
-            Text(
-              "Gli account sono creati dall'amministratore. Se non ne hai uno, chiedi un invito.",
-              style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
-            )
+          if (isEmailStep) ...[
+            Text(l10n.loginInviteOnly, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
+            const SizedBox(height: 16),
+            const LanguageToggle(),
+          ]
           else
             Wrap(
               spacing: 28,
@@ -219,12 +221,12 @@ class _LoginFormState extends ConsumerState<LoginForm> {
                 TextButton(
                   style: _inlineLink,
                   onPressed: _busy || _resendIn > 0 ? null : _resend,
-                  child: Text(_resendIn > 0 ? 'Nuovo codice tra $_resendIn s' : 'Invia un nuovo codice'),
+                  child: Text(_resendIn > 0 ? l10n.loginResendIn(_resendIn) : l10n.loginResend),
                 ),
                 TextButton(
                   style: _inlineLink,
                   onPressed: _busy ? null : _useAnotherEmail,
-                  child: const Text("Usa un'altra email"),
+                  child: Text(l10n.loginOtherEmail),
                 ),
               ],
             ),

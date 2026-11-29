@@ -5,3 +5,5 @@ analyzer:
     - build/**
     - android/**
     - web/**
+    # Generati da flutter gen-l10n.
+    - lib/l10n/app_localizations*.dart

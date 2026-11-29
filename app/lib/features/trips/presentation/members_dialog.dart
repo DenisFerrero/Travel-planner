@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/application/auth_controller.dart';
@@ -91,7 +92,7 @@ class _MembersDialogState extends ConsumerState<MembersDialog> {
     final isOwner = trip.role.isOwner;
 
     return AlertDialog(
-      title: const Text('Partecipanti'),
+      title: Text(l10n.membersTitle),
       content: SizedBox(
         width: 520,
         child: SingleChildScrollView(
@@ -100,7 +101,7 @@ class _MembersDialogState extends ConsumerState<MembersDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Chi partecipa vede il viaggio. Chi può modificare aggiunge e sposta le tappe; il proprietario gestisce anche i partecipanti.',
+                l10n.membersIntro,
                 style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
               ),
               const SizedBox(height: 12),
@@ -115,36 +116,36 @@ class _MembersDialogState extends ConsumerState<MembersDialog> {
               if (_error != null) ...[const SizedBox(height: 8), Text(_error!, style: textTheme.bodyMedium?.copyWith(color: AppColors.error))],
               if (isOwner) ...[
                 const SizedBox(height: 20),
-                Text('Aggiungi una persona', style: textTheme.titleMedium),
+                Text(l10n.membersAddPerson, style: textTheme.titleMedium),
                 const SizedBox(height: 4),
-                Text('Deve avere già un account: gli account li crea l’amministratore.', style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
+                Text(l10n.membersNeedsAccount, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
                 const SizedBox(height: 12),
                 TextField(
                   key: const Key('member-email-field'),
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
                   onSubmitted: (_) => _add(),
-                  decoration: InputDecoration(labelText: 'Email', errorText: _emailError, errorMaxLines: 3),
+                  decoration: InputDecoration(labelText: l10n.fieldEmail, errorText: _emailError, errorMaxLines: 3),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<TripRole>(
                   initialValue: _role,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Ruolo'),
+                  decoration: InputDecoration(labelText: l10n.fieldRole),
                   items: [for (final r in TripRole.values) DropdownMenuItem(value: r, child: Text(r.label))],
                   onChanged: (value) => setState(() => _role = value ?? _role),
                 ),
                 const SizedBox(height: 12),
                 Align(
                   alignment: Alignment.centerRight,
-                  child: FilledButton.icon(onPressed: _busy ? null : _add, icon: const Icon(Icons.person_add_alt_1, size: 20), label: const Text('Aggiungi')),
+                  child: FilledButton.icon(onPressed: _busy ? null : _add, icon: const Icon(Icons.person_add_alt_1, size: 20), label: Text(l10n.membersAdd)),
                 ),
               ],
             ],
           ),
         ),
       ),
-      actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Chiudi'))],
+      actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.commonClose))],
     );
   }
 }
@@ -179,7 +180,7 @@ class _MemberRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(isSelf ? '${member.displayName} (tu)' : member.displayName, style: textTheme.titleMedium, overflow: TextOverflow.ellipsis),
+                Text(isSelf ? l10n.membersYou(member.displayName) : member.displayName, style: textTheme.titleMedium, overflow: TextOverflow.ellipsis),
                 Text(
                   member.email,
                   style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
@@ -187,12 +188,12 @@ class _MemberRow extends StatelessWidget {
                 ),
                 if (canManage)
                   PopupMenuButton<Object>(
-                    tooltip: 'Cambia ruolo di ${member.displayName}',
+                    tooltip: l10n.membersChangeRole(member.displayName),
                     onSelected: (value) => value is TripRole ? onRole(value) : onRemove(),
                     itemBuilder: (_) => [
                       for (final r in TripRole.values) CheckedPopupMenuItem(value: r, checked: r == member.role, child: Text(r.label)),
                       const PopupMenuDivider(),
-                      PopupMenuItem(value: 'remove', child: Text(isSelf ? 'Esci dal viaggio' : 'Rimuovi dal viaggio')),
+                      PopupMenuItem(value: 'remove', child: Text(isSelf ? l10n.membersLeave : l10n.membersRemove)),
                     ],
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -210,7 +211,7 @@ class _MemberRow extends StatelessWidget {
               ],
             ),
           ),
-          if (!canManage && isSelf) TextButton(onPressed: onRemove, child: const Text('Esci')),
+          if (!canManage && isSelf) TextButton(onPressed: onRemove, child: Text(l10n.membersLeaveShort)),
         ],
       ),
     );
