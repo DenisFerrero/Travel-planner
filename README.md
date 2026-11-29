@@ -165,6 +165,23 @@ Nella schermata del viaggio le sezioni **Programma**, **Spese** e **Documenti**.
   Tricount non ha un'API pubblica, quindi le spese non vengono scambiate tra le due app.
 - Permessi: chi modifica aggiunge spese e documenti, chi può solo vedere li consulta e li scarica.
 
+## Produzione
+
+Deploy su VPS con Docker (Caddy con HTTPS, backup notturni, regioni di percorso): vedi
+[infra/README.md](infra/README.md#produzione).
+
+### Android
+
+```bash
+cp app/android/key.properties.example app/android/key.properties   # e la chiave .jks indicata nel file
+cd app && flutter build appbundle --release --dart-define=API_BASE_URL=https://viaggi.example.com \
+  --dart-define=MAP_TILE_URL=... --dart-define=MAP_ATTRIBUTION=...
+```
+
+Senza `key.properties` la build di rilascio è firmata con la chiave di debug (utile solo per provare). La chiave
+di rilascio va conservata con cura: senza, non si possono pubblicare aggiornamenti della stessa app. Per installare
+l'app sui telefoni degli amici senza Play Store basta `flutter build apk --release` (stesse opzioni).
+
 ## Test
 
 ```bash

@@ -1,0 +1,7 @@
+# Copia in android/key.properties (ignorato da git). Percorsi relativi alla cartella android/.
+# Chiave creata con:
+#   keytool -genkey -v -keystore travel-planner-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias travel-planner
+storeFile=travel-planner-release.jks
+storePassword=
+keyAlias=travel-planner
+keyPassword=
