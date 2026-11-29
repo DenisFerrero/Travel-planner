@@ -68,6 +68,48 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_day_$name.png'));
     });
 
+    goldenTest('giornata con hotel - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_day_hotel_$name.png'));
+    });
+
+    goldenTest('pernottamenti - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      if (size == desktopSize) {
+        await tester.tap(find.text('Gestisci'));
+      } else {
+        await tester.tap(find.byTooltip('Altre azioni'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Pernottamenti'));
+      }
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/lodgings_$name.png'));
+    });
+
+    goldenTest('nuovo pernottamento - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Modifica giornata'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/edit_day_hotel_$name.png'));
+    });
+
+    goldenTest('ottimizza con hotel - $name', (tester) async {
+      final trips = FakeTripsRepository(withHotel: true);
+      await trips.moveStop('t-roma', 's-2', position: 3);
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: trips);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ottimizza l’ordine'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/optimize_hotel_$name.png'));
+    });
+
     goldenTest('giornata con ritardo - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
       await tester.tap(find.text('Roma in primavera'));

@@ -31,6 +31,8 @@ public interface IAppDbContext
 
     DbSet<Stop> Stops { get; }
 
+    DbSet<Lodging> Lodgings { get; }
+
     DbSet<TripChange> TripChanges { get; }
 
     DbSet<RouteCacheEntry> RouteCache { get; }

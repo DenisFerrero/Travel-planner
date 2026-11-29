@@ -54,6 +54,8 @@ public class Trip
     public List<TripMember> Members { get; set; } = [];
 
     public List<TripDay> Days { get; set; } = [];
+
+    public List<Lodging> Lodgings { get; set; } = [];
 }
 
 public class TripMember
@@ -86,6 +88,12 @@ public class TripDay
 
     /// <summary>Mezzo usato per le tratte della giornata che non ne indicano uno proprio.</summary>
     public TravelMode DefaultMode { get; set; } = TravelMode.Walk;
+
+    /// <summary>Da dove si parte la mattina (predefinito: l'alloggio della notte prima).</summary>
+    public DayAnchor StartAnchor { get; set; } = DayAnchor.Auto;
+
+    /// <summary>Dove si arriva la sera (predefinito: l'alloggio della notte).</summary>
+    public DayAnchor EndAnchor { get; set; } = DayAnchor.Auto;
 
     public List<Stop> Stops { get; set; } = [];
 }
@@ -143,7 +151,7 @@ public class TripChange
     /// <summary>Versione del viaggio prodotta dalla modifica. Più voci possono condividere la stessa versione.</summary>
     public long Version { get; set; }
 
-    /// <summary>Tipo di entità: trip, member, day, stop.</summary>
+    /// <summary>Tipo di entità: trip, member, day, stop, lodging.</summary>
     public required string Entity { get; set; }
 
     public Guid EntityId { get; set; }

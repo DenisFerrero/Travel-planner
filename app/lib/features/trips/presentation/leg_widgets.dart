@@ -38,12 +38,14 @@ String _legDetail(Leg leg) {
 
 /// Tratta tra due tappe nella timeline: linea del colore del mezzo e riepilogo toccabile.
 class LegRow extends StatelessWidget {
-  const LegRow({super.key, required this.leg, required this.timeWidth, required this.lineWidth, required this.onTap});
+  const LegRow({super.key, required this.leg, required this.timeWidth, required this.lineWidth, this.onTap});
 
   final Leg leg;
   final double timeWidth;
   final double lineWidth;
-  final VoidCallback onTap;
+
+  /// Nullo = tratta non modificabile (es. il rientro all'alloggio, sempre col mezzo della giornata).
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -93,7 +95,7 @@ class LegRow extends StatelessWidget {
                             message: leg.isEstimate ? estimateExplanation(leg.estimateReason) : 'Orari indicativi',
                             child: const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Icon(Icons.info_outline, size: 18, color: AppColors.muted)),
                           ),
-                        const Icon(Icons.chevron_right, color: AppColors.muted),
+                        if (onTap != null) const Icon(Icons.chevron_right, color: AppColors.muted),
                       ],
                     ),
                   ),
@@ -165,12 +167,13 @@ class _LegSheetState extends ConsumerState<_LegSheet> {
     final trip = ref.watch(tripControllerProvider(widget.tripId)).value;
     final day = trip?.days.where((d) => d.stops.any((s) => s.id == widget.stopId)).firstOrNull;
     final index = day?.stops.indexWhere((s) => s.id == widget.stopId) ?? -1;
-    final leg = index > 0 ? day!.stops[index].leg : null;
+    // La prima tappa ha una tratta solo se la giornata parte da un alloggio o da un altro punto.
+    final leg = index >= 0 ? day!.stops[index].leg : null;
     if (trip == null || day == null || leg == null) {
       return const SizedBox(height: 200, child: Center(child: Text('Questa tratta non esiste più.')));
     }
 
-    final from = day.stops[index - 1];
+    final (fromName, departure) = index > 0 ? (day.stops[index - 1].name, day.stops[index - 1].departureMinute) : (day.start!.name, day.start!.minute);
     final to = day.stops[index];
     final canEdit = trip.role.canEdit;
     final textTheme = Theme.of(context).textTheme;
@@ -181,7 +184,7 @@ class _LegSheetState extends ConsumerState<_LegSheet> {
       padding: EdgeInsets.fromLTRB(compact ? 16 : 24, compact ? 8 : 0, compact ? 16 : 24, 24),
       shrinkWrap: !compact,
       children: [
-        Text('Partenza ${Fmt.clock(from.departureMinute)}, arrivo ${Fmt.clock(to.arrivalMinute)}', style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
+        Text('Partenza ${Fmt.clock(departure)}, arrivo ${Fmt.clock(to.arrivalMinute)}', style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
         const SizedBox(height: 16),
         if (canEdit) ...[
           SegmentedButton<TravelMode>(
@@ -252,7 +255,7 @@ class _LegSheetState extends ConsumerState<_LegSheet> {
       ],
     );
 
-    final title = Text('${from.name} – ${to.name}', maxLines: 2, overflow: TextOverflow.ellipsis);
+    final title = Text('$fromName – ${to.name}', maxLines: 2, overflow: TextOverflow.ellipsis);
     if (compact) {
       return Scaffold(
         appBar: AppBar(title: title, leading: IconButton(tooltip: 'Chiudi', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close))),

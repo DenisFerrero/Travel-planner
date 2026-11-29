@@ -41,13 +41,40 @@ class TripsRepository {
 
   Future<void> delete(String id) => callApi(() => _dio.delete('/api/trips/$id'));
 
-  Future<Trip> updateDay(String tripId, String dayId, {String? title, String? notes, required String startTime, TravelMode? defaultMode}) async =>
+  /// [start] e [end] nulli = partenza e arrivo invariati.
+  Future<Trip> updateDay(String tripId, String dayId,
+          {String? title, String? notes, required String startTime, TravelMode? defaultMode, AnchorSetting? start, AnchorSetting? end}) async =>
       _trip(await callApi(() => _dio.patch('/api/trips/$tripId/days/$dayId', data: {
             'title': title,
             'notes': notes,
             'startTime': startTime,
             'defaultMode': ?defaultMode?.apiName,
+            'start': ?start?.toJson(),
+            'end': ?end?.toJson(),
           })));
+
+  /// Nuovo pernottamento da un luogo salvato.
+  Future<Trip> createLodging(String tripId, {required String placeId, String? name, required DateTime checkIn, required int nights, String? notes}) async =>
+      _trip(await callApi(() => _dio.post('/api/trips/$tripId/lodgings', data: {
+            'placeId': placeId,
+            'name': name,
+            'checkIn': Fmt.isoDate(checkIn),
+            'nights': nights,
+            'notes': notes,
+          })));
+
+  /// [placeId] nullo = stesso luogo di prima.
+  Future<Trip> updateLodging(String tripId, String lodgingId, {String? placeId, required String name, required DateTime checkIn, required int nights, String? notes}) async =>
+      _trip(await callApi(() => _dio.put('/api/trips/$tripId/lodgings/$lodgingId', data: {
+            'placeId': ?placeId,
+            'name': name,
+            'checkIn': Fmt.isoDate(checkIn),
+            'nights': nights,
+            'notes': notes,
+          })));
+
+  Future<Trip> deleteLodging(String tripId, String lodgingId) async =>
+      _trip(await callApi(() => _dio.delete('/api/trips/$tripId/lodgings/$lodgingId')));
 
   /// [mode] nullo = mezzo predefinito della giornata; [option] = alternativa scelta;
   /// [via] = punti di passaggio [lat, lon] (nullo = invariati, vuoto = nessuno).
@@ -59,9 +86,10 @@ class TripsRepository {
           })));
 
   /// Proposta di ordine migliore per la giornata; non modifica nulla.
-  Future<OptimizationResult> optimizeDay(String tripId, String dayId, {bool keepFirst = true, bool keepLast = false}) async {
+  /// [keepFirst] nullo = come decide il server (sì se la giornata non ha un punto di partenza).
+  Future<OptimizationResult> optimizeDay(String tripId, String dayId, {bool? keepFirst, bool keepLast = false}) async {
     final response = await callApi(() => _dio.post<Map<String, dynamic>>('/api/trips/$tripId/days/$dayId/optimize', data: {
-          'keepFirst': keepFirst,
+          'keepFirst': ?keepFirst,
           'keepLast': keepLast,
         }));
     return OptimizationResult.fromJson(response.data!);

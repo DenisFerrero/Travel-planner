@@ -21,16 +21,23 @@ public static class TripMappings
             .ThenBy(m => m.User.DisplayName)
             .Select(ToDto)
             .ToList(),
-        days);
+        days,
+        trip.Lodgings.OrderBy(l => l.CheckIn).Select(ToDto).ToList());
+
+    public static LodgingDto ToDto(this Lodging l) =>
+        new(l.Id, l.PlaceId, l.Name, l.Location.Y, l.Location.X, l.Address, l.CheckIn, l.Nights, l.CheckOut, l.Notes);
 
     public static TripMemberDto ToDto(this TripMember member) =>
         new(member.UserId, member.User.Email, member.User.DisplayName, member.Role);
 
-    /// <param name="legs">Tratta per arrivare a ciascuna tappa (la prima non ne ha), allineata alle tappe ordinate.</param>
-    public static TripDayDto ToDto(this TripDay day, IReadOnlyList<Stop> orderedStops, IReadOnlyList<LegDto?> legs)
+    /// <param name="dayLegs">Tratte allineate alle tappe ordinate (la prima solo con un punto di partenza) e tratta finale.</param>
+    public static TripDayDto ToDto(this TripDay day, IReadOnlyList<Stop> orderedStops, DayLegs dayLegs, ResolvedAnchor? start, ResolvedAnchor? end)
     {
+        var legs = dayLegs.Legs;
         var travel = legs.Skip(1).Select(l => l?.DurationMinutes ?? 0).ToList();
-        var schedule = DaySchedule.Compute(day.StartTime, orderedStops.Select(s => (s.DurationMinutes, s.FixedTime)).ToList(), travel);
+        var startTravel = legs.Count > 0 ? legs[0]?.DurationMinutes ?? 0 : 0;
+        var schedule = DaySchedule.Compute(day.StartTime, orderedStops.Select(s => (s.DurationMinutes, s.FixedTime)).ToList(), travel, startTravel);
+        var startMinute = day.StartTime.Hour * 60 + day.StartTime.Minute;
         return new TripDayDto(
             day.Id,
             day.Date,
@@ -38,8 +45,15 @@ public static class TripMappings
             day.Notes,
             Times.Format(day.StartTime),
             day.DefaultMode,
-            orderedStops.Select((s, i) => s.ToDto(schedule[i], legs[i], Opening(s, day.Date, schedule[i]))).ToList());
+            orderedStops.Select((s, i) => s.ToDto(schedule[i], legs[i], Opening(s, day.Date, schedule[i]))).ToList(),
+            start is null ? null : Anchor(start, startMinute, null),
+            end is null ? null : Anchor(end, dayLegs.EndMinute, dayLegs.EndLeg),
+            day.StartAnchor,
+            day.EndAnchor);
     }
+
+    private static DayAnchorDto Anchor(ResolvedAnchor a, int minute, LegDto? leg) =>
+        new(a.Name, a.Latitude, a.Longitude, a.LodgingId, a.Suggested, minute, leg);
 
     private static OpeningDto? Opening(Stop stop, DateOnly date, ScheduledStop time)
     {
@@ -86,16 +100,20 @@ public class TripDtoBuilder(LegPlanner legs)
     {
         var days = new List<TripDayDto>();
         foreach (var day in trip.Days.OrderBy(d => d.Date))
-            days.Add(await DayAsync(day, trip.TimeZone, callProviders, ct));
+            days.Add(await DayAsync(day, trip.Lodgings, trip.TimeZone, callProviders, ct));
         return trip.ToDto(role, days);
     }
 
-    public async Task<TripDayDto> DayAsync(TripDay day, string timeZone, bool callProviders, CancellationToken ct = default)
+    public async Task<TripDayDto> DayAsync(TripDay day, IReadOnlyList<Lodging> lodgings, string timeZone, bool callProviders, CancellationToken ct = default)
     {
         var stops = day.Stops.OrderBy(s => s.SortOrder).ToList();
-        var planned = await legs.PlanDayAsync(day, stops, timeZone, callProviders, ct);
-        return day.ToDto(stops, planned);
+        var start = DayAnchors.Start(day, lodgings);
+        var end = DayAnchors.End(day, lodgings);
+        var planned = await legs.PlanDayAsync(day, stops, Point(start), Point(end), timeZone, callProviders, ct);
+        return day.ToDto(stops, planned, start, end);
     }
+
+    private static GeoPoint? Point(ResolvedAnchor? a) => a is null ? null : new GeoPoint(a.Latitude, a.Longitude);
 }
 
 /// <summary>Orari nel formato "HH:mm" usato dall'API.</summary>

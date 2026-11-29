@@ -10,6 +10,8 @@ namespace TravelPlanner.Application.Optimization;
 /// <param name="Window">Apertura del luogo nel giorno (prima apertura, ultima chiusura): uscirne è penalizzato.</param>
 /// <param name="KeepFirst">La prima tappa attuale resta la prima (es. partenza dall'alloggio).</param>
 /// <param name="KeepLast">L'ultima tappa attuale resta l'ultima.</param>
+/// <param name="FromStart">Tempo dal punto di partenza (es. l'hotel) a ciascuna tappa; null = nessun punto di partenza.</param>
+/// <param name="ToEnd">Tempo da ciascuna tappa al punto di arrivo; null = nessun punto di arrivo.</param>
 public record TourProblem(
     int[,] Travel,
     int[] Service,
@@ -17,7 +19,9 @@ public record TourProblem(
     int?[] FixedMinute,
     (int Open, int Close)?[] Window,
     bool KeepFirst,
-    bool KeepLast)
+    bool KeepLast,
+    int[]? FromStart = null,
+    int[]? ToEnd = null)
 {
     public int Count => Service.Length;
 }

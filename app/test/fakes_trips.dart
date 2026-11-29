@@ -76,8 +76,29 @@ class _Day {
   String? notes;
   String startTime;
   TravelMode defaultMode;
+  AnchorSetting startSetting = AnchorSetting.auto;
+  AnchorSetting endSetting = AnchorSetting.auto;
   final stops = <_Stop>[];
 }
+
+class _Lodging {
+  _Lodging(this.id, this.place, this.checkIn, this.nights, {String? name, this.notes}) : name = name ?? place.name;
+
+  final String id;
+  Place place;
+  String name;
+  DateTime checkIn;
+  int nights;
+  String? notes;
+
+  Lodging toModel() => Lodging(
+        id: id, placeId: place.id, name: name, latitude: place.latitude, longitude: place.longitude, address: place.address,
+        checkIn: checkIn, nights: nights, notes: notes,
+      );
+}
+
+/// Hotel di esempio a Monti, per le tre notti del viaggio a Roma.
+final sampleHotel = const Place(id: 'p-hotel', name: 'Hotel Monti', latitude: 41.8955, longitude: 12.4935, category: PlaceCategory.other, address: 'Via Panisperna 42, Roma');
 
 int _minutes(String hhmm) {
   final p = hhmm.split(':').map(int.parse).toList();
@@ -184,8 +205,9 @@ Leg _leg(Place a, Place b, TravelMode mode, bool isDefault, int option, int seed
 }
 
 class FakeTripsRepository implements TripsRepository {
-  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason}) {
+  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false}) {
     if (empty) return;
+    if (withHotel) _lodgings.add(_Lodging('l-1', sampleHotel, DateTime(2027, 4, 10), 3, notes: 'Check-in dalle 14'));
     final place = {for (final p in samplePlaces) p.id: p};
     final d1 = _Day('d-1', DateTime(2027, 4, 10), title: 'Roma antica');
     d1.stops.addAll([
@@ -207,6 +229,7 @@ class FakeTripsRepository implements TripsRepository {
   /// Se impostato, le tratte sono stime con questo motivo (es. 'disabled': routing spento sul server).
   String? estimateReason;
   final _days = <_Day>[];
+  final _lodgings = <_Lodging>[];
   var _version = 7;
   var _name = 'Roma in primavera';
   final members = <TripMember>[
@@ -216,17 +239,41 @@ class FakeTripsRepository implements TripsRepository {
   ];
   var _created = false;
 
+  _Lodging? _night(DateTime date) => _lodgings.where((l) => l.toModel().coversNight(date)).firstOrNull;
+
+  /// Come il server: alloggio della notte prima (o della sera stessa) per partire, della notte per arrivare.
+  (Place, String?, bool)? _anchor(AnchorSetting setting, _Lodging? Function() suggested) {
+    switch (setting.kind) {
+      case AnchorKind.none:
+        return null;
+      case AnchorKind.custom:
+        return (Place(id: 'custom', name: setting.name!, latitude: setting.latitude!, longitude: setting.longitude!, category: PlaceCategory.other), null, false);
+      case AnchorKind.lodging when _lodgings.any((l) => l.id == setting.lodgingId):
+        final l = _lodgings.firstWhere((l) => l.id == setting.lodgingId);
+        return (Place(id: l.id, name: l.name, latitude: l.place.latitude, longitude: l.place.longitude, category: PlaceCategory.other), l.id, false);
+      default:
+        final l = suggested();
+        return l == null ? null : (Place(id: l.id, name: l.name, latitude: l.place.latitude, longitude: l.place.longitude, category: PlaceCategory.other), l.id, true);
+    }
+  }
+
+  (Place, String?, bool)? _startOf(_Day d) => _anchor(d.startSetting, () => _night(d.date.subtract(const Duration(days: 1))) ?? _night(d.date));
+
+  (Place, String?, bool)? _endOf(_Day d) => _anchor(d.endSetting, () => _night(d.date));
+
   Trip _trip() {
     final days = [
       for (final d in _days)
         () {
           var clock = _minutes(d.startTime);
           final stops = <TripStop>[];
+          final start = _startOf(d), end = _endOf(d);
           for (final (i, s) in d.stops.indexed) {
             Leg? leg;
-            if (i > 0) {
+            final from = i > 0 ? d.stops[i - 1].place : start?.$1;
+            if (from != null) {
               final mode = s.mode ?? d.defaultMode;
-              leg = _leg(d.stops[i - 1].place, s.place, mode, s.mode == null, s.option, i + d.stops.length, estimateReason, clock,
+              leg = _leg(from, s.place, mode, s.mode == null, s.option, i + d.stops.length, estimateReason, clock,
                   via: mode == TravelMode.transit ? const [] : s.via);
               clock += leg.durationMinutes;
             }
@@ -248,12 +295,22 @@ class FakeTripsRepository implements TripsRepository {
             ));
             clock += s.duration;
           }
-          return TripDay(id: d.id, date: d.date, title: d.title, notes: d.notes, startTime: d.startTime, defaultMode: d.defaultMode, stops: stops);
+          final lastPlace = d.stops.isEmpty ? start?.$1 : d.stops.last.place;
+          final endLeg = end == null || lastPlace == null ? null : _leg(lastPlace, end.$1, d.defaultMode, true, 0, 1, estimateReason, clock);
+          DayAnchor? anchor((Place, String?, bool)? a, int minute, Leg? leg) => a == null
+              ? null
+              : DayAnchor(name: a.$1.name, latitude: a.$1.latitude, longitude: a.$1.longitude, lodgingId: a.$2, suggested: a.$3, minute: minute, leg: leg);
+          return TripDay(
+            id: d.id, date: d.date, title: d.title, notes: d.notes, startTime: d.startTime, defaultMode: d.defaultMode, stops: stops,
+            start: anchor(start, _minutes(d.startTime), null), end: anchor(end, clock + (endLeg?.durationMinutes ?? 0), endLeg),
+            startSetting: d.startSetting, endSetting: d.endSetting,
+          );
         }(),
     ];
     return Trip(
       id: 't-roma', name: _name, startDate: _days.first.date, endDate: _days.last.date, timeZone: 'Europe/Rome', currency: 'EUR',
       role: role, version: _version, members: List.of(members), days: days,
+      lodgings: [for (final l in _lodgings..sort((a, b) => a.checkIn.compareTo(b.checkIn))) l.toModel()],
     );
   }
 
@@ -295,13 +352,59 @@ class FakeTripsRepository implements TripsRepository {
   Future<void> delete(String id) async => _days.clear();
 
   @override
-  Future<Trip> updateDay(String tripId, String dayId, {String? title, String? notes, required String startTime, TravelMode? defaultMode}) async {
+  Future<Trip> updateDay(String tripId, String dayId,
+      {String? title, String? notes, required String startTime, TravelMode? defaultMode, AnchorSetting? start, AnchorSetting? end}) async {
     final day = _days.firstWhere((d) => d.id == dayId);
     day
       ..title = (title?.isEmpty ?? true) ? null : title
       ..notes = (notes?.isEmpty ?? true) ? null : notes
       ..startTime = startTime
-      ..defaultMode = defaultMode ?? day.defaultMode;
+      ..defaultMode = defaultMode ?? day.defaultMode
+      ..startSetting = start ?? day.startSetting
+      ..endSetting = end ?? day.endSetting;
+    return _changed();
+  }
+
+  Place _place(String id) => [...samplePlaces, sampleHotel].firstWhere((p) => p.id == id,
+      orElse: () => Place(id: id, name: 'Nuovo alloggio', latitude: 41.9009, longitude: 12.4833, category: PlaceCategory.other, address: 'Piazza di Trevi, Roma'));
+
+  void _checkOverlap(String? id, DateTime checkIn, int nights) {
+    final out = DateTime(checkIn.year, checkIn.month, checkIn.day + nights);
+    for (final l in _lodgings.where((l) => l.id != id)) {
+      final m = l.toModel();
+      if (m.checkIn.isBefore(out) && checkIn.isBefore(m.checkOut)) {
+        throw ApiException('Le notti si sovrappongono a “${l.name}”.', statusCode: 400);
+      }
+    }
+  }
+
+  @override
+  Future<Trip> createLodging(String tripId, {required String placeId, String? name, required DateTime checkIn, required int nights, String? notes}) async {
+    _checkOverlap(null, checkIn, nights);
+    _lodgings.add(_Lodging('l-${_lodgings.length + 1}', _place(placeId), checkIn, nights, name: name, notes: (notes?.isEmpty ?? true) ? null : notes));
+    return _changed();
+  }
+
+  @override
+  Future<Trip> updateLodging(String tripId, String lodgingId, {String? placeId, required String name, required DateTime checkIn, required int nights, String? notes}) async {
+    _checkOverlap(lodgingId, checkIn, nights);
+    final l = _lodgings.firstWhere((l) => l.id == lodgingId);
+    l
+      ..place = placeId == null ? l.place : _place(placeId)
+      ..name = name
+      ..checkIn = checkIn
+      ..nights = nights
+      ..notes = (notes?.isEmpty ?? true) ? null : notes;
+    return _changed();
+  }
+
+  @override
+  Future<Trip> deleteLodging(String tripId, String lodgingId) async {
+    _lodgings.removeWhere((l) => l.id == lodgingId);
+    for (final d in _days) {
+      if (d.startSetting.lodgingId == lodgingId) d.startSetting = AnchorSetting.auto;
+      if (d.endSetting.lodgingId == lodgingId) d.endSetting = AnchorSetting.auto;
+    }
     return _changed();
   }
 
@@ -318,18 +421,20 @@ class FakeTripsRepository implements TripsRepository {
 
   /// Come il server, ma provando tutte le permutazioni (bastano per le giornate di prova).
   @override
-  Future<OptimizationResult> optimizeDay(String tripId, String dayId, {bool keepFirst = true, bool keepLast = false}) async {
+  Future<OptimizationResult> optimizeDay(String tripId, String dayId, {bool? keepFirst, bool keepLast = false}) async {
     optimizeCalls++;
     final day = _days.firstWhere((d) => d.id == dayId);
+    final start = _startOf(day)?.$1, end = _endOf(day)?.$1;
     final speeds = {TravelMode.walk: 4.5, TravelMode.bike: 14.0, TravelMode.car: 25.0, TravelMode.transit: 18.0};
-    int travel(_Stop a, _Stop b) => math.max(1, (_meters(a.place, b.place) * 1.3 / 1000 / speeds[day.defaultMode]! * 60).round());
+    int minutes(Place a, Place b) => math.max(1, (_meters(a, b) * 1.3 / 1000 / speeds[day.defaultMode]! * 60).round());
+    int travel(_Stop a, _Stop b) => minutes(a.place, b.place);
 
     TourSummary evaluate(List<_Stop> order) {
       var clock = _minutes(day.startTime);
       final stops = <OptimizedStop>[];
       var moving = 0, lateTotal = 0, issues = 0;
       for (final (i, s) in order.indexed) {
-        final t = i == 0 ? 0 : travel(order[i - 1], s);
+        final t = i == 0 ? (start == null ? 0 : minutes(start, s.place)) : travel(order[i - 1], s);
         clock += t;
         moving += t;
         var late = 0;
@@ -348,7 +453,8 @@ class FakeTripsRepository implements TripsRepository {
         stops.add(OptimizedStop(id: s.id, name: s.name, arrivalMinute: clock, departureMinute: clock + s.duration, travelMinutes: t, lateMinutes: late, opening: problem));
         clock += s.duration;
       }
-      return TourSummary(stops: stops, travelMinutes: moving, endMinute: clock, lateMinutes: lateTotal, openingIssues: issues);
+      final back = end == null ? 0 : minutes(order.last.place, end);
+      return TourSummary(stops: stops, travelMinutes: moving + back, endMinute: clock + back, lateMinutes: lateTotal, openingIssues: issues, endTravelMinutes: back);
     }
 
     int score(TourSummary t) => t.lateMinutes * 100 + t.openingIssues * 300 + t.travelMinutes;
@@ -366,7 +472,7 @@ class FakeTripsRepository implements TripsRepository {
     }
 
     final stops = day.stops;
-    final first = keepFirst ? [stops.first] : <_Stop>[];
+    final first = keepFirst ?? start == null ? [stops.first] : <_Stop>[];
     final last = keepLast ? [stops.last] : <_Stop>[];
     final middle = stops.where((s) => !first.contains(s) && !last.contains(s)).toList();
     final current = evaluate(stops);
@@ -376,7 +482,10 @@ class FakeTripsRepository implements TripsRepository {
       if (score(candidate) < score(best)) best = candidate;
     }
     final improved = !identical(best, current);
-    return OptimizationResult(mode: day.defaultMode, source: estimateReason == null ? 'valhalla' : 'estimate', improved: improved, current: current, proposed: best);
+    return OptimizationResult(
+      mode: day.defaultMode, source: estimateReason == null ? 'valhalla' : 'estimate', improved: improved, current: current, proposed: best,
+      start: start?.name, end: end?.name,
+    );
   }
 
   var optimizeCalls = 0;

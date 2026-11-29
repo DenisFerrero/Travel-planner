@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<TripService>();
         services.AddScoped<TripMemberService>();
         services.AddScoped<TripPlanService>();
+        services.AddScoped<LodgingService>();
         services.Configure<OptimizationOptions>(configuration.GetSection(OptimizationOptions.SectionName));
         services.AddScoped<DayOptimizer>();
         return services;

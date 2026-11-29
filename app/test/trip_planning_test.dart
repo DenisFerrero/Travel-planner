@@ -343,4 +343,97 @@ void main() {
     await openRomeTrip(tester, trips: FakeTripsRepository(role: TripRole.viewer));
     expect(find.text('Ottimizza l’ordine'), findsNothing);
   });
+
+  testWidgets('pernottamento: partenza e arrivo consigliati con le tratte da e per l’hotel', (tester) async {
+    await openRomeTrip(tester, trips: FakeTripsRepository(withHotel: true));
+
+    expect(find.byKey(const ValueKey('day-start-row')), findsOneWidget);
+    expect(find.text('Partenza'), findsOneWidget);
+    expect(find.text('Hotel Monti'), findsWidgets);
+    expect(find.text('Consigliato dai pernottamenti'), findsWidgets);
+    // Dall'hotel al Colosseo si cammina: la prima visita non inizia più alle 09:00.
+    expect(find.text('09:00'), findsOneWidget);
+    expect(find.textContaining('Arrivo previsto'), findsOneWidget);
+    await scrollDayTo(tester, find.byKey(const ValueKey('day-end-row')));
+    expect(find.text('Arrivo'), findsOneWidget);
+  });
+
+  testWidgets('aggiunge un pernottamento scegliendo il luogo e le notti', (tester) async {
+    final trips = FakeTripsRepository();
+    await openRomeTrip(tester, trips: trips);
+    expect(find.byKey(const ValueKey('day-start-row')), findsNothing);
+
+    await tester.tap(find.text('Indica dove dormi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aggiungi pernottamento'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('lodging-place')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Terrazza del Pincio'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Terrazza del Pincio'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('lodging-nights-3')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Partenza lunedì 12 aprile'), findsOneWidget);
+    await tester.tap(find.text('Salva'));
+    await tester.pumpAndSettle();
+
+    // Nell'elenco dei pernottamenti e nella colonna delle giornate.
+    expect(find.text('2 notti, da sab 10 apr a lun 12 apr'), findsWidgets);
+    await tester.tap(find.byTooltip('Chiudi'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('day-start-row')), findsOneWidget);
+  });
+
+  testWidgets('le notti di due pernottamenti non possono sovrapporsi', (tester) async {
+    await openRomeTrip(tester, trips: FakeTripsRepository(withHotel: true));
+    await tester.tap(find.text('Gestisci'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aggiungi pernottamento'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('lodging-place')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pantheon'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Salva'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('si sovrappongono'), findsOneWidget);
+  });
+
+  testWidgets('la giornata può partire da un altro punto o da nessuno', (tester) async {
+    await openRomeTrip(tester, trips: FakeTripsRepository(withHotel: true));
+    await tester.tap(find.byTooltip('Modifica giornata'));
+    await tester.pumpAndSettle();
+    expect(find.text('Consigliato: Hotel Monti'), findsNWidgets(2));
+
+    await tester.tap(find.byKey(const Key('day-start')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nessuno: dalla prima all’ultima tappa').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('day-end')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Un altro punto…').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Terrazza del Pincio'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Salva'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('day-start-row')), findsNothing);
+    expect(find.text('Fine prevista 15:18'), findsNothing);
+    await scrollDayTo(tester, find.byKey(const ValueKey('day-end-row')));
+    expect(find.text('Punto scelto'), findsOneWidget);
+  });
+
+  testWidgets('l’ottimizzazione parte e arriva all’hotel', (tester) async {
+    await openRomeTrip(tester, trips: FakeTripsRepository(withHotel: true));
+    await tester.tap(find.text('Ottimizza l’ordine'));
+    await tester.pumpAndSettle();
+    expect(find.text('Parti da Hotel Monti'), findsOneWidget);
+    expect(find.text('Arrivi a Hotel Monti'), findsOneWidget);
+    expect(find.text('Parti da Colosseo'), findsNothing);
+  });
 }

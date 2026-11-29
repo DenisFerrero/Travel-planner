@@ -8,6 +8,7 @@ import '../../../core/widgets/feedback.dart';
 import '../application/trip_controller.dart';
 import '../data/trip_models.dart';
 import '../data/trips_repository.dart';
+import 'lodgings_sheet.dart';
 
 /// Proposta di ordine migliore per la giornata, da confrontare con quello attuale prima di applicarla.
 Future<void> showOptimizeSheet(BuildContext context, {required String tripId, required String dayId}) =>
@@ -43,7 +44,14 @@ class _OptimizeSheetState extends ConsumerState<_OptimizeSheet> {
       _error = null;
     });
     try {
-      final result = await ref.read(tripsRepositoryProvider).optimizeDay(widget.tripId, widget.dayId, keepFirst: _keepFirst, keepLast: _keepLast);
+      // Con un punto di partenza (es. l'hotel) la prima tappa è libera: decide il server.
+      final day = ref.read(tripControllerProvider(widget.tripId)).value?.days.where((d) => d.id == widget.dayId).firstOrNull;
+      final result = await ref.read(tripsRepositoryProvider).optimizeDay(
+            widget.tripId,
+            widget.dayId,
+            keepFirst: day?.start == null ? _keepFirst : null,
+            keepLast: day?.end == null && _keepLast,
+          );
       if (mounted) setState(() => _result = result);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -88,24 +96,30 @@ class _OptimizeSheetState extends ConsumerState<_OptimizeSheet> {
           style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
         ),
         const SizedBox(height: 8),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          value: _keepFirst,
-          title: Text('Parti da ${day.stops.first.name}'),
-          onChanged: _busy ? null : (v) {
-            setState(() => _keepFirst = v);
-            _compute();
-          },
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          value: _keepLast,
-          title: Text('Finisci a ${day.stops.last.name}'),
-          onChanged: _busy ? null : (v) {
-            setState(() => _keepLast = v);
-            _compute();
-          },
-        ),
+        if (day.start case final start?)
+          _FixedPoint(anchor: start, text: 'Parti da ${start.name}')
+        else
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _keepFirst,
+            title: Text('Parti da ${day.stops.first.name}'),
+            onChanged: _busy ? null : (v) {
+              setState(() => _keepFirst = v);
+              _compute();
+            },
+          ),
+        if (day.end case final end?)
+          _FixedPoint(anchor: end, text: 'Arrivi a ${end.name}')
+        else
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _keepLast,
+            title: Text('Finisci a ${day.stops.last.name}'),
+            onChanged: _busy ? null : (v) {
+              setState(() => _keepLast = v);
+              _compute();
+            },
+          ),
         const SizedBox(height: 8),
         if (_busy)
           const Padding(padding: EdgeInsets.symmetric(vertical: 32), child: Center(child: CircularProgressIndicator()))
@@ -116,8 +130,10 @@ class _OptimizeSheetState extends ConsumerState<_OptimizeSheet> {
           const SizedBox(height: 16),
           Text(result.improved ? 'Ordine proposto' : 'Ordine attuale', style: textTheme.titleMedium),
           const SizedBox(height: 8),
+          if (result.start != null) _AnchorLine(minute: _minutes(day.startTime), name: result.start!, travel: null),
           for (final (i, stop) in result.proposed.stops.indexed)
             _ProposedStopRow(index: i, stop: stop, previousIndex: result.current.stops.indexWhere((s) => s.id == stop.id)),
+          if (result.end != null) _AnchorLine(minute: result.proposed.endMinute, name: result.end!, travel: result.proposed.endTravelMinutes),
           if (result.source == 'estimate') ...[
             const SizedBox(height: 8),
             Text(
@@ -170,6 +186,57 @@ class _OptimizeSheetState extends ConsumerState<_OptimizeSheet> {
   }
 }
 
+int _minutes(String hhmm) {
+  final p = hhmm.split(':').map(int.parse).toList();
+  return p[0] * 60 + p[1];
+}
+
+/// Partenza o arrivo fisso della giornata, al posto dell'interruttore.
+class _FixedPoint extends StatelessWidget {
+  const _FixedPoint({required this.anchor, required this.text});
+
+  final DayAnchor anchor;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            LodgingMarker(size: 28, custom: !anchor.isLodging),
+            const SizedBox(width: 12),
+            Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyLarge)),
+          ],
+        ),
+      );
+}
+
+/// Riga di partenza o arrivo nell'ordine proposto.
+class _AnchorLine extends StatelessWidget {
+  const _AnchorLine({required this.minute, required this.name, required this.travel});
+
+  final int minute;
+  final String name;
+  final int? travel;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          SizedBox(width: 48, child: Text(Fmt.clock(minute), style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800))),
+          const LodgingMarker(size: 24),
+          const SizedBox(width: 10),
+          Expanded(child: Text(name, style: textTheme.titleSmall?.copyWith(color: AppColors.water))),
+          if (travel != null) Text('+${Fmt.duration(travel!)}', style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+        ],
+      ),
+    );
+  }
+}
+
 /// Confronto tra ordine attuale e proposto sulle grandezze che contano.
 class _Verdict extends StatelessWidget {
   const _Verdict({required this.result});
@@ -189,7 +256,7 @@ class _Verdict extends StatelessWidget {
     }
     final rows = <(String, String, String)>[
       ('In movimento', Fmt.duration(c.travelMinutes), Fmt.duration(p.travelMinutes)),
-      ('Fine della giornata', Fmt.clock(c.endMinute), Fmt.clock(p.endMinute)),
+      (result.end == null ? 'Fine della giornata' : 'Arrivo a ${result.end}', Fmt.clock(c.endMinute), Fmt.clock(p.endMinute)),
       if (c.lateMinutes > 0 || p.lateMinutes > 0) ('Ritardo sugli orari fissi', Fmt.duration(c.lateMinutes), Fmt.duration(p.lateMinutes)),
       if (c.openingIssues > 0 || p.openingIssues > 0) ('Tappe fuori orario di apertura', '${c.openingIssues}', '${p.openingIssues}'),
     ];
@@ -257,7 +324,7 @@ class _ProposedStopRow extends StatelessWidget {
               ],
             ),
           ),
-          if (index > 0) Text('+${Fmt.duration(stop.travelMinutes)}', style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+          if (stop.travelMinutes > 0) Text('+${Fmt.duration(stop.travelMinutes)}', style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
         ],
       ),
     );

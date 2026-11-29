@@ -76,7 +76,7 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             if (errors.Any)
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
 
-            var trip = await db.Trips.Include(t => t.Days).ThenInclude(d => d.Stops).FirstAsync(t => t.Id == tripId, ct);
+            var trip = await db.Trips.Include(t => t.Lodgings).Include(t => t.Days).ThenInclude(d => d.Stops).FirstAsync(t => t.Id == tripId, ct);
             var startDate = input.StartDate!.Value;
             var endDate = input.EndDate!.Value;
 
@@ -114,9 +114,28 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             trip.StartDate = startDate;
             trip.EndDate = endDate;
 
+            // I pernottamenti seguono le giornate; quelli rimasti oltre la fine si tolgono o si accorciano.
+            foreach (var lodging in trip.Lodgings.ToList())
+            {
+                lodging.CheckIn = lodging.CheckIn.AddDays(offset);
+                if (lodging.CheckIn > endDate)
+                {
+                    db.Lodgings.Remove(lodging);
+                    trip.Lodgings.Remove(lodging);
+                    m.Delete("lodging", lodging.Id);
+                    continue;
+                }
+                var nights = Math.Min(lodging.Nights, endDate.AddDays(1).DayNumber - lodging.CheckIn.DayNumber);
+                if (offset != 0 || nights != lodging.Nights)
+                {
+                    lodging.Nights = nights;
+                    m.Upsert("lodging", lodging.Id, lodging.ToDto());
+                }
+            }
+
             m.Upsert("trip", trip.Id, new { trip.Name, trip.Description, trip.StartDate, trip.EndDate, trip.TimeZone, trip.Currency });
             foreach (var day in trip.Days.Where(d => d.Date >= startDate && d.Date <= endDate))
-                m.Upsert("day", day.Id, await dtos.DayAsync(day, trip.TimeZone, callProviders: false, ct));
+                m.Upsert("day", day.Id, await dtos.DayAsync(day, trip.Lodgings, trip.TimeZone, callProviders: false, ct));
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -186,6 +205,7 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             .AsNoTracking()
             .Include(t => t.Members).ThenInclude(m => m.User)
             .Include(t => t.Days).ThenInclude(d => d.Stops)
+            .Include(t => t.Lodgings)
             .FirstOrDefaultAsync(t => t.Id == tripId, ct);
 
     private static ValidationErrors Validate(TripInput input)
