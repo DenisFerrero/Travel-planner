@@ -8,7 +8,7 @@ using TravelPlanner.Domain.Trips;
 namespace TravelPlanner.Application.Trips;
 
 /// <summary>Contesto di una modifica in corso: versione assegnata e voci da scrivere nel registro.</summary>
-public class TripMutation(Guid tripId, long version, Guid userId, TripRole role, DateTimeOffset now)
+public class TripMutation(Guid tripId, long version, Guid userId, TripRole role, DateTimeOffset now, string timeZone)
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -23,6 +23,8 @@ public class TripMutation(Guid tripId, long version, Guid userId, TripRole role,
     public TripRole Role => role;
 
     public DateTimeOffset Now => now;
+
+    public string TimeZone => timeZone;
 
     public void Upsert<T>(string entity, Guid entityId, T data) => Add(entity, entityId, "upsert", JsonSerializer.Serialize(data, Json));
 
@@ -56,18 +58,18 @@ public class TripMutator(IAppDbContext db, TimeProvider clock)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
-        var role = await db.TripMembers
+        var member = await db.TripMembers
             .Where(m => m.TripId == tripId && m.UserId == userId)
-            .Select(m => (TripRole?)m.Role)
+            .Select(m => new { m.Role, db.Trips.First(t => t.Id == m.TripId).TimeZone })
             .FirstOrDefaultAsync(ct);
-        if (role is null)
+        if (member is null)
             return ServiceResult<T>.NotFound();
-        if (role < requiredRole)
+        if (member.Role < requiredRole)
             return ServiceResult<T>.Forbidden();
 
         var now = clock.GetUtcNow();
         var version = await db.IncrementTripVersionAsync(tripId, now, ct);
-        var mutation = new TripMutation(tripId, version, userId, role.Value, now);
+        var mutation = new TripMutation(tripId, version, userId, member.Role, now, member.TimeZone);
 
         var result = await action(mutation);
         if (result.Error is not null)

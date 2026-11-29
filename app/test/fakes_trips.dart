@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:travel_planner/core/api/api_exception.dart';
 import 'package:travel_planner/features/places/data/place_models.dart';
@@ -59,16 +61,19 @@ class _Stop {
   int duration;
   String? fixedTime;
   String? notes;
+  TravelMode? mode;
+  int option = 0;
 }
 
 class _Day {
-  _Day(this.id, this.date, {this.title, this.startTime = '09:00'});
+  _Day(this.id, this.date, {this.title, this.startTime = '09:00', this.defaultMode = TravelMode.walk});
 
   final String id;
   DateTime date;
   String? title;
   String? notes;
   String startTime;
+  TravelMode defaultMode;
   final stops = <_Stop>[];
 }
 
@@ -77,8 +82,78 @@ int _minutes(String hhmm) {
   return p[0] * 60 + p[1];
 }
 
+double _meters(Place a, Place b) {
+  const r = 6371000.0;
+  double rad(double d) => d * math.pi / 180;
+  final dLat = rad(b.latitude - a.latitude), dLon = rad(b.longitude - a.longitude);
+  final h = math.pow(math.sin(dLat / 2), 2) + math.cos(rad(a.latitude)) * math.cos(rad(b.latitude)) * math.pow(math.sin(dLon / 2), 2);
+  return 2 * r * math.asin(math.sqrt(h));
+}
+
+/// Percorso finto un po' curvo tra due luoghi, come una strada vera.
+List<List<double>> _curve(Place a, Place b, double bend) => [
+      for (var t = 0.0; t <= 1.0001; t += 0.25)
+        [
+          a.latitude + (b.latitude - a.latitude) * t + math.sin(t * math.pi) * bend * (b.longitude - a.longitude),
+          a.longitude + (b.longitude - a.longitude) * t - math.sin(t * math.pi) * bend * (b.latitude - a.latitude),
+        ],
+    ];
+
+const _streets = [
+  ['Via dei Fori Imperiali', 'Via Cavour'],
+  ['Via di San Teodoro, Lungotevere Aventino', 'Via Petroselli'],
+  ['Via della Lungaretta, Ponte Garibaldi', 'Ponte Sisto, Via dei Giubbonari'],
+  ['Lungotevere in Sassia, Via di Ripetta', 'Via Cola di Rienzo, Piazza del Popolo'],
+];
+
+/// Tratta come la calcolerebbe il server: Valhalla/OTP finti, oppure stima se [estimateReason] è impostato.
+Leg _leg(Place a, Place b, TravelMode mode, bool isDefault, int option, int seed, String? estimateReason, int departure) {
+  final straight = _meters(a, b);
+  final distance = (straight * 1.3).round();
+  final speeds = {TravelMode.walk: 4.5, TravelMode.bike: 14.0, TravelMode.car: 25.0, TravelMode.transit: 18.0};
+  int minutesFor(double meters, TravelMode m) => math.max(1, (meters / 1000 / speeds[m]! * 60).round() + (m == TravelMode.car ? 5 : m == TravelMode.transit ? 10 : 0));
+  if (estimateReason != null) {
+    final minutes = mode == TravelMode.transit ? math.min(minutesFor(distance.toDouble(), TravelMode.walk), minutesFor(distance.toDouble(), TravelMode.transit)) : minutesFor(distance.toDouble(), mode);
+    return Leg(
+      mode: mode, isDefaultMode: isDefault, source: 'estimate', estimateReason: estimateReason, durationMinutes: minutes, distanceMeters: distance,
+      optionIndex: 0, options: const [], path: [[a.latitude, a.longitude], [b.latitude, b.longitude]],
+    );
+  }
+  if (mode == TravelMode.transit) {
+    final walk1 = 4, ride = math.max(6, (distance / 1000 / 18 * 60).round()), walk2 = 3;
+    final options = [
+      RouteOptionInfo(durationMinutes: walk1 + 5 + ride + walk2, distanceMeters: distance, summary: 'Tram 8', startMinute: departure, endMinute: departure + walk1 + 5 + ride + walk2),
+      RouteOptionInfo(durationMinutes: walk1 + 9 + ride + 6 + walk2, distanceMeters: distance + 400, summary: 'Bus 40, poi Bus 64', startMinute: departure + 2, endMinute: departure + 2 + walk1 + 9 + ride + 6 + walk2, transfers: 1),
+    ];
+    final selected = options[option.clamp(0, 1)];
+    final path = _curve(a, b, 0.12);
+    final board = departure + walk1 + 5;
+    return Leg(
+      mode: mode, isDefaultMode: isDefault, source: 'otp', durationMinutes: selected.durationMinutes, distanceMeters: selected.distanceMeters,
+      optionIndex: option.clamp(0, 1), options: options, path: path,
+      steps: [
+        TransitStep(mode: 'WALK', to: 'Belli', startMinute: departure, endMinute: departure + walk1, distanceMeters: 300, path: path.sublist(0, 2)),
+        TransitStep(mode: 'TRAM', line: '8', headsign: 'Piazza Venezia', from: 'Belli', to: 'Arenula/Cairoli', startMinute: board, endMinute: board + ride, distanceMeters: distance - 500, path: path.sublist(1, 4)),
+        TransitStep(mode: 'WALK', startMinute: board + ride, endMinute: board + ride + walk2, distanceMeters: 200, path: path.sublist(3)),
+      ],
+    );
+  }
+  final streets = _streets[seed % _streets.length];
+  final base = minutesFor(distance.toDouble(), mode);
+  final options = [
+    RouteOptionInfo(durationMinutes: base, distanceMeters: distance, summary: streets[0]),
+    RouteOptionInfo(durationMinutes: (base * 1.15).round() + 1, distanceMeters: (distance * 1.1).round(), summary: streets[1]),
+  ];
+  final selected = options[option.clamp(0, 1)];
+  return Leg(
+    mode: mode, isDefaultMode: isDefault, source: mode == TravelMode.walk || mode == TravelMode.bike || mode == TravelMode.car ? 'valhalla' : 'otp',
+    durationMinutes: selected.durationMinutes, distanceMeters: selected.distanceMeters, optionIndex: option.clamp(0, 1), options: options,
+    path: _curve(a, b, option == 0 ? 0.08 : -0.1),
+  );
+}
+
 class FakeTripsRepository implements TripsRepository {
-  FakeTripsRepository({this.role = TripRole.owner, bool empty = false}) {
+  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason}) {
     if (empty) return;
     final place = {for (final p in samplePlaces) p.id: p};
     final d1 = _Day('d-1', DateTime(2027, 4, 10), title: 'Roma antica');
@@ -86,9 +161,9 @@ class FakeTripsRepository implements TripsRepository {
       _Stop('s-1', place['p-colosseo']!, 90, notes: 'Biglietti già acquistati, ingresso dal varco Stern.'),
       _Stop('s-2', const Place(id: 'p-fori', name: 'Fori Imperiali', latitude: 41.8925, longitude: 12.4853, category: PlaceCategory.sight), 60),
       _Stop('s-3', place['p-enzo']!, 75, fixedTime: '13:00'),
-      _Stop('s-4', place['p-pantheon']!, 45),
+      _Stop('s-4', place['p-pantheon']!, 45)..mode = TravelMode.transit,
     ]);
-    final d2 = _Day('d-2', DateTime(2027, 4, 11), title: 'Vaticano e Prati', startTime: '08:30');
+    final d2 = _Day('d-2', DateTime(2027, 4, 11), title: 'Vaticano e Prati', startTime: '08:30', defaultMode: TravelMode.bike);
     d2.stops.addAll([
       _Stop('s-5', place['p-vaticani']!, 240, fixedTime: '10:00'),
       _Stop('s-6', place['p-pincio']!, 45, fixedTime: '13:30'),
@@ -97,6 +172,9 @@ class FakeTripsRepository implements TripsRepository {
   }
 
   TripRole role;
+
+  /// Se impostato, le tratte sono stime con questo motivo (es. 'disabled': routing spento sul server).
+  String? estimateReason;
   final _days = <_Day>[];
   var _version = 7;
   var _name = 'Roma in primavera';
@@ -113,7 +191,13 @@ class FakeTripsRepository implements TripsRepository {
         () {
           var clock = _minutes(d.startTime);
           final stops = <TripStop>[];
-          for (final s in d.stops) {
+          for (final (i, s) in d.stops.indexed) {
+            Leg? leg;
+            if (i > 0) {
+              final mode = s.mode ?? d.defaultMode;
+              leg = _leg(d.stops[i - 1].place, s.place, mode, s.mode == null, s.option, i + d.stops.length, estimateReason, clock);
+              clock += leg.durationMinutes;
+            }
             var wait = 0, late = 0;
             if (s.fixedTime != null) {
               final f = _minutes(s.fixedTime!);
@@ -127,11 +211,11 @@ class FakeTripsRepository implements TripsRepository {
             stops.add(TripStop(
               id: s.id, dayId: d.id, placeId: s.place.id, name: s.name, latitude: s.place.latitude, longitude: s.place.longitude,
               address: s.place.address, category: s.place.category, durationMinutes: s.duration, fixedTime: s.fixedTime, notes: s.notes,
-              arrivalMinute: clock, departureMinute: clock + s.duration, waitMinutes: wait, lateMinutes: late,
+              arrivalMinute: clock, departureMinute: clock + s.duration, waitMinutes: wait, lateMinutes: late, leg: leg,
             ));
             clock += s.duration;
           }
-          return TripDay(id: d.id, date: d.date, title: d.title, notes: d.notes, startTime: d.startTime, stops: stops);
+          return TripDay(id: d.id, date: d.date, title: d.title, notes: d.notes, startTime: d.startTime, defaultMode: d.defaultMode, stops: stops);
         }(),
     ];
     return Trip(
@@ -178,14 +262,34 @@ class FakeTripsRepository implements TripsRepository {
   Future<void> delete(String id) async => _days.clear();
 
   @override
-  Future<Trip> updateDay(String tripId, String dayId, {String? title, String? notes, required String startTime}) async {
+  Future<Trip> updateDay(String tripId, String dayId, {String? title, String? notes, required String startTime, TravelMode? defaultMode}) async {
     final day = _days.firstWhere((d) => d.id == dayId);
     day
       ..title = (title?.isEmpty ?? true) ? null : title
       ..notes = (notes?.isEmpty ?? true) ? null : notes
-      ..startTime = startTime;
+      ..startTime = startTime
+      ..defaultMode = defaultMode ?? day.defaultMode;
     return _changed();
   }
+
+  @override
+  Future<Trip> updateLeg(String tripId, String stopId, {TravelMode? mode, int? option}) async {
+    final stop = _dayOf(stopId).stops.firstWhere((s) => s.id == stopId);
+    final changed = stop.mode != mode;
+    stop
+      ..mode = mode
+      ..option = option ?? (changed ? 0 : stop.option);
+    return _changed();
+  }
+
+  @override
+  Future<RoutingStatus> routingStatus() async => RoutingStatus(
+        streetEnabled: estimateReason != 'disabled',
+        streetAvailable: estimateReason == null,
+        transitEnabled: estimateReason != 'disabled',
+        transitAvailable: estimateReason == null,
+        transitAttribution: 'Orari del trasporto pubblico: Roma Mobilità (dati di esempio)',
+      );
 
   @override
   Future<Trip> addStopFromPlace(String tripId, String dayId, String placeId) async {

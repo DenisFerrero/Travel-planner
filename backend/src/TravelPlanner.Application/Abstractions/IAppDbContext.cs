@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using TravelPlanner.Domain.Auth;
 using TravelPlanner.Domain.Places;
+using TravelPlanner.Domain.Routing;
 using TravelPlanner.Domain.Trips;
 using TravelPlanner.Domain.Users;
 
@@ -32,12 +33,17 @@ public interface IAppDbContext
 
     DbSet<TripChange> TripChanges { get; }
 
+    DbSet<RouteCacheEntry> RouteCache { get; }
+
     DatabaseFacade Database { get; }
 
     ChangeTracker ChangeTracker { get; }
 
     /// <summary>Incrementa atomicamente la versione del viaggio (bloccandone la riga fino alla fine della transazione) e la restituisce.</summary>
     Task<long> IncrementTripVersionAsync(Guid tripId, DateTimeOffset now, CancellationToken cancellationToken = default);
+
+    /// <summary>Salva un percorso calcolato; se un'altra richiesta l'ha già salvato non fa nulla.</summary>
+    Task UpsertRouteCacheAsync(RouteCacheEntry entry, CancellationToken cancellationToken = default);
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

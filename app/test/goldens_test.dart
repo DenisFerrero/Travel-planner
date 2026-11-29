@@ -8,6 +8,16 @@ import 'package:travel_planner/main.dart';
 import 'fakes_trips.dart';
 import 'helpers.dart';
 
+/// flutter_test disegna le ombre come bordi pieni: nei riferimenti grafici le vogliamo come le vede l'utente.
+void goldenTest(String description, Future<void> Function(WidgetTester tester) body) => testWidgets(description, (tester) async {
+      debugDisableShadows = false;
+      try {
+        await body(tester);
+      } finally {
+        debugDisableShadows = true;
+      }
+    });
+
 /// Riferimenti grafici per desktop e mobile. Rigenerarli con `flutter test --update-goldens test/goldens_test.dart`.
 void main() {
   setUpAll(loadAppFonts);
@@ -15,12 +25,12 @@ void main() {
   const sizes = {'desktop': desktopSize, 'mobile': mobileSize};
 
   for (final MapEntry(key: name, value: size) in sizes.entries) {
-    testWidgets('login email - $name', (tester) async {
+    goldenTest('login email - $name', (tester) async {
       await pumpApp(tester, size: size);
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/login_email_$name.png'));
     });
 
-    testWidgets('login codice con errore - $name', (tester) async {
+    goldenTest('login codice con errore - $name', (tester) async {
       await pumpApp(tester, size: size);
       await tester.enterText(find.byKey(const Key('email-field')), 'giulia@example.com');
       await tester.tap(find.text('Invia codice'));
@@ -32,17 +42,17 @@ void main() {
       await unmountApp(tester);
     });
 
-    testWidgets('viaggi - $name', (tester) async {
+    goldenTest('viaggi - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trips_$name.png'));
     });
 
-    testWidgets('viaggi vuoto - $name', (tester) async {
+    goldenTest('viaggi vuoto - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(empty: true));
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trips_empty_$name.png'));
     });
 
-    testWidgets('nuovo viaggio - $name', (tester) async {
+    goldenTest('nuovo viaggio - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
       await tester.tap(find.byTooltip('Nuovo viaggio').evaluate().isNotEmpty ? find.byTooltip('Nuovo viaggio') : find.text('Nuovo viaggio'));
       await tester.pumpAndSettle();
@@ -51,14 +61,14 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_form_$name.png'));
     });
 
-    testWidgets('giornata - $name', (tester) async {
+    goldenTest('giornata - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_day_$name.png'));
     });
 
-    testWidgets('giornata con ritardo - $name', (tester) async {
+    goldenTest('giornata con ritardo - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
@@ -67,7 +77,7 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_day_late_$name.png'));
     });
 
-    testWidgets('giornata libera - $name', (tester) async {
+    goldenTest('giornata libera - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
@@ -76,7 +86,7 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_day_empty_$name.png'));
     });
 
-    testWidgets('aggiungi tappa - $name', (tester) async {
+    goldenTest('aggiungi tappa - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
@@ -87,7 +97,7 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/add_stop_$name.png'));
     });
 
-    testWidgets('modifica tappa - $name', (tester) async {
+    goldenTest('modifica tappa - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
@@ -96,7 +106,57 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/edit_stop_$name.png'));
     });
 
-    testWidgets('partecipanti - $name', (tester) async {
+    goldenTest('tratta a piedi - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('a piedi').at(1));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/leg_walk_$name.png'));
+    });
+
+    goldenTest('tratta con i mezzi - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.textContaining('Tram 8'),
+        200,
+        scrollable: find.descendant(of: find.byType(ReorderableListView), matching: find.byType(Scrollable)).first,
+      );
+      await tester.tap(find.textContaining('Tram 8'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/leg_transit_$name.png'));
+    });
+
+    goldenTest('giornata senza servizi di percorso - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(estimateReason: 'unavailable'));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_day_estimates_$name.png'));
+    });
+
+    goldenTest('modifica giornata - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Modifica giornata'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/edit_day_$name.png'));
+    });
+
+    if (size == mobileSize) {
+      goldenTest('mappa della giornata - $name', (tester) async {
+        await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
+        await tester.tap(find.text('Roma in primavera'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Mappa'));
+        await tester.pumpAndSettle();
+        await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_map_$name.png'));
+      });
+    }
+
+    goldenTest('partecipanti - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
@@ -109,21 +169,21 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/members_$name.png'));
     });
 
-    testWidgets('luoghi - $name', (tester) async {
+    goldenTest('luoghi - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
       await tester.tap(find.text('Luoghi'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/places_$name.png'));
     });
 
-    testWidgets('utenti - $name', (tester) async {
+    goldenTest('utenti - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
       await tester.tap(find.text('Utenti'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/admin_users_$name.png'));
     });
 
-    testWidgets('aggiungi utente - $name', (tester) async {
+    goldenTest('aggiungi utente - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
       await tester.tap(find.text('Utenti'));
       await tester.pumpAndSettle();
@@ -132,7 +192,7 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/add_user_$name.png'));
     });
 
-    testWidgets('account - $name', (tester) async {
+    goldenTest('account - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
       await tester.tap(find.text('Account'));
       await tester.pumpAndSettle();

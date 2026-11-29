@@ -49,7 +49,9 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
 }));
 
 builder.Services.AddHealthChecks()
-    .AddDbContextCheck<AppDbContext>("database");
+    .AddDbContextCheck<AppDbContext>("database")
+    // I servizi di percorso non rendono l'API "unhealthy": al massimo "degraded" (si usano le stime).
+    .AddCheck<RoutingHealthCheck>("routing");
 
 var app = builder.Build();
 

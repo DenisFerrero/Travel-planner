@@ -23,19 +23,20 @@ services:
       - "1025:1025"
       - "8025:8025"
 
-  # Routing piedi/bici/auto. Al primo avvio scarica l'estratto e costruisce le tile (minuti).
+  # Routing piedi/bici/auto. Al primo avvio costruisce le tile dai .osm.pbf in infra/data/valhalla
+  # (infra/scripts/fetch-torino.sh); poi le riusa. Facoltativo: l'API funziona anche senza.
   valhalla:
     image: ghcr.io/valhalla/valhalla-scripted:latest
     profiles: ["routing"]
     environment:
-      tile_urls: ${VALHALLA_TILE_URLS}
       serve_tiles: "True"
       build_admins: "True"
       build_time_zones: "True"
+      use_tiles_ignore_pbf: "True"
     ports:
       - "8002:8002"
     volumes:
-      - valhalla-data:/custom_files
+      - ./data/valhalla:/custom_files
 
   # Costruzione grafo OpenTripPlanner: richiede in infra/data/otp un .osm.pbf e uno o più GTFS .zip
   otp-build:
@@ -43,22 +44,22 @@ services:
     profiles: ["routing-build"]
     command: ["--build", "--save"]
     environment:
-      JAVA_TOOL_OPTIONS: -Xmx6g
+      JAVA_TOOL_OPTIONS: -Xmx3g
     volumes:
       - ./data/otp:/var/opentripplanner
 
-  # Trasporto pubblico: serve il grafo costruito da otp-build. UI/API su http://localhost:8080
+  # Trasporto pubblico: serve il grafo costruito da otp-build. UI/API su http://localhost:8090
+  # Facoltativo: l'API funziona anche senza (tempi stimati).
   otp:
     image: opentripplanner/opentripplanner:2.6.0
     profiles: ["routing"]
     command: ["--load", "--serve"]
     environment:
-      JAVA_TOOL_OPTIONS: -Xmx4g
+      JAVA_TOOL_OPTIONS: -Xmx2g
     ports:
-      - "8080:8080"
+      - "${OTP_PORT:-8090}:8080"
     volumes:
       - ./data/otp:/var/opentripplanner
 
 volumes:
   postgres-data:
-  valhalla-data:

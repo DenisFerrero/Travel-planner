@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:travel_planner/features/trips/data/trip_models.dart';
+import 'package:travel_planner/features/trips/presentation/day_map.dart';
 import 'package:travel_planner/features/trips/presentation/trip_screen.dart';
 
 import 'fakes_trips.dart';
@@ -11,6 +12,13 @@ Future<void> openRomeTrip(WidgetTester tester, {Size size = desktopSize, FakeTri
   await tester.tap(find.text('Roma in primavera'));
   await tester.pumpAndSettle();
 }
+
+/// Scorre la giornata finché [finder] è visibile (le tratte allungano l'elenco).
+Future<void> scrollDayTo(WidgetTester tester, Finder finder) => tester.scrollUntilVisible(
+      finder,
+      200,
+      scrollable: find.descendant(of: find.byType(ReorderableListView), matching: find.byType(Scrollable)).first,
+    );
 
 List<String> stopNames(WidgetTester tester) => [
       for (final e in find.descendant(of: find.byType(ReorderableListView), matching: find.byType(Text)).evaluate())
@@ -24,10 +32,10 @@ void main() {
     expect(find.byType(TripScreen), findsOneWidget);
     expect(find.text('Roma antica'), findsWidgets);
     expect(stopNames(tester), ['Colosseo', 'Fori Imperiali', 'Trattoria da Enzo', 'Pantheon']);
-    // Pranzo fissato alle 13:00: si arriva prima e restano 90 minuti liberi.
+    // Pranzo fissato alle 13:00: con 11 + 14 minuti a piedi si arriva alle 11:55, restano 65 minuti liberi.
     expect(find.text('13:00'), findsWidgets);
-    expect(find.text('1 h 30 liberi prima di questa tappa'), findsOneWidget);
-    expect(find.text('Fine prevista 15:00'), findsOneWidget);
+    expect(find.text('1 h 05 liberi prima di questa tappa'), findsOneWidget);
+    expect(find.text('Fine prevista 15:18'), findsOneWidget);
   });
 
   testWidgets('la seconda giornata segnala un orario fisso non rispettato', (tester) async {
@@ -37,13 +45,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Vaticano e Prati'), findsWidgets);
-    expect(find.text('Arrivo 30 min dopo l’orario fissato'), findsOneWidget);
+    expect(find.text('Arrivo 42 min dopo l’orario fissato'), findsOneWidget);
     expect(find.text('1 orario non rispettato'), findsOneWidget);
   });
 
   testWidgets('aggiunge una tappa da un luogo salvato', (tester) async {
     await openRomeTrip(tester);
 
+    await scrollDayTo(tester, find.text('Aggiungi tappa'));
     await tester.tap(find.text('Aggiungi tappa'));
     await tester.pumpAndSettle();
     expect(find.text('Musei Vaticani'), findsOneWidget);
@@ -60,6 +69,7 @@ void main() {
     final places = FakePlacesRepository();
     await openRomeTrip(tester, places: places);
 
+    await scrollDayTo(tester, find.text('Aggiungi tappa'));
     await tester.tap(find.text('Aggiungi tappa'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cerca nuovi'));
@@ -77,7 +87,8 @@ void main() {
   testWidgets('sposta una tappa in un altra giornata dal menu', (tester) async {
     await openRomeTrip(tester);
 
-    await tester.tap(find.byTooltip('Azioni sulla tappa').at(3));
+    await scrollDayTo(tester, find.text('Aggiungi tappa'));
+    await tester.tap(find.byTooltip('Azioni sulla tappa').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sposta in un’altra giornata'));
     await tester.pumpAndSettle();
@@ -100,8 +111,8 @@ void main() {
     await tester.tap(find.text('Salva'));
     await tester.pumpAndSettle();
 
-    // Con due ore ai Fori si arriva alla trattoria alle 12:30, ancora in anticipo.
-    expect(find.text('30 min liberi prima di questa tappa'), findsOneWidget);
+    // Con due ore ai Fori e 14 minuti a piedi si arriva alla trattoria alle 12:55, ancora in anticipo.
+    expect(find.text('5 min liberi prima di questa tappa'), findsOneWidget);
   });
 
   testWidgets('chi ha accesso in sola lettura non può modificare', (tester) async {
@@ -141,5 +152,93 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Dai un nome al viaggio.'), findsOneWidget);
     expect(find.text('Scegli le date di inizio e fine.'), findsOneWidget);
+  });
+
+  testWidgets('le tratte compaiono tra le tappe e il mezzo si cambia dal dettaglio', (tester) async {
+    final trips = FakeTripsRepository();
+    await openRomeTrip(tester, trips: trips);
+
+    // Colosseo → Fori Imperiali a piedi (mezzo della giornata), Enzo → Pantheon con i mezzi.
+    expect(find.textContaining('a piedi'), findsWidgets);
+    expect(find.text('Di base a piedi'), findsOneWidget);
+    expect(find.textContaining('Tram 8'), findsOneWidget);
+
+    await tester.tap(find.textContaining('a piedi').at(1));
+    await tester.pumpAndSettle();
+    expect(find.text('Colosseo – Fori Imperiali'), findsOneWidget);
+    expect(find.text('Percorsi possibili'), findsOneWidget);
+
+    await tester.tap(find.text('Bici'));
+    await tester.pumpAndSettle();
+    expect((await trips.get('t-roma')).days.first.stops[1].leg!.mode, TravelMode.bike);
+    expect(find.textContaining('Usa il mezzo della giornata'), findsOneWidget);
+
+    // Seconda alternativa.
+    await tester.tap(find.text('Via Petroselli'));
+    await tester.pumpAndSettle();
+    expect((await trips.get('t-roma')).days.first.stops[1].leg!.optionIndex, 1);
+
+    await tester.tap(find.textContaining('Usa il mezzo della giornata'));
+    await tester.pumpAndSettle();
+    final leg = (await trips.get('t-roma')).days.first.stops[1].leg!;
+    expect(leg.mode, TravelMode.walk);
+    expect(leg.isDefaultMode, isTrue);
+  });
+
+  testWidgets('itinerario con i mezzi: linee, fermate e crediti dei dati', (tester) async {
+    await openRomeTrip(tester);
+    await tester.tap(find.textContaining('Tram 8'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Come arrivare'), findsOneWidget);
+    expect(find.text('Tram 8 verso Piazza Venezia'), findsOneWidget);
+    expect(find.text('Sali a Belli, scendi a Arenula/Cairoli'), findsOneWidget);
+    expect(find.textContaining('Roma Mobilità'), findsWidgets);
+  });
+
+  testWidgets('senza servizi di percorso le tratte sono stime spiegate', (tester) async {
+    await openRomeTrip(tester, trips: FakeTripsRepository(estimateReason: 'disabled'));
+
+    expect(find.textContaining('stima'), findsWidgets);
+    expect(find.textContaining('(stimati)'), findsOneWidget);
+    await tester.tap(find.textContaining('a piedi').at(1));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('non è attivo sul server'), findsOneWidget);
+  });
+
+  testWidgets('il mezzo predefinito si imposta dalla giornata', (tester) async {
+    final trips = FakeTripsRepository();
+    await openRomeTrip(tester, trips: trips);
+    await tester.tap(find.byTooltip('Modifica giornata'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('A piedi').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Auto').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Salva'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Di base in auto'), findsOneWidget);
+    final day = (await trips.get('t-roma')).days.first;
+    expect(day.stops[1].leg!.mode, TravelMode.car);
+    // La tratta con un mezzo scelto resta con i mezzi.
+    expect(day.stops[3].leg!.mode, TravelMode.transit);
+  });
+
+  testWidgets('su mobile la mappa si apre dal pulsante', (tester) async {
+    await openRomeTrip(tester, size: mobileSize);
+    expect(find.byType(DayMap), findsNothing);
+    await tester.tap(find.text('Mappa'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DayMap), findsOneWidget);
+    await tester.tap(find.text('Tappe'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DayMap), findsNothing);
+  });
+
+  testWidgets('su desktop largo mappa e tappe sono affiancate', (tester) async {
+    await openRomeTrip(tester);
+    expect(find.byType(DayMap), findsOneWidget);
+    expect(find.text('Mappa'), findsNothing);
   });
 }

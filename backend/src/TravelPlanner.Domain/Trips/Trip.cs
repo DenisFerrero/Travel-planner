@@ -12,6 +12,15 @@ public enum TripRole
     Owner,
 }
 
+/// <summary>Mezzo con cui si raggiunge una tappa dalla precedente.</summary>
+public enum TravelMode
+{
+    Walk,
+    Bike,
+    Car,
+    Transit,
+}
+
 public class Trip
 {
     public const int MaxDays = 60;
@@ -75,6 +84,9 @@ public class TripDay
     /// <summary>Ora di partenza della giornata, da cui si calcolano gli orari delle tappe.</summary>
     public TimeOnly StartTime { get; set; } = new(9, 0);
 
+    /// <summary>Mezzo usato per le tratte della giornata che non ne indicano uno proprio.</summary>
+    public TravelMode DefaultMode { get; set; } = TravelMode.Walk;
+
     public List<Stop> Stops { get; set; } = [];
 }
 
@@ -108,6 +120,12 @@ public class Stop
 
     /// <summary>Orario di arrivo vincolato (es. visita prenotata). Se assente l'orario si calcola dalle tappe precedenti.</summary>
     public TimeOnly? FixedTime { get; set; }
+
+    /// <summary>Mezzo per arrivare qui dalla tappa precedente; null = mezzo predefinito della giornata.</summary>
+    public TravelMode? ArrivalMode { get; set; }
+
+    /// <summary>Alternativa di percorso scelta (0 = la prima proposta: più veloce, o primo itinerario utile).</summary>
+    public int RouteOption { get; set; }
 
     public string? Notes { get; set; }
 }

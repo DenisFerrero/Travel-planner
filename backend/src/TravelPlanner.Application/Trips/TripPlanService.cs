@@ -9,7 +9,7 @@ using TravelPlanner.Domain.Trips;
 namespace TravelPlanner.Application.Trips;
 
 /// <summary>Giornate e tappe di un viaggio. Ogni modifica registra la giornata aggiornata nel registro del viaggio.</summary>
-public class TripPlanService(IAppDbContext db, TripService trips)
+public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder dtos)
 {
     public const int MaxStopsPerDay = 50;
     public const int DefaultStopMinutes = 60;
@@ -35,7 +35,9 @@ public class TripPlanService(IAppDbContext db, TripService trips)
             day.Notes = Text.Clean(input.Notes);
             if (input.StartTime is not null)
                 day.StartTime = startTime;
-            m.Upsert("day", day.Id, day.ToDto());
+            if (input.DefaultMode is { } mode)
+                day.DefaultMode = mode;
+            await RecordDayAsync(m, day, ct);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -101,7 +103,7 @@ public class TripPlanService(IAppDbContext db, TripService trips)
             db.Stops.Add(stop);
             day.Stops.Add(stop);
 
-            m.Upsert("day", day.Id, day.ToDto());
+            await RecordDayAsync(m, day, ct);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -127,7 +129,7 @@ public class TripPlanService(IAppDbContext db, TripService trips)
             stop.FixedTime = fixedTime;
             stop.Notes = Text.Clean(input.Notes);
 
-            m.Upsert("day", day.Id, day.ToDto());
+            await RecordDayAsync(m, day, ct);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -157,9 +159,9 @@ public class TripPlanService(IAppDbContext db, TripService trips)
                 source.Stops.Remove(stop);
                 target.Stops.Add(stop);
                 stop.DayId = target.Id;
-                m.Upsert("day", source.Id, source.ToDto());
+                await RecordDayAsync(m, source, ct);
             }
-            m.Upsert("day", target.Id, target.ToDto());
+            await RecordDayAsync(m, target, ct);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -175,9 +177,33 @@ public class TripPlanService(IAppDbContext db, TripService trips)
             db.Stops.Remove(stop);
             Renumber(day.Stops.OrderBy(s => s.SortOrder).ToList());
 
-            m.Upsert("day", day.Id, day.ToDto());
+            await RecordDayAsync(m, day, ct);
             return ServiceResult<bool>.Ok(true);
         }, ct);
+
+    /// <summary>Sceglie il mezzo della tratta verso la tappa e, tra le alternative proposte, quella da seguire.</summary>
+    public Task<ServiceResult<TripDto>> UpdateLegAsync(Guid userId, Guid tripId, Guid stopId, LegInput input, CancellationToken ct = default) =>
+        trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>
+        {
+            if (input.Option is < 0 or > 10)
+                return ServiceResult<bool>.Invalid(new() { ["option"] = ["Alternativa non valida."] });
+
+            var day = await LoadDayOfStopAsync(tripId, stopId, ct);
+            if (day is null)
+                return ServiceResult<bool>.NotFound();
+
+            var stop = day.Stops.First(s => s.Id == stopId);
+            var modeChanged = stop.ArrivalMode != input.Mode;
+            stop.ArrivalMode = input.Mode;
+            // Cambiando mezzo le alternative precedenti non hanno più senso.
+            stop.RouteOption = input.Option ?? (modeChanged ? 0 : stop.RouteOption);
+
+            await RecordDayAsync(m, day, ct);
+            return ServiceResult<bool>.Ok(true);
+        }, ct);
+
+    private async Task RecordDayAsync(TripMutation m, TripDay day, CancellationToken ct) =>
+        m.Upsert("day", day.Id, await dtos.DayAsync(day, m.TimeZone, callProviders: false, ct));
 
     private Task<TripDay?> LoadDayAsync(Guid tripId, Guid dayId, CancellationToken ct) =>
         db.TripDays.Include(d => d.Stops).FirstOrDefaultAsync(d => d.Id == dayId && d.TripId == tripId, ct);

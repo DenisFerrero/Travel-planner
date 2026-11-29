@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using TravelPlanner.Api.Auth;
+using TravelPlanner.Application.Routing;
 using TravelPlanner.Application.Trips;
 
 namespace TravelPlanner.Api.Endpoints;
@@ -49,8 +50,15 @@ public static class TripEndpoints
         trips.MapPost("/{id:guid}/stops/{stopId:guid}/move", async (Guid id, Guid stopId, StopMoveInput body, ClaimsPrincipal user, TripPlanService service, CancellationToken ct) =>
             (await service.MoveStopAsync(user.GetUserId(), id, stopId, body, ct)).ToHttpResult());
 
+        trips.MapPut("/{id:guid}/stops/{stopId:guid}/leg", async (Guid id, Guid stopId, LegInput body, ClaimsPrincipal user, TripPlanService service, CancellationToken ct) =>
+            (await service.UpdateLegAsync(user.GetUserId(), id, stopId, body, ct)).ToHttpResult());
+
         trips.MapDelete("/{id:guid}/stops/{stopId:guid}", async (Guid id, Guid stopId, ClaimsPrincipal user, TripPlanService service, CancellationToken ct) =>
             (await service.DeleteStopAsync(user.GetUserId(), id, stopId, ct)).ToHttpResult());
+
+        app.MapGet("/api/routing/status", (RoutingAvailability availability) => Results.Ok(availability.GetStatus()))
+            .WithTags("Percorsi")
+            .RequireAuthorization();
 
         return app;
     }

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Domain.Auth;
 using TravelPlanner.Domain.Places;
+using TravelPlanner.Domain.Routing;
 using TravelPlanner.Domain.Trips;
 using TravelPlanner.Domain.Users;
 
@@ -30,6 +31,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Stop> Stops => Set<Stop>();
 
     public DbSet<TripChange> TripChanges => Set<TripChange>();
+
+    public DbSet<RouteCacheEntry> RouteCache => Set<RouteCacheEntry>();
+
+    public async Task UpsertRouteCacheAsync(RouteCacheEntry entry, CancellationToken cancellationToken = default) =>
+        await Database.ExecuteSqlAsync($"""
+            INSERT INTO route_cache (key, mode, provider, options, created_at)
+            VALUES ({entry.Key}, {entry.Mode.ToString()}, {entry.Provider}, CAST({entry.Options} AS jsonb), {entry.CreatedAt})
+            ON CONFLICT (key) DO NOTHING
+            """, cancellationToken);
 
     public async Task<long> IncrementTripVersionAsync(Guid tripId, DateTimeOffset now, CancellationToken cancellationToken = default)
     {

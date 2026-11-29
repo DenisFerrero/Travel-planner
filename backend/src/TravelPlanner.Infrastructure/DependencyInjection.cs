@@ -5,7 +5,9 @@ using Microsoft.Extensions.Options;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Infrastructure.Email;
 using TravelPlanner.Infrastructure.Geocoding;
+using TravelPlanner.Application.Routing;
 using TravelPlanner.Infrastructure.Persistence;
+using TravelPlanner.Infrastructure.Routing;
 using TravelPlanner.Infrastructure.Security;
 
 namespace TravelPlanner.Infrastructure;
@@ -31,6 +33,21 @@ public static class DependencyInjection
 
         services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.SectionName));
         services.AddScoped<IEmailSender, SmtpEmailSender>();
+
+        // Valhalla e OpenTripPlanner sono facoltativi: i client si registrano sempre,
+        // RoutingAvailability decide se chiamarli (Routing:*:Enabled) e li mette in pausa se non rispondono.
+        services.AddHttpClient<IStreetRoutingProvider, ValhallaRoutingProvider>((sp, http) =>
+        {
+            var options = sp.GetRequiredService<IOptions<RoutingOptions>>().Value.Valhalla;
+            http.BaseAddress = new Uri((string.IsNullOrWhiteSpace(options.BaseUrl) ? "http://localhost:8002" : options.BaseUrl).TrimEnd('/') + "/");
+            http.Timeout = options.Timeout;
+        });
+        services.AddHttpClient<ITransitRoutingProvider, OtpTransitProvider>((sp, http) =>
+        {
+            var options = sp.GetRequiredService<IOptions<RoutingOptions>>().Value.Transit;
+            http.BaseAddress = new Uri((string.IsNullOrWhiteSpace(options.BaseUrl) ? "http://localhost:8080" : options.BaseUrl).TrimEnd('/') + "/");
+            http.Timeout = options.Timeout;
+        });
 
         services.Configure<GeocodingOptions>(configuration.GetSection(GeocodingOptions.SectionName));
         services.AddHttpClient<IGeocodingService, PhotonGeocodingService>((sp, http) =>

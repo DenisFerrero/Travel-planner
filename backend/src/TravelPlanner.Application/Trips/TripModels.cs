@@ -1,4 +1,5 @@
 using System.Text.Json;
+using TravelPlanner.Application.Routing;
 using TravelPlanner.Domain.Places;
 using TravelPlanner.Domain.Trips;
 
@@ -32,7 +33,7 @@ public record TripDto(
 public record TripMemberDto(Guid UserId, string Email, string DisplayName, TripRole Role);
 
 /// <summary>Giornata. Gli orari sono "HH:mm" locali del viaggio.</summary>
-public record TripDayDto(Guid Id, DateOnly Date, string? Title, string? Notes, string StartTime, List<StopDto> Stops);
+public record TripDayDto(Guid Id, DateOnly Date, string? Title, string? Notes, string StartTime, TravelMode DefaultMode, List<StopDto> Stops);
 
 /// <summary>
 /// Tappa con gli orari calcolati: <see cref="ArrivalMinute"/> e <see cref="DepartureMinute"/> sono minuti dalla
@@ -55,7 +56,8 @@ public record StopDto(
     int ArrivalMinute,
     int DepartureMinute,
     int WaitMinutes,
-    int LateMinutes);
+    int LateMinutes,
+    LegDto? Leg);
 
 public record TripInput(string? Name, string? Description, DateOnly? StartDate, DateOnly? EndDate, string? TimeZone, string? Currency);
 
@@ -63,7 +65,10 @@ public record MemberInput(string? Email, TripRole? Role);
 
 public record MemberRoleInput(TripRole? Role);
 
-public record DayInput(string? Title, string? Notes, string? StartTime);
+public record DayInput(string? Title, string? Notes, string? StartTime, TravelMode? DefaultMode = null);
+
+/// <summary>Mezzo della tratta verso la tappa (null = quello della giornata) e alternativa scelta.</summary>
+public record LegInput(TravelMode? Mode, int? Option);
 
 /// <summary>Nuova tappa da un luogo salvato (<see cref="PlaceId"/>) oppure da nome e coordinate.</summary>
 public record StopCreateInput(

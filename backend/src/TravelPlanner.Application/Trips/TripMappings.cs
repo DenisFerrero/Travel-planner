@@ -1,11 +1,12 @@
 using System.Globalization;
+using TravelPlanner.Application.Routing;
 using TravelPlanner.Domain.Trips;
 
 namespace TravelPlanner.Application.Trips;
 
 public static class TripMappings
 {
-    public static TripDto ToDto(this Trip trip, TripRole role) => new(
+    public static TripDto ToDto(this Trip trip, TripRole role, List<TripDayDto> days) => new(
         trip.Id,
         trip.Name,
         trip.Description,
@@ -20,25 +21,27 @@ public static class TripMappings
             .ThenBy(m => m.User.DisplayName)
             .Select(ToDto)
             .ToList(),
-        trip.Days.OrderBy(d => d.Date).Select(ToDto).ToList());
+        days);
 
     public static TripMemberDto ToDto(this TripMember member) =>
         new(member.UserId, member.User.Email, member.User.DisplayName, member.Role);
 
-    public static TripDayDto ToDto(this TripDay day)
+    /// <param name="legs">Tratta per arrivare a ciascuna tappa (la prima non ne ha), allineata alle tappe ordinate.</param>
+    public static TripDayDto ToDto(this TripDay day, IReadOnlyList<Stop> orderedStops, IReadOnlyList<LegDto?> legs)
     {
-        var stops = day.Stops.OrderBy(s => s.SortOrder).ToList();
-        var schedule = DaySchedule.Compute(day.StartTime, stops.Select(s => (s.DurationMinutes, s.FixedTime)).ToList());
+        var travel = legs.Skip(1).Select(l => l?.DurationMinutes ?? 0).ToList();
+        var schedule = DaySchedule.Compute(day.StartTime, orderedStops.Select(s => (s.DurationMinutes, s.FixedTime)).ToList(), travel);
         return new TripDayDto(
             day.Id,
             day.Date,
             day.Title,
             day.Notes,
             Times.Format(day.StartTime),
-            stops.Select((s, i) => s.ToDto(schedule[i])).ToList());
+            day.DefaultMode,
+            orderedStops.Select((s, i) => s.ToDto(schedule[i], legs[i])).ToList());
     }
 
-    private static StopDto ToDto(this Stop stop, ScheduledStop time) => new(
+    private static StopDto ToDto(this Stop stop, ScheduledStop time, LegDto? leg) => new(
         stop.Id,
         stop.DayId,
         stop.PlaceId,
@@ -55,7 +58,27 @@ public static class TripMappings
         time.ArrivalMinute,
         time.DepartureMinute,
         time.WaitMinutes,
-        time.LateMinutes);
+        time.LateMinutes,
+        leg);
+}
+
+/// <summary>Costruisce i DTO di viaggi e giornate calcolando le tratte.</summary>
+public class TripDtoBuilder(LegPlanner legs)
+{
+    public async Task<TripDto> BuildAsync(Trip trip, TripRole role, bool callProviders, CancellationToken ct = default)
+    {
+        var days = new List<TripDayDto>();
+        foreach (var day in trip.Days.OrderBy(d => d.Date))
+            days.Add(await DayAsync(day, trip.TimeZone, callProviders, ct));
+        return trip.ToDto(role, days);
+    }
+
+    public async Task<TripDayDto> DayAsync(TripDay day, string timeZone, bool callProviders, CancellationToken ct = default)
+    {
+        var stops = day.Stops.OrderBy(s => s.SortOrder).ToList();
+        var planned = await legs.PlanDayAsync(day, stops, timeZone, callProviders, ct);
+        return day.ToDto(stops, planned);
+    }
 }
 
 /// <summary>Orari nel formato "HH:mm" usato dall'API.</summary>

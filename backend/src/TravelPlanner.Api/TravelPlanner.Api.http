@@ -100,3 +100,22 @@ Content-Type: application/json
 ###
 GET {{host}}/api/trips/{{trip.response.body.id}}/changes?since=0
 Authorization: Bearer {{login.response.body.accessToken}}
+
+### Tratte (M4): seconda tappa e cambio mezzo
+# @name trip2
+POST {{host}}/api/trips/{{trip.response.body.id}}/days/{{trip.response.body.days[0].id}}/stops
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{ "name": "Pantheon", "latitude": 41.8986, "longitude": 12.4769, "durationMinutes": 45 }
+
+###
+PUT {{host}}/api/trips/{{trip.response.body.id}}/stops/{{trip2.response.body.days[0].stops[1].id}}/leg
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{ "mode": "Transit", "option": 0 }
+
+###
+GET {{host}}/api/routing/status
+Authorization: Bearer {{login.response.body.accessToken}}

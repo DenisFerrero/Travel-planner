@@ -7,6 +7,7 @@ import '../../../core/widgets/feedback.dart';
 import '../application/trip_controller.dart';
 import '../data/trip_models.dart';
 import 'add_stop_sheet.dart';
+import 'leg_widgets.dart';
 import 'plan_dialogs.dart';
 
 /// Percorso della giornata: tappe in ordine con orari, collegate da una linea tratteggiata come su una mappa.
@@ -95,7 +96,8 @@ class DayTimeline extends ConsumerWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 820),
         child: ReorderableListView.builder(
-          padding: EdgeInsets.fromLTRB(horizontal, compact ? 12 : 28, horizontal, 40),
+          // Sotto i 1200 px il pulsante Mappa galleggia in basso: spazio per non coprire l'ultima tappa.
+          padding: EdgeInsets.fromLTRB(horizontal, compact ? 12 : 28, horizontal, MediaQuery.sizeOf(context).width < 1200 ? 96 : 40),
           buildDefaultDragHandles: false,
           header: Padding(padding: const EdgeInsets.only(bottom: 16), child: header),
           footer: addButton,
@@ -112,6 +114,7 @@ class DayTimeline extends ConsumerWidget {
               canEdit: canEdit,
               compact: compact,
               onTap: canEdit ? () => showEditStopDialog(context, trip.id, stop) : null,
+              onLegTap: () => showLegSheet(context, tripId: trip.id, stopId: stop.id),
               onAction: (action) => _onStopAction(context, ref, stop, action),
             );
           },
@@ -135,6 +138,9 @@ class _DayHeader extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final end = day.stops.isEmpty ? null : day.stops.last.departureMinute;
     final late = day.stops.where((s) => s.lateMinutes > 0).length;
+    final legs = [for (final s in day.stops) ?s.leg];
+    final travel = legs.fold(0, (sum, l) => sum + l.durationMinutes);
+    final estimated = legs.where((l) => l.isEstimate).length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -163,8 +169,10 @@ class _DayHeader extends StatelessWidget {
           runSpacing: 6,
           children: [
             InfoChip(icon: Icons.schedule, label: 'Partenza ${day.startTime}'),
+            InfoChip(icon: day.defaultMode.icon, label: 'Di base ${day.defaultMode.phrase}'),
             if (end != null) InfoChip(icon: Icons.sports_score, label: 'Fine prevista ${Fmt.clock(end)}${end >= 1440 ? ' (giorno dopo)' : ''}'),
             if (day.stops.isNotEmpty) InfoChip(icon: Icons.place_outlined, label: day.stops.length == 1 ? '1 tappa' : '${day.stops.length} tappe'),
+            if (legs.isNotEmpty) InfoChip(icon: Icons.route_outlined, label: '${Fmt.duration(travel)} in movimento${estimated == 0 ? '' : estimated == legs.length ? ' (stimati)' : ' (in parte stimati)'}'),
             if (late > 0)
               InfoChip(icon: Icons.warning_amber_rounded, label: late == 1 ? '1 orario non rispettato' : '$late orari non rispettati', color: AppColors.error),
           ],
@@ -187,6 +195,7 @@ class _StopRow extends StatelessWidget {
     required this.canEdit,
     required this.compact,
     required this.onTap,
+    required this.onLegTap,
     required this.onAction,
   });
 
@@ -197,14 +206,17 @@ class _StopRow extends StatelessWidget {
   final bool canEdit;
   final bool compact;
   final VoidCallback? onTap;
+  final VoidCallback onLegTap;
   final ValueChanged<_StopAction> onAction;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final late = stop.lateMinutes > 0;
+    final timeWidth = compact ? 48.0 : 60.0;
+    final lineWidth = compact ? 40.0 : 52.0;
 
-    return Material(
+    final row = Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
@@ -214,7 +226,7 @@ class _StopRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
-                width: compact ? 48 : 60,
+                width: timeWidth,
                 child: Padding(
                   padding: const EdgeInsets.only(top: 14),
                   child: Column(
@@ -230,7 +242,7 @@ class _StopRow extends StatelessWidget {
                 ),
               ),
               SizedBox(
-                width: compact ? 40 : 52,
+                width: lineWidth,
                 child: CustomPaint(
                   painter: _RouteLinePainter(isFirst: isFirst, isLast: isLast),
                   child: Align(
@@ -332,6 +344,16 @@ class _StopRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+
+    final leg = stop.leg;
+    if (leg == null) return row;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        LegRow(leg: leg, timeWidth: timeWidth, lineWidth: lineWidth, onTap: onLegTap),
+        row,
+      ],
     );
   }
 }

@@ -84,6 +84,15 @@ ThemeData buildAppTheme() {
         textStyle: const TextStyle(fontFamily: fontFamily, fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: AppColors.ink,
+      foregroundColor: Colors.white,
+      elevation: 2,
+      focusElevation: 2,
+      hoverElevation: 4,
+      highlightElevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+    ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
         selectedBackgroundColor: const Color(0xFFFBE3B0),

@@ -7,6 +7,8 @@ import 'trip_models.dart';
 
 final tripsRepositoryProvider = Provider<TripsRepository>((ref) => TripsRepository(ref.watch(apiClientProvider)));
 
+final routingStatusProvider = FutureProvider.autoDispose<RoutingStatus>((ref) => ref.watch(tripsRepositoryProvider).routingStatus());
+
 /// Le modifiche restituiscono il viaggio completo aggiornato, già con gli orari ricalcolati.
 class TripsRepository {
   TripsRepository(this._dio);
@@ -39,12 +41,25 @@ class TripsRepository {
 
   Future<void> delete(String id) => callApi(() => _dio.delete('/api/trips/$id'));
 
-  Future<Trip> updateDay(String tripId, String dayId, {String? title, String? notes, required String startTime}) async =>
+  Future<Trip> updateDay(String tripId, String dayId, {String? title, String? notes, required String startTime, TravelMode? defaultMode}) async =>
       _trip(await callApi(() => _dio.patch('/api/trips/$tripId/days/$dayId', data: {
             'title': title,
             'notes': notes,
             'startTime': startTime,
+            'defaultMode': ?defaultMode?.apiName,
           })));
+
+  /// [mode] nullo = mezzo predefinito della giornata; [option] = alternativa scelta.
+  Future<Trip> updateLeg(String tripId, String stopId, {TravelMode? mode, int? option}) async =>
+      _trip(await callApi(() => _dio.put('/api/trips/$tripId/stops/$stopId/leg', data: {
+            'mode': mode?.apiName,
+            'option': ?option,
+          })));
+
+  Future<RoutingStatus> routingStatus() async {
+    final response = await callApi(() => _dio.get<Map<String, dynamic>>('/api/routing/status'));
+    return RoutingStatus.fromJson(response.data!);
+  }
 
   Future<Trip> addStopFromPlace(String tripId, String dayId, String placeId) async =>
       _trip(await callApi(() => _dio.post('/api/trips/$tripId/days/$dayId/stops', data: {'placeId': placeId})));

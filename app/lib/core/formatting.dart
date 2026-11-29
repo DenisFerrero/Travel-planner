@@ -40,6 +40,13 @@ abstract final class Fmt {
     return m == 0 ? '$h h' : '$h h ${m.toString().padLeft(2, '0')}';
   }
 
+  /// "350 m", "1,2 km", "12 km"
+  static String distance(int meters) {
+    if (meters < 1000) return '${(meters / 10).round() * 10} m';
+    final km = meters / 1000;
+    return km < 10 ? '${km.toStringAsFixed(1).replaceAll('.', ',')} km' : '${km.round()} km';
+  }
+
   /// "yyyy-MM-dd" per l'API.
   static String isoDate(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

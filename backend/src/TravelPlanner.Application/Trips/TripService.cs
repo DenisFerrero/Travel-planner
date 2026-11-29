@@ -9,7 +9,7 @@ using TravelPlanner.Domain.Trips;
 namespace TravelPlanner.Application.Trips;
 
 /// <summary>Viaggi dell'utente: creazione, dati generali, date e registro modifiche.</summary>
-public partial class TripService(IAppDbContext db, TripMutator mutator, TimeProvider clock)
+public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoBuilder dtos, TimeProvider clock)
 {
     public const int MaxChangesPerPage = 500;
 
@@ -35,7 +35,7 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TimeProv
         if (await mutator.GetRoleAsync(tripId, userId, ct) is not { } role)
             return null;
         var trip = await LoadAsync(tripId, ct);
-        return trip?.ToDto(role);
+        return trip is null ? null : await dtos.BuildAsync(trip, role, callProviders: true, ct);
     }
 
     public async Task<ServiceResult<TripDto>> CreateAsync(Guid userId, TripInput input, CancellationToken ct = default)
@@ -62,7 +62,7 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TimeProv
 
         db.Trips.Add(trip);
         await db.SaveChangesAsync(ct);
-        return ServiceResult<TripDto>.Ok((await LoadAsync(trip.Id, ct))!.ToDto(TripRole.Owner));
+        return ServiceResult<TripDto>.Ok(await dtos.BuildAsync((await LoadAsync(trip.Id, ct))!, TripRole.Owner, callProviders: true, ct));
     }
 
     /// <summary>
@@ -116,7 +116,7 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TimeProv
 
             m.Upsert("trip", trip.Id, new { trip.Name, trip.Description, trip.StartDate, trip.EndDate, trip.TimeZone, trip.Currency });
             foreach (var day in trip.Days.Where(d => d.Date >= startDate && d.Date <= endDate))
-                m.Upsert("day", day.Id, day.ToDto());
+                m.Upsert("day", day.Id, await dtos.DayAsync(day, trip.TimeZone, callProviders: false, ct));
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -178,7 +178,7 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TimeProv
 
         db.ChangeTracker.Clear();
         var trip = await LoadAsync(tripId, ct);
-        return trip is null ? ServiceResult<TripDto>.NotFound() : ServiceResult<TripDto>.Ok(trip.ToDto(role));
+        return trip is null ? ServiceResult<TripDto>.NotFound() : ServiceResult<TripDto>.Ok(await dtos.BuildAsync(trip, role, callProviders: true, ct));
     }
 
     internal Task<Trip?> LoadAsync(Guid tripId, CancellationToken ct) =>
