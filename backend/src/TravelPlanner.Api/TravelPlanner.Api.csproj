@@ -21,4 +21,10 @@
     <ProjectReference Include="..\TravelPlanner.Infrastructure\TravelPlanner.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Dizionario dei messaggi in inglese. WithCulture="false": per il ".en." nel nome finirebbe in un assembly satellite. -->
+    <Content Remove="Localization\messages.en.json" />
+    <EmbeddedResource Include="Localization\messages.en.json" LogicalName="TravelPlanner.Api.Localization.messages.en.json" WithCulture="false" />
+  </ItemGroup>
+
 </Project>

@@ -1,3 +1,4 @@
+using TravelPlanner.Api.Localization;
 using TravelPlanner.Application.Auth;
 
 namespace TravelPlanner.Api.Endpoints;
@@ -38,8 +39,8 @@ public static class AuthEndpoints
         return app;
     }
 
-    private static async Task<IResult> RequestOtp(OtpRequestBody body, AuthService auth, CancellationToken ct) =>
-        await auth.RequestOtpAsync(body.Email, ct) switch
+    private static async Task<IResult> RequestOtp(OtpRequestBody body, AuthService auth, HttpContext http, CancellationToken ct) =>
+        await auth.RequestOtpAsync(body.Email, http.RequestLanguage(), ct) switch
         {
             OtpRequestResult.Sent => Results.Accepted(),
             OtpRequestResult.InvalidEmail => Results.ValidationProblem(
