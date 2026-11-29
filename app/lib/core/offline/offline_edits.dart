@@ -1,0 +1,133 @@
+import 'dart:convert';
+
+import '../formatting.dart';
+
+/// Modifica che si può fare anche senza connessione: cambia il viaggio salvato sul dispositivo e va in coda.
+class OfflineEdit {
+  const OfflineEdit(this.trip, this.label);
+
+  /// Viaggio (JSON come lo restituisce il server) con la modifica già applicata.
+  final Map<String, dynamic> trip;
+  final String label;
+}
+
+/// Copia modificabile di un JSON letto dall'archivio (che restituisce strutture immutabili).
+Map<String, dynamic> mutableJson(Object? json) => jsonDecode(jsonEncode(json)) as Map<String, dynamic>;
+
+final _stopPath = RegExp(r'^/api/trips/([^/]+)/stops/([^/]+)$');
+final _dayPath = RegExp(r'^/api/trips/([^/]+)/days/([^/]+)$');
+
+/// Viaggio interessato da una modifica, se il percorso è di un viaggio.
+String? tripOfPath(String path) => RegExp(r'^/api/trips/([^/]+)/').firstMatch(path)?.group(1);
+
+/// Applica offline una modifica al viaggio salvato. Sono possibili solo quelle che non richiedono di ricalcolare
+/// i percorsi: dettagli di una tappa, titolo/note/ora di partenza della giornata, eliminazione di una tappa.
+/// Restituisce null se la modifica richiede la connessione.
+OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String path, Map<String, dynamic>? body) {
+  final trip = mutableJson(cachedTrip);
+  final days = [for (final d in trip['days'] as List) d as Map<String, dynamic>];
+
+  if (_stopPath.firstMatch(path) case final m?) {
+    final stopId = m.group(2)!;
+    final day = days.where((d) => (d['stops'] as List).any((s) => (s as Map)['id'] == stopId)).firstOrNull;
+    if (day == null) return null;
+    final stops = day['stops'] as List;
+    final index = stops.indexWhere((s) => (s as Map)['id'] == stopId);
+    final stop = stops[index] as Map<String, dynamic>;
+
+    if (method == 'PUT' && body != null) {
+      stop
+        ..['name'] = body['name'] ?? stop['name']
+        ..['durationMinutes'] = body['durationMinutes'] ?? stop['durationMinutes']
+        ..['fixedTime'] = body['fixedTime']
+        ..['notes'] = _clean(body['notes'])
+        ..['openingHours'] = _clean(body['openingHours']);
+      // Gli orari di apertura si ricontrollano sul server.
+      if (body['openingHours'] != null) stop['opening'] = null;
+      reschedule(day);
+      return OfflineEdit(trip, 'Modifica della tappa “${stop['name']}”');
+    }
+    if (method == 'DELETE') {
+      stops.removeAt(index);
+      // La tratta verso la tappa successiva partiva da quella eliminata: va ricalcolata online.
+      if (index < stops.length) (stops[index] as Map<String, dynamic>)['leg'] = null;
+      if (index == stops.length && day['end'] is Map) (day['end'] as Map<String, dynamic>)['leg'] = null;
+      reschedule(day);
+      return OfflineEdit(trip, 'Eliminazione della tappa “${stop['name']}”');
+    }
+    return null;
+  }
+
+  if (_dayPath.firstMatch(path) case final m? when method == 'PATCH' && body != null) {
+    final day = days.where((d) => d['id'] == m.group(2)).firstOrNull;
+    if (day == null) return null;
+    // Mezzo predefinito, partenza e arrivo cambiano i percorsi: servono online.
+    if (body['defaultMode'] != null && body['defaultMode'] != day['defaultMode']) return null;
+    if (!_sameAnchor(body['start'], day['startSetting']) || !_sameAnchor(body['end'], day['endSetting'])) return null;
+    day
+      ..['title'] = _clean(body['title'])
+      ..['notes'] = _clean(body['notes'])
+      ..['startTime'] = body['startTime'] ?? day['startTime'];
+    if (day['start'] is Map) (day['start'] as Map<String, dynamic>)['minute'] = _minutes(day['startTime'] as String);
+    reschedule(day);
+    return OfflineEdit(trip, 'Modifica di ${Fmt.longDate(DateTime.parse(day['date'] as String))}');
+  }
+  return null;
+}
+
+/// Ricalcola gli orari della giornata a cascata come il server, con le durate delle tratte già note
+/// (una tratta mancante conta 0 finché non viene ricalcolata).
+void reschedule(Map<String, dynamic> day) {
+  final start = day['start'] as Map<String, dynamic>?;
+  var clock = _minutes(day['startTime'] as String);
+  final stops = day['stops'] as List;
+  for (var i = 0; i < stops.length; i++) {
+    final stop = stops[i] as Map<String, dynamic>;
+    final leg = stop['leg'] as Map<String, dynamic>?;
+    // La prima tappa ha la tratta dalla partenza (es. l'hotel) solo se c'è un punto di partenza.
+    if (i > 0 || start != null) clock += (leg?['durationMinutes'] as int?) ?? 0;
+
+    var wait = 0, late = 0;
+    if (stop['fixedTime'] case final String fixed) {
+      final fixedMinute = clock ~/ 1440 * 1440 + _minutes(fixed);
+      if (clock <= fixedMinute) {
+        wait = fixedMinute - clock;
+      } else {
+        late = clock - fixedMinute;
+      }
+      clock += wait;
+    }
+    final duration = stop['durationMinutes'] as int;
+    stop
+      ..['arrivalMinute'] = clock
+      ..['departureMinute'] = clock + duration
+      ..['waitMinutes'] = wait
+      ..['lateMinutes'] = late;
+    clock += duration;
+  }
+  if (day['end'] case final Map<String, dynamic> end) {
+    end['minute'] = clock + ((end['leg'] as Map?)?['durationMinutes'] as int? ?? 0);
+  }
+}
+
+int _minutes(String hhmm) {
+  final parts = hhmm.split(':');
+  return int.parse(parts[0]) * 60 + int.parse(parts[1]);
+}
+
+String? _clean(Object? value) {
+  final text = (value as String?)?.trim();
+  return text == null || text.isEmpty ? null : text;
+}
+
+/// La partenza/l'arrivo inviati coincidono con quelli attuali (o non sono stati inviati).
+bool _sameAnchor(Object? sent, Object? current) {
+  if (sent == null) return true;
+  final a = sent as Map;
+  final b = (current as Map?) ?? const {'kind': 'Auto'};
+  return a['kind'] == b['kind'] &&
+      a['lodgingId'] == b['lodgingId'] &&
+      a['placeId'] == null &&
+      a['latitude'] == b['latitude'] &&
+      a['longitude'] == b['longitude'];
+}

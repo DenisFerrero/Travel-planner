@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import '../offline/offline_interceptor.dart';
+
 /// Errore restituito dall'API (ProblemDetails) o di rete, con un messaggio già pronto per l'utente.
 class ApiException implements Exception {
   ApiException(this.message, {this.statusCode, this.fieldErrors = const {}});
@@ -10,6 +12,7 @@ class ApiException implements Exception {
 
   factory ApiException.fromDio(DioException error) {
     final response = error.response;
+    if (error.error case final OfflineUnavailable offline) return ApiException(offline.message);
     if (response == null) {
       return ApiException('Impossibile contattare il server. Controlla la connessione e riprova.');
     }

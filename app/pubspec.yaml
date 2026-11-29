@@ -16,6 +16,10 @@ dependencies:
   go_router: ^18.1.4
   latlong2: ^0.10.1
   material_ui: ^1.1.0
+  path: ^1.9.1
+  path_provider: ^2.1.6
+  sembast: ^3.10.1
+  sembast_web: ^2.4.7
   signalr_netcore: ^1.4.4
 
 dev_dependencies:
