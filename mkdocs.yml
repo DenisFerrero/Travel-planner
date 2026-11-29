@@ -38,9 +38,11 @@ theme:
 extra_css:
   - stylesheets/extra.css
 
-# Gli screenshot sono i riferimenti grafici dei test dell'app (app/test/goldens), copiati a ogni build.
-hooks:
-  - docs/hooks/screens.py
+# Sito generato con Zensical, che legge questo file (compatibile anche con MkDocs Material).
+# Gli screenshot sono i riferimenti grafici dei test dell'app: li copia docs/prepare.py prima della build.
+exclude_docs: |
+  prepare.py
+  requirements.txt
 
 markdown_extensions:
   - admonition

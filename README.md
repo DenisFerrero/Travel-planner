@@ -7,7 +7,7 @@ Applicazione web + Android per pianificare viaggi, punti di interesse e giornate
 | `app/` | Client Flutter (web + Android) |
 | `backend/` | API ASP.NET Core (.NET 10), PostgreSQL/PostGIS |
 | `infra/` | Docker Compose, Valhalla, OpenTripPlanner, script di provisioning |
-| `docs/` | Documentazione (MkDocs Material), pubblicata su GitHub Pages |
+| `docs/` | Documentazione (Zensical), pubblicata su GitHub Pages |
 
 Documentazione completa: <https://denisferrero.github.io/Travel-planner/>. L'app è in italiano e inglese.
 
