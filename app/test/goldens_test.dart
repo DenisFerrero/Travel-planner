@@ -381,5 +381,32 @@ void main() {
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/account_$name.png'));
     });
+    // In inglese: dispositivo in inglese, stessi dati.
+    goldenTest('login email inglese - $name', (tester) async {
+      await pumpApp(tester, size: size, locale: const Locale('en'));
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/en_login_email_$name.png'));
+    });
+
+    goldenTest('viaggi inglese - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), locale: const Locale('en'));
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/en_trips_$name.png'));
+    });
+
+    goldenTest('giornata inglese - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true), locale: const Locale('en'));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/en_trip_day_$name.png'));
+    });
+
+    goldenTest('spese inglese - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), locale: const Locale('en'),
+          trips: FakeTripsRepository(withHotel: true, withBudget: true, expensesUrl: 'https://tricount.com/tRomaPrimavera2027'));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Expenses'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/en_budget_$name.png'));
+    });
   }
 }

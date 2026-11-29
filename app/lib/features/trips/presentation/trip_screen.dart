@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n.dart';
 import '../../../core/formatting.dart';
 import '../../../core/map/offline_maps.dart';
 import '../../../core/offline/connectivity.dart';
@@ -75,8 +76,8 @@ class _TripScreenState extends ConsumerState<TripScreen> {
     final trip = ref.read(tripControllerProvider(widget.tripId)).value;
     if (next.notice != null && next.notice != previous?.notice && trip != null) {
       final userId = next.notice!.$2;
-      final name = trip.members.where((m) => m.userId == userId).map((m) => m.displayName).firstOrNull ?? 'Un altro partecipante';
-      showMessage(context, '$name ha aggiornato il viaggio');
+      final name = trip.members.where((m) => m.userId == userId).map((m) => m.displayName).firstOrNull ?? l10n.tripSomeoneElse;
+      showMessage(context, l10n.tripUpdatedBy(name));
     }
     if (next.closed != null && previous?.closed == null) _closed(next.closed!);
   }
@@ -87,11 +88,11 @@ class _TripScreenState extends ConsumerState<TripScreen> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(reason == 'deleted' ? 'Il viaggio è stato eliminato' : 'Non partecipi più a questo viaggio'),
+        title: Text(reason == 'deleted' ? l10n.tripDeletedTitle : l10n.tripRevokedTitle),
         content: Text(reason == 'deleted'
-            ? 'Un proprietario ha eliminato il viaggio con tutte le giornate e le tappe.'
-            : 'Un proprietario ti ha tolto dai partecipanti: il viaggio non è più visibile per te.'),
-        actions: [FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Torna ai viaggi'))],
+            ? l10n.tripDeletedBody
+            : l10n.tripRevokedBody),
+        actions: [FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.tripBackToTrips))],
       ),
     );
     if (mounted) context.go('/trips');
@@ -101,14 +102,14 @@ class _TripScreenState extends ConsumerState<TripScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Eliminare il viaggio?'),
-        content: Text('“${trip.name}” verrà eliminato con tutte le giornate e le tappe, anche per gli altri partecipanti.'),
+        title: Text(l10n.tripDeleteTitle),
+        content: Text(l10n.tripDeleteBody(trip.name)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Annulla')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.commonCancel)),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Elimina viaggio'),
+            child: Text(l10n.tripDelete),
           ),
         ],
       ),
@@ -185,7 +186,7 @@ class _TripScreenState extends ConsumerState<TripScreen> {
                       heroTag: null,
                       onPressed: () => setState(() => _showMap = !_showMap),
                       icon: Icon(_showMap ? Icons.view_agenda_outlined : Icons.map_outlined),
-                      label: Text(_showMap ? 'Tappe' : 'Mappa'),
+                      label: Text(_showMap ? l10n.tripShowStops : l10n.tripShowMap),
                     ),
                   ),
                 ],
@@ -261,13 +262,13 @@ class _SectionTabs extends StatelessWidget {
       showSelectedIcon: false,
       segments: [
         // Su mobile solo il testo: con le icone le etichette andrebbero a capo.
-        ButtonSegment(value: TripSection.plan, icon: compact ? null : const Icon(Icons.route_outlined, size: 18), label: const Text('Programma')),
+        ButtonSegment(value: TripSection.plan, icon: compact ? null : const Icon(Icons.route_outlined, size: 18), label: Text(l10n.tripSectionPlan)),
         ButtonSegment(
-            value: TripSection.budget, icon: compact ? null : const Icon(Icons.account_balance_wallet_outlined, size: 18), label: const Text('Spese')),
+            value: TripSection.budget, icon: compact ? null : const Icon(Icons.account_balance_wallet_outlined, size: 18), label: Text(l10n.tripSectionBudget)),
         ButtonSegment(
           value: TripSection.documents,
           icon: compact ? null : const Icon(Icons.folder_outlined, size: 18),
-          label: Text(compact || documents == 0 ? 'Documenti' : 'Documenti ($documents)'),
+          label: Text(compact || documents == 0 ? l10n.tripSectionDocuments : l10n.tripSectionDocumentsCount(documents)),
         ),
       ],
       selected: {selected},
@@ -311,7 +312,7 @@ class _TripHeader extends ConsumerWidget {
     final now = DateTime.now();
     final time = Fmt.clock(at.hour * 60 + at.minute);
     final today = at.year == now.year && at.month == now.month && at.day == now.day;
-    return today ? 'Dati delle $time' : 'Dati di ${Fmt.shortDate(at)}, $time';
+    return today ? l10n.tripSavedToday(time) : l10n.tripSavedOn(Fmt.shortDate(at), time);
   }
 
   @override
@@ -321,7 +322,7 @@ class _TripHeader extends ConsumerWidget {
     final savedAt = offline ? ref.watch(tripSavedAtProvider(trip.id)).value : null;
     final offlineMaps = ref.watch(offlineMapsAvailableProvider);
     final menu = PopupMenuButton<String>(
-      tooltip: 'Altre azioni',
+      tooltip: l10n.tripMoreActions,
       icon: const Icon(Icons.more_vert),
       onSelected: (value) => switch (value) {
         'edit' => onEdit(),
@@ -332,11 +333,11 @@ class _TripHeader extends ConsumerWidget {
         _ => null,
       },
       itemBuilder: (_) => [
-        if (trip.role.canEdit) const PopupMenuItem(value: 'edit', child: Text('Modifica nome e date')),
-        if (compact) const PopupMenuItem(value: 'members', child: Text('Partecipanti')),
-        if (compact) const PopupMenuItem(value: 'lodgings', child: Text('Pernottamenti')),
-        if (offlineMaps) const PopupMenuItem(value: 'offline-map', child: Text('Mappa offline')),
-        if (trip.role.isOwner) const PopupMenuItem(value: 'delete', child: Text('Elimina viaggio')),
+        if (trip.role.canEdit) PopupMenuItem(value: 'edit', child: Text(l10n.tripMenuEdit)),
+        if (compact) PopupMenuItem(value: 'members', child: Text(l10n.membersTitle)),
+        if (compact) PopupMenuItem(value: 'lodgings', child: Text(l10n.tripMenuLodgings)),
+        if (offlineMaps) PopupMenuItem(value: 'offline-map', child: Text(l10n.tripMenuOfflineMap)),
+        if (trip.role.isOwner) PopupMenuItem(value: 'delete', child: Text(l10n.tripDelete)),
       ],
     );
 
@@ -344,7 +345,7 @@ class _TripHeader extends ConsumerWidget {
       padding: EdgeInsets.fromLTRB(compact ? 4 : 24, compact ? 8 : 20, compact ? 4 : 24, compact ? 8 : 16),
       child: Row(
         children: [
-          IconButton(tooltip: 'Tutti i viaggi', onPressed: () => context.go('/trips'), icon: const Icon(Icons.arrow_back)),
+          IconButton(tooltip: l10n.tripAllTrips, onPressed: () => context.go('/trips'), icon: const Icon(Icons.arrow_back)),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -362,10 +363,10 @@ class _TripHeader extends ConsumerWidget {
                   runSpacing: 4,
                   children: [
                     InfoChip(icon: Icons.event_outlined, label: Fmt.dateRange(trip.startDate, trip.endDate)),
-                    if (!trip.role.canEdit) const InfoChip(icon: Icons.visibility_outlined, label: 'Sola lettura', color: AppColors.water),
+                    if (!trip.role.canEdit) InfoChip(icon: Icons.visibility_outlined, label: l10n.tripReadOnly, color: AppColors.water),
                     if (savedAt != null)
                       Tooltip(
-                        message: 'Copia salvata sul dispositivo: le modifiche degli altri arriveranno al ritorno della rete.',
+                        message: l10n.tripSavedCopyHint,
                         child: InfoChip(icon: Icons.offline_pin_outlined, label: _savedAt(savedAt), color: AppColors.water),
                       )
                     else
@@ -393,7 +394,7 @@ class _TripHeader extends ConsumerWidget {
           if (!compact) ...[
             PresenceAvatars(trip: trip, viewers: live.viewers, me: me),
             const SizedBox(width: 12),
-            OutlinedButton.icon(onPressed: onMembers, icon: const Icon(Icons.group_outlined, size: 20), label: const Text('Partecipanti')),
+            OutlinedButton.icon(onPressed: onMembers, icon: const Icon(Icons.group_outlined, size: 20), label: Text(l10n.membersTitle)),
           ],
           if (trip.role.canEdit || compact || offlineMaps) menu,
         ],
@@ -427,14 +428,14 @@ class _DayList extends StatelessWidget {
               children: [
                 const Divider(),
                 const SizedBox(height: 8),
-                Text('Pernottamenti', style: textTheme.titleSmall),
+                Text(l10n.tripMenuLodgings, style: textTheme.titleSmall),
                 const SizedBox(height: 4),
                 for (final l in trip.lodgings) LodgingTile(lodging: l, dense: true, onTap: onLodgings),
                 const SizedBox(height: 4),
                 TextButton.icon(
                   onPressed: onLodgings,
                   icon: Icon(!trip.role.canEdit ? Icons.hotel_outlined : trip.lodgings.isEmpty ? Icons.add : Icons.edit_outlined, size: 20),
-                  label: Text(trip.role.canEdit ? (trip.lodgings.isEmpty ? 'Indica dove dormi' : 'Gestisci') : 'Vedi tutti'),
+                  label: Text(trip.role.canEdit ? (trip.lodgings.isEmpty ? l10n.tripLodgingsSet : l10n.tripLodgingsManage) : l10n.tripLodgingsSeeAll),
                 ),
               ],
             ),
@@ -465,7 +466,7 @@ class _DayList extends StatelessWidget {
                         children: [
                           Text(Fmt.shortDate(day.date), style: textTheme.titleMedium),
                           Text(
-                            day.title ?? (day.stops.isEmpty ? 'Nessuna tappa' : day.stops.length == 1 ? '1 tappa' : '${day.stops.length} tappe'),
+                            day.title ?? (day.stops.isEmpty ? l10n.tripNoStops : l10n.tripsStops(day.stops.length)),
                             style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -578,7 +579,7 @@ class _MapPlaceholder extends StatelessWidget {
             children: [
               const Icon(Icons.map_outlined, size: 40, color: AppColors.contour),
               const SizedBox(height: 12),
-              Text('Le tappe della giornata compariranno qui, con i percorsi tra l’una e l’altra.',
+              Text(l10n.tripMapEmpty,
                   textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
             ],
           ),

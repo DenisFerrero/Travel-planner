@@ -1,7 +1,10 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# La compilazione gira sulla piattaforma di chi compila e produce l'API per quella di destinazione (amd64 o arm64):
+# niente emulazione nelle build multi-architettura.
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+ARG TARGETARCH
 WORKDIR /src
 COPY . .
-RUN dotnet publish src/TravelPlanner.Api/TravelPlanner.Api.csproj -c Release -o /app/publish
+RUN dotnet publish src/TravelPlanner.Api/TravelPlanner.Api.csproj -c Release -a $TARGETARCH -o /app/publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app

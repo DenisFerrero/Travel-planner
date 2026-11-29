@@ -1,0 +1,1194 @@
+{
+  "@@locale": "it",
+  "appTitle": "Travel Planner",
+  "commonRetry": "Riprova",
+  "commonCancel": "Annulla",
+  "commonClose": "Chiudi",
+  "commonSave": "Salva",
+  "commonDelete": "Elimina",
+  "navTrips": "Viaggi",
+  "navPlaces": "Luoghi",
+  "navUsers": "Utenti",
+  "navAccount": "Account",
+  "errorNoServer": "Impossibile contattare il server. Controlla la connessione e riprova.",
+  "errorGeneric": "Si è verificato un errore (codice {code}). Riprova.",
+  "@errorGeneric": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineNotSaved": "Sei offline e questi dati non sono salvati sul dispositivo. Riprova quando torna la connessione.",
+  "offlineNeedsConnection": "Sei offline: questa modifica richiede la connessione. Da offline puoi cambiare i dettagli delle tappe e delle giornate.",
+  "offlineEditStop": "Modifica della tappa “{name}”",
+  "@offlineEditStop": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineDeleteStop": "Eliminazione della tappa “{name}”",
+  "@offlineDeleteStop": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditDay": "Modifica di {day}",
+  "@offlineEditDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineDeleteExpense": "Eliminazione della spesa “{name}”",
+  "@offlineDeleteExpense": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineNewExpense": "Nuova spesa “{name}”",
+  "@offlineNewExpense": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditExpense": "Modifica della spesa “{name}”",
+  "@offlineEditExpense": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "formerMember": "Ex partecipante",
+  "loginTagline": "Luoghi, giornate e percorsi in un unico piano.",
+  "loginInvalidEmail": "Inserisci un indirizzo email valido, ad esempio nome@esempio.it.",
+  "loginCodeLength": "Il codice è composto da 6 cifre.",
+  "loginTitle": "Accedi",
+  "loginCheckMail": "Controlla la posta",
+  "loginEmailHint": "Inserisci l'email del tuo account: ti invieremo un codice di accesso.",
+  "loginCodeHint": "Se {email} è registrata, riceverai un codice di 6 cifre. Il codice scade tra 10 minuti.",
+  "@loginCodeHint": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldEmail": "Email",
+  "loginCodeField": "Codice",
+  "loginSendCode": "Invia codice",
+  "loginInviteOnly": "Gli account sono creati dall'amministratore. Se non ne hai uno, chiedi un invito.",
+  "loginResendIn": "Nuovo codice tra {seconds} s",
+  "@loginResendIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "loginResend": "Invia un nuovo codice",
+  "loginOtherEmail": "Usa un'altra email",
+  "adminNever": "Mai",
+  "adminAddUser": "Aggiungi utente",
+  "fieldName": "Nome",
+  "fieldRole": "Ruolo",
+  "adminLastLogin": "Ultimo accesso",
+  "adminLastLoginValue": "Ultimo accesso: {value}",
+  "@adminLastLoginValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "adminActive": "Attivo",
+  "roleUser": "Utente",
+  "roleAdmin": "Amministratore",
+  "adminAddUserHint": "La persona potrà accedere con questa email ricevendo un codice.",
+  "fieldNameOptional": "Nome (facoltativo)",
+  "adminCanManage": "Può aggiungere e disattivare utenti.",
+  "accountLogoutPendingTitle": "Uscire senza inviare le modifiche?",
+  "accountLogoutPending": "{count, plural, =1{C’è una modifica fatta offline non ancora inviata: uscendo andrà persa. Torna online per inviarla.} other{Ci sono {count} modifiche fatte offline non ancora inviate: uscendo andranno perse. Torna online per inviarle.}}",
+  "@accountLogoutPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "accountLogoutAnyway": "Esci comunque",
+  "accountLogout": "Esci",
+  "accountLanguage": "Lingua",
+  "languageSystem": "Dispositivo",
+  "placeCategorySight": "Da vedere",
+  "placeCategoryMuseum": "Museo",
+  "placeCategoryRestaurant": "Ristorante",
+  "placeCategoryCafe": "Caffè",
+  "placeCategoryBar": "Bar",
+  "placeCategoryShop": "Negozio",
+  "placeCategoryPark": "Parco",
+  "placeCategoryViewpoint": "Panorama",
+  "placeCategoryAccommodation": "Alloggio",
+  "placeCategoryTransport": "Trasporti",
+  "placeCategoryOther": "Altro",
+  "placesDeleteTitle": "Eliminare il luogo?",
+  "placesDeleteBody": "“{name}” sparirà dai tuoi luoghi. Le tappe dei viaggi che lo usano restano.",
+  "@placesDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "placesAdd": "Aggiungi luogo",
+  "placesSearchHint": "Cerca tra i tuoi luoghi",
+  "placesEmptyTitle": "Nessun luogo salvato",
+  "placesEmptyBody": "Salva musei, ristoranti e panorami che vuoi vedere: li ritrovi qui quando costruisci le giornate di un viaggio.",
+  "placesNoMatch": "Nessun luogo corrisponde alla ricerca.",
+  "deleteNamed": "Elimina {name}",
+  "@deleteNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "placesSaved": "“{name}” salvato nei tuoi luoghi.",
+  "@placesSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "placesSearchOsm": "Cerca su OpenStreetMap",
+  "placesCollectionOptional": "Collezione (facoltativa)",
+  "placesNoCollection": "Nessuna",
+  "placesSearchPrompt": "Scrivi il nome di un luogo, una via o una città.",
+  "placesNoResults": "Nessun risultato.",
+  "modeWalk": "A piedi",
+  "modeBike": "Bici",
+  "modeCar": "Auto",
+  "modeTransit": "Mezzi",
+  "modeWalkPhrase": "a piedi",
+  "modeBikePhrase": "in bici",
+  "modeCarPhrase": "in auto",
+  "modeTransitPhrase": "con i mezzi",
+  "roleViewer": "Può vedere",
+  "roleEditor": "Può modificare",
+  "roleOwner": "Proprietario",
+  "transitBus": "Bus",
+  "transitTram": "Tram",
+  "transitSubway": "Metro",
+  "transitRail": "Treno",
+  "transitFunicular": "Funicolare",
+  "transitFerry": "Traghetto",
+  "transitWalk": "A piedi",
+  "expenseLodging": "Alloggio",
+  "expenseTransport": "Trasporti",
+  "expenseFood": "Cibo",
+  "expenseTickets": "Biglietti e visite",
+  "expenseShopping": "Acquisti",
+  "expenseOther": "Altro",
+  "tripsTitle": "I tuoi viaggi",
+  "tripsNew": "Nuovo viaggio",
+  "tripsEmptyTitle": "Nessun viaggio in programma",
+  "tripsEmptyBody": "Crea un viaggio con le date: le giornate si preparano da sole, poi aggiungi le tappe dai tuoi luoghi.",
+  "tripsDays": "{count, plural, =1{1 giornata} other{{count} giornate}}",
+  "@tripsDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripsStops": "{count, plural, =1{1 tappa} other{{count} tappe}}",
+  "@tripsStops": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripsMembers": "{count} partecipanti",
+  "@tripsMembers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripsAvailableOffline": "Disponibile offline",
+  "tripsSharedEdit": "Condiviso con te, puoi modificarlo",
+  "tripsSharedView": "Condiviso con te in sola lettura",
+  "tripFormDatesHelp": "Date del viaggio",
+  "tripFormConfirm": "Conferma",
+  "tripFormNameRequired": "Dai un nome al viaggio.",
+  "tripFormDatesRequired": "Scegli le date di inizio e fine.",
+  "tripFormEditTitle": "Modifica viaggio",
+  "tripFormNameHint": "Es. Roma in primavera",
+  "tripFormDates": "Date",
+  "tripFormDaysHint": "Si crea una giornata per ogni data.",
+  "tripFormEditDays": "{count} giornate. Se sposti l’inizio, le giornate si spostano insieme alle loro tappe.",
+  "@tripFormEditDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripFormNewDays": "{count, plural, =1{Verrà creata 1 giornata.} other{Verranno create {count} giornate.}}",
+  "@tripFormNewDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripFormCreate": "Crea viaggio",
+  "membersTitle": "Partecipanti",
+  "membersIntro": "Chi partecipa vede il viaggio. Chi può modificare aggiunge e sposta le tappe; il proprietario gestisce anche i partecipanti.",
+  "membersAddPerson": "Aggiungi una persona",
+  "membersNeedsAccount": "Deve avere già un account: gli account li crea l’amministratore.",
+  "membersAdd": "Aggiungi",
+  "membersYou": "{name} (tu)",
+  "@membersYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "membersChangeRole": "Cambia ruolo di {name}",
+  "@membersChangeRole": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "membersLeave": "Esci dal viaggio",
+  "membersRemove": "Rimuovi dal viaggio",
+  "membersLeaveShort": "Esci",
+  "tripSomeoneElse": "Un altro partecipante",
+  "tripUpdatedBy": "{name} ha aggiornato il viaggio",
+  "@tripUpdatedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tripDeletedTitle": "Il viaggio è stato eliminato",
+  "tripRevokedTitle": "Non partecipi più a questo viaggio",
+  "tripDeletedBody": "Un proprietario ha eliminato il viaggio con tutte le giornate e le tappe.",
+  "tripRevokedBody": "Un proprietario ti ha tolto dai partecipanti: il viaggio non è più visibile per te.",
+  "tripBackToTrips": "Torna ai viaggi",
+  "tripDeleteTitle": "Eliminare il viaggio?",
+  "tripDeleteBody": "“{name}” verrà eliminato con tutte le giornate e le tappe, anche per gli altri partecipanti.",
+  "@tripDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tripDelete": "Elimina viaggio",
+  "tripShowStops": "Tappe",
+  "tripShowMap": "Mappa",
+  "tripSectionPlan": "Programma",
+  "tripSectionBudget": "Spese",
+  "tripSectionDocuments": "Documenti",
+  "tripSectionDocumentsCount": "Documenti ({count})",
+  "@tripSectionDocumentsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripSavedToday": "Dati delle {time}",
+  "@tripSavedToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tripSavedOn": "Dati di {date}, {time}",
+  "@tripSavedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tripMoreActions": "Altre azioni",
+  "tripMenuEdit": "Modifica nome e date",
+  "tripMenuLodgings": "Pernottamenti",
+  "tripMenuOfflineMap": "Mappa offline",
+  "tripReadOnly": "Sola lettura",
+  "tripSavedCopyHint": "Copia salvata sul dispositivo: le modifiche degli altri arriveranno al ritorno della rete.",
+  "tripLodgingsSet": "Indica dove dormi",
+  "tripLodgingsManage": "Gestisci",
+  "tripLodgingsSeeAll": "Vedi tutti",
+  "tripNoStops": "Nessuna tappa",
+  "tripMapEmpty": "Le tappe della giornata compariranno qui, con i percorsi tra l’una e l’altra.",
+  "offlineToSendShort": "{count} da inviare",
+  "@offlineToSendShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineToSend": "{count, plural, =1{1 modifica da inviare} other{{count} modifiche da inviare}}",
+  "@offlineToSend": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineBarShort": "Sei offline",
+  "offlineBar": "Sei offline. Stai usando i dati salvati sul dispositivo; le modifiche ai dettagli di tappe e giornate partono al ritorno della rete.",
+  "offlineSendingShort": "Invio delle modifiche…",
+  "offlineSending": "Invio delle modifiche fatte offline…",
+  "offlineServerUnreachable": "Il server non è ancora raggiungibile.",
+  "offlineSent": "{count, plural, =1{Inviata la modifica fatta offline} other{Inviate {count} modifiche fatte offline}}",
+  "@offlineSent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineRejectedTitle": "{count, plural, =1{Una modifica fatta offline non è stata applicata} other{{count} modifiche fatte offline non sono state applicate}}",
+  "@offlineRejectedTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineOthersSent": "{count, plural, =1{Un’altra è stata inviata.} other{Le altre {count} sono state inviate.}}",
+  "@offlineOthersSent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineRejectedHint": "Il viaggio mostra ora i dati aggiornati: puoi rifare le modifiche se servono ancora.",
+  "commonGotIt": "Ho capito",
+  "liveInTrip": "{name} è nel viaggio",
+  "@liveInTrip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "liveViewingDay": "{name} sta guardando il giorno {day} ({date})",
+  "@liveViewingDay": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "liveNotConnected": "{name} · non collegato",
+  "@liveNotConnected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "liveReconnecting": "Riconnessione…",
+  "liveOffHint": "Le modifiche degli altri compariranno quando la connessione torna. Le tue vengono salvate come sempre.",
+  "liveOff": "Aggiornamenti dal vivo non attivi",
+  "offlineMapInterrupted": "Scaricamento interrotto. Controlla la connessione e riprova.",
+  "omPreparing": "Preparazione dello scaricamento…",
+  "omDownloading": "Scaricamento della mappa",
+  "omProgress": "{done} di {total}",
+  "@omProgress": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "omCanClose": "Puoi chiudere questa finestra: lo scaricamento continua.",
+  "omCancelDownload": "Annulla scaricamento",
+  "omDownloadedAt": "Scaricata {date} alle {time}",
+  "@omDownloadedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "omOnDevice": "{size} sul dispositivo",
+  "@omOnDevice": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "omStale": "Hai aggiunto luoghi dopo lo scaricamento: aggiorna la mappa per vederli anche senza rete.",
+  "omCoverage": "Tappe, alloggi e le vie intorno si vedono anche senza rete; il resto della zona con meno dettagli.",
+  "omUpdate": "Aggiorna",
+  "omIntro": "Scarica sul telefono la mappa dei luoghi del viaggio, per consultarla anche senza rete: le vie intorno a tappe e alloggi e, con meno dettagli, il resto della zona.",
+  "omNoPlaces": "Aggiungi tappe o alloggi per scaricare la mappa della loro zona.",
+  "omNeedsConnection": "Serve la connessione per scaricare la mappa.",
+  "omComputing": "Calcolo della dimensione…",
+  "omSize": "Occupa circa {size}.",
+  "@omSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "omDownload": "Scarica",
+  "routeGone": "Questa tratta non esiste più.",
+  "routeMaxWaypoints": "Al massimo {count} punti di passaggio per tratta.",
+  "@routeMaxWaypoints": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "routeRemovePoint": "Togli questo punto",
+  "routeEstimateSuffix": " (stima)",
+  "routeTapToAdd": "Tocca la mappa nei punti da cui vuoi passare: il percorso si ricalcola.",
+  "routeTapToEdit": "Tocca un punto bianco per toglierlo, o la mappa per aggiungerne un altro (al massimo {count}).",
+  "@routeTapToEdit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "routeClearAll": "Togli tutti i punti",
+  "commonDone": "Fatto",
+  "routeTitle": "Strade per {name}",
+  "@routeTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addStopTitle": "Aggiungi tappa",
+  "addStopUsed": "Già in questa giornata",
+  "addStopMine": "I miei luoghi",
+  "addStopSearchNew": "Cerca nuovi",
+  "addStopFilterHint": "Filtra per nome o indirizzo",
+  "addStopSearchHint": "Es. Colosseo, Trastevere, Via del Corso",
+  "addStopNoSaved": "Non hai ancora luoghi salvati. Passa a “Cerca nuovi” per trovarne uno su OpenStreetMap.",
+  "addStopNoMatch": "Nessun luogo salvato corrisponde. Prova con “Cerca nuovi”.",
+  "addStopTypeMore": "Scrivi almeno due lettere: il luogo scelto viene salvato anche tra i tuoi luoghi.",
+  "addStopNoResults": "Nessun risultato. Prova con un altro nome o aggiungi la città.",
+  "stopMoved": "“{name}” spostata a {date}.",
+  "@stopMoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "stopRemoved": "“{name}” rimossa dalla giornata.",
+  "@stopRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dayFreeTitle": "Giornata libera",
+  "dayFreeBodyEdit": "Aggiungi le tappe dai tuoi luoghi salvati o cercandole su OpenStreetMap: gli orari si calcolano da soli.",
+  "dayFreeBody": "Non ci sono ancora tappe in questa giornata.",
+  "dayHeading": "Giorno {day}, {date}",
+  "@dayHeading": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dayUntitled": "Giornata senza titolo",
+  "dayEdit": "Modifica giornata",
+  "dayStartsAt": "Partenza {time}",
+  "@dayStartsAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayDefaultMode": "Di base {mode}",
+  "@dayDefaultMode": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "dayExpectedEnd": "Fine prevista {time}",
+  "@dayExpectedEnd": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayExpectedArrival": "Arrivo previsto {time}",
+  "@dayExpectedArrival": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nextDaySuffix": " (giorno dopo)",
+  "dayTravelTime": "{duration} in movimento",
+  "@dayTravelTime": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "dayEstimatedSuffix": " (stimati)",
+  "dayPartlyEstimatedSuffix": " (in parte stimati)",
+  "dayLate": "{count, plural, =1{1 orario non rispettato} other{{count} orari non rispettati}}",
+  "@dayLate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dayClosed": "{count, plural, =1{1 tappa fuori orario di apertura} other{{count} tappe fuori orario di apertura}}",
+  "@dayClosed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dayOptimize": "Ottimizza l’ordine",
+  "anchorSuggested": "Consigliato dai pernottamenti",
+  "anchorLodging": "Pernottamento scelto",
+  "anchorPoint": "Punto scelto",
+  "anchorStart": "Partenza",
+  "anchorEnd": "Arrivo",
+  "stopAt": "Alle {time}",
+  "@stopAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stopLate": "Arrivo {duration} dopo l’orario fissato",
+  "@stopLate": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "stopWait": "{duration} liberi prima di questa tappa",
+  "@stopWait": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "stopActions": "Azioni sulla tappa",
+  "stopEdit": "Modifica",
+  "stopMove": "Sposta in un’altra giornata",
+  "stopRemove": "Rimuovi dalla giornata",
+  "dragToReorder": "Trascina per riordinare",
+  "openingHoursSuffix": " (orari del giorno: {hours})",
+  "@openingHoursSuffix": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "openingBefore": "Si arriva prima dell’apertura: apre alle {time}",
+  "@openingBefore": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "openingClosesDuring": "Chiude alle {time}, prima della fine della visita",
+  "@openingClosesDuring": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "openingAfter": "Si arriva dopo la chiusura",
+  "estimateDisabled": "Il calcolo dei percorsi non è attivo sul server: tempo stimato sulla distanza in linea d’aria.",
+  "estimateUnavailable": "Il servizio dei percorsi non risponde: tempo stimato sulla distanza in linea d’aria. Riapri più tardi per il percorso reale.",
+  "estimateNoRoute": "Nessun percorso trovato con questo mezzo: tempo stimato sulla distanza in linea d’aria.",
+  "estimatePending": "Percorso in calcolo: per ora un tempo stimato sulla distanza in linea d’aria.",
+  "estimate": "stima",
+  "legIndicativeTimes": "Orari indicativi",
+  "legDepartArrive": "Partenza {departure}, arrivo {arrival}",
+  "@legDepartArrive": {
+    "placeholders": {
+      "departure": {
+        "type": "String"
+      },
+      "arrival": {
+        "type": "String"
+      }
+    }
+  },
+  "legUseDayMode": "Usa il mezzo della giornata ({mode})",
+  "@legUseDayMode": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "legBeyondCalendar": "Orari indicativi: la data è oltre il calendario pubblicato dall’azienda, si usano le corse dello stesso giorno della settimana.",
+  "legPickStreets": "Scegli le strade sulla mappa",
+  "legEditWaypoints": "Modifica i punti di passaggio ({count})",
+  "@legEditWaypoints": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "legRoute": "Percorso",
+  "legRoutes": "Percorsi possibili",
+  "legHowToGetThere": "Come arrivare",
+  "legTransfers": "{count, plural, =1{1 cambio} other{{count} cambi}}",
+  "@legTransfers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "legRecommended": "Percorso consigliato",
+  "legAlternative": "Alternativa {n}",
+  "@legAlternative": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "stepWalkTo": "A piedi fino a {place}",
+  "@stepWalkTo": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "stepTowards": " verso {headsign}",
+  "@stepTowards": {
+    "placeholders": {
+      "headsign": {
+        "type": "String"
+      }
+    }
+  },
+  "stepBoardAlight": "Sali a {from}, scendi a {to}",
+  "@stepBoardAlight": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "stepStop": "fermata",
+  "optApplied": "Nuovo ordine applicato: orari e tratte sono stati ricalcolati.",
+  "optNoStops": "Questa giornata non ha tappe.",
+  "optIntro": "L’ordine che riduce gli spostamenti {mode}, rispettando orari fissi e orari di apertura. Niente cambia finché non lo applichi.",
+  "@optIntro": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "optStartFrom": "Parti da {name}",
+  "@optStartFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "optArriveAt": "Arrivi a {name}",
+  "@optArriveAt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "optFinishAt": "Finisci a {name}",
+  "@optFinishAt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "optProposed": "Ordine proposto",
+  "optCurrent": "Ordine attuale",
+  "optEstimated": "Tempi stimati sulla distanza in linea d’aria: il servizio dei percorsi non è disponibile.",
+  "optKeepCurrent": "Tieni l’ordine attuale",
+  "optApply": "Applica",
+  "optAlreadyBest": "L’ordine attuale è già il migliore trovato.",
+  "optTravelling": "In movimento",
+  "optDayEnd": "Fine della giornata",
+  "optArrivalAt": "Arrivo a {name}",
+  "@optArrivalAt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "optLate": "Ritardo sugli orari fissi",
+  "optClosed": "Tappe fuori orario di apertura",
+  "optWasNumber": "prima era la {n}ª",
+  "@optWasNumber": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "optLateBy": "{duration} di ritardo",
+  "@optLateBy": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "optOutsideHours": "fuori orario di apertura",
+  "lodgingNights": "{count, plural, =1{1 notte} other{{count} notti}}, da {from} a {to}",
+  "@lodgingNights": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "lodgingsIntro": "L’alloggio diventa la partenza consigliata del mattino dopo e l’arrivo della sera, anche nell’ottimizzazione dell’ordine. In ogni giornata puoi scegliere un altro punto.",
+  "lodgingsNone": "Nessun pernottamento indicato.",
+  "lodgingsUncovered": "Senza alloggio la notte di {dates}",
+  "@lodgingsUncovered": {
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "lodgingsAdd": "Aggiungi pernottamento",
+  "lodgingWhere": "Dove dormi?",
+  "lodgingWhereHint": "Hotel, appartamento, campeggio…",
+  "lodgingPlaceRequired": "Scegli dove si trova l’alloggio.",
+  "lodgingRemoved": "“{name}” rimosso dai pernottamenti.",
+  "@lodgingRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lodgingNew": "Nuovo pernottamento",
+  "lodgingEdit": "Modifica pernottamento",
+  "lodgingPickPlace": "Scegli il luogo",
+  "lodgingPickPlaceHint": "Dai tuoi luoghi o cercandolo su OpenStreetMap",
+  "lodgingTapToChange": "Tocca per cambiare",
+  "lodgingFirstNight": "Prima notte",
+  "lodgingNightsField": "Notti",
+  "lodgingCheckout": "Partenza {date}",
+  "@lodgingCheckout": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "lodgingNotes": "Note (prenotazione, orari del check-in…)",
+  "planClearTime": "Togli orario",
+  "dayTitleField": "Titolo",
+  "dayTitleHint": "Es. Roma antica",
+  "dayStartTime": "Ora di partenza",
+  "dayStartTimeHelp": "Gli orari delle tappe partono da qui.",
+  "dayModeField": "Come ci si sposta",
+  "dayModeHelp": "Vale per le tratte senza un mezzo scelto.",
+  "dayStartFrom": "Si parte da",
+  "dayEndAt": "La sera si arriva a",
+  "fieldNotes": "Note",
+  "anchorCustomHint": "Un punto qualsiasi, es. una tappa del viaggio on the road",
+  "anchorNoLodgings": "Aggiungi i pernottamenti per avere partenza e arrivo consigliati.",
+  "anchorAutoNone": "Consigliato (nessun alloggio)",
+  "anchorAuto": "Consigliato: {name}",
+  "@anchorAuto": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "anchorOther": "Un altro punto…",
+  "anchorNone": "Nessuno: dalla prima all’ultima tappa",
+  "stopNameRequired": "Il nome è obbligatorio.",
+  "stopEditTitle": "Modifica tappa",
+  "stopDuration": "Durata della visita",
+  "stopFixedTime": "Orario fisso (facoltativo)",
+  "stopFixedTimeHelp": "Per visite prenotate o appuntamenti: la tappa non inizia prima di quest’ora.",
+  "stopArrivalTime": "Orario di arrivo",
+  "stopOpeningHours": "Orari di apertura",
+  "stopOpeningHoursHelp": "Facoltativi, nel formato OpenStreetMap: es. Mo-Fr 09:00-13:00,15:00-19:00; Sa 10:00-13:00",
+  "stopNotesHint": "Biglietti, prenotazioni, cosa non perdere",
+  "moveTo": "Sposta in",
+  "dayStopsLower": "{count, plural, =0{nessuna tappa} =1{1 tappa} other{{count} tappe}}",
+  "@dayStopsLower": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "docTooLarge": "“{name}” supera 20 MB: caricane una versione più leggera.",
+  "@docTooLarge": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "docUpload": "Carica documento",
+  "docEmptyTitle": "Nessun documento",
+  "docEmptyBodyEdit": "Carica biglietti, prenotazioni e mappe (PDF, immagini o testo, fino a 20 MB): tutti i partecipanti li avranno a portata di mano.",
+  "docEmptyBody": "Biglietti e prenotazioni caricati dai partecipanti compariranno qui.",
+  "docCount": "{count, plural, =1{1 documento} other{{count} documenti}}",
+  "@docCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "docLinkExpense": "Spesa: {name}",
+  "@docLinkExpense": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "docLinkLodging": "Pernottamento: {name}",
+  "@docLinkLodging": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "docLinkDay": "Giorno {day}, {name}",
+  "@docLinkDay": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "docOpenFailed": "Non è stato possibile aprire “{name}”.",
+  "@docOpenFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "docDeleteTitle": "Eliminare il documento?",
+  "docDeleteBody": "“{name}” verrà eliminato anche per gli altri partecipanti.",
+  "@docDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "docDeleted": "“{name}” eliminato.",
+  "@docDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "docMeta": "{size}, caricato da {name} {date}",
+  "@docMeta": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "docActions": "Azioni sul documento",
+  "docOpen": "Apri",
+  "docDownload": "Scarica",
+  "docLinkTo": "Collega a…",
+  "docUploaded": "“{name}” caricato.",
+  "@docUploaded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "docWholeTrip": "Tutto il viaggio",
+  "docLinkTitle": "Collega il documento",
+  "docLinkedTo": "Collegato a",
+  "docLinkedToHelp": "Lo ritrovi accanto alla giornata, alla tappa o alla spesa",
+  "docUploading": "Caricamento…",
+  "docUploadShort": "Carica",
+  "expenseAdd": "Aggiungi spesa",
+  "expenseEmptyTitle": "Nessuna spesa registrata",
+  "expenseEmptyBodyEdit": "Segna alloggi, biglietti e pasti man mano: vedrai quanto costa il viaggio e chi deve dare quanto a chi.",
+  "expenseEmptyBody": "Quando i partecipanti segneranno le spese, qui troverai il totale e i conti da pareggiare.",
+  "expenseFab": "Spesa",
+  "linkOpenFailed": "Non è stato possibile aprire il link.",
+  "linkUnlinked": "Link scollegato dal viaggio.",
+  "linkTricount": "Collega il tricount del gruppo",
+  "linkOpenIn": "Apri in {name}",
+  "@linkOpenIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "linkManage": "Gestisci il link",
+  "linkChange": "Cambia link",
+  "linkUnlink": "Scollega",
+  "linkGroupSplits": "Il gruppo divide le spese su {name}",
+  "@linkGroupSplits": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "linkGroupSplitsHint": "Qui puoi segnarle per vederle insieme al programma.",
+  "linkInvalid": "Incolla il link completo, che inizia con https://",
+  "linkTricountHelp": "In Tricount apri il tricount del viaggio, scegli di invitare qualcuno e copia il link. Tutti i partecipanti lo troveranno qui, nella scheda Spese.",
+  "linkTricountField": "Link del tricount",
+  "budgetTotal": "Spesa totale",
+  "budgetCount": "{count, plural, =1{1 spesa} other{{count} spese}}",
+  "@budgetCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetPerPerson": "{amount} a testa",
+  "@budgetPerPerson": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetByCategory": "Per categoria",
+  "budgetBalances": "Conti tra i partecipanti",
+  "budgetFormerMember": "{name} (non partecipa più)",
+  "@budgetFormerMember": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetPaidShare": "Ha pagato {paid}, quota {share}",
+  "@budgetPaidShare": {
+    "placeholders": {
+      "paid": {
+        "type": "String"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetEven": "in pari",
+  "budgetSettled": "I conti sono in pari",
+  "budgetToSettle": "Per pareggiare",
+  "budgetNobodyOwes": "Nessuno deve niente agli altri.",
+  "budgetGivesTo": " dà a ",
+  "docWholeTripGroup": "Tutto il viaggio",
+  "listAnd": "{rest} e {last}",
+  "@listAnd": {
+    "placeholders": {
+      "rest": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseSplitAll": "divisa tra tutti",
+  "expenseSplitOnly": "solo per {name}",
+  "@expenseSplitOnly": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseSplitBetween": "divisa tra {names}",
+  "@expenseSplitBetween": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "expensePaidBy": "Pagata da {name}",
+  "@expensePaidBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "formerSuffix": " (ex)",
+  "expenseErrDescription": "Scrivi a cosa si riferisce.",
+  "expenseErrAmount": "Importo non valido, es. 12,50.",
+  "expenseErrRate": "Indica il cambio.",
+  "expenseErrPaidBy": "Chi ha pagato?",
+  "expenseErrSplit": "Scegli almeno una persona.",
+  "expenseDeleted": "“{name}” eliminata dalle spese.",
+  "@expenseDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseNew": "Nuova spesa",
+  "expenseEdit": "Modifica spesa",
+  "expenseDelete": "Elimina spesa",
+  "expenseDescription": "Descrizione",
+  "expenseDescriptionHint": "Es. Cena a Trastevere",
+  "expenseAmount": "Importo",
+  "expenseCurrency": "Valuta",
+  "expenseRate": "Cambio: 1 {from} in {to}",
+  "@expenseRate": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseRateHelp": "Il valore del cambio il giorno della spesa",
+  "expenseRateEquals": "Pari a {amount}",
+  "@expenseRateEquals": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseCategory": "Categoria",
+  "expensePaidByField": "Pagata da",
+  "expenseSplitField": "Divisa tra",
+  "expenseEveryone": "Tutti",
+  "expenseOnePerson": "Tutto a carico di una persona",
+  "expenseAboutEach": "Circa {amount} a testa",
+  "@expenseAboutEach": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseDayOptional": "Giornata (facoltativa)",
+  "expenseStopOptional": "Tappa (facoltativa)",
+  "expenseNoStop": "Nessuna tappa in particolare",
+  "openingClosed": "Chiuso in questo giorno",
+  "tripAllTrips": "Tutti i viaggi"
+}

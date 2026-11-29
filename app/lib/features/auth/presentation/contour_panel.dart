@@ -3,6 +3,7 @@ import 'dart:ui' show PathMetric;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 
 /// Pannello "mappa": curve di livello attraversate da un percorso tratteggiato con le tappe.
@@ -37,7 +38,7 @@ class ContourPanel extends StatelessWidget {
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 420),
                   child: Text(
-                    'Luoghi, giornate e percorsi in un unico piano.',
+                    l10n.loginTagline,
                     style: (compact ? textTheme.bodyMedium : textTheme.titleLarge)
                         ?.copyWith(color: AppColors.contour, fontWeight: FontWeight.w400),
                   ),

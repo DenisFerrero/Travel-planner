@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_shell.dart';
@@ -8,7 +9,7 @@ import '../auth/application/auth_controller.dart';
 import 'admin_users_repository.dart';
 
 String formatLastLogin(DateTime? value) {
-  if (value == null) return 'Mai';
+  if (value == null) return l10n.adminNever;
   String two(int n) => n.toString().padLeft(2, '0');
   return '${two(value.day)}/${two(value.month)}/${value.year} ${two(value.hour)}:${two(value.minute)}';
 }
@@ -33,17 +34,17 @@ class AdminUsersScreen extends ConsumerWidget {
     final compact = MediaQuery.sizeOf(context).width < Breakpoints.medium;
 
     return PageScaffold(
-      title: 'Utenti',
+      title: l10n.navUsers,
       action: compact
           ? IconButton.filled(
-              tooltip: 'Aggiungi utente',
+              tooltip: l10n.adminAddUser,
               onPressed: () => showAddUserDialog(context),
               icon: const Icon(Icons.person_add_alt_1),
             )
           : FilledButton.icon(
               onPressed: () => showAddUserDialog(context),
               icon: const Icon(Icons.person_add_alt_1),
-              label: const Text('Aggiungi utente'),
+              label: Text(l10n.adminAddUser),
             ),
       child: users.when(
         loading: () => const Align(alignment: Alignment.topLeft, child: CircularProgressIndicator()),
@@ -78,11 +79,11 @@ class _TableHeader extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
-          Expanded(flex: 3, child: Text('Nome', style: style)),
-          Expanded(flex: 4, child: Text('Email', style: style)),
-          Expanded(flex: 2, child: Text('Ruolo', style: style)),
-          Expanded(flex: 3, child: Text('Ultimo accesso', style: style)),
-          SizedBox(width: 72, child: Text('Attivo', style: style)),
+          Expanded(flex: 3, child: Text(l10n.fieldName, style: style)),
+          Expanded(flex: 4, child: Text(l10n.fieldEmail, style: style)),
+          Expanded(flex: 2, child: Text(l10n.fieldRole, style: style)),
+          Expanded(flex: 3, child: Text(l10n.adminLastLogin, style: style)),
+          SizedBox(width: 72, child: Text(l10n.adminActive, style: style)),
         ],
       ),
     );
@@ -138,7 +139,7 @@ class _UserTile extends StatelessWidget {
                   ],
                 ),
                 Text(user.email, style: textTheme.bodyMedium, overflow: TextOverflow.ellipsis),
-                Text('Ultimo accesso: ${formatLastLogin(user.lastLoginAt)}', style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
+                Text(l10n.adminLastLoginValue(formatLastLogin(user.lastLoginAt)), style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
               ],
             ),
           ),
@@ -157,13 +158,13 @@ class _RoleLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.labelMedium;
-    if (!isAdmin) return Text('Utente', style: style?.copyWith(color: AppColors.muted));
+    if (!isAdmin) return Text(l10n.roleUser, style: style?.copyWith(color: AppColors.muted));
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(color: const Color(0xFFFBE3B0), borderRadius: BorderRadius.circular(4)),
-        child: Text('Amministratore', style: style),
+        child: Text(l10n.roleAdmin, style: style),
       ),
     );
   }
@@ -185,7 +186,7 @@ class _LoadError extends StatelessWidget {
         children: [
           Text(message, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.error)),
           const SizedBox(height: 12),
-          TextButton(onPressed: onRetry, child: const Text('Riprova')),
+          TextButton(onPressed: onRetry, child: Text(l10n.commonRetry)),
         ],
       ),
     );
@@ -235,7 +236,7 @@ class _AddUserDialogState extends ConsumerState<AddUserDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Aggiungi utente'),
+      title: Text(l10n.adminAddUser),
       content: SizedBox(
         width: 420,
         child: Column(
@@ -243,7 +244,7 @@ class _AddUserDialogState extends ConsumerState<AddUserDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'La persona potrà accedere con questa email ricevendo un codice.',
+              l10n.adminAddUserHint,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.muted),
             ),
             const SizedBox(height: 20),
@@ -251,24 +252,24 @@ class _AddUserDialogState extends ConsumerState<AddUserDialog> {
               controller: _email,
               autofocus: true,
               keyboardType: TextInputType.emailAddress,
-              decoration: InputDecoration(labelText: 'Email', errorText: _error, errorMaxLines: 3),
+              decoration: InputDecoration(labelText: l10n.fieldEmail, errorText: _error, errorMaxLines: 3),
             ),
             const SizedBox(height: 16),
-            TextField(controller: _name, decoration: const InputDecoration(labelText: 'Nome (facoltativo)')),
+            TextField(controller: _name, decoration: InputDecoration(labelText: l10n.fieldNameOptional)),
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: _isAdmin,
               onChanged: _busy ? null : (value) => setState(() => _isAdmin = value),
-              title: const Text('Amministratore'),
-              subtitle: const Text('Può aggiungere e disattivare utenti.'),
+              title: Text(l10n.roleAdmin),
+              subtitle: Text(l10n.adminCanManage),
             ),
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: const Text('Annulla')),
-        FilledButton(onPressed: _busy ? null : _submit, child: const Text('Aggiungi utente')),
+        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: Text(l10n.commonCancel)),
+        FilledButton(onPressed: _busy ? null : _submit, child: Text(l10n.adminAddUser)),
       ],
     );
   }

@@ -56,6 +56,12 @@ class OfflineStore {
   Future<Database> get _db => _opening ??= _open();
   final _cache = stringMapStoreFactory.store('cache');
   final _outbox = intMapStoreFactory.store('outbox');
+  // Preferenze del dispositivo (es. lingua): non si cancellano uscendo dall'account.
+  final _settings = stringMapStoreFactory.store('settings');
+
+  Future<String?> setting(String key) async => (await _settings.record(key).get(await _db))?['value'] as String?;
+
+  Future<void> setSetting(String key, String value) async => _settings.record(key).put(await _db, {'value': value});
 
   Future<CachedEntry?> read(String key) async {
     final record = await _cache.record(key).get(await _db);

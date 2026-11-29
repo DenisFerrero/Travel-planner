@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_shell.dart';
@@ -37,11 +38,11 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Eliminare il luogo?'),
-        content: Text('“${place.name}” sparirà dai tuoi luoghi. Le tappe dei viaggi che lo usano restano.'),
+        title: Text(l10n.placesDeleteTitle),
+        content: Text(l10n.placesDeleteBody(place.name)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Annulla')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Elimina')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.commonCancel)),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l10n.commonDelete)),
         ],
       ),
     );
@@ -63,10 +64,10 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
     final colors = {for (final c in collections) c.id: c};
 
     return PageScaffold(
-      title: 'Luoghi',
+      title: l10n.navPlaces,
       action: compact
-          ? IconButton.filled(tooltip: 'Aggiungi luogo', onPressed: () => showAddPlaceSheet(context), icon: const Icon(Icons.add_location_alt_outlined))
-          : FilledButton.icon(onPressed: () => showAddPlaceSheet(context), icon: const Icon(Icons.add_location_alt_outlined), label: const Text('Aggiungi luogo')),
+          ? IconButton.filled(tooltip: l10n.placesAdd, onPressed: () => showAddPlaceSheet(context), icon: const Icon(Icons.add_location_alt_outlined))
+          : FilledButton.icon(onPressed: () => showAddPlaceSheet(context), icon: const Icon(Icons.add_location_alt_outlined), label: Text(l10n.placesAdd)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -78,7 +79,7 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
                 _debounce?.cancel();
                 _debounce = Timer(const Duration(milliseconds: 300), () => setState(() => _query = value.trim()));
               },
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Cerca tra i tuoi luoghi'),
+              decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: l10n.placesSearchHint),
             ),
           ),
           if (collections.isNotEmpty) ...[
@@ -107,15 +108,15 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
                   return _query.isEmpty && _collectionId == null
                       ? EmptyState(
                           icon: Icons.bookmark_border,
-                          title: 'Nessun luogo salvato',
-                          message: 'Salva musei, ristoranti e panorami che vuoi vedere: li ritrovi qui quando costruisci le giornate di un viaggio.',
+                          title: l10n.placesEmptyTitle,
+                          message: l10n.placesEmptyBody,
                           action: FilledButton.icon(
                             onPressed: () => showAddPlaceSheet(context),
                             icon: const Icon(Icons.add_location_alt_outlined),
-                            label: const Text('Aggiungi luogo'),
+                            label: Text(l10n.placesAdd),
                           ),
                         )
-                      : Text('Nessun luogo corrisponde alla ricerca.', style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.muted));
+                      : Text(l10n.placesNoMatch, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.muted));
                 }
                 return ListView.separated(
                   padding: const EdgeInsets.only(bottom: 32),
@@ -183,7 +184,7 @@ class _PlaceRow extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(tooltip: 'Elimina ${place.name}', onPressed: onDelete, icon: const Icon(Icons.delete_outline, color: AppColors.muted)),
+          IconButton(tooltip: l10n.deleteNamed(place.name), onPressed: onDelete, icon: const Icon(Icons.delete_outline, color: AppColors.muted)),
         ],
       ),
     );
@@ -235,7 +236,7 @@ class _AddPlaceSheetState extends ConsumerState<AddPlaceSheet> {
       ref.invalidate(collectionsProvider);
       if (mounted) {
         Navigator.of(context).pop();
-        showMessage(context, '“${result.name}” salvato nei tuoi luoghi.');
+        showMessage(context, l10n.placesSaved(result.name));
       }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -253,8 +254,8 @@ class _AddPlaceSheetState extends ConsumerState<AddPlaceSheet> {
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         automaticallyImplyLeading: false,
-        title: const Text('Aggiungi luogo'),
-        actions: [IconButton(tooltip: 'Chiudi', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close))],
+        title: Text(l10n.placesAdd),
+        actions: [IconButton(tooltip: l10n.commonClose, onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close))],
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -266,7 +267,7 @@ class _AddPlaceSheetState extends ConsumerState<AddPlaceSheet> {
               controller: _search,
               autofocus: true,
               onChanged: _onChanged,
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.travel_explore), hintText: 'Cerca su OpenStreetMap'),
+              decoration: InputDecoration(prefixIcon: const Icon(Icons.travel_explore), hintText: l10n.placesSearchOsm),
             ),
           ),
           if (collections.isNotEmpty)
@@ -274,9 +275,9 @@ class _AddPlaceSheetState extends ConsumerState<AddPlaceSheet> {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
               child: DropdownButtonFormField<String?>(
                 initialValue: _collectionId,
-                decoration: const InputDecoration(labelText: 'Collezione (facoltativa)'),
+                decoration: InputDecoration(labelText: l10n.placesCollectionOptional),
                 items: [
-                  const DropdownMenuItem<String?>(value: null, child: Text('Nessuna')),
+                  DropdownMenuItem<String?>(value: null, child: Text(l10n.placesNoCollection)),
                   for (final c in collections) DropdownMenuItem<String?>(value: c.id, child: Text(c.name)),
                 ],
                 onChanged: (value) => setState(() => _collectionId = value),
@@ -291,7 +292,7 @@ class _AddPlaceSheetState extends ConsumerState<AddPlaceSheet> {
             child: _results == null
                 ? Padding(
                     padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                    child: Text('Scrivi il nome di un luogo, una via o una città.', style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
+                    child: Text(l10n.placesSearchPrompt, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
                   )
                 : FutureBuilder<List<GeocodingResult>>(
                     future: _results,
@@ -302,7 +303,7 @@ class _AddPlaceSheetState extends ConsumerState<AddPlaceSheet> {
                       }
                       final results = snapshot.data!;
                       if (results.isEmpty) {
-                        return Padding(padding: const EdgeInsets.all(20), child: Text('Nessun risultato.', style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)));
+                        return Padding(padding: const EdgeInsets.all(20), child: Text(l10n.placesNoResults, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)));
                       }
                       return ListView.builder(
                         itemCount: results.length,

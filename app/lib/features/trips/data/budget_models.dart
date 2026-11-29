@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n.dart';
+
 DateTime? _date(Object? value) {
   if (value == null) return null;
   final parts = (value as String).split('-').map(int.parse).toList();
@@ -10,17 +12,25 @@ DateTime? _date(Object? value) {
 int toCents(Object? value) => ((value as num) * 100).round();
 
 enum ExpenseCategory {
-  lodging('Lodging', 'Alloggio', Icons.hotel_outlined, Color(0xFF2F7F8A)),
-  transport('Transport', 'Trasporti', Icons.directions_transit_outlined, Color(0xFF5A6B91)),
-  food('Food', 'Cibo', Icons.restaurant_outlined, Color(0xFFC0792A)),
-  tickets('Tickets', 'Biglietti e visite', Icons.confirmation_number_outlined, Color(0xFF8C5E14)),
-  shopping('Shopping', 'Acquisti', Icons.shopping_bag_outlined, Color(0xFF7A5C8E)),
-  other('Other', 'Altro', Icons.more_horiz, Color(0xFF55696D));
+  lodging('Lodging', Icons.hotel_outlined, Color(0xFF2F7F8A)),
+  transport('Transport', Icons.directions_transit_outlined, Color(0xFF5A6B91)),
+  food('Food', Icons.restaurant_outlined, Color(0xFFC0792A)),
+  tickets('Tickets', Icons.confirmation_number_outlined, Color(0xFF8C5E14)),
+  shopping('Shopping', Icons.shopping_bag_outlined, Color(0xFF7A5C8E)),
+  other('Other', Icons.more_horiz, Color(0xFF55696D));
 
-  const ExpenseCategory(this.apiName, this.label, this.icon, this.color);
+  const ExpenseCategory(this.apiName, this.icon, this.color);
 
   final String apiName;
-  final String label;
+
+  String get label => switch (this) {
+        lodging => l10n.expenseLodging,
+        transport => l10n.expenseTransport,
+        food => l10n.expenseFood,
+        tickets => l10n.expenseTickets,
+        shopping => l10n.expenseShopping,
+        other => l10n.expenseOther,
+      };
   final IconData icon;
   final Color color;
 

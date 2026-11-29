@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/l10n.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/formatting.dart';
 import '../../../core/theme/app_theme.dart';
@@ -45,7 +46,7 @@ class DocumentsView extends ConsumerWidget {
     final file = await ref.read(documentsPlatformProvider).pick();
     if (file == null || !context.mounted) return;
     if (file.bytes.length > maxAttachmentBytes) {
-      showMessage(context, '“${file.name}” supera 20 MB: caricane una versione più leggera.');
+      showMessage(context, l10n.docTooLarge(file.name));
       return;
     }
     await showAttachmentDialog(context, trip, file: file);
@@ -61,7 +62,7 @@ class DocumentsView extends ConsumerWidget {
             key: const Key('upload-attachment'),
             onPressed: () => _upload(context, ref),
             icon: const Icon(Icons.upload_file),
-            label: const Text('Carica documento'),
+            label: Text(l10n.docUpload),
           )
         : null;
 
@@ -71,10 +72,10 @@ class DocumentsView extends ConsumerWidget {
         children: [
           EmptyState(
             icon: Icons.folder_open_outlined,
-            title: 'Nessun documento',
+            title: l10n.docEmptyTitle,
             message: trip.role.canEdit
-                ? 'Carica biglietti, prenotazioni e mappe (PDF, immagini o testo, fino a 20 MB): tutti i partecipanti li avranno a portata di mano.'
-                : 'Biglietti e prenotazioni caricati dai partecipanti compariranno qui.',
+                ? l10n.docEmptyBodyEdit
+                : l10n.docEmptyBody,
             action: upload,
           ),
         ],
@@ -92,7 +93,7 @@ class DocumentsView extends ConsumerWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(attachments.length == 1 ? '1 documento' : '${attachments.length} documenti',
+                  child: Text(l10n.docCount(attachments.length),
                       style: textTheme.titleMedium),
                 ),
                 ?upload,
@@ -112,18 +113,18 @@ class DocumentsView extends ConsumerWidget {
 String? attachmentLinkLabel(Trip trip, Attachment a) {
   if (a.expenseId != null) {
     final e = trip.expenses.where((e) => e.id == a.expenseId).firstOrNull;
-    if (e != null) return 'Spesa: ${e.description}';
+    if (e != null) return l10n.docLinkExpense(e.description);
   }
   if (a.lodgingId != null) {
     final l = trip.lodgings.where((l) => l.id == a.lodgingId).firstOrNull;
-    if (l != null) return 'Pernottamento: ${l.name}';
+    if (l != null) return l10n.docLinkLodging(l.name);
   }
   for (final (i, d) in trip.days.indexed) {
     if (a.stopId != null) {
       final s = d.stops.where((s) => s.id == a.stopId).firstOrNull;
-      if (s != null) return 'Giorno ${i + 1}, ${s.name}';
+      if (s != null) return l10n.docLinkDay(i + 1, s.name);
     }
-    if (a.dayId == d.id && a.stopId == null) return 'Giorno ${i + 1}, ${Fmt.shortDate(d.date)}';
+    if (a.dayId == d.id && a.stopId == null) return l10n.docLinkDay(i + 1, Fmt.shortDate(d.date));
   }
   return null;
 }
@@ -146,7 +147,7 @@ class _AttachmentTileState extends ConsumerState<_AttachmentTile> {
     try {
       final url = await ref.read(tripsRepositoryProvider).attachmentUrl(widget.trip.id, widget.attachment.id, download: download);
       final opened = await ref.read(documentsPlatformProvider).open(url);
-      if (!opened && mounted) showMessage(context, 'Non è stato possibile aprire “${widget.attachment.fileName}”.');
+      if (!opened && mounted) showMessage(context, l10n.docOpenFailed(widget.attachment.fileName));
     } on ApiException catch (e) {
       if (mounted) showMessage(context, e.message);
     } finally {
@@ -159,21 +160,21 @@ class _AttachmentTileState extends ConsumerState<_AttachmentTile> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Eliminare il documento?'),
-        content: Text('“${a.fileName}” verrà eliminato anche per gli altri partecipanti.'),
+        title: Text(l10n.docDeleteTitle),
+        content: Text(l10n.docDeleteBody(a.fileName)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Annulla')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.commonCancel)),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Elimina'),
+            child: Text(l10n.commonDelete),
           ),
         ],
       ),
     );
     if (confirmed != true || !mounted) return;
     final error = await ref.read(tripControllerProvider(widget.trip.id).notifier).mutate((r) => r.deleteAttachment(widget.trip.id, a.id));
-    if (mounted) showMessage(context, error ?? '“${a.fileName}” eliminato.');
+    if (mounted) showMessage(context, error ?? l10n.docDeleted(a.fileName));
   }
 
   @override
@@ -204,7 +205,7 @@ class _AttachmentTileState extends ConsumerState<_AttachmentTile> {
                 children: [
                   Text(a.fileName, style: textTheme.bodyLarge, maxLines: 1, overflow: TextOverflow.ellipsis),
                   Text(
-                    '${Fmt.fileSize(a.size)}, caricato da ${a.uploadedBy.firstName} ${Fmt.shortDate(a.createdAt)}',
+                    l10n.docMeta(Fmt.fileSize(a.size), a.uploadedBy.firstName, Fmt.shortDate(a.createdAt)),
                     style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -218,7 +219,7 @@ class _AttachmentTileState extends ConsumerState<_AttachmentTile> {
               ),
             ),
             PopupMenuButton<String>(
-              tooltip: 'Azioni sul documento',
+              tooltip: l10n.docActions,
               icon: const Icon(Icons.more_vert),
               onSelected: (value) => switch (value) {
                 'open' => _open(),
@@ -228,10 +229,10 @@ class _AttachmentTileState extends ConsumerState<_AttachmentTile> {
                 _ => null,
               },
               itemBuilder: (_) => [
-                const PopupMenuItem(value: 'open', child: Text('Apri')),
-                const PopupMenuItem(value: 'download', child: Text('Scarica')),
-                if (canEdit) const PopupMenuItem(value: 'links', child: Text('Collega a…')),
-                if (canEdit) const PopupMenuItem(value: 'delete', child: Text('Elimina')),
+                PopupMenuItem(value: 'open', child: Text(l10n.docOpen)),
+                PopupMenuItem(value: 'download', child: Text(l10n.docDownload)),
+                if (canEdit) PopupMenuItem(value: 'links', child: Text(l10n.docLinkTo)),
+                if (canEdit) PopupMenuItem(value: 'delete', child: Text(l10n.commonDelete)),
               ],
             ),
           ],
@@ -297,7 +298,7 @@ class _AttachmentDialogState extends ConsumerState<_AttachmentDialog> {
     if (!mounted) return;
     if (error == null) {
       Navigator.of(context).pop();
-      if (widget.file != null) showMessage(context, '“${widget.file!.name}” caricato.');
+      if (widget.file != null) showMessage(context, l10n.docUploaded(widget.file!.name));
     } else {
       setState(() {
         _busy = false;
@@ -313,19 +314,19 @@ class _AttachmentDialogState extends ConsumerState<_AttachmentDialog> {
     final name = widget.file?.name ?? widget.attachment!.fileName;
     final size = widget.file?.bytes.length ?? widget.attachment!.size;
     final options = <DropdownMenuItem<String>>[
-      const DropdownMenuItem(value: '', child: Text('Tutto il viaggio')),
+      DropdownMenuItem(value: '', child: Text(l10n.docWholeTrip)),
       for (final (i, d) in trip.days.indexed) ...[
-        DropdownMenuItem(value: 'd:${d.id}', child: Text('Giorno ${i + 1}, ${Fmt.shortDate(d.date)}')),
+        DropdownMenuItem(value: 'd:${d.id}', child: Text(l10n.docLinkDay(i + 1, Fmt.shortDate(d.date)))),
         for (final s in d.stops)
           DropdownMenuItem(value: 's:${s.id}', child: Padding(padding: const EdgeInsets.only(left: 16), child: Text(s.name, overflow: TextOverflow.ellipsis))),
       ],
-      for (final l in trip.lodgings) DropdownMenuItem(value: 'l:${l.id}', child: Text('Pernottamento: ${l.name}', overflow: TextOverflow.ellipsis)),
-      for (final e in trip.expenses) DropdownMenuItem(value: 'e:${e.id}', child: Text('Spesa: ${e.description}', overflow: TextOverflow.ellipsis)),
+      for (final l in trip.lodgings) DropdownMenuItem(value: 'l:${l.id}', child: Text(l10n.docLinkLodging(l.name), overflow: TextOverflow.ellipsis)),
+      for (final e in trip.expenses) DropdownMenuItem(value: 'e:${e.id}', child: Text(l10n.docLinkExpense(e.description), overflow: TextOverflow.ellipsis)),
     ];
     if (!options.any((o) => o.value == _link)) _link = '';
 
     return AlertDialog(
-      title: Text(widget.file != null ? 'Carica documento' : 'Collega il documento'),
+      title: Text(widget.file != null ? l10n.docUpload : l10n.docLinkTitle),
       content: SizedBox(
         width: 440,
         child: Column(
@@ -352,7 +353,7 @@ class _AttachmentDialogState extends ConsumerState<_AttachmentDialog> {
               key: const Key('attachment-link'),
               initialValue: _link,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Collegato a', helperText: 'Lo ritrovi accanto alla giornata, alla tappa o alla spesa'),
+              decoration: InputDecoration(labelText: l10n.docLinkedTo, helperText: l10n.docLinkedToHelp),
               items: options,
               onChanged: (v) => setState(() => _link = v ?? ''),
             ),
@@ -364,11 +365,11 @@ class _AttachmentDialogState extends ConsumerState<_AttachmentDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: const Text('Annulla')),
+        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: Text(l10n.commonCancel)),
         FilledButton(
           key: const Key('save-attachment'),
           onPressed: _busy ? null : _save,
-          child: Text(widget.file != null ? (_busy ? 'Caricamento…' : 'Carica') : 'Salva'),
+          child: Text(widget.file != null ? (_busy ? l10n.docUploading : l10n.docUploadShort) : l10n.commonSave),
         ),
       ],
     );

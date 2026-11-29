@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n.dart';
 import '../../places/data/place_models.dart';
 import 'budget_models.dart';
 
@@ -7,32 +8,48 @@ export 'budget_models.dart';
 
 /// Mezzo di una tratta, allineato all'enum TravelMode dell'API.
 enum TravelMode {
-  walk('Walk', 'A piedi', 'a piedi', Icons.directions_walk),
-  bike('Bike', 'Bici', 'in bici', Icons.directions_bike),
-  car('Car', 'Auto', 'in auto', Icons.directions_car_outlined),
-  transit('Transit', 'Mezzi', 'con i mezzi', Icons.directions_transit_outlined);
+  walk('Walk', Icons.directions_walk),
+  bike('Bike', Icons.directions_bike),
+  car('Car', Icons.directions_car_outlined),
+  transit('Transit', Icons.directions_transit_outlined);
 
-  const TravelMode(this.apiName, this.label, this.phrase, this.icon);
+  const TravelMode(this.apiName, this.icon);
 
   final String apiName;
-  final String label;
+  final IconData icon;
+
+  String get label => switch (this) {
+        walk => l10n.modeWalk,
+        bike => l10n.modeBike,
+        car => l10n.modeCar,
+        transit => l10n.modeTransit,
+      };
 
   /// Per le frasi: "12 min a piedi".
-  final String phrase;
-  final IconData icon;
+  String get phrase => switch (this) {
+        walk => l10n.modeWalkPhrase,
+        bike => l10n.modeBikePhrase,
+        car => l10n.modeCarPhrase,
+        transit => l10n.modeTransitPhrase,
+      };
 
   static TravelMode fromApi(String? value) => TravelMode.values.firstWhere((m) => m.apiName == value, orElse: () => TravelMode.walk);
 }
 
 enum TripRole {
-  viewer('Viewer', 'Può vedere'),
-  editor('Editor', 'Può modificare'),
-  owner('Owner', 'Proprietario');
+  viewer('Viewer'),
+  editor('Editor'),
+  owner('Owner');
 
-  const TripRole(this.apiName, this.label);
+  const TripRole(this.apiName);
 
   final String apiName;
-  final String label;
+
+  String get label => switch (this) {
+        viewer => l10n.roleViewer,
+        editor => l10n.roleEditor,
+        owner => l10n.roleOwner,
+      };
 
   bool get canEdit => this != TripRole.viewer;
 
@@ -523,13 +540,13 @@ class TransitStep {
   bool get isWalk => line == null;
 
   String get modeName => switch (mode) {
-        'BUS' => 'Bus',
-        'TRAM' => 'Tram',
-        'SUBWAY' => 'Metro',
-        'RAIL' => 'Treno',
-        'FUNICULAR' => 'Funicolare',
-        'FERRY' => 'Traghetto',
-        _ => isWalk ? 'A piedi' : mode,
+        'BUS' => l10n.transitBus,
+        'TRAM' => l10n.transitTram,
+        'SUBWAY' => l10n.transitSubway,
+        'RAIL' => l10n.transitRail,
+        'FUNICULAR' => l10n.transitFunicular,
+        'FERRY' => l10n.transitFerry,
+        _ => isWalk ? l10n.transitWalk : mode,
       };
 
   IconData get icon => switch (mode) {

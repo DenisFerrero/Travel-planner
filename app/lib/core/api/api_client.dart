@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/auth/application/auth_controller.dart';
 import '../config.dart';
+import '../l10n.dart';
 import '../offline/offline_interceptor.dart';
 import 'api_exception.dart';
 import 'http_adapter.dart';
@@ -15,6 +16,11 @@ Dio createDio() {
     contentType: Headers.jsonContentType,
   ));
   configureHttpAdapter(dio);
+  // Messaggi del server (errori, email con il codice) nella lingua dell'app.
+  dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+    options.headers['Accept-Language'] = currentLanguage;
+    handler.next(options);
+  }));
   return dio;
 }
 

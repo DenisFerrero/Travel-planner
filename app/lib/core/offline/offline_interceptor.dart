@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../l10n.dart';
 import 'connectivity.dart';
 import 'offline_edits.dart';
 import 'offline_store.dart';
@@ -82,8 +83,8 @@ class OfflineInterceptor extends Interceptor {
       requestOptions: err.requestOptions,
       type: DioExceptionType.connectionError,
       error: OfflineUnavailable(err.requestOptions.method == 'GET'
-          ? 'Sei offline e questi dati non sono salvati sul dispositivo. Riprova quando torna la connessione.'
-          : 'Sei offline: questa modifica richiede la connessione. Da offline puoi cambiare i dettagli delle tappe e delle giornate.'),
+          ? l10n.offlineNotSaved
+          : l10n.offlineNeedsConnection),
     ));
   }
 

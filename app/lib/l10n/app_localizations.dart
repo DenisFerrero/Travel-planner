@@ -1,0 +1,2690 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_it.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('it'),
+  ];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Travel Planner'**
+  String get appTitle;
+
+  /// No description provided for @commonRetry.
+  ///
+  /// In it, this message translates to:
+  /// **'Riprova'**
+  String get commonRetry;
+
+  /// No description provided for @commonCancel.
+  ///
+  /// In it, this message translates to:
+  /// **'Annulla'**
+  String get commonCancel;
+
+  /// No description provided for @commonClose.
+  ///
+  /// In it, this message translates to:
+  /// **'Chiudi'**
+  String get commonClose;
+
+  /// No description provided for @commonSave.
+  ///
+  /// In it, this message translates to:
+  /// **'Salva'**
+  String get commonSave;
+
+  /// No description provided for @commonDelete.
+  ///
+  /// In it, this message translates to:
+  /// **'Elimina'**
+  String get commonDelete;
+
+  /// No description provided for @navTrips.
+  ///
+  /// In it, this message translates to:
+  /// **'Viaggi'**
+  String get navTrips;
+
+  /// No description provided for @navPlaces.
+  ///
+  /// In it, this message translates to:
+  /// **'Luoghi'**
+  String get navPlaces;
+
+  /// No description provided for @navUsers.
+  ///
+  /// In it, this message translates to:
+  /// **'Utenti'**
+  String get navUsers;
+
+  /// No description provided for @navAccount.
+  ///
+  /// In it, this message translates to:
+  /// **'Account'**
+  String get navAccount;
+
+  /// No description provided for @errorNoServer.
+  ///
+  /// In it, this message translates to:
+  /// **'Impossibile contattare il server. Controlla la connessione e riprova.'**
+  String get errorNoServer;
+
+  /// No description provided for @errorGeneric.
+  ///
+  /// In it, this message translates to:
+  /// **'Si è verificato un errore (codice {code}). Riprova.'**
+  String errorGeneric(int code);
+
+  /// No description provided for @offlineNotSaved.
+  ///
+  /// In it, this message translates to:
+  /// **'Sei offline e questi dati non sono salvati sul dispositivo. Riprova quando torna la connessione.'**
+  String get offlineNotSaved;
+
+  /// No description provided for @offlineNeedsConnection.
+  ///
+  /// In it, this message translates to:
+  /// **'Sei offline: questa modifica richiede la connessione. Da offline puoi cambiare i dettagli delle tappe e delle giornate.'**
+  String get offlineNeedsConnection;
+
+  /// No description provided for @offlineEditStop.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica della tappa “{name}”'**
+  String offlineEditStop(String name);
+
+  /// No description provided for @offlineDeleteStop.
+  ///
+  /// In it, this message translates to:
+  /// **'Eliminazione della tappa “{name}”'**
+  String offlineDeleteStop(String name);
+
+  /// No description provided for @offlineEditDay.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica di {day}'**
+  String offlineEditDay(String day);
+
+  /// No description provided for @offlineDeleteExpense.
+  ///
+  /// In it, this message translates to:
+  /// **'Eliminazione della spesa “{name}”'**
+  String offlineDeleteExpense(String name);
+
+  /// No description provided for @offlineNewExpense.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuova spesa “{name}”'**
+  String offlineNewExpense(String name);
+
+  /// No description provided for @offlineEditExpense.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica della spesa “{name}”'**
+  String offlineEditExpense(String name);
+
+  /// No description provided for @formerMember.
+  ///
+  /// In it, this message translates to:
+  /// **'Ex partecipante'**
+  String get formerMember;
+
+  /// No description provided for @loginTagline.
+  ///
+  /// In it, this message translates to:
+  /// **'Luoghi, giornate e percorsi in un unico piano.'**
+  String get loginTagline;
+
+  /// No description provided for @loginInvalidEmail.
+  ///
+  /// In it, this message translates to:
+  /// **'Inserisci un indirizzo email valido, ad esempio nome@esempio.it.'**
+  String get loginInvalidEmail;
+
+  /// No description provided for @loginCodeLength.
+  ///
+  /// In it, this message translates to:
+  /// **'Il codice è composto da 6 cifre.'**
+  String get loginCodeLength;
+
+  /// No description provided for @loginTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Accedi'**
+  String get loginTitle;
+
+  /// No description provided for @loginCheckMail.
+  ///
+  /// In it, this message translates to:
+  /// **'Controlla la posta'**
+  String get loginCheckMail;
+
+  /// No description provided for @loginEmailHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Inserisci l\'email del tuo account: ti invieremo un codice di accesso.'**
+  String get loginEmailHint;
+
+  /// No description provided for @loginCodeHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Se {email} è registrata, riceverai un codice di 6 cifre. Il codice scade tra 10 minuti.'**
+  String loginCodeHint(String email);
+
+  /// No description provided for @fieldEmail.
+  ///
+  /// In it, this message translates to:
+  /// **'Email'**
+  String get fieldEmail;
+
+  /// No description provided for @loginCodeField.
+  ///
+  /// In it, this message translates to:
+  /// **'Codice'**
+  String get loginCodeField;
+
+  /// No description provided for @loginSendCode.
+  ///
+  /// In it, this message translates to:
+  /// **'Invia codice'**
+  String get loginSendCode;
+
+  /// No description provided for @loginInviteOnly.
+  ///
+  /// In it, this message translates to:
+  /// **'Gli account sono creati dall\'amministratore. Se non ne hai uno, chiedi un invito.'**
+  String get loginInviteOnly;
+
+  /// No description provided for @loginResendIn.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuovo codice tra {seconds} s'**
+  String loginResendIn(int seconds);
+
+  /// No description provided for @loginResend.
+  ///
+  /// In it, this message translates to:
+  /// **'Invia un nuovo codice'**
+  String get loginResend;
+
+  /// No description provided for @loginOtherEmail.
+  ///
+  /// In it, this message translates to:
+  /// **'Usa un\'altra email'**
+  String get loginOtherEmail;
+
+  /// No description provided for @adminNever.
+  ///
+  /// In it, this message translates to:
+  /// **'Mai'**
+  String get adminNever;
+
+  /// No description provided for @adminAddUser.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi utente'**
+  String get adminAddUser;
+
+  /// No description provided for @fieldName.
+  ///
+  /// In it, this message translates to:
+  /// **'Nome'**
+  String get fieldName;
+
+  /// No description provided for @fieldRole.
+  ///
+  /// In it, this message translates to:
+  /// **'Ruolo'**
+  String get fieldRole;
+
+  /// No description provided for @adminLastLogin.
+  ///
+  /// In it, this message translates to:
+  /// **'Ultimo accesso'**
+  String get adminLastLogin;
+
+  /// No description provided for @adminLastLoginValue.
+  ///
+  /// In it, this message translates to:
+  /// **'Ultimo accesso: {value}'**
+  String adminLastLoginValue(String value);
+
+  /// No description provided for @adminActive.
+  ///
+  /// In it, this message translates to:
+  /// **'Attivo'**
+  String get adminActive;
+
+  /// No description provided for @roleUser.
+  ///
+  /// In it, this message translates to:
+  /// **'Utente'**
+  String get roleUser;
+
+  /// No description provided for @roleAdmin.
+  ///
+  /// In it, this message translates to:
+  /// **'Amministratore'**
+  String get roleAdmin;
+
+  /// No description provided for @adminAddUserHint.
+  ///
+  /// In it, this message translates to:
+  /// **'La persona potrà accedere con questa email ricevendo un codice.'**
+  String get adminAddUserHint;
+
+  /// No description provided for @fieldNameOptional.
+  ///
+  /// In it, this message translates to:
+  /// **'Nome (facoltativo)'**
+  String get fieldNameOptional;
+
+  /// No description provided for @adminCanManage.
+  ///
+  /// In it, this message translates to:
+  /// **'Può aggiungere e disattivare utenti.'**
+  String get adminCanManage;
+
+  /// No description provided for @accountLogoutPendingTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Uscire senza inviare le modifiche?'**
+  String get accountLogoutPendingTitle;
+
+  /// No description provided for @accountLogoutPending.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{C’è una modifica fatta offline non ancora inviata: uscendo andrà persa. Torna online per inviarla.} other{Ci sono {count} modifiche fatte offline non ancora inviate: uscendo andranno perse. Torna online per inviarle.}}'**
+  String accountLogoutPending(int count);
+
+  /// No description provided for @accountLogoutAnyway.
+  ///
+  /// In it, this message translates to:
+  /// **'Esci comunque'**
+  String get accountLogoutAnyway;
+
+  /// No description provided for @accountLogout.
+  ///
+  /// In it, this message translates to:
+  /// **'Esci'**
+  String get accountLogout;
+
+  /// No description provided for @accountLanguage.
+  ///
+  /// In it, this message translates to:
+  /// **'Lingua'**
+  String get accountLanguage;
+
+  /// No description provided for @languageSystem.
+  ///
+  /// In it, this message translates to:
+  /// **'Dispositivo'**
+  String get languageSystem;
+
+  /// No description provided for @placeCategorySight.
+  ///
+  /// In it, this message translates to:
+  /// **'Da vedere'**
+  String get placeCategorySight;
+
+  /// No description provided for @placeCategoryMuseum.
+  ///
+  /// In it, this message translates to:
+  /// **'Museo'**
+  String get placeCategoryMuseum;
+
+  /// No description provided for @placeCategoryRestaurant.
+  ///
+  /// In it, this message translates to:
+  /// **'Ristorante'**
+  String get placeCategoryRestaurant;
+
+  /// No description provided for @placeCategoryCafe.
+  ///
+  /// In it, this message translates to:
+  /// **'Caffè'**
+  String get placeCategoryCafe;
+
+  /// No description provided for @placeCategoryBar.
+  ///
+  /// In it, this message translates to:
+  /// **'Bar'**
+  String get placeCategoryBar;
+
+  /// No description provided for @placeCategoryShop.
+  ///
+  /// In it, this message translates to:
+  /// **'Negozio'**
+  String get placeCategoryShop;
+
+  /// No description provided for @placeCategoryPark.
+  ///
+  /// In it, this message translates to:
+  /// **'Parco'**
+  String get placeCategoryPark;
+
+  /// No description provided for @placeCategoryViewpoint.
+  ///
+  /// In it, this message translates to:
+  /// **'Panorama'**
+  String get placeCategoryViewpoint;
+
+  /// No description provided for @placeCategoryAccommodation.
+  ///
+  /// In it, this message translates to:
+  /// **'Alloggio'**
+  String get placeCategoryAccommodation;
+
+  /// No description provided for @placeCategoryTransport.
+  ///
+  /// In it, this message translates to:
+  /// **'Trasporti'**
+  String get placeCategoryTransport;
+
+  /// No description provided for @placeCategoryOther.
+  ///
+  /// In it, this message translates to:
+  /// **'Altro'**
+  String get placeCategoryOther;
+
+  /// No description provided for @placesDeleteTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Eliminare il luogo?'**
+  String get placesDeleteTitle;
+
+  /// No description provided for @placesDeleteBody.
+  ///
+  /// In it, this message translates to:
+  /// **'“{name}” sparirà dai tuoi luoghi. Le tappe dei viaggi che lo usano restano.'**
+  String placesDeleteBody(String name);
+
+  /// No description provided for @placesAdd.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi luogo'**
+  String get placesAdd;
+
+  /// No description provided for @placesSearchHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Cerca tra i tuoi luoghi'**
+  String get placesSearchHint;
+
+  /// No description provided for @placesEmptyTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun luogo salvato'**
+  String get placesEmptyTitle;
+
+  /// No description provided for @placesEmptyBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Salva musei, ristoranti e panorami che vuoi vedere: li ritrovi qui quando costruisci le giornate di un viaggio.'**
+  String get placesEmptyBody;
+
+  /// No description provided for @placesNoMatch.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun luogo corrisponde alla ricerca.'**
+  String get placesNoMatch;
+
+  /// No description provided for @deleteNamed.
+  ///
+  /// In it, this message translates to:
+  /// **'Elimina {name}'**
+  String deleteNamed(String name);
+
+  /// No description provided for @placesSaved.
+  ///
+  /// In it, this message translates to:
+  /// **'“{name}” salvato nei tuoi luoghi.'**
+  String placesSaved(String name);
+
+  /// No description provided for @placesSearchOsm.
+  ///
+  /// In it, this message translates to:
+  /// **'Cerca su OpenStreetMap'**
+  String get placesSearchOsm;
+
+  /// No description provided for @placesCollectionOptional.
+  ///
+  /// In it, this message translates to:
+  /// **'Collezione (facoltativa)'**
+  String get placesCollectionOptional;
+
+  /// No description provided for @placesNoCollection.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna'**
+  String get placesNoCollection;
+
+  /// No description provided for @placesSearchPrompt.
+  ///
+  /// In it, this message translates to:
+  /// **'Scrivi il nome di un luogo, una via o una città.'**
+  String get placesSearchPrompt;
+
+  /// No description provided for @placesNoResults.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun risultato.'**
+  String get placesNoResults;
+
+  /// No description provided for @modeWalk.
+  ///
+  /// In it, this message translates to:
+  /// **'A piedi'**
+  String get modeWalk;
+
+  /// No description provided for @modeBike.
+  ///
+  /// In it, this message translates to:
+  /// **'Bici'**
+  String get modeBike;
+
+  /// No description provided for @modeCar.
+  ///
+  /// In it, this message translates to:
+  /// **'Auto'**
+  String get modeCar;
+
+  /// No description provided for @modeTransit.
+  ///
+  /// In it, this message translates to:
+  /// **'Mezzi'**
+  String get modeTransit;
+
+  /// No description provided for @modeWalkPhrase.
+  ///
+  /// In it, this message translates to:
+  /// **'a piedi'**
+  String get modeWalkPhrase;
+
+  /// No description provided for @modeBikePhrase.
+  ///
+  /// In it, this message translates to:
+  /// **'in bici'**
+  String get modeBikePhrase;
+
+  /// No description provided for @modeCarPhrase.
+  ///
+  /// In it, this message translates to:
+  /// **'in auto'**
+  String get modeCarPhrase;
+
+  /// No description provided for @modeTransitPhrase.
+  ///
+  /// In it, this message translates to:
+  /// **'con i mezzi'**
+  String get modeTransitPhrase;
+
+  /// No description provided for @roleViewer.
+  ///
+  /// In it, this message translates to:
+  /// **'Può vedere'**
+  String get roleViewer;
+
+  /// No description provided for @roleEditor.
+  ///
+  /// In it, this message translates to:
+  /// **'Può modificare'**
+  String get roleEditor;
+
+  /// No description provided for @roleOwner.
+  ///
+  /// In it, this message translates to:
+  /// **'Proprietario'**
+  String get roleOwner;
+
+  /// No description provided for @transitBus.
+  ///
+  /// In it, this message translates to:
+  /// **'Bus'**
+  String get transitBus;
+
+  /// No description provided for @transitTram.
+  ///
+  /// In it, this message translates to:
+  /// **'Tram'**
+  String get transitTram;
+
+  /// No description provided for @transitSubway.
+  ///
+  /// In it, this message translates to:
+  /// **'Metro'**
+  String get transitSubway;
+
+  /// No description provided for @transitRail.
+  ///
+  /// In it, this message translates to:
+  /// **'Treno'**
+  String get transitRail;
+
+  /// No description provided for @transitFunicular.
+  ///
+  /// In it, this message translates to:
+  /// **'Funicolare'**
+  String get transitFunicular;
+
+  /// No description provided for @transitFerry.
+  ///
+  /// In it, this message translates to:
+  /// **'Traghetto'**
+  String get transitFerry;
+
+  /// No description provided for @transitWalk.
+  ///
+  /// In it, this message translates to:
+  /// **'A piedi'**
+  String get transitWalk;
+
+  /// No description provided for @expenseLodging.
+  ///
+  /// In it, this message translates to:
+  /// **'Alloggio'**
+  String get expenseLodging;
+
+  /// No description provided for @expenseTransport.
+  ///
+  /// In it, this message translates to:
+  /// **'Trasporti'**
+  String get expenseTransport;
+
+  /// No description provided for @expenseFood.
+  ///
+  /// In it, this message translates to:
+  /// **'Cibo'**
+  String get expenseFood;
+
+  /// No description provided for @expenseTickets.
+  ///
+  /// In it, this message translates to:
+  /// **'Biglietti e visite'**
+  String get expenseTickets;
+
+  /// No description provided for @expenseShopping.
+  ///
+  /// In it, this message translates to:
+  /// **'Acquisti'**
+  String get expenseShopping;
+
+  /// No description provided for @expenseOther.
+  ///
+  /// In it, this message translates to:
+  /// **'Altro'**
+  String get expenseOther;
+
+  /// No description provided for @tripsTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'I tuoi viaggi'**
+  String get tripsTitle;
+
+  /// No description provided for @tripsNew.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuovo viaggio'**
+  String get tripsNew;
+
+  /// No description provided for @tripsEmptyTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun viaggio in programma'**
+  String get tripsEmptyTitle;
+
+  /// No description provided for @tripsEmptyBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Crea un viaggio con le date: le giornate si preparano da sole, poi aggiungi le tappe dai tuoi luoghi.'**
+  String get tripsEmptyBody;
+
+  /// No description provided for @tripsDays.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 giornata} other{{count} giornate}}'**
+  String tripsDays(int count);
+
+  /// No description provided for @tripsStops.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 tappa} other{{count} tappe}}'**
+  String tripsStops(int count);
+
+  /// No description provided for @tripsMembers.
+  ///
+  /// In it, this message translates to:
+  /// **'{count} partecipanti'**
+  String tripsMembers(int count);
+
+  /// No description provided for @tripsAvailableOffline.
+  ///
+  /// In it, this message translates to:
+  /// **'Disponibile offline'**
+  String get tripsAvailableOffline;
+
+  /// No description provided for @tripsSharedEdit.
+  ///
+  /// In it, this message translates to:
+  /// **'Condiviso con te, puoi modificarlo'**
+  String get tripsSharedEdit;
+
+  /// No description provided for @tripsSharedView.
+  ///
+  /// In it, this message translates to:
+  /// **'Condiviso con te in sola lettura'**
+  String get tripsSharedView;
+
+  /// No description provided for @tripFormDatesHelp.
+  ///
+  /// In it, this message translates to:
+  /// **'Date del viaggio'**
+  String get tripFormDatesHelp;
+
+  /// No description provided for @tripFormConfirm.
+  ///
+  /// In it, this message translates to:
+  /// **'Conferma'**
+  String get tripFormConfirm;
+
+  /// No description provided for @tripFormNameRequired.
+  ///
+  /// In it, this message translates to:
+  /// **'Dai un nome al viaggio.'**
+  String get tripFormNameRequired;
+
+  /// No description provided for @tripFormDatesRequired.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli le date di inizio e fine.'**
+  String get tripFormDatesRequired;
+
+  /// No description provided for @tripFormEditTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica viaggio'**
+  String get tripFormEditTitle;
+
+  /// No description provided for @tripFormNameHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Es. Roma in primavera'**
+  String get tripFormNameHint;
+
+  /// No description provided for @tripFormDates.
+  ///
+  /// In it, this message translates to:
+  /// **'Date'**
+  String get tripFormDates;
+
+  /// No description provided for @tripFormDaysHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Si crea una giornata per ogni data.'**
+  String get tripFormDaysHint;
+
+  /// No description provided for @tripFormEditDays.
+  ///
+  /// In it, this message translates to:
+  /// **'{count} giornate. Se sposti l’inizio, le giornate si spostano insieme alle loro tappe.'**
+  String tripFormEditDays(int count);
+
+  /// No description provided for @tripFormNewDays.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{Verrà creata 1 giornata.} other{Verranno create {count} giornate.}}'**
+  String tripFormNewDays(int count);
+
+  /// No description provided for @tripFormCreate.
+  ///
+  /// In it, this message translates to:
+  /// **'Crea viaggio'**
+  String get tripFormCreate;
+
+  /// No description provided for @membersTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Partecipanti'**
+  String get membersTitle;
+
+  /// No description provided for @membersIntro.
+  ///
+  /// In it, this message translates to:
+  /// **'Chi partecipa vede il viaggio. Chi può modificare aggiunge e sposta le tappe; il proprietario gestisce anche i partecipanti.'**
+  String get membersIntro;
+
+  /// No description provided for @membersAddPerson.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi una persona'**
+  String get membersAddPerson;
+
+  /// No description provided for @membersNeedsAccount.
+  ///
+  /// In it, this message translates to:
+  /// **'Deve avere già un account: gli account li crea l’amministratore.'**
+  String get membersNeedsAccount;
+
+  /// No description provided for @membersAdd.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi'**
+  String get membersAdd;
+
+  /// No description provided for @membersYou.
+  ///
+  /// In it, this message translates to:
+  /// **'{name} (tu)'**
+  String membersYou(String name);
+
+  /// No description provided for @membersChangeRole.
+  ///
+  /// In it, this message translates to:
+  /// **'Cambia ruolo di {name}'**
+  String membersChangeRole(String name);
+
+  /// No description provided for @membersLeave.
+  ///
+  /// In it, this message translates to:
+  /// **'Esci dal viaggio'**
+  String get membersLeave;
+
+  /// No description provided for @membersRemove.
+  ///
+  /// In it, this message translates to:
+  /// **'Rimuovi dal viaggio'**
+  String get membersRemove;
+
+  /// No description provided for @membersLeaveShort.
+  ///
+  /// In it, this message translates to:
+  /// **'Esci'**
+  String get membersLeaveShort;
+
+  /// No description provided for @tripSomeoneElse.
+  ///
+  /// In it, this message translates to:
+  /// **'Un altro partecipante'**
+  String get tripSomeoneElse;
+
+  /// No description provided for @tripUpdatedBy.
+  ///
+  /// In it, this message translates to:
+  /// **'{name} ha aggiornato il viaggio'**
+  String tripUpdatedBy(String name);
+
+  /// No description provided for @tripDeletedTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Il viaggio è stato eliminato'**
+  String get tripDeletedTitle;
+
+  /// No description provided for @tripRevokedTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Non partecipi più a questo viaggio'**
+  String get tripRevokedTitle;
+
+  /// No description provided for @tripDeletedBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Un proprietario ha eliminato il viaggio con tutte le giornate e le tappe.'**
+  String get tripDeletedBody;
+
+  /// No description provided for @tripRevokedBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Un proprietario ti ha tolto dai partecipanti: il viaggio non è più visibile per te.'**
+  String get tripRevokedBody;
+
+  /// No description provided for @tripBackToTrips.
+  ///
+  /// In it, this message translates to:
+  /// **'Torna ai viaggi'**
+  String get tripBackToTrips;
+
+  /// No description provided for @tripDeleteTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Eliminare il viaggio?'**
+  String get tripDeleteTitle;
+
+  /// No description provided for @tripDeleteBody.
+  ///
+  /// In it, this message translates to:
+  /// **'“{name}” verrà eliminato con tutte le giornate e le tappe, anche per gli altri partecipanti.'**
+  String tripDeleteBody(String name);
+
+  /// No description provided for @tripDelete.
+  ///
+  /// In it, this message translates to:
+  /// **'Elimina viaggio'**
+  String get tripDelete;
+
+  /// No description provided for @tripShowStops.
+  ///
+  /// In it, this message translates to:
+  /// **'Tappe'**
+  String get tripShowStops;
+
+  /// No description provided for @tripShowMap.
+  ///
+  /// In it, this message translates to:
+  /// **'Mappa'**
+  String get tripShowMap;
+
+  /// No description provided for @tripSectionPlan.
+  ///
+  /// In it, this message translates to:
+  /// **'Programma'**
+  String get tripSectionPlan;
+
+  /// No description provided for @tripSectionBudget.
+  ///
+  /// In it, this message translates to:
+  /// **'Spese'**
+  String get tripSectionBudget;
+
+  /// No description provided for @tripSectionDocuments.
+  ///
+  /// In it, this message translates to:
+  /// **'Documenti'**
+  String get tripSectionDocuments;
+
+  /// No description provided for @tripSectionDocumentsCount.
+  ///
+  /// In it, this message translates to:
+  /// **'Documenti ({count})'**
+  String tripSectionDocumentsCount(int count);
+
+  /// No description provided for @tripSavedToday.
+  ///
+  /// In it, this message translates to:
+  /// **'Dati delle {time}'**
+  String tripSavedToday(String time);
+
+  /// No description provided for @tripSavedOn.
+  ///
+  /// In it, this message translates to:
+  /// **'Dati di {date}, {time}'**
+  String tripSavedOn(String date, String time);
+
+  /// No description provided for @tripMoreActions.
+  ///
+  /// In it, this message translates to:
+  /// **'Altre azioni'**
+  String get tripMoreActions;
+
+  /// No description provided for @tripMenuEdit.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica nome e date'**
+  String get tripMenuEdit;
+
+  /// No description provided for @tripMenuLodgings.
+  ///
+  /// In it, this message translates to:
+  /// **'Pernottamenti'**
+  String get tripMenuLodgings;
+
+  /// No description provided for @tripMenuOfflineMap.
+  ///
+  /// In it, this message translates to:
+  /// **'Mappa offline'**
+  String get tripMenuOfflineMap;
+
+  /// No description provided for @tripReadOnly.
+  ///
+  /// In it, this message translates to:
+  /// **'Sola lettura'**
+  String get tripReadOnly;
+
+  /// No description provided for @tripSavedCopyHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Copia salvata sul dispositivo: le modifiche degli altri arriveranno al ritorno della rete.'**
+  String get tripSavedCopyHint;
+
+  /// No description provided for @tripLodgingsSet.
+  ///
+  /// In it, this message translates to:
+  /// **'Indica dove dormi'**
+  String get tripLodgingsSet;
+
+  /// No description provided for @tripLodgingsManage.
+  ///
+  /// In it, this message translates to:
+  /// **'Gestisci'**
+  String get tripLodgingsManage;
+
+  /// No description provided for @tripLodgingsSeeAll.
+  ///
+  /// In it, this message translates to:
+  /// **'Vedi tutti'**
+  String get tripLodgingsSeeAll;
+
+  /// No description provided for @tripNoStops.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna tappa'**
+  String get tripNoStops;
+
+  /// No description provided for @tripMapEmpty.
+  ///
+  /// In it, this message translates to:
+  /// **'Le tappe della giornata compariranno qui, con i percorsi tra l’una e l’altra.'**
+  String get tripMapEmpty;
+
+  /// No description provided for @offlineToSendShort.
+  ///
+  /// In it, this message translates to:
+  /// **'{count} da inviare'**
+  String offlineToSendShort(int count);
+
+  /// No description provided for @offlineToSend.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 modifica da inviare} other{{count} modifiche da inviare}}'**
+  String offlineToSend(int count);
+
+  /// No description provided for @offlineBarShort.
+  ///
+  /// In it, this message translates to:
+  /// **'Sei offline'**
+  String get offlineBarShort;
+
+  /// No description provided for @offlineBar.
+  ///
+  /// In it, this message translates to:
+  /// **'Sei offline. Stai usando i dati salvati sul dispositivo; le modifiche ai dettagli di tappe e giornate partono al ritorno della rete.'**
+  String get offlineBar;
+
+  /// No description provided for @offlineSendingShort.
+  ///
+  /// In it, this message translates to:
+  /// **'Invio delle modifiche…'**
+  String get offlineSendingShort;
+
+  /// No description provided for @offlineSending.
+  ///
+  /// In it, this message translates to:
+  /// **'Invio delle modifiche fatte offline…'**
+  String get offlineSending;
+
+  /// No description provided for @offlineServerUnreachable.
+  ///
+  /// In it, this message translates to:
+  /// **'Il server non è ancora raggiungibile.'**
+  String get offlineServerUnreachable;
+
+  /// No description provided for @offlineSent.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{Inviata la modifica fatta offline} other{Inviate {count} modifiche fatte offline}}'**
+  String offlineSent(int count);
+
+  /// No description provided for @offlineRejectedTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{Una modifica fatta offline non è stata applicata} other{{count} modifiche fatte offline non sono state applicate}}'**
+  String offlineRejectedTitle(int count);
+
+  /// No description provided for @offlineOthersSent.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{Un’altra è stata inviata.} other{Le altre {count} sono state inviate.}}'**
+  String offlineOthersSent(int count);
+
+  /// No description provided for @offlineRejectedHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Il viaggio mostra ora i dati aggiornati: puoi rifare le modifiche se servono ancora.'**
+  String get offlineRejectedHint;
+
+  /// No description provided for @commonGotIt.
+  ///
+  /// In it, this message translates to:
+  /// **'Ho capito'**
+  String get commonGotIt;
+
+  /// No description provided for @liveInTrip.
+  ///
+  /// In it, this message translates to:
+  /// **'{name} è nel viaggio'**
+  String liveInTrip(String name);
+
+  /// No description provided for @liveViewingDay.
+  ///
+  /// In it, this message translates to:
+  /// **'{name} sta guardando il giorno {day} ({date})'**
+  String liveViewingDay(String name, int day, String date);
+
+  /// No description provided for @liveNotConnected.
+  ///
+  /// In it, this message translates to:
+  /// **'{name} · non collegato'**
+  String liveNotConnected(String name);
+
+  /// No description provided for @liveReconnecting.
+  ///
+  /// In it, this message translates to:
+  /// **'Riconnessione…'**
+  String get liveReconnecting;
+
+  /// No description provided for @liveOffHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Le modifiche degli altri compariranno quando la connessione torna. Le tue vengono salvate come sempre.'**
+  String get liveOffHint;
+
+  /// No description provided for @liveOff.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiornamenti dal vivo non attivi'**
+  String get liveOff;
+
+  /// No description provided for @offlineMapInterrupted.
+  ///
+  /// In it, this message translates to:
+  /// **'Scaricamento interrotto. Controlla la connessione e riprova.'**
+  String get offlineMapInterrupted;
+
+  /// No description provided for @omPreparing.
+  ///
+  /// In it, this message translates to:
+  /// **'Preparazione dello scaricamento…'**
+  String get omPreparing;
+
+  /// No description provided for @omDownloading.
+  ///
+  /// In it, this message translates to:
+  /// **'Scaricamento della mappa'**
+  String get omDownloading;
+
+  /// No description provided for @omProgress.
+  ///
+  /// In it, this message translates to:
+  /// **'{done} di {total}'**
+  String omProgress(String done, String total);
+
+  /// No description provided for @omCanClose.
+  ///
+  /// In it, this message translates to:
+  /// **'Puoi chiudere questa finestra: lo scaricamento continua.'**
+  String get omCanClose;
+
+  /// No description provided for @omCancelDownload.
+  ///
+  /// In it, this message translates to:
+  /// **'Annulla scaricamento'**
+  String get omCancelDownload;
+
+  /// No description provided for @omDownloadedAt.
+  ///
+  /// In it, this message translates to:
+  /// **'Scaricata {date} alle {time}'**
+  String omDownloadedAt(String date, String time);
+
+  /// No description provided for @omOnDevice.
+  ///
+  /// In it, this message translates to:
+  /// **'{size} sul dispositivo'**
+  String omOnDevice(String size);
+
+  /// No description provided for @omStale.
+  ///
+  /// In it, this message translates to:
+  /// **'Hai aggiunto luoghi dopo lo scaricamento: aggiorna la mappa per vederli anche senza rete.'**
+  String get omStale;
+
+  /// No description provided for @omCoverage.
+  ///
+  /// In it, this message translates to:
+  /// **'Tappe, alloggi e le vie intorno si vedono anche senza rete; il resto della zona con meno dettagli.'**
+  String get omCoverage;
+
+  /// No description provided for @omUpdate.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiorna'**
+  String get omUpdate;
+
+  /// No description provided for @omIntro.
+  ///
+  /// In it, this message translates to:
+  /// **'Scarica sul telefono la mappa dei luoghi del viaggio, per consultarla anche senza rete: le vie intorno a tappe e alloggi e, con meno dettagli, il resto della zona.'**
+  String get omIntro;
+
+  /// No description provided for @omNoPlaces.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi tappe o alloggi per scaricare la mappa della loro zona.'**
+  String get omNoPlaces;
+
+  /// No description provided for @omNeedsConnection.
+  ///
+  /// In it, this message translates to:
+  /// **'Serve la connessione per scaricare la mappa.'**
+  String get omNeedsConnection;
+
+  /// No description provided for @omComputing.
+  ///
+  /// In it, this message translates to:
+  /// **'Calcolo della dimensione…'**
+  String get omComputing;
+
+  /// No description provided for @omSize.
+  ///
+  /// In it, this message translates to:
+  /// **'Occupa circa {size}.'**
+  String omSize(String size);
+
+  /// No description provided for @omDownload.
+  ///
+  /// In it, this message translates to:
+  /// **'Scarica'**
+  String get omDownload;
+
+  /// No description provided for @routeGone.
+  ///
+  /// In it, this message translates to:
+  /// **'Questa tratta non esiste più.'**
+  String get routeGone;
+
+  /// No description provided for @routeMaxWaypoints.
+  ///
+  /// In it, this message translates to:
+  /// **'Al massimo {count} punti di passaggio per tratta.'**
+  String routeMaxWaypoints(int count);
+
+  /// No description provided for @routeRemovePoint.
+  ///
+  /// In it, this message translates to:
+  /// **'Togli questo punto'**
+  String get routeRemovePoint;
+
+  /// No description provided for @routeEstimateSuffix.
+  ///
+  /// In it, this message translates to:
+  /// **' (stima)'**
+  String get routeEstimateSuffix;
+
+  /// No description provided for @routeTapToAdd.
+  ///
+  /// In it, this message translates to:
+  /// **'Tocca la mappa nei punti da cui vuoi passare: il percorso si ricalcola.'**
+  String get routeTapToAdd;
+
+  /// No description provided for @routeTapToEdit.
+  ///
+  /// In it, this message translates to:
+  /// **'Tocca un punto bianco per toglierlo, o la mappa per aggiungerne un altro (al massimo {count}).'**
+  String routeTapToEdit(int count);
+
+  /// No description provided for @routeClearAll.
+  ///
+  /// In it, this message translates to:
+  /// **'Togli tutti i punti'**
+  String get routeClearAll;
+
+  /// No description provided for @commonDone.
+  ///
+  /// In it, this message translates to:
+  /// **'Fatto'**
+  String get commonDone;
+
+  /// No description provided for @routeTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Strade per {name}'**
+  String routeTitle(String name);
+
+  /// No description provided for @addStopTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi tappa'**
+  String get addStopTitle;
+
+  /// No description provided for @addStopUsed.
+  ///
+  /// In it, this message translates to:
+  /// **'Già in questa giornata'**
+  String get addStopUsed;
+
+  /// No description provided for @addStopMine.
+  ///
+  /// In it, this message translates to:
+  /// **'I miei luoghi'**
+  String get addStopMine;
+
+  /// No description provided for @addStopSearchNew.
+  ///
+  /// In it, this message translates to:
+  /// **'Cerca nuovi'**
+  String get addStopSearchNew;
+
+  /// No description provided for @addStopFilterHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Filtra per nome o indirizzo'**
+  String get addStopFilterHint;
+
+  /// No description provided for @addStopSearchHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Es. Colosseo, Trastevere, Via del Corso'**
+  String get addStopSearchHint;
+
+  /// No description provided for @addStopNoSaved.
+  ///
+  /// In it, this message translates to:
+  /// **'Non hai ancora luoghi salvati. Passa a “Cerca nuovi” per trovarne uno su OpenStreetMap.'**
+  String get addStopNoSaved;
+
+  /// No description provided for @addStopNoMatch.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun luogo salvato corrisponde. Prova con “Cerca nuovi”.'**
+  String get addStopNoMatch;
+
+  /// No description provided for @addStopTypeMore.
+  ///
+  /// In it, this message translates to:
+  /// **'Scrivi almeno due lettere: il luogo scelto viene salvato anche tra i tuoi luoghi.'**
+  String get addStopTypeMore;
+
+  /// No description provided for @addStopNoResults.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun risultato. Prova con un altro nome o aggiungi la città.'**
+  String get addStopNoResults;
+
+  /// No description provided for @stopMoved.
+  ///
+  /// In it, this message translates to:
+  /// **'“{name}” spostata a {date}.'**
+  String stopMoved(String name, String date);
+
+  /// No description provided for @stopRemoved.
+  ///
+  /// In it, this message translates to:
+  /// **'“{name}” rimossa dalla giornata.'**
+  String stopRemoved(String name);
+
+  /// No description provided for @dayFreeTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Giornata libera'**
+  String get dayFreeTitle;
+
+  /// No description provided for @dayFreeBodyEdit.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi le tappe dai tuoi luoghi salvati o cercandole su OpenStreetMap: gli orari si calcolano da soli.'**
+  String get dayFreeBodyEdit;
+
+  /// No description provided for @dayFreeBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Non ci sono ancora tappe in questa giornata.'**
+  String get dayFreeBody;
+
+  /// No description provided for @dayHeading.
+  ///
+  /// In it, this message translates to:
+  /// **'Giorno {day}, {date}'**
+  String dayHeading(int day, String date);
+
+  /// No description provided for @dayUntitled.
+  ///
+  /// In it, this message translates to:
+  /// **'Giornata senza titolo'**
+  String get dayUntitled;
+
+  /// No description provided for @dayEdit.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica giornata'**
+  String get dayEdit;
+
+  /// No description provided for @dayStartsAt.
+  ///
+  /// In it, this message translates to:
+  /// **'Partenza {time}'**
+  String dayStartsAt(String time);
+
+  /// No description provided for @dayDefaultMode.
+  ///
+  /// In it, this message translates to:
+  /// **'Di base {mode}'**
+  String dayDefaultMode(String mode);
+
+  /// No description provided for @dayExpectedEnd.
+  ///
+  /// In it, this message translates to:
+  /// **'Fine prevista {time}'**
+  String dayExpectedEnd(String time);
+
+  /// No description provided for @dayExpectedArrival.
+  ///
+  /// In it, this message translates to:
+  /// **'Arrivo previsto {time}'**
+  String dayExpectedArrival(String time);
+
+  /// No description provided for @nextDaySuffix.
+  ///
+  /// In it, this message translates to:
+  /// **' (giorno dopo)'**
+  String get nextDaySuffix;
+
+  /// No description provided for @dayTravelTime.
+  ///
+  /// In it, this message translates to:
+  /// **'{duration} in movimento'**
+  String dayTravelTime(String duration);
+
+  /// No description provided for @dayEstimatedSuffix.
+  ///
+  /// In it, this message translates to:
+  /// **' (stimati)'**
+  String get dayEstimatedSuffix;
+
+  /// No description provided for @dayPartlyEstimatedSuffix.
+  ///
+  /// In it, this message translates to:
+  /// **' (in parte stimati)'**
+  String get dayPartlyEstimatedSuffix;
+
+  /// No description provided for @dayLate.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 orario non rispettato} other{{count} orari non rispettati}}'**
+  String dayLate(int count);
+
+  /// No description provided for @dayClosed.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 tappa fuori orario di apertura} other{{count} tappe fuori orario di apertura}}'**
+  String dayClosed(int count);
+
+  /// No description provided for @dayOptimize.
+  ///
+  /// In it, this message translates to:
+  /// **'Ottimizza l’ordine'**
+  String get dayOptimize;
+
+  /// No description provided for @anchorSuggested.
+  ///
+  /// In it, this message translates to:
+  /// **'Consigliato dai pernottamenti'**
+  String get anchorSuggested;
+
+  /// No description provided for @anchorLodging.
+  ///
+  /// In it, this message translates to:
+  /// **'Pernottamento scelto'**
+  String get anchorLodging;
+
+  /// No description provided for @anchorPoint.
+  ///
+  /// In it, this message translates to:
+  /// **'Punto scelto'**
+  String get anchorPoint;
+
+  /// No description provided for @anchorStart.
+  ///
+  /// In it, this message translates to:
+  /// **'Partenza'**
+  String get anchorStart;
+
+  /// No description provided for @anchorEnd.
+  ///
+  /// In it, this message translates to:
+  /// **'Arrivo'**
+  String get anchorEnd;
+
+  /// No description provided for @stopAt.
+  ///
+  /// In it, this message translates to:
+  /// **'Alle {time}'**
+  String stopAt(String time);
+
+  /// No description provided for @stopLate.
+  ///
+  /// In it, this message translates to:
+  /// **'Arrivo {duration} dopo l’orario fissato'**
+  String stopLate(String duration);
+
+  /// No description provided for @stopWait.
+  ///
+  /// In it, this message translates to:
+  /// **'{duration} liberi prima di questa tappa'**
+  String stopWait(String duration);
+
+  /// No description provided for @stopActions.
+  ///
+  /// In it, this message translates to:
+  /// **'Azioni sulla tappa'**
+  String get stopActions;
+
+  /// No description provided for @stopEdit.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica'**
+  String get stopEdit;
+
+  /// No description provided for @stopMove.
+  ///
+  /// In it, this message translates to:
+  /// **'Sposta in un’altra giornata'**
+  String get stopMove;
+
+  /// No description provided for @stopRemove.
+  ///
+  /// In it, this message translates to:
+  /// **'Rimuovi dalla giornata'**
+  String get stopRemove;
+
+  /// No description provided for @dragToReorder.
+  ///
+  /// In it, this message translates to:
+  /// **'Trascina per riordinare'**
+  String get dragToReorder;
+
+  /// No description provided for @openingHoursSuffix.
+  ///
+  /// In it, this message translates to:
+  /// **' (orari del giorno: {hours})'**
+  String openingHoursSuffix(String hours);
+
+  /// No description provided for @openingBefore.
+  ///
+  /// In it, this message translates to:
+  /// **'Si arriva prima dell’apertura: apre alle {time}'**
+  String openingBefore(String time);
+
+  /// No description provided for @openingClosesDuring.
+  ///
+  /// In it, this message translates to:
+  /// **'Chiude alle {time}, prima della fine della visita'**
+  String openingClosesDuring(String time);
+
+  /// No description provided for @openingAfter.
+  ///
+  /// In it, this message translates to:
+  /// **'Si arriva dopo la chiusura'**
+  String get openingAfter;
+
+  /// No description provided for @estimateDisabled.
+  ///
+  /// In it, this message translates to:
+  /// **'Il calcolo dei percorsi non è attivo sul server: tempo stimato sulla distanza in linea d’aria.'**
+  String get estimateDisabled;
+
+  /// No description provided for @estimateUnavailable.
+  ///
+  /// In it, this message translates to:
+  /// **'Il servizio dei percorsi non risponde: tempo stimato sulla distanza in linea d’aria. Riapri più tardi per il percorso reale.'**
+  String get estimateUnavailable;
+
+  /// No description provided for @estimateNoRoute.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun percorso trovato con questo mezzo: tempo stimato sulla distanza in linea d’aria.'**
+  String get estimateNoRoute;
+
+  /// No description provided for @estimatePending.
+  ///
+  /// In it, this message translates to:
+  /// **'Percorso in calcolo: per ora un tempo stimato sulla distanza in linea d’aria.'**
+  String get estimatePending;
+
+  /// No description provided for @estimate.
+  ///
+  /// In it, this message translates to:
+  /// **'stima'**
+  String get estimate;
+
+  /// No description provided for @legIndicativeTimes.
+  ///
+  /// In it, this message translates to:
+  /// **'Orari indicativi'**
+  String get legIndicativeTimes;
+
+  /// No description provided for @legDepartArrive.
+  ///
+  /// In it, this message translates to:
+  /// **'Partenza {departure}, arrivo {arrival}'**
+  String legDepartArrive(String departure, String arrival);
+
+  /// No description provided for @legUseDayMode.
+  ///
+  /// In it, this message translates to:
+  /// **'Usa il mezzo della giornata ({mode})'**
+  String legUseDayMode(String mode);
+
+  /// No description provided for @legBeyondCalendar.
+  ///
+  /// In it, this message translates to:
+  /// **'Orari indicativi: la data è oltre il calendario pubblicato dall’azienda, si usano le corse dello stesso giorno della settimana.'**
+  String get legBeyondCalendar;
+
+  /// No description provided for @legPickStreets.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli le strade sulla mappa'**
+  String get legPickStreets;
+
+  /// No description provided for @legEditWaypoints.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica i punti di passaggio ({count})'**
+  String legEditWaypoints(int count);
+
+  /// No description provided for @legRoute.
+  ///
+  /// In it, this message translates to:
+  /// **'Percorso'**
+  String get legRoute;
+
+  /// No description provided for @legRoutes.
+  ///
+  /// In it, this message translates to:
+  /// **'Percorsi possibili'**
+  String get legRoutes;
+
+  /// No description provided for @legHowToGetThere.
+  ///
+  /// In it, this message translates to:
+  /// **'Come arrivare'**
+  String get legHowToGetThere;
+
+  /// No description provided for @legTransfers.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 cambio} other{{count} cambi}}'**
+  String legTransfers(int count);
+
+  /// No description provided for @legRecommended.
+  ///
+  /// In it, this message translates to:
+  /// **'Percorso consigliato'**
+  String get legRecommended;
+
+  /// No description provided for @legAlternative.
+  ///
+  /// In it, this message translates to:
+  /// **'Alternativa {n}'**
+  String legAlternative(int n);
+
+  /// No description provided for @stepWalkTo.
+  ///
+  /// In it, this message translates to:
+  /// **'A piedi fino a {place}'**
+  String stepWalkTo(String place);
+
+  /// No description provided for @stepTowards.
+  ///
+  /// In it, this message translates to:
+  /// **' verso {headsign}'**
+  String stepTowards(String headsign);
+
+  /// No description provided for @stepBoardAlight.
+  ///
+  /// In it, this message translates to:
+  /// **'Sali a {from}, scendi a {to}'**
+  String stepBoardAlight(String from, String to);
+
+  /// No description provided for @stepStop.
+  ///
+  /// In it, this message translates to:
+  /// **'fermata'**
+  String get stepStop;
+
+  /// No description provided for @optApplied.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuovo ordine applicato: orari e tratte sono stati ricalcolati.'**
+  String get optApplied;
+
+  /// No description provided for @optNoStops.
+  ///
+  /// In it, this message translates to:
+  /// **'Questa giornata non ha tappe.'**
+  String get optNoStops;
+
+  /// No description provided for @optIntro.
+  ///
+  /// In it, this message translates to:
+  /// **'L’ordine che riduce gli spostamenti {mode}, rispettando orari fissi e orari di apertura. Niente cambia finché non lo applichi.'**
+  String optIntro(String mode);
+
+  /// No description provided for @optStartFrom.
+  ///
+  /// In it, this message translates to:
+  /// **'Parti da {name}'**
+  String optStartFrom(String name);
+
+  /// No description provided for @optArriveAt.
+  ///
+  /// In it, this message translates to:
+  /// **'Arrivi a {name}'**
+  String optArriveAt(String name);
+
+  /// No description provided for @optFinishAt.
+  ///
+  /// In it, this message translates to:
+  /// **'Finisci a {name}'**
+  String optFinishAt(String name);
+
+  /// No description provided for @optProposed.
+  ///
+  /// In it, this message translates to:
+  /// **'Ordine proposto'**
+  String get optProposed;
+
+  /// No description provided for @optCurrent.
+  ///
+  /// In it, this message translates to:
+  /// **'Ordine attuale'**
+  String get optCurrent;
+
+  /// No description provided for @optEstimated.
+  ///
+  /// In it, this message translates to:
+  /// **'Tempi stimati sulla distanza in linea d’aria: il servizio dei percorsi non è disponibile.'**
+  String get optEstimated;
+
+  /// No description provided for @optKeepCurrent.
+  ///
+  /// In it, this message translates to:
+  /// **'Tieni l’ordine attuale'**
+  String get optKeepCurrent;
+
+  /// No description provided for @optApply.
+  ///
+  /// In it, this message translates to:
+  /// **'Applica'**
+  String get optApply;
+
+  /// No description provided for @optAlreadyBest.
+  ///
+  /// In it, this message translates to:
+  /// **'L’ordine attuale è già il migliore trovato.'**
+  String get optAlreadyBest;
+
+  /// No description provided for @optTravelling.
+  ///
+  /// In it, this message translates to:
+  /// **'In movimento'**
+  String get optTravelling;
+
+  /// No description provided for @optDayEnd.
+  ///
+  /// In it, this message translates to:
+  /// **'Fine della giornata'**
+  String get optDayEnd;
+
+  /// No description provided for @optArrivalAt.
+  ///
+  /// In it, this message translates to:
+  /// **'Arrivo a {name}'**
+  String optArrivalAt(String name);
+
+  /// No description provided for @optLate.
+  ///
+  /// In it, this message translates to:
+  /// **'Ritardo sugli orari fissi'**
+  String get optLate;
+
+  /// No description provided for @optClosed.
+  ///
+  /// In it, this message translates to:
+  /// **'Tappe fuori orario di apertura'**
+  String get optClosed;
+
+  /// No description provided for @optWasNumber.
+  ///
+  /// In it, this message translates to:
+  /// **'prima era la {n}ª'**
+  String optWasNumber(int n);
+
+  /// No description provided for @optLateBy.
+  ///
+  /// In it, this message translates to:
+  /// **'{duration} di ritardo'**
+  String optLateBy(String duration);
+
+  /// No description provided for @optOutsideHours.
+  ///
+  /// In it, this message translates to:
+  /// **'fuori orario di apertura'**
+  String get optOutsideHours;
+
+  /// No description provided for @lodgingNights.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 notte} other{{count} notti}}, da {from} a {to}'**
+  String lodgingNights(int count, String from, String to);
+
+  /// No description provided for @lodgingsIntro.
+  ///
+  /// In it, this message translates to:
+  /// **'L’alloggio diventa la partenza consigliata del mattino dopo e l’arrivo della sera, anche nell’ottimizzazione dell’ordine. In ogni giornata puoi scegliere un altro punto.'**
+  String get lodgingsIntro;
+
+  /// No description provided for @lodgingsNone.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun pernottamento indicato.'**
+  String get lodgingsNone;
+
+  /// No description provided for @lodgingsUncovered.
+  ///
+  /// In it, this message translates to:
+  /// **'Senza alloggio la notte di {dates}'**
+  String lodgingsUncovered(String dates);
+
+  /// No description provided for @lodgingsAdd.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi pernottamento'**
+  String get lodgingsAdd;
+
+  /// No description provided for @lodgingWhere.
+  ///
+  /// In it, this message translates to:
+  /// **'Dove dormi?'**
+  String get lodgingWhere;
+
+  /// No description provided for @lodgingWhereHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Hotel, appartamento, campeggio…'**
+  String get lodgingWhereHint;
+
+  /// No description provided for @lodgingPlaceRequired.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli dove si trova l’alloggio.'**
+  String get lodgingPlaceRequired;
+
+  /// No description provided for @lodgingRemoved.
+  ///
+  /// In it, this message translates to:
+  /// **'“{name}” rimosso dai pernottamenti.'**
+  String lodgingRemoved(String name);
+
+  /// No description provided for @lodgingNew.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuovo pernottamento'**
+  String get lodgingNew;
+
+  /// No description provided for @lodgingEdit.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica pernottamento'**
+  String get lodgingEdit;
+
+  /// No description provided for @lodgingPickPlace.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli il luogo'**
+  String get lodgingPickPlace;
+
+  /// No description provided for @lodgingPickPlaceHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Dai tuoi luoghi o cercandolo su OpenStreetMap'**
+  String get lodgingPickPlaceHint;
+
+  /// No description provided for @lodgingTapToChange.
+  ///
+  /// In it, this message translates to:
+  /// **'Tocca per cambiare'**
+  String get lodgingTapToChange;
+
+  /// No description provided for @lodgingFirstNight.
+  ///
+  /// In it, this message translates to:
+  /// **'Prima notte'**
+  String get lodgingFirstNight;
+
+  /// No description provided for @lodgingNightsField.
+  ///
+  /// In it, this message translates to:
+  /// **'Notti'**
+  String get lodgingNightsField;
+
+  /// No description provided for @lodgingCheckout.
+  ///
+  /// In it, this message translates to:
+  /// **'Partenza {date}'**
+  String lodgingCheckout(String date);
+
+  /// No description provided for @lodgingNotes.
+  ///
+  /// In it, this message translates to:
+  /// **'Note (prenotazione, orari del check-in…)'**
+  String get lodgingNotes;
+
+  /// No description provided for @planClearTime.
+  ///
+  /// In it, this message translates to:
+  /// **'Togli orario'**
+  String get planClearTime;
+
+  /// No description provided for @dayTitleField.
+  ///
+  /// In it, this message translates to:
+  /// **'Titolo'**
+  String get dayTitleField;
+
+  /// No description provided for @dayTitleHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Es. Roma antica'**
+  String get dayTitleHint;
+
+  /// No description provided for @dayStartTime.
+  ///
+  /// In it, this message translates to:
+  /// **'Ora di partenza'**
+  String get dayStartTime;
+
+  /// No description provided for @dayStartTimeHelp.
+  ///
+  /// In it, this message translates to:
+  /// **'Gli orari delle tappe partono da qui.'**
+  String get dayStartTimeHelp;
+
+  /// No description provided for @dayModeField.
+  ///
+  /// In it, this message translates to:
+  /// **'Come ci si sposta'**
+  String get dayModeField;
+
+  /// No description provided for @dayModeHelp.
+  ///
+  /// In it, this message translates to:
+  /// **'Vale per le tratte senza un mezzo scelto.'**
+  String get dayModeHelp;
+
+  /// No description provided for @dayStartFrom.
+  ///
+  /// In it, this message translates to:
+  /// **'Si parte da'**
+  String get dayStartFrom;
+
+  /// No description provided for @dayEndAt.
+  ///
+  /// In it, this message translates to:
+  /// **'La sera si arriva a'**
+  String get dayEndAt;
+
+  /// No description provided for @fieldNotes.
+  ///
+  /// In it, this message translates to:
+  /// **'Note'**
+  String get fieldNotes;
+
+  /// No description provided for @anchorCustomHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Un punto qualsiasi, es. una tappa del viaggio on the road'**
+  String get anchorCustomHint;
+
+  /// No description provided for @anchorNoLodgings.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi i pernottamenti per avere partenza e arrivo consigliati.'**
+  String get anchorNoLodgings;
+
+  /// No description provided for @anchorAutoNone.
+  ///
+  /// In it, this message translates to:
+  /// **'Consigliato (nessun alloggio)'**
+  String get anchorAutoNone;
+
+  /// No description provided for @anchorAuto.
+  ///
+  /// In it, this message translates to:
+  /// **'Consigliato: {name}'**
+  String anchorAuto(String name);
+
+  /// No description provided for @anchorOther.
+  ///
+  /// In it, this message translates to:
+  /// **'Un altro punto…'**
+  String get anchorOther;
+
+  /// No description provided for @anchorNone.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuno: dalla prima all’ultima tappa'**
+  String get anchorNone;
+
+  /// No description provided for @stopNameRequired.
+  ///
+  /// In it, this message translates to:
+  /// **'Il nome è obbligatorio.'**
+  String get stopNameRequired;
+
+  /// No description provided for @stopEditTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica tappa'**
+  String get stopEditTitle;
+
+  /// No description provided for @stopDuration.
+  ///
+  /// In it, this message translates to:
+  /// **'Durata della visita'**
+  String get stopDuration;
+
+  /// No description provided for @stopFixedTime.
+  ///
+  /// In it, this message translates to:
+  /// **'Orario fisso (facoltativo)'**
+  String get stopFixedTime;
+
+  /// No description provided for @stopFixedTimeHelp.
+  ///
+  /// In it, this message translates to:
+  /// **'Per visite prenotate o appuntamenti: la tappa non inizia prima di quest’ora.'**
+  String get stopFixedTimeHelp;
+
+  /// No description provided for @stopArrivalTime.
+  ///
+  /// In it, this message translates to:
+  /// **'Orario di arrivo'**
+  String get stopArrivalTime;
+
+  /// No description provided for @stopOpeningHours.
+  ///
+  /// In it, this message translates to:
+  /// **'Orari di apertura'**
+  String get stopOpeningHours;
+
+  /// No description provided for @stopOpeningHoursHelp.
+  ///
+  /// In it, this message translates to:
+  /// **'Facoltativi, nel formato OpenStreetMap: es. Mo-Fr 09:00-13:00,15:00-19:00; Sa 10:00-13:00'**
+  String get stopOpeningHoursHelp;
+
+  /// No description provided for @stopNotesHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Biglietti, prenotazioni, cosa non perdere'**
+  String get stopNotesHint;
+
+  /// No description provided for @moveTo.
+  ///
+  /// In it, this message translates to:
+  /// **'Sposta in'**
+  String get moveTo;
+
+  /// No description provided for @dayStopsLower.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =0{nessuna tappa} =1{1 tappa} other{{count} tappe}}'**
+  String dayStopsLower(int count);
+
+  /// No description provided for @docTooLarge.
+  ///
+  /// In it, this message translates to:
+  /// **'“{name}” supera 20 MB: caricane una versione più leggera.'**
+  String docTooLarge(String name);
+
+  /// No description provided for @docUpload.
+  ///
+  /// In it, this message translates to:
+  /// **'Carica documento'**
+  String get docUpload;
+
+  /// No description provided for @docEmptyTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun documento'**
+  String get docEmptyTitle;
+
+  /// No description provided for @docEmptyBodyEdit.
+  ///
+  /// In it, this message translates to:
+  /// **'Carica biglietti, prenotazioni e mappe (PDF, immagini o testo, fino a 20 MB): tutti i partecipanti li avranno a portata di mano.'**
+  String get docEmptyBodyEdit;
+
+  /// No description provided for @docEmptyBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Biglietti e prenotazioni caricati dai partecipanti compariranno qui.'**
+  String get docEmptyBody;
+
+  /// No description provided for @docCount.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 documento} other{{count} documenti}}'**
+  String docCount(int count);
+
+  /// No description provided for @docLinkExpense.
+  ///
+  /// In it, this message translates to:
+  /// **'Spesa: {name}'**
+  String docLinkExpense(String name);
+
+  /// No description provided for @docLinkLodging.
+  ///
+  /// In it, this message translates to:
+  /// **'Pernottamento: {name}'**
+  String docLinkLodging(String name);
+
+  /// No description provided for @docLinkDay.
+  ///
+  /// In it, this message translates to:
+  /// **'Giorno {day}, {name}'**
+  String docLinkDay(int day, String name);
+
+  /// No description provided for @docOpenFailed.
+  ///
+  /// In it, this message translates to:
+  /// **'Non è stato possibile aprire “{name}”.'**
+  String docOpenFailed(String name);
+
+  /// No description provided for @docDeleteTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Eliminare il documento?'**
+  String get docDeleteTitle;
+
+  /// No description provided for @docDeleteBody.
+  ///
+  /// In it, this message translates to:
+  /// **'“{name}” verrà eliminato anche per gli altri partecipanti.'**
+  String docDeleteBody(String name);
+
+  /// No description provided for @docDeleted.
+  ///
+  /// In it, this message translates to:
+  /// **'“{name}” eliminato.'**
+  String docDeleted(String name);
+
+  /// No description provided for @docMeta.
+  ///
+  /// In it, this message translates to:
+  /// **'{size}, caricato da {name} {date}'**
+  String docMeta(String size, String name, String date);
+
+  /// No description provided for @docActions.
+  ///
+  /// In it, this message translates to:
+  /// **'Azioni sul documento'**
+  String get docActions;
+
+  /// No description provided for @docOpen.
+  ///
+  /// In it, this message translates to:
+  /// **'Apri'**
+  String get docOpen;
+
+  /// No description provided for @docDownload.
+  ///
+  /// In it, this message translates to:
+  /// **'Scarica'**
+  String get docDownload;
+
+  /// No description provided for @docLinkTo.
+  ///
+  /// In it, this message translates to:
+  /// **'Collega a…'**
+  String get docLinkTo;
+
+  /// No description provided for @docUploaded.
+  ///
+  /// In it, this message translates to:
+  /// **'“{name}” caricato.'**
+  String docUploaded(String name);
+
+  /// No description provided for @docWholeTrip.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutto il viaggio'**
+  String get docWholeTrip;
+
+  /// No description provided for @docLinkTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Collega il documento'**
+  String get docLinkTitle;
+
+  /// No description provided for @docLinkedTo.
+  ///
+  /// In it, this message translates to:
+  /// **'Collegato a'**
+  String get docLinkedTo;
+
+  /// No description provided for @docLinkedToHelp.
+  ///
+  /// In it, this message translates to:
+  /// **'Lo ritrovi accanto alla giornata, alla tappa o alla spesa'**
+  String get docLinkedToHelp;
+
+  /// No description provided for @docUploading.
+  ///
+  /// In it, this message translates to:
+  /// **'Caricamento…'**
+  String get docUploading;
+
+  /// No description provided for @docUploadShort.
+  ///
+  /// In it, this message translates to:
+  /// **'Carica'**
+  String get docUploadShort;
+
+  /// No description provided for @expenseAdd.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi spesa'**
+  String get expenseAdd;
+
+  /// No description provided for @expenseEmptyTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna spesa registrata'**
+  String get expenseEmptyTitle;
+
+  /// No description provided for @expenseEmptyBodyEdit.
+  ///
+  /// In it, this message translates to:
+  /// **'Segna alloggi, biglietti e pasti man mano: vedrai quanto costa il viaggio e chi deve dare quanto a chi.'**
+  String get expenseEmptyBodyEdit;
+
+  /// No description provided for @expenseEmptyBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Quando i partecipanti segneranno le spese, qui troverai il totale e i conti da pareggiare.'**
+  String get expenseEmptyBody;
+
+  /// No description provided for @expenseFab.
+  ///
+  /// In it, this message translates to:
+  /// **'Spesa'**
+  String get expenseFab;
+
+  /// No description provided for @linkOpenFailed.
+  ///
+  /// In it, this message translates to:
+  /// **'Non è stato possibile aprire il link.'**
+  String get linkOpenFailed;
+
+  /// No description provided for @linkUnlinked.
+  ///
+  /// In it, this message translates to:
+  /// **'Link scollegato dal viaggio.'**
+  String get linkUnlinked;
+
+  /// No description provided for @linkTricount.
+  ///
+  /// In it, this message translates to:
+  /// **'Collega il tricount del gruppo'**
+  String get linkTricount;
+
+  /// No description provided for @linkOpenIn.
+  ///
+  /// In it, this message translates to:
+  /// **'Apri in {name}'**
+  String linkOpenIn(String name);
+
+  /// No description provided for @linkManage.
+  ///
+  /// In it, this message translates to:
+  /// **'Gestisci il link'**
+  String get linkManage;
+
+  /// No description provided for @linkChange.
+  ///
+  /// In it, this message translates to:
+  /// **'Cambia link'**
+  String get linkChange;
+
+  /// No description provided for @linkUnlink.
+  ///
+  /// In it, this message translates to:
+  /// **'Scollega'**
+  String get linkUnlink;
+
+  /// No description provided for @linkGroupSplits.
+  ///
+  /// In it, this message translates to:
+  /// **'Il gruppo divide le spese su {name}'**
+  String linkGroupSplits(String name);
+
+  /// No description provided for @linkGroupSplitsHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Qui puoi segnarle per vederle insieme al programma.'**
+  String get linkGroupSplitsHint;
+
+  /// No description provided for @linkInvalid.
+  ///
+  /// In it, this message translates to:
+  /// **'Incolla il link completo, che inizia con https://'**
+  String get linkInvalid;
+
+  /// No description provided for @linkTricountHelp.
+  ///
+  /// In it, this message translates to:
+  /// **'In Tricount apri il tricount del viaggio, scegli di invitare qualcuno e copia il link. Tutti i partecipanti lo troveranno qui, nella scheda Spese.'**
+  String get linkTricountHelp;
+
+  /// No description provided for @linkTricountField.
+  ///
+  /// In it, this message translates to:
+  /// **'Link del tricount'**
+  String get linkTricountField;
+
+  /// No description provided for @budgetTotal.
+  ///
+  /// In it, this message translates to:
+  /// **'Spesa totale'**
+  String get budgetTotal;
+
+  /// No description provided for @budgetCount.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 spesa} other{{count} spese}}'**
+  String budgetCount(int count);
+
+  /// No description provided for @budgetPerPerson.
+  ///
+  /// In it, this message translates to:
+  /// **'{amount} a testa'**
+  String budgetPerPerson(String amount);
+
+  /// No description provided for @budgetByCategory.
+  ///
+  /// In it, this message translates to:
+  /// **'Per categoria'**
+  String get budgetByCategory;
+
+  /// No description provided for @budgetBalances.
+  ///
+  /// In it, this message translates to:
+  /// **'Conti tra i partecipanti'**
+  String get budgetBalances;
+
+  /// No description provided for @budgetFormerMember.
+  ///
+  /// In it, this message translates to:
+  /// **'{name} (non partecipa più)'**
+  String budgetFormerMember(String name);
+
+  /// No description provided for @budgetPaidShare.
+  ///
+  /// In it, this message translates to:
+  /// **'Ha pagato {paid}, quota {share}'**
+  String budgetPaidShare(String paid, String share);
+
+  /// No description provided for @budgetEven.
+  ///
+  /// In it, this message translates to:
+  /// **'in pari'**
+  String get budgetEven;
+
+  /// No description provided for @budgetSettled.
+  ///
+  /// In it, this message translates to:
+  /// **'I conti sono in pari'**
+  String get budgetSettled;
+
+  /// No description provided for @budgetToSettle.
+  ///
+  /// In it, this message translates to:
+  /// **'Per pareggiare'**
+  String get budgetToSettle;
+
+  /// No description provided for @budgetNobodyOwes.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuno deve niente agli altri.'**
+  String get budgetNobodyOwes;
+
+  /// No description provided for @budgetGivesTo.
+  ///
+  /// In it, this message translates to:
+  /// **' dà a '**
+  String get budgetGivesTo;
+
+  /// No description provided for @docWholeTripGroup.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutto il viaggio'**
+  String get docWholeTripGroup;
+
+  /// No description provided for @listAnd.
+  ///
+  /// In it, this message translates to:
+  /// **'{rest} e {last}'**
+  String listAnd(String rest, String last);
+
+  /// No description provided for @expenseSplitAll.
+  ///
+  /// In it, this message translates to:
+  /// **'divisa tra tutti'**
+  String get expenseSplitAll;
+
+  /// No description provided for @expenseSplitOnly.
+  ///
+  /// In it, this message translates to:
+  /// **'solo per {name}'**
+  String expenseSplitOnly(String name);
+
+  /// No description provided for @expenseSplitBetween.
+  ///
+  /// In it, this message translates to:
+  /// **'divisa tra {names}'**
+  String expenseSplitBetween(String names);
+
+  /// No description provided for @expensePaidBy.
+  ///
+  /// In it, this message translates to:
+  /// **'Pagata da {name}'**
+  String expensePaidBy(String name);
+
+  /// No description provided for @formerSuffix.
+  ///
+  /// In it, this message translates to:
+  /// **' (ex)'**
+  String get formerSuffix;
+
+  /// No description provided for @expenseErrDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Scrivi a cosa si riferisce.'**
+  String get expenseErrDescription;
+
+  /// No description provided for @expenseErrAmount.
+  ///
+  /// In it, this message translates to:
+  /// **'Importo non valido, es. 12,50.'**
+  String get expenseErrAmount;
+
+  /// No description provided for @expenseErrRate.
+  ///
+  /// In it, this message translates to:
+  /// **'Indica il cambio.'**
+  String get expenseErrRate;
+
+  /// No description provided for @expenseErrPaidBy.
+  ///
+  /// In it, this message translates to:
+  /// **'Chi ha pagato?'**
+  String get expenseErrPaidBy;
+
+  /// No description provided for @expenseErrSplit.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli almeno una persona.'**
+  String get expenseErrSplit;
+
+  /// No description provided for @expenseDeleted.
+  ///
+  /// In it, this message translates to:
+  /// **'“{name}” eliminata dalle spese.'**
+  String expenseDeleted(String name);
+
+  /// No description provided for @expenseNew.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuova spesa'**
+  String get expenseNew;
+
+  /// No description provided for @expenseEdit.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica spesa'**
+  String get expenseEdit;
+
+  /// No description provided for @expenseDelete.
+  ///
+  /// In it, this message translates to:
+  /// **'Elimina spesa'**
+  String get expenseDelete;
+
+  /// No description provided for @expenseDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Descrizione'**
+  String get expenseDescription;
+
+  /// No description provided for @expenseDescriptionHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Es. Cena a Trastevere'**
+  String get expenseDescriptionHint;
+
+  /// No description provided for @expenseAmount.
+  ///
+  /// In it, this message translates to:
+  /// **'Importo'**
+  String get expenseAmount;
+
+  /// No description provided for @expenseCurrency.
+  ///
+  /// In it, this message translates to:
+  /// **'Valuta'**
+  String get expenseCurrency;
+
+  /// No description provided for @expenseRate.
+  ///
+  /// In it, this message translates to:
+  /// **'Cambio: 1 {from} in {to}'**
+  String expenseRate(String from, String to);
+
+  /// No description provided for @expenseRateHelp.
+  ///
+  /// In it, this message translates to:
+  /// **'Il valore del cambio il giorno della spesa'**
+  String get expenseRateHelp;
+
+  /// No description provided for @expenseRateEquals.
+  ///
+  /// In it, this message translates to:
+  /// **'Pari a {amount}'**
+  String expenseRateEquals(String amount);
+
+  /// No description provided for @expenseCategory.
+  ///
+  /// In it, this message translates to:
+  /// **'Categoria'**
+  String get expenseCategory;
+
+  /// No description provided for @expensePaidByField.
+  ///
+  /// In it, this message translates to:
+  /// **'Pagata da'**
+  String get expensePaidByField;
+
+  /// No description provided for @expenseSplitField.
+  ///
+  /// In it, this message translates to:
+  /// **'Divisa tra'**
+  String get expenseSplitField;
+
+  /// No description provided for @expenseEveryone.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutti'**
+  String get expenseEveryone;
+
+  /// No description provided for @expenseOnePerson.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutto a carico di una persona'**
+  String get expenseOnePerson;
+
+  /// No description provided for @expenseAboutEach.
+  ///
+  /// In it, this message translates to:
+  /// **'Circa {amount} a testa'**
+  String expenseAboutEach(String amount);
+
+  /// No description provided for @expenseDayOptional.
+  ///
+  /// In it, this message translates to:
+  /// **'Giornata (facoltativa)'**
+  String get expenseDayOptional;
+
+  /// No description provided for @expenseStopOptional.
+  ///
+  /// In it, this message translates to:
+  /// **'Tappa (facoltativa)'**
+  String get expenseStopOptional;
+
+  /// No description provided for @expenseNoStop.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna tappa in particolare'**
+  String get expenseNoStop;
+
+  /// No description provided for @openingClosed.
+  ///
+  /// In it, this message translates to:
+  /// **'Chiuso in questo giorno'**
+  String get openingClosed;
+
+  /// No description provided for @tripAllTrips.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutti i viaggi'**
+  String get tripAllTrips;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'it'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'it':
+      return AppLocalizationsIt();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}
