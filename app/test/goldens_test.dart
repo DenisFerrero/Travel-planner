@@ -11,6 +11,8 @@ import 'package:travel_planner/main.dart';
 import 'package:travel_planner/features/trips/data/trip_realtime.dart';
 
 import 'fake_realtime.dart';
+import 'fakes_maps.dart';
+import 'offline_map_test.dart' show basemap, offlineMapOverrides, openOfflineMap;
 import 'fakes_trips.dart';
 import 'helpers.dart';
 
@@ -141,6 +143,30 @@ void main() {
       await tester.tap(find.text('Spese'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/budget_$name.png'));
+    });
+
+    goldenTest('mappa offline da scaricare - $name', (tester) async {
+      await pumpApp(tester,
+          size: size,
+          storage: FakeTokenStorage('refresh'),
+          trips: FakeTripsRepository(withHotel: true, basemapConfig: basemap),
+          overrides: await offlineMapOverrides(tester, MemoryOfflineMapStore()));
+      await openOfflineMap(tester);
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/offline_map_$name.png'));
+      await unmountApp(tester);
+    });
+
+    goldenTest('mappa offline scaricata - $name', (tester) async {
+      await pumpApp(tester,
+          size: size,
+          storage: FakeTokenStorage('refresh'),
+          trips: FakeTripsRepository(withHotel: true, basemapConfig: basemap),
+          overrides: await offlineMapOverrides(tester, MemoryOfflineMapStore()));
+      await openOfflineMap(tester);
+      await tester.tap(find.text('Scarica'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/offline_map_saved_$name.png'));
+      await unmountApp(tester);
     });
 
     goldenTest('spese vuoto - $name', (tester) async {

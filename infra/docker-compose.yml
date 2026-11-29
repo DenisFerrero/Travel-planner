@@ -22,6 +22,8 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       # Build dell'app web (infra/scripts/deploy.sh la crea con l'API sullo stesso dominio).
       - ../app/build/web:/srv/web:ro
+      # Basemap vettoriale (infra/scripts/build-basemap.sh); la cartella può restare vuota.
+      - ./data/tiles:/srv/tiles:ro
       - caddy-data:/data
       - caddy-config:/config
     depends_on:
@@ -48,6 +50,7 @@ services:
       Routing__Valhalla__Enabled: ${VALHALLA_ENABLED:-false}
       Routing__Transit__Enabled: ${TRANSIT_ENABLED:-false}
       Routing__Transit__Attribution: ${TRANSIT_ATTRIBUTION:-}
+      Map__BasemapUrl: ${MAP_BASEMAP_URL:-}
     volumes:
       - attachments:/data/attachments
     depends_on:

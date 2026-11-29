@@ -7,6 +7,7 @@ environment:
   sdk: ^3.14.0
 
 dependencies:
+  archive: 4.0.7
   dio: ^5.11.1
   file_picker: ^13.4.1
   flutter:
@@ -23,6 +24,8 @@ dependencies:
   sembast_web: ^2.4.7
   signalr_netcore: ^1.4.4
   url_launcher: ^6.3.3
+  vector_map_tiles: 9.0.0-beta.13
+  vector_tile_renderer: 6.1.0
 
 dev_dependencies:
   flutter_test:
@@ -31,6 +34,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    # Tema della mappa vettoriale (Protomaps "light", CC0).
+    - assets/map/
   fonts:
     - family: Overpass
       fonts:
