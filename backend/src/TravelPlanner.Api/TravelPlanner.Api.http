@@ -119,3 +119,10 @@ Content-Type: application/json
 ###
 GET {{host}}/api/routing/status
 Authorization: Bearer {{login.response.body.accessToken}}
+
+###
+POST {{host}}/api/trips/{{trip.response.body.id}}/days/{{trip.response.body.days[0].id}}/optimize
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{ "keepFirst": true, "keepLast": false }

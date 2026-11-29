@@ -194,6 +194,24 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
+    /// <summary>Nuovo ordine completo delle tappe di una giornata (es. proposta dell'ottimizzazione).</summary>
+    public Task<ServiceResult<TripDto>> ReorderDayAsync(Guid userId, Guid tripId, Guid dayId, DayOrderInput input, CancellationToken ct = default) =>
+        trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>
+        {
+            var day = await LoadDayAsync(tripId, dayId, ct);
+            if (day is null)
+                return ServiceResult<bool>.NotFound();
+            var ids = input.StopIds ?? [];
+            var byId = day.Stops.ToDictionary(s => s.Id);
+            if (ids.Count != byId.Count || ids.Distinct().Count() != ids.Count || ids.Any(id => !byId.ContainsKey(id)))
+                return ServiceResult<bool>.Invalid(new() { ["stopIds"] = ["L'ordine deve contenere una volta ciascuna tappa della giornata."] });
+
+            var before = Predecessors(day.Stops.OrderBy(s => s.SortOrder).ToList());
+            Renumber(ids.Select(id => byId[id]).ToList(), before);
+            await RecordDayAsync(m, day, ct);
+            return ServiceResult<bool>.Ok(true);
+        }, ct);
+
     /// <summary>Sceglie il mezzo della tratta verso la tappa e, tra le alternative proposte, quella da seguire.</summary>
     public Task<ServiceResult<TripDto>> UpdateLegAsync(Guid userId, Guid tripId, Guid stopId, LegInput input, CancellationToken ct = default) =>
         trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>

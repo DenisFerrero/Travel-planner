@@ -316,6 +316,81 @@ class FakeTripsRepository implements TripsRepository {
     return _changed();
   }
 
+  /// Come il server, ma provando tutte le permutazioni (bastano per le giornate di prova).
+  @override
+  Future<OptimizationResult> optimizeDay(String tripId, String dayId, {bool keepFirst = true, bool keepLast = false}) async {
+    optimizeCalls++;
+    final day = _days.firstWhere((d) => d.id == dayId);
+    final speeds = {TravelMode.walk: 4.5, TravelMode.bike: 14.0, TravelMode.car: 25.0, TravelMode.transit: 18.0};
+    int travel(_Stop a, _Stop b) => math.max(1, (_meters(a.place, b.place) * 1.3 / 1000 / speeds[day.defaultMode]! * 60).round());
+
+    TourSummary evaluate(List<_Stop> order) {
+      var clock = _minutes(day.startTime);
+      final stops = <OptimizedStop>[];
+      var moving = 0, lateTotal = 0, issues = 0;
+      for (final (i, s) in order.indexed) {
+        final t = i == 0 ? 0 : travel(order[i - 1], s);
+        clock += t;
+        moving += t;
+        var late = 0;
+        if (s.fixedTime != null) {
+          final f = _minutes(s.fixedTime!);
+          if (clock < f) {
+            clock = f;
+          } else {
+            late = clock - f;
+          }
+        }
+        final opening = _opening(s.openingHours, day.date, clock, clock + s.duration);
+        final problem = opening != null && opening.isProblem ? opening.status : null;
+        if (problem != null) issues++;
+        lateTotal += late;
+        stops.add(OptimizedStop(id: s.id, name: s.name, arrivalMinute: clock, departureMinute: clock + s.duration, travelMinutes: t, lateMinutes: late, opening: problem));
+        clock += s.duration;
+      }
+      return TourSummary(stops: stops, travelMinutes: moving, endMinute: clock, lateMinutes: lateTotal, openingIssues: issues);
+    }
+
+    int score(TourSummary t) => t.lateMinutes * 100 + t.openingIssues * 300 + t.travelMinutes;
+
+    Iterable<List<_Stop>> permutations(List<_Stop> items) sync* {
+      if (items.length <= 1) {
+        yield items;
+        return;
+      }
+      for (var i = 0; i < items.length; i++) {
+        for (final rest in permutations([...items.take(i), ...items.skip(i + 1)])) {
+          yield [items[i], ...rest];
+        }
+      }
+    }
+
+    final stops = day.stops;
+    final first = keepFirst ? [stops.first] : <_Stop>[];
+    final last = keepLast ? [stops.last] : <_Stop>[];
+    final middle = stops.where((s) => !first.contains(s) && !last.contains(s)).toList();
+    final current = evaluate(stops);
+    var best = current;
+    for (final p in permutations(middle)) {
+      final candidate = evaluate([...first, ...p, ...last]);
+      if (score(candidate) < score(best)) best = candidate;
+    }
+    final improved = !identical(best, current);
+    return OptimizationResult(mode: day.defaultMode, source: estimateReason == null ? 'valhalla' : 'estimate', improved: improved, current: current, proposed: best);
+  }
+
+  var optimizeCalls = 0;
+
+  @override
+  Future<Trip> reorderDay(String tripId, String dayId, List<String> stopIds) async {
+    final day = _days.firstWhere((d) => d.id == dayId);
+    final byId = {for (final s in day.stops) s.id: s};
+    day.stops
+      ..clear()
+      ..addAll([for (final id in stopIds) byId[id]!]);
+    return _changed();
+  }
+
   @override
   Future<RoutingStatus> routingStatus() async => RoutingStatus(
         streetEnabled: estimateReason != 'disabled',

@@ -6,6 +6,8 @@ using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Infrastructure.Email;
 using TravelPlanner.Infrastructure.Geocoding;
 using TravelPlanner.Application.Routing;
+using TravelPlanner.Application.Optimization;
+using TravelPlanner.Infrastructure.Optimization;
 using TravelPlanner.Infrastructure.Persistence;
 using TravelPlanner.Infrastructure.Routing;
 using TravelPlanner.Infrastructure.Security;
@@ -33,6 +35,8 @@ public static class DependencyInjection
 
         services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.SectionName));
         services.AddScoped<IEmailSender, SmtpEmailSender>();
+
+        services.AddSingleton<ITourSolver, OrToolsTourSolver>();
 
         // Valhalla e OpenTripPlanner sono facoltativi: i client si registrano sempre,
         // RoutingAvailability decide se chiamarli (Routing:*:Enabled) e li mette in pausa se non rispondono.

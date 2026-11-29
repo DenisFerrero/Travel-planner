@@ -76,6 +76,21 @@ L'app mostra le tratte nella timeline e la mappa della giornata (affiancata sopr
 "Mappa" su schermi più stretti). Lo sfondo della mappa si imposta con `--dart-define=MAP_TILE_URL=...`
 (predefinito: tile di OpenStreetMap, adatte solo allo sviluppo).
 
+## Ottimizzazione dell'ordine
+
+`POST /api/trips/{id}/days/{dayId}/optimize` (`keepFirst`, predefinito sì; `keepLast`, predefinito no) propone
+l'ordine di visita che riduce gli spostamenti con il mezzo predefinito della giornata, rispettando gli orari fissi
+e gli orari di apertura (risolto con **Google OR-Tools**). Non modifica nulla: restituisce l'ordine attuale e
+quello proposto con orari, minuti in movimento, ora di fine, ritardi e tappe fuori orario. Si applica con
+`PUT /api/trips/{id}/days/{dayId}/order` (`stopIds`), che azzera alternative e punti di passaggio delle tratte il
+cui punto di partenza è cambiato.
+
+I tempi vengono dalla matrice di Valhalla (`/sources_to_targets`) o, con i mezzi, da una ricerca
+OpenTripPlanner per coppia di tappe (fino a `Optimization:MaxTransitStops`, predefinito 8); se i servizi sono
+spenti o le tappe sono troppe si usano le stime (`source: "estimate"`). Il tempo massimo di ricerca è
+`Optimization:TimeLimit` (2 s). Nell'app: pulsante "Ottimizza l'ordine" nell'intestazione della giornata
+(da 3 tappe, per chi può modificare).
+
 ## Test
 
 ```bash

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TravelPlanner.Application.Auth;
+using TravelPlanner.Application.Optimization;
 using TravelPlanner.Application.Places;
 using TravelPlanner.Application.Routing;
 using TravelPlanner.Application.Trips;
@@ -27,6 +28,8 @@ public static class DependencyInjection
         services.AddScoped<TripService>();
         services.AddScoped<TripMemberService>();
         services.AddScoped<TripPlanService>();
+        services.Configure<OptimizationOptions>(configuration.GetSection(OptimizationOptions.SectionName));
+        services.AddScoped<DayOptimizer>();
         return services;
     }
 }

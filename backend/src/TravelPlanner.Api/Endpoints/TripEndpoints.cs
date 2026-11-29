@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using TravelPlanner.Api.Auth;
+using TravelPlanner.Application.Optimization;
 using TravelPlanner.Application.Routing;
 using TravelPlanner.Application.Trips;
 
@@ -46,6 +47,12 @@ public static class TripEndpoints
 
         trips.MapPut("/{id:guid}/stops/{stopId:guid}", async (Guid id, Guid stopId, StopUpdateInput body, ClaimsPrincipal user, TripPlanService service, CancellationToken ct) =>
             (await service.UpdateStopAsync(user.GetUserId(), id, stopId, body, ct)).ToHttpResult());
+
+        trips.MapPost("/{id:guid}/days/{dayId:guid}/optimize", async (Guid id, Guid dayId, OptimizeInput body, ClaimsPrincipal user, DayOptimizer optimizer, CancellationToken ct) =>
+            (await optimizer.OptimizeAsync(user.GetUserId(), id, dayId, body, ct)).ToHttpResult());
+
+        trips.MapPut("/{id:guid}/days/{dayId:guid}/order", async (Guid id, Guid dayId, DayOrderInput body, ClaimsPrincipal user, TripPlanService service, CancellationToken ct) =>
+            (await service.ReorderDayAsync(user.GetUserId(), id, dayId, body, ct)).ToHttpResult());
 
         trips.MapPost("/{id:guid}/stops/{stopId:guid}/move", async (Guid id, Guid stopId, StopMoveInput body, ClaimsPrincipal user, TripPlanService service, CancellationToken ct) =>
             (await service.MoveStopAsync(user.GetUserId(), id, stopId, body, ct)).ToHttpResult());

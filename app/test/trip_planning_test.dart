@@ -16,11 +16,16 @@ Future<void> openRomeTrip(WidgetTester tester, {Size size = desktopSize, FakeTri
 }
 
 /// Scorre la giornata finché [finder] è visibile (le tratte allungano l'elenco).
-Future<void> scrollDayTo(WidgetTester tester, Finder finder) => tester.scrollUntilVisible(
-      finder,
-      200,
-      scrollable: find.descendant(of: find.byType(ReorderableListView), matching: find.byType(Scrollable)).first,
-    );
+Future<void> scrollDayTo(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    200,
+    scrollable: find.descendant(of: find.byType(ReorderableListView), matching: find.byType(Scrollable)).first,
+  );
+  // scrollUntilVisible si ferma quando l'elemento entra appena nello schermo.
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+}
 
 List<String> stopNames(WidgetTester tester) => [
       for (final e in find.descendant(of: find.byType(ReorderableListView), matching: find.byType(Text)).evaluate())
@@ -189,6 +194,7 @@ void main() {
 
   testWidgets('itinerario con i mezzi: linee, fermate e crediti dei dati', (tester) async {
     await openRomeTrip(tester);
+    await scrollDayTo(tester, find.textContaining('Tram 8'));
     await tester.tap(find.textContaining('Tram 8'));
     await tester.pumpAndSettle();
 
@@ -296,5 +302,45 @@ void main() {
     await tester.tap(find.text('Salva'));
     await tester.pumpAndSettle();
     expect(find.text('Chiude alle 11:00, prima della fine della visita'), findsOneWidget);
+  });
+
+  testWidgets('ottimizza l’ordine: proposta, confronto e applicazione', (tester) async {
+    final trips = FakeTripsRepository();
+    // I Fori Imperiali in fondo: tornare indietro dal Pantheon allunga il giro.
+    await trips.moveStop('t-roma', 's-2', position: 3);
+    await openRomeTrip(tester, trips: trips);
+    expect(stopNames(tester), ['Colosseo', 'Trattoria da Enzo', 'Pantheon', 'Fori Imperiali']);
+
+    await tester.tap(find.text('Ottimizza l’ordine'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ordine proposto'), findsOneWidget);
+    expect(find.text('In movimento'), findsOneWidget);
+    expect(find.text('prima era la 4ª'), findsOneWidget);
+
+    await tester.tap(find.text('Applica'));
+    await tester.pumpAndSettle();
+    expect(stopNames(tester), ['Colosseo', 'Fori Imperiali', 'Trattoria da Enzo', 'Pantheon']);
+    expect(find.textContaining('Nuovo ordine applicato'), findsOneWidget);
+  });
+
+  testWidgets('ottimizza l’ordine: già il migliore e opzioni di partenza e arrivo', (tester) async {
+    final trips = FakeTripsRepository();
+    await openRomeTrip(tester, trips: trips);
+    await tester.tap(find.text('Ottimizza l’ordine'));
+    await tester.pumpAndSettle();
+    expect(find.text('L’ordine attuale è già il migliore trovato.'), findsOneWidget);
+    expect(find.text('Applica'), findsNothing);
+
+    await tester.tap(find.text('Finisci a Pantheon'));
+    await tester.pumpAndSettle();
+    expect(trips.optimizeCalls, 2);
+    await tester.tap(find.text('Chiudi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ordine attuale'), findsNothing);
+  });
+
+  testWidgets('chi può solo vedere non ha l’ottimizzazione; servono almeno tre tappe', (tester) async {
+    await openRomeTrip(tester, trips: FakeTripsRepository(role: TripRole.viewer));
+    expect(find.text('Ottimizza l’ordine'), findsNothing);
   });
 }

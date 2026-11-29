@@ -129,6 +129,17 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/leg_transit_$name.png'));
     });
 
+    goldenTest('ottimizza ordine - $name', (tester) async {
+      final trips = FakeTripsRepository();
+      await trips.moveStop('t-roma', 's-2', position: 3);
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: trips);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ottimizza l’ordine'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/optimize_$name.png'));
+    });
+
     goldenTest('scelta delle strade - $name', (tester) async {
       final trips = FakeTripsRepository();
       await trips.updateLeg('t-roma', 's-2', via: [[41.8935, 12.4880]]);

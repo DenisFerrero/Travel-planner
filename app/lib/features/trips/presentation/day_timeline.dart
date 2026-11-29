@@ -8,6 +8,7 @@ import '../application/trip_controller.dart';
 import '../data/trip_models.dart';
 import 'add_stop_sheet.dart';
 import 'leg_widgets.dart';
+import 'optimize_sheet.dart';
 import 'plan_dialogs.dart';
 
 /// Percorso della giornata: tappe in ordine con orari, collegate da una linea tratteggiata come su una mappa.
@@ -46,7 +47,14 @@ class DayTimeline extends ConsumerWidget {
     final canEdit = trip.role.canEdit;
     final horizontal = compact ? 16.0 : 32.0;
 
-    final header = _DayHeader(day: day, dayIndex: dayIndex, canEdit: canEdit, compact: compact, onEdit: () => showDayDialog(context, trip.id, day));
+    final header = _DayHeader(
+      day: day,
+      dayIndex: dayIndex,
+      canEdit: canEdit,
+      compact: compact,
+      onEdit: () => showDayDialog(context, trip.id, day),
+      onOptimize: () => showOptimizeSheet(context, tripId: trip.id, dayId: day.id),
+    );
     final addButton = canEdit
         ? Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -125,13 +133,14 @@ class DayTimeline extends ConsumerWidget {
 }
 
 class _DayHeader extends StatelessWidget {
-  const _DayHeader({required this.day, required this.dayIndex, required this.canEdit, required this.compact, required this.onEdit});
+  const _DayHeader({required this.day, required this.dayIndex, required this.canEdit, required this.compact, required this.onEdit, required this.onOptimize});
 
   final TripDay day;
   final int dayIndex;
   final bool canEdit;
   final bool compact;
   final VoidCallback onEdit;
+  final VoidCallback onOptimize;
 
   @override
   Widget build(BuildContext context) {
@@ -181,6 +190,10 @@ class _DayHeader extends StatelessWidget {
           ],
         ),
         if (day.notes != null) ...[const SizedBox(height: 12), Text(day.notes!, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted))],
+        if (canEdit && day.stops.length >= 3) ...[
+          const SizedBox(height: 14),
+          OutlinedButton.icon(onPressed: onOptimize, icon: const Icon(Icons.swap_vert, size: 20), label: const Text('Ottimizza l’ordine')),
+        ],
       ],
     );
   }

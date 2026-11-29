@@ -58,6 +58,19 @@ class TripsRepository {
             'via': ?via?.map((p) => {'latitude': p[0], 'longitude': p[1]}).toList(),
           })));
 
+  /// Proposta di ordine migliore per la giornata; non modifica nulla.
+  Future<OptimizationResult> optimizeDay(String tripId, String dayId, {bool keepFirst = true, bool keepLast = false}) async {
+    final response = await callApi(() => _dio.post<Map<String, dynamic>>('/api/trips/$tripId/days/$dayId/optimize', data: {
+          'keepFirst': keepFirst,
+          'keepLast': keepLast,
+        }));
+    return OptimizationResult.fromJson(response.data!);
+  }
+
+  /// Applica un nuovo ordine completo delle tappe.
+  Future<Trip> reorderDay(String tripId, String dayId, List<String> stopIds) async =>
+      _trip(await callApi(() => _dio.put('/api/trips/$tripId/days/$dayId/order', data: {'stopIds': stopIds})));
+
   Future<RoutingStatus> routingStatus() async {
     final response = await callApi(() => _dio.get<Map<String, dynamic>>('/api/routing/status'));
     return RoutingStatus.fromJson(response.data!);
