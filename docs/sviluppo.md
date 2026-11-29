@@ -47,8 +47,13 @@ sito.
 
 ```bash
 pip install -r docs/requirements.txt
-mkdocs serve        # http://127.0.0.1:8000
+python docs/prepare.py   # copia screenshot (i golden) e font dell'app
+zensical serve           # http://localhost:8000
 ```
+
+Il sito è generato con [Zensical](https://zensical.org) a partire da `mkdocs.yml`. Zensical non esegue plugin e hook
+di MkDocs: quello che serve prima della build sta in `docs/prepare.py`. Se un nuovo golden deve comparire nel sito,
+basta rilanciarlo.
 
 ## Convenzioni
 
