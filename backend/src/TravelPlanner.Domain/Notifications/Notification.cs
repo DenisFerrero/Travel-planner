@@ -1,0 +1,70 @@
+using TravelPlanner.Domain.Trips;
+
+namespace TravelPlanner.Domain.Notifications;
+
+public enum NotificationKind
+{
+    /// <summary>Qualcuno ha cambiato il programma (tappe, giornate, pernottamenti, dati del viaggio).</summary>
+    TripChanged,
+
+    /// <summary>Sei stato aggiunto al viaggio.</summary>
+    MemberAdded,
+
+    /// <summary>Il tuo ruolo nel viaggio è cambiato.</summary>
+    RoleChanged,
+
+    /// <summary>Non partecipi più al viaggio.</summary>
+    MemberRemoved,
+
+    /// <summary>Spesa nuova, modificata o eliminata che ti riguarda (l'hai pagata o la dividi).</summary>
+    ExpenseAdded,
+    ExpenseChanged,
+    ExpenseDeleted,
+
+    /// <summary>Nuovo documento nel viaggio.</summary>
+    AttachmentAdded,
+
+    /// <summary>Il viaggio è stato eliminato.</summary>
+    TripDeleted,
+}
+
+/// <summary>
+/// Notifica nell'app per un utente. Nomi di viaggio e autore sono copiati, così la notifica resta leggibile anche
+/// se il viaggio viene eliminato. Il testo lo compone l'app dalla lingua scelta.
+/// </summary>
+public class Notification
+{
+    public const int SubjectMaxLength = 200;
+
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+
+    public Guid UserId { get; set; }
+
+    /// <summary>Viaggio a cui si riferisce; null se è stato eliminato.</summary>
+    public Guid? TripId { get; set; }
+
+    public required string TripName { get; set; }
+
+    public NotificationKind Kind { get; set; }
+
+    public Guid? ActorId { get; set; }
+
+    public required string ActorName { get; set; }
+
+    /// <summary>Descrizione della spesa o nome del documento.</summary>
+    public string? Subject { get; set; }
+
+    public decimal? Amount { get; set; }
+
+    public string? Currency { get; set; }
+
+    /// <summary>Nuovo ruolo (aggiunta al viaggio o cambio di ruolo).</summary>
+    public TripRole? Role { get; set; }
+
+    /// <summary>Modifiche raccolte in questa notifica finché non viene letta (solo <see cref="NotificationKind.TripChanged"/>).</summary>
+    public int Count { get; set; } = 1;
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public DateTimeOffset? ReadAt { get; set; }
+}

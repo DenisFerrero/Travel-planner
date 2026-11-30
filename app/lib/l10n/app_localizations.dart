@@ -158,6 +158,120 @@ abstract class AppLocalizations {
   /// **'Account'**
   String get navAccount;
 
+  /// No description provided for @navNotifications.
+  ///
+  /// In it, this message translates to:
+  /// **'Notifiche'**
+  String get navNotifications;
+
+  /// No description provided for @notificationsTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Notifiche'**
+  String get notificationsTitle;
+
+  /// No description provided for @notificationsMarkAllRead.
+  ///
+  /// In it, this message translates to:
+  /// **'Segna tutte come lette'**
+  String get notificationsMarkAllRead;
+
+  /// No description provided for @notificationsEmptyTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna notifica'**
+  String get notificationsEmptyTitle;
+
+  /// No description provided for @notificationsEmptyBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Qui trovi le modifiche degli altri ai viaggi a cui partecipi e le spese che ti riguardano.'**
+  String get notificationsEmptyBody;
+
+  /// No description provided for @notificationsLoadMore.
+  ///
+  /// In it, this message translates to:
+  /// **'Mostra le precedenti'**
+  String get notificationsLoadMore;
+
+  /// No description provided for @notifTripChanged.
+  ///
+  /// In it, this message translates to:
+  /// **'{actor} {count, plural, =1{ha modificato il programma} other{ha fatto {count} modifiche al programma}}'**
+  String notifTripChanged(String actor, int count);
+
+  /// No description provided for @notifMemberAdded.
+  ///
+  /// In it, this message translates to:
+  /// **'{actor} ti ha aggiunto al viaggio ({role})'**
+  String notifMemberAdded(String actor, String role);
+
+  /// No description provided for @notifRoleChanged.
+  ///
+  /// In it, this message translates to:
+  /// **'{actor} ha cambiato il tuo ruolo: {role}'**
+  String notifRoleChanged(String actor, String role);
+
+  /// No description provided for @notifMemberRemoved.
+  ///
+  /// In it, this message translates to:
+  /// **'{actor} ti ha tolto dal viaggio'**
+  String notifMemberRemoved(String actor);
+
+  /// No description provided for @notifExpenseAdded.
+  ///
+  /// In it, this message translates to:
+  /// **'{actor} ha aggiunto la spesa “{subject}” ({amount})'**
+  String notifExpenseAdded(String actor, String subject, String amount);
+
+  /// No description provided for @notifExpenseChanged.
+  ///
+  /// In it, this message translates to:
+  /// **'{actor} ha modificato la spesa “{subject}” ({amount})'**
+  String notifExpenseChanged(String actor, String subject, String amount);
+
+  /// No description provided for @notifExpenseDeleted.
+  ///
+  /// In it, this message translates to:
+  /// **'{actor} ha eliminato la spesa “{subject}”'**
+  String notifExpenseDeleted(String actor, String subject);
+
+  /// No description provided for @notifAttachmentAdded.
+  ///
+  /// In it, this message translates to:
+  /// **'{actor} ha caricato “{subject}”'**
+  String notifAttachmentAdded(String actor, String subject);
+
+  /// No description provided for @notifTripDeleted.
+  ///
+  /// In it, this message translates to:
+  /// **'{actor} ha eliminato il viaggio'**
+  String notifTripDeleted(String actor);
+
+  /// No description provided for @notifJustNow.
+  ///
+  /// In it, this message translates to:
+  /// **'adesso'**
+  String get notifJustNow;
+
+  /// No description provided for @notifMinutesAgo.
+  ///
+  /// In it, this message translates to:
+  /// **'{minutes} min fa'**
+  String notifMinutesAgo(int minutes);
+
+  /// No description provided for @notifHoursAgo.
+  ///
+  /// In it, this message translates to:
+  /// **'{hours} h fa'**
+  String notifHoursAgo(int hours);
+
+  /// No description provided for @notifYesterday.
+  ///
+  /// In it, this message translates to:
+  /// **'ieri, {time}'**
+  String notifYesterday(String time);
+
   /// No description provided for @errorNoServer.
   ///
   /// In it, this message translates to:

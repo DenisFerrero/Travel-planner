@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using TravelPlanner.Application.Auth;
 using TravelPlanner.Application.Exports;
+using TravelPlanner.Application.Notifications;
 using TravelPlanner.Application.Optimization;
 using TravelPlanner.Application.Places;
 using TravelPlanner.Application.Realtime;
@@ -29,6 +30,8 @@ public static class DependencyInjection
         services.AddScoped<TripDtoBuilder>();
         // L'API lo sostituisce con l'implementazione SignalR.
         services.TryAddSingleton<ITripNotifier, NullTripNotifier>();
+        services.AddScoped<NotificationWriter>();
+        services.AddScoped<NotificationService>();
         services.AddScoped<TripMutator>();
         services.AddScoped<TripService>();
         services.AddScoped<TripMemberService>();

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using TravelPlanner.Domain.Auth;
+using TravelPlanner.Domain.Notifications;
 using TravelPlanner.Domain.Places;
 using TravelPlanner.Domain.Routing;
 using TravelPlanner.Domain.Trips;
@@ -40,6 +41,8 @@ public interface IAppDbContext
     DbSet<TripChange> TripChanges { get; }
 
     DbSet<RouteCacheEntry> RouteCache { get; }
+
+    DbSet<Notification> Notifications { get; }
 
     DatabaseFacade Database { get; }
 
