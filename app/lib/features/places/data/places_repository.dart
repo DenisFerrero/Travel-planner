@@ -73,6 +73,15 @@ class PlacesRepository {
     return (imported: data['imported'] as int, collectionId: data['collectionId'] as String?);
   }
 
+  /// Voti e viaggi in cui si è stati nei luoghi salvati (solo dai viaggi a cui si partecipa), per luogo.
+  Future<Map<String, PlaceVisits>> visits() async {
+    final response = await callApi(() => _dio.get('/api/places/visits'));
+    return {
+      for (final item in response.data as List)
+        if (PlaceVisits.fromJson(item as Map<String, dynamic>) case final v) v.placeId: v,
+    };
+  }
+
   Future<List<GeocodingResult>> searchOsm(String query, {double? lat, double? lon}) async {
     final response = await callApi(() => _dio.get('/api/geocoding/search', queryParameters: {
           'q': query,
@@ -91,3 +100,12 @@ final placesProvider = FutureProvider.autoDispose.family<List<Place>, PlaceFilte
 );
 
 final collectionsProvider = FutureProvider.autoDispose<List<PlaceCollection>>((ref) => ref.watch(placesRepositoryProvider).collections());
+
+/// Voti e viaggi dei luoghi salvati; vuoto se non arrivano (è un di più e non deve dare errori).
+final placeVisitsProvider = FutureProvider.autoDispose<Map<String, PlaceVisits>>((ref) async {
+  try {
+    return await ref.watch(placesRepositoryProvider).visits();
+  } catch (_) {
+    return const {};
+  }
+});

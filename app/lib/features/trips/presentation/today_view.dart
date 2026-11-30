@@ -12,6 +12,7 @@ import '../application/navigation.dart';
 import '../application/trip_controller.dart';
 import '../application/trip_today.dart';
 import '../data/trip_models.dart';
+import 'diary_widgets.dart';
 import 'leg_widgets.dart';
 import 'transfers_sheet.dart';
 
@@ -69,6 +70,16 @@ class _TodayViewState extends ConsumerState<TodayView> {
     if (!mounted) return;
     setState(() => _busy = false);
     showMessage(context, error ?? l10n.todayDelayUpdated);
+  }
+
+  /// "Ci siamo stati" sulla tappa in cui si è adesso.
+  Future<void> _setVisited(TripStop stop, bool visited) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final error = await ref.read(tripControllerProvider(widget.trip.id).notifier).mutate((r) => r.setStopVisited(widget.trip.id, stop.id, visited));
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (error != null) showMessage(context, error);
   }
 
   Future<void> _clearDelay(TripDay day) async {
@@ -132,6 +143,8 @@ class _TodayViewState extends ConsumerState<TodayView> {
             _NowCard(
               plan: plan,
               onNavigate: plan.nextStop == null ? null : () => navigateTo(context, ref, plan.nextStop!),
+              onVisited: trip.role.canEdit && plan.currentStop != null ? (visited) => _setVisited(plan.currentStop!, visited) : null,
+              onReviews: plan.currentStop == null ? null : () => showStopMemoriesSheet(context, trip.id, plan.currentStop!.id),
               onLeaveNow: canEdit && plan.next != null ? () => _setDelay(day, plan.next!, delayLeavingNow(day, plan.next!, now.minute)) : null,
               onLate: canEdit && plan.next != null ? (extra) => _setDelay(day, plan.next!, delayAdding(day, plan.next!, extra)) : null,
               onLateOther: canEdit && plan.next != null ? () => _askDelay(day, plan.next!) : null,
@@ -183,10 +196,14 @@ class _TodayViewState extends ConsumerState<TodayView> {
 
 /// Il riquadro principale: dove si è o dove si va, e quando partire.
 class _NowCard extends StatelessWidget {
-  const _NowCard({required this.plan, this.onNavigate, this.onLeaveNow, this.onLate, this.onLateOther});
+  const _NowCard({required this.plan, this.onNavigate, this.onVisited, this.onReviews, this.onLeaveNow, this.onLate, this.onLateOther});
 
   final TodayPlan plan;
   final VoidCallback? onNavigate;
+
+  /// Spunta "ci siamo stati" della tappa attuale (solo per chi modifica).
+  final ValueChanged<bool>? onVisited;
+  final VoidCallback? onReviews;
   final VoidCallback? onLeaveNow;
   final ValueChanged<int>? onLate;
   final VoidCallback? onLateOther;
@@ -198,6 +215,34 @@ class _NowCard extends StatelessWidget {
     final current = plan.currentStop;
     final next = plan.nextStop;
     final children = <Widget>[];
+    // Sulla tappa attuale (o sull'ultima, a giornata finita): "ci siamo stati" e voti.
+    List<Widget> memories(TripStop stop) => [
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              if (onVisited != null)
+                stop.visit == null
+                    ? OutlinedButton.icon(
+                        key: const Key('today-visited'),
+                        onPressed: () => onVisited!(true),
+                        icon: const Icon(Icons.check_circle_outline),
+                        label: Text(l10n.stopVisited),
+                      )
+                    : OutlinedButton.icon(
+                        key: const Key('today-visited'),
+                        onPressed: () => onVisited!(false),
+                        icon: const Icon(Icons.check_circle, color: AppColors.water),
+                        label: Text(l10n.stopVisitedUndo),
+                      )
+              else if (stop.visit != null)
+                InfoChip(icon: Icons.check_circle, label: l10n.stopVisited, color: AppColors.water),
+              if (onReviews != null)
+                TextButton.icon(key: const Key('today-reviews'), onPressed: onReviews, icon: const Icon(Icons.star_outline_rounded), label: Text(l10n.stopReviews)),
+            ],
+          ),
+        ];
 
     switch (plan.phase) {
       case TodayPhase.free:
@@ -211,6 +256,7 @@ class _NowCard extends StatelessWidget {
           Text(l10n.todayFinishedTitle, style: textTheme.titleLarge),
           const SizedBox(height: 4),
           Text(l10n.todayFinishedBody(current!.name), style: muted),
+          ...memories(current),
         ]);
       case TodayPhase.atStop:
         children.addAll([
@@ -219,6 +265,7 @@ class _NowCard extends StatelessWidget {
           Text(current!.name, style: textTheme.headlineSmall),
           const SizedBox(height: 4),
           InfoChip(icon: Icons.hourglass_bottom, label: l10n.todayUntil(Fmt.clock(current.departureMinute))),
+          ...memories(current),
         ]);
       case TodayPhase.beforeStart || TodayPhase.onTheWay:
         break;

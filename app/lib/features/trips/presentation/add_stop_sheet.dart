@@ -10,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../places/data/place_models.dart';
 import '../../places/data/places_repository.dart';
+import '../../places/presentation/place_visits.dart';
 import '../application/trip_controller.dart';
 import '../data/trip_models.dart';
 
@@ -209,16 +210,18 @@ class _PlacePickerSheetState extends ConsumerState<PlacePickerSheet> {
                       : l10n.addStopNoMatch,
                 );
               }
+              final visits = ref.watch(placeVisitsProvider).value ?? const {};
               return ListView.builder(
                 padding: const EdgeInsets.only(bottom: 16),
                 itemCount: list.length,
                 itemBuilder: (context, index) {
                   final place = list[index];
+                  final notes = [if (widget.usedPlaceIds.contains(place.id)) ?widget.usedNote, ?placeVisitsLabel(visits[place.id])];
                   return _ResultTile(
                     icon: place.category.icon,
                     title: place.name,
                     subtitle: place.address ?? place.category.label,
-                    note: widget.usedPlaceIds.contains(place.id) ? widget.usedNote : null,
+                    note: notes.isEmpty ? null : notes.join('\n'),
                     busy: _busyKey == place.id,
                     enabled: _busyKey == null,
                     onTap: () => _add(place.id, () async => place),
@@ -290,7 +293,7 @@ class _ResultTile extends StatelessWidget {
       contentPadding: const EdgeInsets.symmetric(horizontal: 20),
       leading: Icon(icon, color: AppColors.water),
       title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(note == null ? subtitle : '$subtitle\n$note', maxLines: note == null ? 1 : 2, overflow: TextOverflow.ellipsis),
+      subtitle: Text(note == null ? subtitle : '$subtitle\n$note', maxLines: note == null ? 1 : 3, overflow: TextOverflow.ellipsis),
       trailing: busy
           ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
           : const Icon(Icons.add_circle_outline, color: AppColors.ink),

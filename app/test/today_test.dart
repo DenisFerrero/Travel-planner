@@ -158,6 +158,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('+20 min'));
       await tester.pumpAndSettle();
+      // L'avviso sta in cima, sopra il riquadro della tappa attuale.
+      await tester.drag(find.byKey(const Key('today-next')), const Offset(0, 800));
+      await tester.pumpAndSettle();
       expect(find.text('In ritardo di 20 min'), findsOneWidget);
       expect(find.text('Partite alle 10:50'), findsOneWidget);
       expect((await trips.get('t-roma')).days.first.delay?.fromStopId, 's-2');
