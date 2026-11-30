@@ -273,7 +273,7 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 | 2026-11-30 | C-80 | corretto | Saldi giusti (60 + 50 CHF × 1,05 + 30, rimborso di 10). Una spesa con categoria inesistente nel JSON dava 500 in sviluppo e 400 vuoto in produzione: ora 400 con il motivo (`fix/c-80-richieste-malformate`). |
 | 2026-11-30 | C-100 | corretto | Con l'app in inglese i giorni del viaggio erano "sab" e le tratte con i mezzi "A piedi", "Bus 11, poi Tram 13" (`fix/c-100-inglese`). Il calendario di Android resta nel formato USA ("Wed, Dec 2", settimana da domenica). |
 | 2026-11-30 | C-150–C-154 | ok | PDF, .ics e .gpx dal link firmato; PDF inglese corretto; firma alterata → 403. Scadenza dopo 15 minuti non provata. |
-| 2026-11-30 | C-170, C-171, C-173 | ok | Rimborso segnato da offline: in coda, "Conti chiusi" subito, arrivato al server al ritorno della rete. |
+| 2026-11-30 | C-170, C-171, C-173 | corretto | Rimborso segnato da offline: in coda, "Conti chiusi" subito, arrivato al server al ritorno della rete. I rimborsi finivano in "pagato" e "quota" (a conti chiusi quota = pagato): ora sono a parte (`fix/c-170-pagato-quota`). |
 | 2026-11-30 | C-180 | ok | Previsione Open-Meteo per le tre giornate (la seconda per Milano, la sua prima tappa). |
 | 2026-11-30 | C-190–C-192, C-194 | ok | Copia con alloggio e partenze, copia da ospite, giornata nel giorno 3 vuoto; offline il dialogo spiega che serve la connessione. |
 | 2026-11-30 | C-205 | corretto | Riaprendo l'app offline compariva la scheda Foto (spente sul server) con una rotella infinita: l'elenco foto ora si salva per l'offline e l'errore si vede anche durante i tentativi (`fix/c-205-foto-offline`). |
