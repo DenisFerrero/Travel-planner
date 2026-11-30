@@ -98,5 +98,8 @@ public class LocalizationTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var message = factory.Emails.Sent.Last(m => m.To == email);
         Assert.StartsWith(subject, message.Subject);
         Assert.Contains(body, message.TextBody);
+        Assert.Contains(body, message.HtmlBody);
+        Assert.Contains($"<html lang=\"{language}\">", message.HtmlBody);
+        Assert.Contains(factory.Emails.LastCodeFor(email), message.HtmlBody);
     }
 }
