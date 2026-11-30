@@ -57,6 +57,23 @@ scegliere un altro punto o nessuno.
 </figure>
 </div>
 
+## Foto
+
+Se il server è collegato a [Immich](foto.md), il viaggio ha la scheda **Foto**: le foto e i video di tutti,
+ordinati per giornata e, quando la posizione lo permette, per tappa. Si aggiungono dal telefono o dal computer
+(anche chi partecipa in sola lettura) e si guardano a tutto schermo scorrendo tra una e l'altra.
+
+Le foto finiscono in un album Immich condiviso con i partecipanti che hanno un account Immich con la stessa
+email: da lì si vedono anche nelle app di Immich, e chi usa il backup di Immich può aggiungerle direttamente
+all'album.
+
+<div class="phones" markdown>
+<figure markdown>
+![Foto del viaggio](screens/photos_mobile.png){ .screen }
+<figcaption>Foto per giornata e tappa</figcaption>
+</figure>
+</div>
+
 ## Viaggi e giornate come modello
 
 Dal menu del viaggio, **Duplica** crea un nuovo viaggio con le stesse giornate, tappe, tratte scelte e

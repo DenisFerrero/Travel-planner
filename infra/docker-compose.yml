@@ -68,6 +68,11 @@ services:
       # Meteo delle giornate: Open-Meteo pubblico o self-hosted; false = nessuna posizione esce dal server.
       Weather__Enabled: ${WEATHER_ENABLED:-true}
       Weather__BaseUrl: ${WEATHER_URL:-https://api.open-meteo.com}
+      # Foto in un album Immich per viaggio (facoltative): vedi docs/foto.md.
+      Photos__Enabled: ${PHOTOS_ENABLED:-false}
+      Photos__BaseUrl: ${PHOTOS_URL:-}
+      Photos__PublicUrl: ${PHOTOS_PUBLIC_URL:-}
+      Photos__ApiKey: ${PHOTOS_API_KEY:-}
       # Zone coperte, mostrate dall'app (GET /api/regions): i file di infra/regions indicati in REGIONS.
       Regions__Directory: /regions
       Regions__Active: ${REGIONS:-}

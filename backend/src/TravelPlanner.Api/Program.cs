@@ -122,6 +122,7 @@ app.MapTripEndpoints();
 app.MapBudgetEndpoints();
 app.MapExportEndpoints();
 app.MapWeatherEndpoints();
+app.MapPhotoEndpoints();
 app.MapNotificationEndpoints();
 app.MapMapEndpoints();
 app.MapRegionEndpoints();

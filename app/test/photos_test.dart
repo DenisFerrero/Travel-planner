@@ -1,0 +1,145 @@
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:travel_planner/features/trips/data/photo_models.dart';
+import 'package:travel_planner/features/trips/presentation/documents_view.dart';
+import 'package:travel_planner/features/trips/presentation/photos_view.dart';
+import 'package:travel_planner/features/trips/presentation/trip_screen.dart';
+
+import 'budget_test.dart' show FakeDocumentsPlatform;
+import 'fakes_trips.dart';
+import 'helpers.dart';
+
+/// PNG 1×1 trasparente: le immagini nei test non vanno in rete.
+final transparentPng = Uint8List.fromList([
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, //
+  0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00, //
+  0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+]);
+
+class FakePhotosPlatform extends PhotosPlatform {
+  FakePhotosPlatform({this.picked = const []});
+
+  final List<PickedPhoto> picked;
+
+  /// Immagini per indirizzo (golden); le altre sono trasparenti.
+  final images = <String, Uint8List>{};
+
+  @override
+  Future<List<PickedPhoto>> pick() async => picked;
+
+  @override
+  ImageProvider image(String url) => MemoryImage(images[url] ?? transparentPng);
+}
+
+TripPhoto samplePhoto(String id, {String? dayId, String? stopId, DateTime? takenAt, bool isVideo = false}) => TripPhoto(
+      id: id,
+      dayId: dayId,
+      stopId: stopId,
+      takenAt: takenAt,
+      isVideo: isVideo,
+      thumbnailUrl: 'https://example.com/api/photos/t-roma/$id/thumbnail',
+      previewUrl: 'https://example.com/api/photos/t-roma/$id/preview',
+      originalUrl: 'https://example.com/api/photos/t-roma/$id/original',
+    );
+
+/// Album del viaggio di prova: due foto al Colosseo, una ai Fori senza tappa vicina, il Pincio e un video il giorno dopo,
+/// una foto della partenza in aeroporto il giorno prima.
+final sampleAlbum = TripPhotos(available: true, albumUrl: 'https://foto.example.com/albums/a-1', photos: [
+  samplePhoto('f-0', takenAt: DateTime(2027, 4, 9, 18, 5)),
+  samplePhoto('f-1', dayId: 'd-1', stopId: 's-1', takenAt: DateTime(2027, 4, 10, 9, 40)),
+  samplePhoto('f-2', dayId: 'd-1', stopId: 's-1', takenAt: DateTime(2027, 4, 10, 10, 2)),
+  samplePhoto('f-3', dayId: 'd-1', takenAt: DateTime(2027, 4, 10, 11, 15)),
+  samplePhoto('f-4', dayId: 'd-2', stopId: 's-6', takenAt: DateTime(2027, 4, 11, 14, 20)),
+  samplePhoto('f-5', dayId: 'd-2', stopId: 's-6', takenAt: DateTime(2027, 4, 11, 14, 31), isVideo: true),
+]);
+
+Future<FakeTripsRepository> openPhotos(WidgetTester tester, {TripPhotos? album, FakePhotosPlatform? platform, FakeDocumentsPlatform? documents}) async {
+  final trips = FakeTripsRepository(album: album ?? sampleAlbum);
+  await pumpApp(tester, size: desktopSize, storage: FakeTokenStorage('refresh'), trips: trips, overrides: [
+    photosPlatformProvider.overrideWithValue(platform ?? FakePhotosPlatform()),
+    if (documents != null) documentsPlatformProvider.overrideWithValue(documents),
+  ]);
+  await tester.tap(find.text('Roma in primavera'));
+  await tester.pumpAndSettle();
+  // Con il font dei test (più largo) le quattro schede non stanno nell'intestazione: si sceglie dal pulsante.
+  tester.widget<SegmentedButton<TripSection>>(find.byKey(const Key('trip-sections'))).onSelectionChanged!({TripSection.photos});
+  await tester.pumpAndSettle();
+  return trips;
+}
+
+void main() {
+  test('legge l’elenco del server con indirizzi assoluti e ora locale', () {
+    final album = TripPhotos.fromJson({
+      'available': true,
+      'albumUrl': 'https://foto.example.com/albums/a-1',
+      'maxBytes': 1000,
+      'photos': [
+        {'id': 'f-1', 'isVideo': false, 'takenAt': '2027-04-10T09:40:00', 'dayId': 'd-1', 'stopId': null, 'width': 4000, 'height': 3000,
+         'thumbnailUrl': '/api/photos/t/f-1/thumbnail?x', 'previewUrl': '/api/photos/t/f-1/preview?x', 'originalUrl': '/api/photos/t/f-1/original?x'},
+      ],
+    }, 'https://viaggi.example.com');
+
+    final photo = album.photos.single;
+    expect(photo.thumbnailUrl, 'https://viaggi.example.com/api/photos/t/f-1/thumbnail?x');
+    expect(photo.takenAt, DateTime(2027, 4, 10, 9, 40));
+    expect(album.maxBytes, 1000);
+  });
+
+  testWidgets('senza Immich la scheda Foto non c’è', (tester) async {
+    await pumpApp(tester, size: desktopSize, storage: FakeTokenStorage('refresh'));
+    await tester.tap(find.text('Roma in primavera'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Foto'), findsNothing);
+    expect(find.text('Documenti'), findsOneWidget);
+  });
+
+  testWidgets('le foto si raggruppano per giornata e tappa', (tester) async {
+    await openPhotos(tester);
+
+    expect(find.text('6 foto'), findsOneWidget);
+    expect(find.text('Giorno 1, sabato 10 aprile'), findsOneWidget);
+    expect(find.text('Colosseo'), findsOneWidget);
+    expect(find.text('Durante la giornata'), findsOneWidget);
+    expect(find.text('Giorno 2, domenica 11 aprile'), findsOneWidget);
+    expect(find.text('Terrazza del Pincio'), findsOneWidget);
+    expect(find.text('Fuori dalle date del viaggio'), findsOneWidget);
+    expect(find.byIcon(Icons.play_circle_outline), findsOneWidget);
+  });
+
+  testWidgets('una foto si apre a tutto schermo e si scorre alle altre', (tester) async {
+    final documents = FakeDocumentsPlatform(null);
+    await openPhotos(tester, documents: documents);
+
+    await tester.tap(find.byKey(const Key('photo-f-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('sab 10 apr, 09:40, Colosseo'), findsOneWidget);
+
+    await tester.drag(find.byType(PageView), const Offset(-800, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('sab 10 apr, 10:02, Colosseo'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Apri l’originale'));
+    await tester.pumpAndSettle();
+    expect(documents.opened.single.toString(), 'https://example.com/api/photos/t-roma/f-2/original');
+  });
+
+  testWidgets('carica le foto scelte e scarta quelle troppo grandi', (tester) async {
+    final trips = await openPhotos(tester,
+        album: const TripPhotos(available: true, maxBytes: 10),
+        platform: FakePhotosPlatform(picked: [
+          (name: 'IMG_1.jpg', bytes: List.filled(5, 1), modifiedAt: null),
+          (name: 'VID_2.mp4', bytes: List.filled(50, 1), modifiedAt: null),
+          (name: 'IMG_3.jpg', bytes: List.filled(8, 1), modifiedAt: null),
+        ]));
+
+    expect(find.text('Ancora nessuna foto'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('upload-photos')));
+    await tester.pumpAndSettle();
+
+    expect(trips.photoUploads, [('t-roma', 'IMG_1.jpg', 5), ('t-roma', 'IMG_3.jpg', 8)]);
+    expect(find.text('1 file supera i 0 MB e non è stato caricato.'), findsOneWidget);
+  });
+}

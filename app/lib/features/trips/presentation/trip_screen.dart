@@ -27,11 +27,12 @@ import 'members_dialog.dart';
 import '../../notifications/application/unread_notifications.dart';
 import 'copy_dialogs.dart';
 import 'export_dialog.dart';
+import 'photos_view.dart';
 import 'offline_map_dialog.dart';
 import 'trip_form_dialog.dart';
 
 /// Sezioni della schermata del viaggio.
-enum TripSection { plan, budget, documents }
+enum TripSection { plan, budget, documents, photos }
 
 /// Pianificazione di un viaggio: elenco delle giornate e percorso della giornata scelta, spese e documenti.
 class TripScreen extends ConsumerStatefulWidget {
@@ -168,6 +169,7 @@ class _TripScreenState extends ConsumerState<TripScreen> {
         final section = switch (_section) {
           TripSection.budget => BudgetView(trip: trip),
           TripSection.documents => DocumentsView(trip: trip),
+          TripSection.photos => PhotosView(trip: trip),
           TripSection.plan => null,
         };
         if (section != null) {
@@ -249,8 +251,8 @@ class _TripScreenState extends ConsumerState<TripScreen> {
   }
 }
 
-/// Programma, spese e documenti del viaggio.
-class _SectionTabs extends StatelessWidget {
+/// Programma, spese, documenti e foto del viaggio.
+class _SectionTabs extends ConsumerWidget {
   const _SectionTabs({required this.trip, required this.compact, required this.selected, required this.onSelect, this.inline = false});
 
   final Trip trip;
@@ -262,22 +264,35 @@ class _SectionTabs extends StatelessWidget {
   final ValueChanged<TripSection> onSelect;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final documents = trip.attachments.length;
+    // Foto solo se il server ha Immich (o se non si sa perché manca la rete: la scheda spiega).
+    final album = ref.watch(tripPhotosProvider(trip.id));
+    final photos = album.value?.available ?? album.hasError;
     final segmented = SegmentedButton<TripSection>(
       key: const Key('trip-sections'),
       showSelectedIcon: false,
-      segments: [
-        // Su mobile solo il testo: con le icone le etichette andrebbero a capo.
-        ButtonSegment(value: TripSection.plan, icon: compact ? null : const Icon(Icons.route_outlined, size: 18), label: Text(l10n.tripSectionPlan)),
-        ButtonSegment(
-            value: TripSection.budget, icon: compact ? null : const Icon(Icons.account_balance_wallet_outlined, size: 18), label: Text(l10n.tripSectionBudget)),
-        ButtonSegment(
-          value: TripSection.documents,
-          icon: compact ? null : const Icon(Icons.folder_outlined, size: 18),
-          label: Text(compact || documents == 0 ? l10n.tripSectionDocuments : l10n.tripSectionDocumentsCount(documents)),
-        ),
-      ],
+      segments: compact && photos
+          // Su mobile quattro etichette non stanno: icone, con il nome come suggerimento.
+          ? [
+              ButtonSegment(value: TripSection.plan, icon: const Icon(Icons.route_outlined), tooltip: l10n.tripSectionPlan),
+              ButtonSegment(value: TripSection.budget, icon: const Icon(Icons.account_balance_wallet_outlined), tooltip: l10n.tripSectionBudget),
+              ButtonSegment(value: TripSection.documents, icon: const Icon(Icons.folder_outlined), tooltip: l10n.tripSectionDocuments),
+              ButtonSegment(value: TripSection.photos, icon: const Icon(Icons.photo_library_outlined), tooltip: l10n.tripSectionPhotos),
+            ]
+          : [
+              // Su mobile solo il testo: con le icone le etichette andrebbero a capo.
+              ButtonSegment(value: TripSection.plan, icon: compact ? null : const Icon(Icons.route_outlined, size: 18), label: Text(l10n.tripSectionPlan)),
+              ButtonSegment(
+                  value: TripSection.budget, icon: compact ? null : const Icon(Icons.account_balance_wallet_outlined, size: 18), label: Text(l10n.tripSectionBudget)),
+              ButtonSegment(
+                value: TripSection.documents,
+                icon: compact ? null : const Icon(Icons.folder_outlined, size: 18),
+                label: Text(compact || documents == 0 ? l10n.tripSectionDocuments : l10n.tripSectionDocumentsCount(documents)),
+              ),
+              if (photos)
+                ButtonSegment(value: TripSection.photos, icon: const Icon(Icons.photo_library_outlined, size: 18), label: Text(l10n.tripSectionPhotos)),
+            ],
       selected: {selected},
       onSelectionChanged: (s) => onSelect(s.single),
     );
