@@ -1028,6 +1028,72 @@ abstract class AppLocalizations {
   /// **'Mappa offline'**
   String get tripMenuOfflineMap;
 
+  /// No description provided for @tripMenuExport.
+  ///
+  /// In it, this message translates to:
+  /// **'Esporta'**
+  String get tripMenuExport;
+
+  /// No description provided for @exportTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Esporta il viaggio'**
+  String get exportTitle;
+
+  /// No description provided for @exportPdf.
+  ///
+  /// In it, this message translates to:
+  /// **'Programma in PDF'**
+  String get exportPdf;
+
+  /// No description provided for @exportPdfHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Giornate, orari, tratte e pernottamenti, da stampare o tenere sul telefono'**
+  String get exportPdfHint;
+
+  /// No description provided for @exportCalendar.
+  ///
+  /// In it, this message translates to:
+  /// **'Calendario (.ics)'**
+  String get exportCalendar;
+
+  /// No description provided for @exportCalendarHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Tappe e pernottamenti in Google Calendar, Outlook, Apple Calendar…'**
+  String get exportCalendarHint;
+
+  /// No description provided for @exportGpx.
+  ///
+  /// In it, this message translates to:
+  /// **'Tracce GPX'**
+  String get exportGpx;
+
+  /// No description provided for @exportGpxHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Percorsi e tappe per OsmAnd, Organic Maps, Komoot…'**
+  String get exportGpxHint;
+
+  /// No description provided for @exportNote.
+  ///
+  /// In it, this message translates to:
+  /// **'Il file riflette il viaggio di adesso: dopo una modifica va esportato di nuovo.'**
+  String get exportNote;
+
+  /// No description provided for @exportOffline.
+  ///
+  /// In it, this message translates to:
+  /// **'Per esportare serve la connessione.'**
+  String get exportOffline;
+
+  /// No description provided for @exportFailed.
+  ///
+  /// In it, this message translates to:
+  /// **'Non è stato possibile aprire il file esportato.'**
+  String get exportFailed;
+
   /// No description provided for @tripReadOnly.
   ///
   /// In it, this message translates to:

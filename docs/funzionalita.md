@@ -158,6 +158,22 @@ spesa (si può anche non allegarla).
 </figure>
 </div>
 
+## Esportazione
+
+Dal menu del viaggio, **Esporta** prepara tre file con il viaggio com'è in quel momento:
+
+- **Programma in PDF**: giornate con orari, tratte (mezzo, durata, distanza, linee), avvisi sugli orari, note e
+  pernottamenti; da stampare o tenere sul telefono.
+- **Calendario (.ics)**: un evento per tappa, dall'arrivo alla partenza, e uno per ogni pernottamento; si importa
+  in Google Calendar, Outlook o Apple Calendar. Gli orari sono nel fuso del viaggio.
+- **Tracce GPX**: tappe e pernottamenti come punti, una traccia per giornata con i percorsi delle tratte; si apre in
+  OsmAnd, Organic Maps, Komoot e simili.
+
+Il file si apre con un link temporaneo (pochi minuti), come i documenti, ed è nella lingua dell'app. Esportare
+richiede la connessione; dopo una modifica al viaggio va esportato di nuovo.
+
+![Esporta](screens/export_mobile.png){ .screen }
+
 ## Italiano e inglese
 
 L'app usa la lingua del dispositivo se è italiano o inglese, altrimenti l'inglese; dalla schermata di accesso o

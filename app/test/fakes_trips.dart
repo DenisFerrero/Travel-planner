@@ -541,6 +541,10 @@ class FakeTripsRepository implements TripsRepository {
       Uri.parse('https://example.com/api/attachments/$attachmentId/content?expires=1&signature=x${download ? '&download=true' : ''}');
 
   @override
+  Future<Uri> exportUrl(String tripId, String format) async =>
+      Uri.parse('https://example.com/api/trips/$tripId/export/$format?lang=it&expires=1&signature=x');
+
+  @override
   Future<Trip> updateLeg(String tripId, String stopId, {TravelMode? mode, int? option, List<List<double>>? via, int? baseVersion}) async {
     final stop = _dayOf(stopId).stops.firstWhere((s) => s.id == stopId);
     final changed = stop.mode != mode || via != null;

@@ -100,5 +100,6 @@
   "Servono almeno {0} tappe per proporre un ordine diverso.": "At least {0} stops are needed to suggest a different order.",
   "Un viaggio può durare al massimo {0} giorni.": "A trip can last at most {0} days.",
   "Una giornata può avere al massimo {0} tappe.": "A day can have at most {0} stops.",
-  "{0} ha appena modificato {1}: controlla i dati aggiornati e salva di nuovo.": "{0} has just changed {1}: check the updated data and save again."
+  "{0} ha appena modificato {1}: controlla i dati aggiornati e salva di nuovo.": "{0} has just changed {1}: check the updated data and save again.",
+  "Formato di esportazione non previsto.": "Unsupported export format."
 }
