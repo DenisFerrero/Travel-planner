@@ -43,6 +43,16 @@ public class ExportTests(ApiFactory factory) : IClassFixture<ApiFactory>
         return response;
     }
 
+    [Theory]
+    [InlineData(632, "10:32")]
+    [InlineData(1440 + 15, "00:15 (+1)")]
+    [InlineData(3 * 1440 + 632, "10:32 (+3)")]
+    public void ClockWithDays_ShowsDaysAfterTheDay(int minute, string expected)
+    {
+        // C-34: una tappa lontana a piedi fa finire la giornata giorni dopo, non "alle 10:32".
+        Assert.Equal(expected, ExportTexts.ClockWithDays(minute));
+    }
+
     [Fact]
     public async Task Calendar_HasOneEventPerStopAndLodging_InUtc()
     {
