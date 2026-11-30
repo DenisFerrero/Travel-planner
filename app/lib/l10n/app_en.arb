@@ -894,5 +894,16 @@
   "offlineDeleteReview": "Rating removed from “{name}”",
   "offlineNewDiaryEntry": "New diary entry",
   "offlineEditDiaryEntry": "Diary entry edited",
-  "offlineDeleteDiaryEntry": "Diary entry deleted"
+  "offlineDeleteDiaryEntry": "Diary entry deleted",
+  "widgetSignedOut": "Sign in to see your trips",
+  "widgetOpenApp": "Tap to open the app",
+  "widgetNextTrip": "Next trip",
+  "widgetTomorrow": "tomorrow",
+  "widgetInDays": "in {days} days",
+  "widgetNoTrips": "No trips planned",
+  "widgetThen": "Then {name}",
+  "widgetTimeDeparts": "departs",
+  "widgetTimeUntil": "until",
+  "widgetTimeLeave": "leave",
+  "widgetTimeArrive": "arrive"
 }

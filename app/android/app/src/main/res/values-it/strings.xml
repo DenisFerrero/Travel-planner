@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_label">Travel Planner</string>
+    <string name="widget_description">La prossima tappa di oggi e quando partire, o il prossimo viaggio</string>
+    <string name="widget_open_app">Apri Travel Planner</string>
+    <string name="widget_preview_title">Colosseo</string>
+    <string name="widget_preview_detail">12 min a piedi, arrivo alle 10:47</string>
+    <string name="widget_preview_time">10:35</string>
+    <string name="widget_preview_time_label">partenza</string>
+</resources>

@@ -2780,5 +2780,30 @@
   },
   "offlineNewDiaryEntry": "Nuova voce del diario",
   "offlineEditDiaryEntry": "Voce del diario modificata",
-  "offlineDeleteDiaryEntry": "Voce del diario eliminata"
+  "offlineDeleteDiaryEntry": "Voce del diario eliminata",
+  "widgetSignedOut": "Accedi per vedere i tuoi viaggi",
+  "widgetOpenApp": "Tocca per aprire l'app",
+  "widgetNextTrip": "Prossimo viaggio",
+  "widgetTomorrow": "domani",
+  "widgetInDays": "tra {days} giorni",
+  "@widgetInDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetNoTrips": "Nessun viaggio in programma",
+  "widgetThen": "Poi {name}",
+  "@widgetThen": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetTimeDeparts": "parte",
+  "widgetTimeUntil": "fino alle",
+  "widgetTimeLeave": "partenza",
+  "widgetTimeArrive": "arrivo"
 }
