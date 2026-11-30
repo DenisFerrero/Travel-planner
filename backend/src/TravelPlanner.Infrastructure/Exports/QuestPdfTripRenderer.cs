@@ -113,7 +113,7 @@ public class QuestPdfTripRenderer : ITripPdfRenderer
                 if (stop.Leg is { } leg)
                     Leg(table, Spaced(texts.Leg(leg)));
                 table.Cell().BorderTop(0.5f).BorderColor(Contour).PaddingVertical(4)
-                    .Text($"{ExportTexts.Clock(stop.ArrivalMinute)}–{ExportTexts.Clock(stop.DepartureMinute)}").SemiBold();
+                    .Text($"{ExportTexts.ClockWithDays(stop.ArrivalMinute)}–{ExportTexts.ClockWithDays(stop.DepartureMinute)}").SemiBold();
                 table.Cell().BorderTop(0.5f).BorderColor(Contour).PaddingVertical(4).Column(cell =>
                 {
                     cell.Item().Text(stop.Name).SemiBold();
@@ -136,7 +136,7 @@ public class QuestPdfTripRenderer : ITripPdfRenderer
             {
                 if (end.Leg is { } leg)
                     Leg(table, Spaced(texts.Leg(leg)));
-                Anchor(table, ExportTexts.Clock(end.Minute), $"{texts.End}{Dot}{end.Name}");
+                Anchor(table, ExportTexts.ClockWithDays(end.Minute), $"{texts.End}{Dot}{end.Name}");
             }
         });
     });
