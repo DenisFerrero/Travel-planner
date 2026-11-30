@@ -15,6 +15,7 @@ import 'leg_widgets.dart';
 import 'lodgings_sheet.dart';
 import 'optimize_sheet.dart';
 import 'plan_dialogs.dart';
+import 'today_view.dart';
 
 /// Percorso della giornata: tappe in ordine con orari, collegate da una linea tratteggiata come su una mappa.
 class DayTimeline extends ConsumerWidget {
@@ -43,6 +44,8 @@ class DayTimeline extends ConsumerWidget {
       case _StopAction.remove:
         final error = await controller.mutate((r) => r.deleteStop(trip.id, stop.id));
         if (context.mounted) showMessage(context, error ?? l10n.stopRemoved(stop.name));
+      case _StopAction.navigate:
+        await navigateTo(context, ref, stop);
     }
   }
 
@@ -63,6 +66,7 @@ class DayTimeline extends ConsumerWidget {
       onEdit: () => showDayDialog(context, trip.id, day),
       onCopy: day.stops.isEmpty ? null : () => showCopyDayDialog(context, trip, day),
       onOptimize: () => showOptimizeSheet(context, tripId: trip.id, dayId: day.id),
+      onClearDelay: canEdit ? () => _run(context, ref, (c) => c.mutate((r) => r.clearDelay(trip.id, day.id))) : null,
       // Su desktop i pernottamenti stanno nella colonna delle giornate.
       onAddLodging: compact && canEdit && trip.lodgings.isEmpty ? () => showLodgingDialog(context, trip) : null,
     );
@@ -182,6 +186,7 @@ class _DayHeader extends StatelessWidget {
     required this.compact,
     required this.onEdit,
     required this.onOptimize,
+    this.onClearDelay,
     this.onCopy,
     this.onAddLodging,
     this.weather,
@@ -198,6 +203,9 @@ class _DayHeader extends StatelessWidget {
   final bool compact;
   final VoidCallback onEdit;
   final VoidCallback onOptimize;
+
+  /// "Siamo in orario": toglie il ritardo del gruppo (solo chi può modificare).
+  final VoidCallback? onClearDelay;
 
   /// Copia le tappe in un'altra giornata (anche di un altro viaggio); assente se la giornata è vuota.
   final VoidCallback? onCopy;
@@ -249,6 +257,11 @@ class _DayHeader extends StatelessWidget {
                 message: l10n.weatherAt(weather.place),
                 child: InfoChip(key: const Key('day-weather'), icon: weather.kind.icon, label: weather.summary, color: AppColors.water),
               ),
+            if (day.delay case final delay?)
+              Tooltip(
+                message: l10n.delayHint(day.stops[day.delayIndex!].name),
+                child: InfoChip(key: const Key('day-delay'), icon: Icons.more_time, label: delayLabel(delay.minutes), color: AppColors.attention),
+              ),
             InfoChip(icon: Icons.schedule, label: l10n.dayStartsAt(day.startTime)),
             InfoChip(icon: day.defaultMode.icon, label: l10n.dayDefaultMode(day.defaultMode.phrase)),
             if (end != null)
@@ -268,6 +281,10 @@ class _DayHeader extends StatelessWidget {
           Text(l10n.weatherSource(weatherSource!), style: textTheme.labelSmall?.copyWith(color: AppColors.muted)),
         ],
         if (day.notes != null) ...[const SizedBox(height: 12), Text(day.notes!, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted))],
+        if (day.delay != null && onClearDelay != null) ...[
+          const SizedBox(height: 6),
+          TextButton.icon(onPressed: onClearDelay, icon: const Icon(Icons.restore, size: 18), label: Text(l10n.todayOnTime)),
+        ],
         if (canEdit && day.stops.length >= 3 || onAddLodging != null) ...[
           const SizedBox(height: 14),
           Wrap(
@@ -356,7 +373,7 @@ class _AnchorRow extends StatelessWidget {
   }
 }
 
-enum _StopAction { edit, move, remove }
+enum _StopAction { navigate, edit, move, remove }
 
 class _StopRow extends StatelessWidget {
   const _StopRow({
@@ -486,23 +503,26 @@ class _StopRow extends StatelessWidget {
                   ),
                 ),
               ),
-              if (canEdit) ...[
-                Align(
-                  alignment: Alignment.topCenter,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: PopupMenuButton<_StopAction>(
-                      tooltip: l10n.stopActions,
-                      icon: const Icon(Icons.more_vert, color: AppColors.muted),
-                      onSelected: onAction,
-                      itemBuilder: (_) => [
+              Align(
+                alignment: Alignment.topCenter,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: PopupMenuButton<_StopAction>(
+                    tooltip: l10n.stopActions,
+                    icon: const Icon(Icons.more_vert, color: AppColors.muted),
+                    onSelected: onAction,
+                    itemBuilder: (_) => [
+                      PopupMenuItem(value: _StopAction.navigate, child: Text(l10n.todayNavigate)),
+                      if (canEdit) ...[
                         PopupMenuItem(value: _StopAction.edit, child: Text(l10n.stopEdit)),
                         PopupMenuItem(value: _StopAction.move, child: Text(l10n.stopMove)),
                         PopupMenuItem(value: _StopAction.remove, child: Text(l10n.stopRemove)),
                       ],
-                    ),
+                    ],
                   ),
                 ),
+              ),
+              if (canEdit) ...[
                 Align(
                   alignment: Alignment.topCenter,
                   child: ReorderableDragStartListener(

@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_shell.dart';
 import '../../../core/widgets/feedback.dart';
 import '../application/offline_sync.dart';
+import '../application/trip_today.dart';
 import '../data/trip_models.dart';
 import '../data/trips_repository.dart';
 import 'trip_form_dialog.dart';
@@ -26,6 +27,8 @@ class TripsScreen extends ConsumerWidget {
     ref.watch(offlinePrefetchProvider);
     final offlineIds = ref.watch(offlineTripIdsProvider).value ?? const {};
     final compact = MediaQuery.sizeOf(context).width < Breakpoints.medium;
+    final now = ref.watch(tripClockProvider)();
+    final today = DateTime(now.year, now.month, now.day);
 
     return PageScaffold(
       title: l10n.tripsTitle,
@@ -50,7 +53,10 @@ class TripsScreen extends ConsumerWidget {
                 separatorBuilder: (_, _) => const SizedBox(height: 12),
                 itemBuilder: (context, index) => Align(
                   alignment: Alignment.topLeft,
-                  child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 760), child: _TripCard(trip: list[index], offline: offlineIds.contains(list[index].id))),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 760),
+                    child: _TripCard(trip: list[index], offline: offlineIds.contains(list[index].id), today: today),
+                  ),
                 ),
               ),
       ),
@@ -59,9 +65,12 @@ class TripsScreen extends ConsumerWidget {
 }
 
 class _TripCard extends StatelessWidget {
-  const _TripCard({required this.trip, required this.offline});
+  const _TripCard({required this.trip, required this.offline, required this.today});
 
   final TripSummary trip;
+
+  /// Data del dispositivo, per riconoscere il viaggio in corso (il fuso del viaggio lo considera la sua schermata).
+  final DateTime today;
 
   /// Salvato sul dispositivo: si apre anche senza rete.
   final bool offline;
@@ -69,6 +78,7 @@ class _TripCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final inProgress = !today.isBefore(trip.startDate) && !today.isAfter(trip.endDate);
     return Material(
       color: AppColors.surface,
       shape: RoundedRectangleBorder(side: const BorderSide(color: AppColors.contour), borderRadius: BorderRadius.circular(8)),
@@ -92,6 +102,7 @@ class _TripCard extends StatelessWidget {
                         spacing: 18,
                         runSpacing: 6,
                         children: [
+                          if (inProgress) InfoChip(key: const Key('trip-in-progress'), icon: Icons.near_me, label: l10n.tripsInProgress, color: AppColors.attention),
                           InfoChip(icon: Icons.event_outlined, label: Fmt.dateRange(trip.startDate, trip.endDate)),
                           InfoChip(icon: Icons.wb_sunny_outlined, label: l10n.tripsDays(trip.dayCount)),
                           InfoChip(icon: Icons.place_outlined, label: l10n.tripsStops(trip.stopCount)),

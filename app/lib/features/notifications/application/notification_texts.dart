@@ -41,6 +41,7 @@ String notificationRoute(AppNotification n) {
     NotificationKind.settlementAdded => '?section=${TripSection.budget.name}',
     NotificationKind.attachmentAdded => '?section=${TripSection.documents.name}',
     NotificationKind.proposalAdded || NotificationKind.proposalClosed => '?section=${TripSection.proposals.name}',
+    NotificationKind.tripChanged => '?section=${TripSection.plan.name}',
     _ => '',
   };
   return '/trips/${n.tripId}$section';

@@ -13,6 +13,7 @@ import '../application/trip_controller.dart';
 import '../application/offline_map.dart';
 import '../application/offline_sync.dart';
 import '../application/trip_live.dart';
+import '../application/trip_today.dart';
 import '../data/trip_models.dart';
 import '../data/trip_realtime.dart';
 import '../data/trips_repository.dart';
@@ -32,17 +33,20 @@ import 'memory_dialog.dart';
 import 'photos_view.dart';
 import 'offline_map_dialog.dart';
 import 'proposals_view.dart';
+import 'today_view.dart';
 import 'trip_form_dialog.dart';
 
-/// Sezioni della schermata del viaggio.
-enum TripSection { plan, budget, lists, proposals, documents, photos }
+/// Sezioni della schermata del viaggio. [today] c'è solo mentre il viaggio è in corso.
+enum TripSection { today, plan, budget, lists, proposals, documents, photos }
 
 /// Pianificazione di un viaggio: elenco delle giornate e percorso della giornata scelta, spese e documenti.
 class TripScreen extends ConsumerStatefulWidget {
-  const TripScreen({super.key, required this.tripId, this.initialSection = TripSection.plan});
+  const TripScreen({super.key, required this.tripId, this.initialSection});
 
   final String tripId;
-  final TripSection initialSection;
+
+  /// Sezione da aprire; null = "Oggi" se il viaggio è in corso, altrimenti il programma.
+  final TripSection? initialSection;
 
   @override
   ConsumerState<TripScreen> createState() => _TripScreenState();
@@ -50,7 +54,9 @@ class TripScreen extends ConsumerStatefulWidget {
 
 class _TripScreenState extends ConsumerState<TripScreen> {
   String? _selectedDayId;
-  late var _section = widget.initialSection;
+
+  /// Sezione scelta; null finché il viaggio non è caricato (vedi [TripScreen.initialSection]).
+  late TripSection? _section = widget.initialSection;
 
   /// Su schermi stretti mostra la mappa al posto dell'elenco delle tappe.
   var _showMap = false;
@@ -149,10 +155,15 @@ class _TripScreenState extends ConsumerState<TripScreen> {
         final width = MediaQuery.sizeOf(context).width;
         final compact = width < Breakpoints.medium;
         final day = _selectedDay(trip);
+        final inProgress = isTripInProgress(trip, ref.watch(tripClockProvider)());
+        var current = _section ?? (inProgress ? TripSection.today : TripSection.plan);
+        // Finito il viaggio (o cambiate le date) "Oggi" sparisce: si torna al programma.
+        if (current == TripSection.today && !inProgress) current = TripSection.plan;
         final tabs = _SectionTabs(
           trip: trip,
           compact: compact,
-          selected: _section,
+          today: inProgress,
+          selected: current,
           onSelect: (section) => setState(() => _section = section),
         );
         final header = _TripHeader(
@@ -165,7 +176,14 @@ class _TripScreenState extends ConsumerState<TripScreen> {
           onLodgings: () => showLodgingsSheet(context, trip.id),
           onDelete: () => _delete(trip),
         );
-        final section = switch (_section) {
+        final section = switch (current) {
+          TripSection.today => TodayView(
+              trip: trip,
+              onOpenPlan: (day) => setState(() {
+                _section = TripSection.plan;
+                _selectedDayId = day.id;
+              }),
+            ),
           TripSection.budget => BudgetView(trip: trip),
           TripSection.lists => ChecklistView(trip: trip, me: me),
           TripSection.proposals => ProposalsView(trip: trip, me: me),
@@ -257,10 +275,13 @@ class _TripScreenState extends ConsumerState<TripScreen> {
 /// Programma, spese, liste, proposte, documenti e foto del viaggio, in una riga sotto l'intestazione: lì ci stanno
 /// con icona e nome in tutte le lingue (nell'intestazione, accanto al nome del viaggio, non ci starebbero).
 class _SectionTabs extends ConsumerWidget {
-  const _SectionTabs({required this.trip, required this.compact, required this.selected, required this.onSelect});
+  const _SectionTabs({required this.trip, required this.compact, required this.today, required this.selected, required this.onSelect});
 
   final Trip trip;
   final bool compact;
+
+  /// Il viaggio è in corso: c'è anche "Oggi", per primo.
+  final bool today;
   final TripSection selected;
   final ValueChanged<TripSection> onSelect;
 
@@ -279,6 +300,7 @@ class _SectionTabs extends ConsumerWidget {
       segments: compact
           // Su mobile quattro o cinque etichette non stanno: icone, con il nome come suggerimento.
           ? [
+              if (today) ButtonSegment(value: TripSection.today, icon: const Icon(Icons.near_me_outlined), tooltip: l10n.tripSectionToday),
               ButtonSegment(value: TripSection.plan, icon: const Icon(Icons.route_outlined), tooltip: l10n.tripSectionPlan),
               ButtonSegment(value: TripSection.budget, icon: const Icon(Icons.account_balance_wallet_outlined), tooltip: l10n.tripSectionBudget),
               ButtonSegment(value: TripSection.lists, icon: const Icon(Icons.checklist), tooltip: l10n.tripSectionLists),
@@ -291,6 +313,7 @@ class _SectionTabs extends ConsumerWidget {
               if (photos) ButtonSegment(value: TripSection.photos, icon: const Icon(Icons.photo_library_outlined), tooltip: l10n.tripSectionPhotos),
             ]
           : [
+              if (today) ButtonSegment(value: TripSection.today, icon: icon(Icons.near_me_outlined), label: Text(l10n.tripSectionToday)),
               ButtonSegment(value: TripSection.plan, icon: icon(Icons.route_outlined), label: Text(l10n.tripSectionPlan)),
               ButtonSegment(value: TripSection.budget, icon: icon(Icons.account_balance_wallet_outlined), label: Text(l10n.tripSectionBudget)),
               ButtonSegment(value: TripSection.lists, icon: icon(Icons.checklist), label: Text(l10n.tripSectionLists)),
