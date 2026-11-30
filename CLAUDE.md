@@ -1,0 +1,88 @@
+# Travel Planner
+
+Pianificatore di viaggi per un gruppo di amici: luoghi salvati, viaggi divisi in giornate con tappe, tratte a
+piedi/bici/auto/mezzi pubblici, ottimizzazione dell'ordine, modifiche insieme in tempo reale, uso offline su
+Android, spese con saldi, documenti e spese lette dagli scontrini. Accesso solo su invito.
+
+La documentazione per gli utenti e per chi installa è in `docs/` (sito su GitHub Pages): leggere lì prima di
+cambiare comportamenti già descritti, e aggiornarla insieme al codice.
+
+## Stato
+
+- Milestone M0–M13 completate e unite in `main` (ultima: M13, spese dagli scontrini, 2026-11-30).
+- Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
+  collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
+- Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
+
+## Struttura
+
+| Cartella | Contenuto |
+|---|---|
+| `app/` | Flutter 3.50.1, web e Android (niente iOS). `lib/core` (api Dio, offline, mappe, tema, l10n), `lib/features/{auth,admin,home,places,trips}` |
+| `app/lib/features/trips/receipts/` | lettura scontrini: `receipt_parser.dart` (Dart puro), scanner ML Kit (`_io`) / non disponibile (`_web`) |
+| `backend/` | .NET 10: `TravelPlanner.Api` (endpoint minimal API, SignalR, auth), `.Application`, `.Domain`, `.Infrastructure` (EF Core + Npgsql + NetTopologySuite, Valhalla/OTP/Photon, OR-Tools, MailKit) |
+| `backend/tests/TravelPlanner.Tests` | integration test con Postgres/PostGIS in Testcontainers |
+| `infra/` | compose di produzione e sviluppo, Caddyfile, `regions/*.env`, `photon/`, `scripts/` (deploy, restore, build-region, build-basemap, build-geocoding) |
+| `docs/` | sito Zensical (`mkdocs.yml`); `docs/prepare.py` copia golden e font prima della build |
+| `.github/workflows/` | `app`, `backend` (rami), `images` (main e tag → GHCR), `docs` (Pages) |
+
+Scelte da rispettare:
+- Servizi di percorso e ricerca (Valhalla, OpenTripPlanner, Photon) **facoltativi**: senza, l'API stima le tratte
+  e usa l'istanza Photon di riserva. Le zone coperte arrivano da `GET /api/regions`.
+- Offline con **sembast** (JSON) e un intercettore Dio con cache e coda; i file grandi (mappe offline, foto in coda)
+  stanno in file nella cartella privata dell'app, non in sembast.
+- Configurazione della mappa servita dall'API (`GET /api/map`): l'app non si ricompila per cambiarla.
+- Scontrini letti **solo sul telefono** (ML Kit via Google Play services, nessun servizio esterno). Il
+  riconoscimento del testo del plugin è sostituito in `app/android/app/build.gradle.kts` con la versione Play
+  services (quella inclusa pesa ~11 MB per architettura).
+
+## Comandi
+
+Flutter è in `~/flutter/bin`, non nel PATH di Git Bash: `export PATH="$PATH:$HOME/flutter/bin"`.
+
+```bash
+# sviluppo
+docker compose -f infra/docker-compose.dev.yml --env-file infra/.env up -d   # Postgres/PostGIS, Mailpit (:8025)
+dotnet run --project backend/src/TravelPlanner.Api                          # http://localhost:5147
+cd app && flutter run -d chrome
+
+# test
+dotnet test backend                       # serve Docker
+cd app && flutter analyze && flutter test
+flutter test --update-goldens test/goldens_test.dart   # dopo modifiche volute all'interfaccia
+
+# Android
+flutter build apk --release --split-per-abi --dart-define=API_BASE_URL=https://<dominio>
+
+# documentazione
+pip install -r docs/requirements.txt && python docs/prepare.py && zensical build --strict
+```
+
+Testi dell'app: `app/lib/l10n/app_it.arb` e `app_en.arb`, poi `flutter gen-l10n`; nel codice si usa il getter
+globale `l10n`. Il server traduce i messaggi italiani in inglese al confine HTTP (`messages.en.json`).
+
+## Convenzioni
+
+- Testi per l'utente, commenti, documentazione e riepiloghi finali **in italiano**; identificatori in inglese.
+- Flutter 3.50: importare `package:material_ui/material_ui.dart` (`flutter/material.dart` è deprecato).
+- Ogni schermata ha golden desktop (1440×900) e mobile (390×844) in `app/test/goldens/`: rigenerarli e
+  **guardarli** prima del commit. In CI i golden non girano (generati su Windows).
+- Nuove letture di scontrini: file JSON in `app/test/fixtures/receipts/` (`expected` + `lines` copiate dall'app
+  con "Copia il testo letto"); mai foto nel repository.
+- Git:
+  - un ramo per milestone o correzione (`feature/m14-...`, `fix/...`), commit in italiano;
+  - i commit terminano con `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`;
+  - merge in `main` (`--no-ff`, messaggio "Merge Mxx: ...") **solo quando l'utente lo chiede**;
+  - il push lo fa l'utente.
+
+## Insidie dell'ambiente (Windows, Git Bash)
+
+- Heredoc con apostrofi italiani si rompono in Bash: scrivere file e script con Write, poi eseguirli.
+- Git Bash converte argomenti come `/photon/...` in percorsi Windows: per i comandi docker usare
+  `MSYS2_ARG_CONV_EXCL="/photon"` (non `MSYS_NO_PATHCONV`, che rompe altro). `docker compose -v C:/...` non
+  funziona: usare cartelle sotto `infra/data/`.
+- Nei widget test le operazioni dirette su sembast vanno in `inFakeTime(tester, ...)` (`test/helpers.dart`), non
+  in `runAsync`.
+- Build Android di rilascio: `proguard-rules.pro` serve per R8 (modelli ML Kit non inclusi) e il lint di
+  rilascio è spento perché si blocca su `image_picker_android`. L'SDK Android è installato.
+- In sviluppo OTP è sulla porta 8090 (la 8080 è occupata da un altro container).
