@@ -237,7 +237,7 @@ class FakeTripsRepository implements TripsRepository {
   /// Zone coperte dichiarate dal server finto (vuoto = nessuna, come in un'installazione senza REGIONS).
   final List<CoverageRegion> coverage;
 
-  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false, bool withBudget = false, bool withChecklist = false, this.expensesUrl, this.basemapConfig, this.coverage = const [], this.forecast = const TripWeather(available: false), this.album = const TripPhotos(available: false)}) {
+  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false, bool withBudget = false, bool withChecklist = false, this.expensesUrl, this.budget, this.basemapConfig, this.coverage = const [], this.forecast = const TripWeather(available: false), this.album = const TripPhotos(available: false)}) {
     if (empty) return;
     if (withBudget) _sampleBudget();
     if (withChecklist) _sampleChecklist();
@@ -371,6 +371,7 @@ class FakeTripsRepository implements TripsRepository {
       lodgings: [for (final l in _lodgings..sort((a, b) => a.checkIn.compareTo(b.checkIn))) l.toModel()],
       expenses: List.of(expenses), attachments: List.of(attachments),
       checklist: [for (final i in checklist) i.toModel(_person)],
+      budget: budget,
     );
   }
 
@@ -635,6 +636,14 @@ class FakeTripsRepository implements TripsRepository {
   @override
   Future<Trip> setExpensesLink(String tripId, String? url) async {
     expensesUrl = url;
+    return _changed();
+  }
+
+  TripBudget? budget;
+
+  @override
+  Future<Trip> setBudget(String tripId, TripBudget? budget, {int? baseVersion}) async {
+    this.budget = budget == null || budget.isEmpty ? null : budget;
     return _changed();
   }
 

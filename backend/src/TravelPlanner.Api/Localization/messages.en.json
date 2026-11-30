@@ -123,5 +123,8 @@
   "La persona incaricata deve partecipare al viaggio.": "The person in charge must be on the trip.",
   "La scadenza si indica solo per le cose da fare.": "A due date can only be set on to-do items.",
   "Una voce per ognuno si usa solo nei bagagli.": "An item for everyone is only used in packing.",
-  "questa voce": "this item"
+  "questa voce": "this item",
+  "Il budget deve essere maggiore di zero, con al massimo due decimali.": "The budget must be greater than zero, with at most two decimals.",
+  "Indica al massimo un budget per ogni categoria di spesa (i rimborsi non ne hanno).": "Give at most one budget for each expense category (reimbursements have none).",
+  "il budget": "the budget"
 }

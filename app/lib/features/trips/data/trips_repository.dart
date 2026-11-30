@@ -120,6 +120,10 @@ class TripsRepository {
   Future<Trip> setExpensesLink(String tripId, String? url) async =>
       _trip(await callApi(() => _dio.put('/api/trips/$tripId/expenses-link', data: {'url': url})));
 
+  /// Imposta il budget previsto; null (o vuoto) lo toglie.
+  Future<Trip> setBudget(String tripId, TripBudget? budget, {int? baseVersion}) async => _trip(await callApi(
+      () => _dio.put('/api/trips/$tripId/budget', data: {...?budget?.toJson(), 'baseVersion': ?baseVersion})));
+
   /// Nuova spesa con un id generato qui: se la richiesta parte di nuovo (es. dalla coda offline) non si duplica.
   /// Chi deve collegarle qualcosa subito dopo (es. la foto dello scontrino) passa il proprio [id].
   Future<Trip> createExpense(String tripId, ExpenseDraft draft, {String? id}) async =>

@@ -186,7 +186,8 @@ void main() {
       await openSection(tester, 'Spese');
       expect(tester.widget<Text>(find.byKey(const Key('budget-total'))).data, '877,05 €');
 
-      await tester.ensureVisible(find.byKey(const Key('settle-all')));
+      // Con il budget sopra i saldi il pulsante può essere fuori schermo.
+      await tester.ensureVisible(find.byKey(const Key('settle-all'), skipOffstage: false));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('settle-all')));
       await tester.pumpAndSettle();

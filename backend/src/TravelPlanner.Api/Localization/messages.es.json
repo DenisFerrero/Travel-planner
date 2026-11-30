@@ -123,5 +123,8 @@
   "La persona incaricata deve partecipare al viaggio.": "La persona encargada debe participar en el viaje.",
   "La scadenza si indica solo per le cose da fare.": "La fecha límite solo se indica en los pendientes.",
   "Una voce per ognuno si usa solo nei bagagli.": "Un elemento para cada uno solo se usa en el equipaje.",
-  "questa voce": "este elemento"
+  "questa voce": "este elemento",
+  "Il budget deve essere maggiore di zero, con al massimo due decimali.": "El presupuesto debe ser mayor que cero, con dos decimales como máximo.",
+  "Indica al massimo un budget per ogni categoria di spesa (i rimborsi non ne hanno).": "Indica como máximo un presupuesto por cada categoría de gasto (los reembolsos no tienen).",
+  "il budget": "el presupuesto"
 }

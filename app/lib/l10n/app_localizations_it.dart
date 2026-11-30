@@ -2378,4 +2378,103 @@ class AppLocalizationsIt extends AppLocalizations {
   String notifChecklistAssigned(String actor, String subject) {
     return '$actor ti ha affidato “$subject”';
   }
+
+  @override
+  String get linkConnect => 'Collega';
+
+  @override
+  String get budgetPlanTitle => 'Budget previsto';
+
+  @override
+  String get budgetPlanSet => 'Fissa un budget';
+
+  @override
+  String get budgetPlanEdit => 'Modifica il budget';
+
+  @override
+  String get budgetPlanHelp =>
+      'Quanto pensate di spendere, deciso insieme prima di partire. Si confronta con le spese man mano che arrivano.';
+
+  @override
+  String get budgetPlanForGroup => 'Per il gruppo';
+
+  @override
+  String get budgetPlanForPerson => 'A persona';
+
+  @override
+  String get budgetPlanTotal => 'Totale';
+
+  @override
+  String get budgetPlanByCategory => 'Per categoria';
+
+  @override
+  String get budgetPlanByCategoryHelp =>
+      'Facoltativo. Senza totale, il budget è la somma delle categorie.';
+
+  @override
+  String get budgetPlanRemove => 'Togli il budget';
+
+  @override
+  String get budgetPlanErrAmount =>
+      'Gli importi devono essere maggiori di zero, con al massimo due decimali.';
+
+  @override
+  String get budgetPlanErrEmpty => 'Indica il totale o almeno una categoria.';
+
+  @override
+  String get budgetPlanGroupNote => 'Per il gruppo';
+
+  @override
+  String budgetPlanPerPersonNote(String amount, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count persone',
+      one: '1 persona',
+    );
+    return '$amount a persona, $_temp0';
+  }
+
+  @override
+  String budgetPlanGroupEquivalent(String amount, int count) {
+    return '$amount per il gruppo ($count persone)';
+  }
+
+  @override
+  String budgetPlanPersonEquivalent(String amount) {
+    return '$amount a persona';
+  }
+
+  @override
+  String budgetPlanSpentOf(String spent, String planned) {
+    return 'Speso $spent di $planned';
+  }
+
+  @override
+  String budgetPlanLeft(String amount) {
+    return 'Restano $amount';
+  }
+
+  @override
+  String budgetPlanOver(String amount) {
+    return 'Sforato di $amount';
+  }
+
+  @override
+  String budgetPlanForecast(String amount) {
+    return 'A questo ritmo, $amount a fine viaggio';
+  }
+
+  @override
+  String get offlineEditBudget => 'Modifica del budget';
+
+  @override
+  String notifBudgetAlmostReached(String amount) {
+    return 'Le spese hanno superato il 90% del budget ($amount)';
+  }
+
+  @override
+  String notifBudgetExceeded(String amount) {
+    return 'Le spese hanno superato il budget ($amount)';
+  }
 }

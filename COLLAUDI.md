@@ -300,6 +300,18 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 - [ ] **C-244 Copia del viaggio.** Copiare un viaggio con voci fatte e non. Atteso: restano quelle da fare e
   quelle per ognuno, senza spunte né incaricati, scadenze spostate.
 
+## 26. Budget previsto 👥
+
+- [ ] **C-250 Prima di partire.** Fissare 300 € a persona con 150 per l'alloggio, senza spese. Atteso: la scheda
+  mostra 0 di 900 € (3 persone) e la barra dell'alloggio; sull'altro telefono compare subito.
+- [ ] **C-251 Soglie.** Aggiungere spese fino a superare il 90% e poi il budget. Atteso: barra arancione e poi
+  rossa, "Sforato di…"; gli altri ricevono una notifica per soglia, che apre le Spese, e non a ogni spesa.
+- [ ] **C-252 A viaggio in corso.** Il secondo giorno di un viaggio di tre con qualche spesa. Atteso: la riga
+  "A questo ritmo" con la stima a fine viaggio, arancione se supera il budget.
+- [ ] **C-253 Offline e ruoli.** Cambiare il budget in modalità aereo; provarlo da un partecipante in sola lettura.
+  Atteso: offline subito e inviato al ritorno della rete; in sola lettura si vede ma non si cambia.
+- [ ] **C-254 Copia.** Copiare il viaggio. Atteso: il budget passa alla copia.
+
 ---
 
 ## Esiti

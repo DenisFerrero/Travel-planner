@@ -69,6 +69,12 @@ nello stesso ordine di `SplitBetween`; il server controlla che gli importi facci
 nell'app (`BudgetSummary.splitWeighted`) ripartendo l'importo nella valuta del viaggio in proporzione ai pesi: parti
 arrotondate per difetto e centesimi avanzati a chi ha il resto più grande, a parità in ordine di id.
 
+**Budget previsto.** `Trip.Budget` (`TripBudget`: `Total`, `PerPerson`, `Categories`), colonna `jsonb`, null se non
+c'è; si imposta con `PUT /api/trips/{id}/budget` (corpo vuoto = togliere) ed entra nel registro come entità
+`budget`, che non genera notifiche di programma. Il confronto con lo speso si calcola nell'app (`BudgetPlan`). Il
+server, salvando una spesa, confronta lo speso prima e dopo con il budget del gruppo (`TripBudget.GroupTotal`) e
+notifica tutti solo quando si supera una soglia (`BudgetAlmostReached` al 90%, `BudgetExceeded` al 100%).
+
 **Liste.** `ChecklistItem` (`Kind` `Todo` o `Packing`) con `SortOrder` per lista; una voce del gruppo tiene chi
 l'ha fatta (`DoneByUserId`, `DoneAt`), una per ognuno l'elenco di chi l'ha spuntata (`CheckedBy`, `uuid[]`). Le
 spunte hanno un percorso a parte (`PUT`/`DELETE /api/trips/{id}/checklist/{item}/done/{user}`) che vale solo per
