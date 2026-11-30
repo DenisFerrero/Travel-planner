@@ -1030,6 +1030,59 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get weatherClear => 'Clear';
+
+  @override
+  String get weatherPartlyCloudy => 'Partly cloudy';
+
+  @override
+  String get weatherCloudy => 'Cloudy';
+
+  @override
+  String get weatherFog => 'Fog';
+
+  @override
+  String get weatherDrizzle => 'Drizzle';
+
+  @override
+  String get weatherRain => 'Rain';
+
+  @override
+  String get weatherShowers => 'Showers';
+
+  @override
+  String get weatherSnow => 'Snow';
+
+  @override
+  String get weatherThunderstorm => 'Thunderstorm';
+
+  @override
+  String weatherRainChance(int percent) {
+    return 'rain $percent%';
+  }
+
+  @override
+  String weatherAt(String place) {
+    return 'Forecast for $place';
+  }
+
+  @override
+  String weatherSource(String source) {
+    return 'Weather: $source';
+  }
+
+  @override
+  String weatherOutdoor(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Rain likely: consider moving the $count outdoor stops',
+      one: 'Rain likely: consider moving the outdoor stop',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get dayOptimize => 'Optimise the order';
 
   @override

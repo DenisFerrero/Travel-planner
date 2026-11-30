@@ -753,6 +753,47 @@
       }
     }
   },
+  "weatherClear": "Sereno",
+  "weatherPartlyCloudy": "Poco nuvoloso",
+  "weatherCloudy": "Nuvoloso",
+  "weatherFog": "Nebbia",
+  "weatherDrizzle": "Pioviggine",
+  "weatherRain": "Pioggia",
+  "weatherShowers": "Rovesci",
+  "weatherSnow": "Neve",
+  "weatherThunderstorm": "Temporale",
+  "weatherRainChance": "pioggia {percent}%",
+  "@weatherRainChance": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "weatherAt": "Previsione per {place}",
+  "@weatherAt": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "weatherSource": "Meteo: {source}",
+  "@weatherSource": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "weatherOutdoor": "{count, plural, =1{Pioggia probabile: valuta di spostare la tappa all’aperto} other{Pioggia probabile: valuta di spostare le {count} tappe all’aperto}}",
+  "@weatherOutdoor": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dayOptimize": "Ottimizza l’ordine",
   "anchorSuggested": "Consigliato dai pernottamenti",
   "anchorLodging": "Pernottamento scelto",

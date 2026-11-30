@@ -89,6 +89,20 @@ void main() {
       expect(() => trips.get('t-2'), throwsA(isA<ApiException>().having((e) => e.message, 'message', contains('non sono salvati sul dispositivo'))));
     });
 
+    test('senza rete resta l’ultima previsione meteo scaricata', () async {
+      server.handle = (_) => (200, {
+            'available': true,
+            'source': 'Open-Meteo.com',
+            'days': [
+              {'dayId': 'd-1', 'date': '2027-04-10', 'place': 'Colosseo', 'code': 0, 'temperatureMax': 22.0, 'temperatureMin': 13.0},
+            ],
+          });
+      await trips.weather('t-1');
+      server.online = false;
+
+      expect((await trips.weather('t-1')).forDay('d-1')!.temperatureMax, 22);
+    });
+
     test('modifica offline: subito visibile, in coda e inviata al ritorno della rete con la versione di partenza', () async {
       await trips.get('t-1');
       server.online = false;

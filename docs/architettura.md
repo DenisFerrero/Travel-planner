@@ -55,6 +55,10 @@ calcoli degli orari) e vanno in una coda inviata al ritorno della rete, con la l
 **Servizi esterni facoltativi.** Valhalla, OpenTripPlanner e Photon possono mancare o non rispondere: l'API
 passa a stime dichiarate come tali e riprova da sola; la ricerca dei luoghi ripiega su un'istanza di riserva.
 
+**Meteo.** `WeatherService` sceglie un punto per giornata (prima tappa, partenza, altrimenti la prima tappa del
+viaggio), raggruppa le giornate per zona e chiede a `IWeatherProvider` (Open-Meteo) un intervallo di date per
+zona, con cache in memoria. L'app tiene la risposta nella cache offline come le altre letture.
+
 **Rimborsi.** Un rimborso è una spesa di categoria `Settlement` pagata da chi restituisce e divisa solo con chi
 riceve: così passa per la stessa API, la coda offline e il registro modifiche delle spese. I saldi la contano, il
 totale speso e le categorie no.
