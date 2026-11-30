@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Domain.Auth;
+using TravelPlanner.Domain.Notifications;
 using TravelPlanner.Domain.Places;
 using TravelPlanner.Domain.Routing;
 using TravelPlanner.Domain.Trips;
@@ -39,6 +40,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<TripChange> TripChanges => Set<TripChange>();
 
     public DbSet<RouteCacheEntry> RouteCache => Set<RouteCacheEntry>();
+
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     public async Task UpsertRouteCacheAsync(RouteCacheEntry entry, CancellationToken cancellationToken = default) =>
         await Database.ExecuteSqlAsync($"""
