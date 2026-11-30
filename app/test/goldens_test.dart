@@ -254,6 +254,20 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/photos_$name.png'));
     });
 
+    goldenTest('mappa delle foto - $name', (tester) async {
+      final platform = FakePhotosPlatform();
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(album: sampleAlbum),
+          overrides: [photosPlatformProvider.overrideWithValue(platform)]);
+      platform.images.addAll(await photoTiles(tester));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Foto').evaluate().isEmpty ? find.text('Foto') : find.byTooltip('Foto'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Mappa').evaluate().isEmpty ? find.text('Mappa') : find.byTooltip('Mappa'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/photos_map_$name.png'));
+    });
+
     goldenTest('spese - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'),
           trips: FakeTripsRepository(withHotel: true, withBudget: true, expensesUrl: 'https://tricount.com/tRomaPrimavera2027'));

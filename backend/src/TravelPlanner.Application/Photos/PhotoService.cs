@@ -186,20 +186,27 @@ public class PhotoService(
         // Due caricamenti insieme: vince il primo album salvato (l'altro resta vuoto in Immich).
         var saved = await db.Trips.Where(t => t.Id == tripId && t.PhotoAlbumId == null).ExecuteUpdateAsync(s => s.SetProperty(t => t.PhotoAlbumId, created), ct);
         var albumId = saved == 1 ? created : (await db.Trips.AsNoTracking().Where(t => t.Id == tripId).Select(t => t.PhotoAlbumId).FirstAsync(ct))!;
-        await library.ShareAlbumAsync(albumId, [.. trip.Members.Select(m => m.User.Email)], ct);
-        cache.Set(ShareKey(tripId), true, options.Value.ShareRefresh);
+        var emails = trip.Members.Select(m => m.User.Email).ToList();
+        await library.ShareAlbumAsync(albumId, emails, ct);
+        cache.Set(ShareKey(tripId), SharedWith(emails), options.Value.ShareRefresh);
         return albumId;
     }
 
-    /// <summary>I partecipanti aggiunti dopo la creazione dell'album lo ricevono alla prima lettura successiva.</summary>
+    /// <summary>
+    /// I partecipanti aggiunti dopo la creazione dell'album lo ricevono alla prima lettura successiva. Con gli stessi
+    /// partecipanti si ricondivide solo ogni <see cref="PhotosOptions.ShareRefresh"/>, per chi crea l'account Immich dopo.
+    /// </summary>
     private async Task ShareIfDueAsync(Guid tripId, string albumId, CancellationToken ct)
     {
-        if (cache.TryGetValue(ShareKey(tripId), out _))
-            return;
         var emails = await db.TripMembers.AsNoTracking().Where(m => m.TripId == tripId).Select(m => m.User.Email).ToListAsync(ct);
+        if (cache.TryGetValue(ShareKey(tripId), out string? shared) && shared == SharedWith(emails))
+            return;
         await library.ShareAlbumAsync(albumId, emails, ct);
-        cache.Set(ShareKey(tripId), true, options.Value.ShareRefresh);
+        cache.Set(ShareKey(tripId), SharedWith(emails), options.Value.ShareRefresh);
     }
+
+    private static string SharedWith(IEnumerable<string> emails) =>
+        string.Join(',', emails.Select(e => e.ToLowerInvariant()).Order(StringComparer.Ordinal));
 
     private IEnumerable<PhotoDto> Place(Trip trip, IReadOnlyList<LibraryPhoto> photos)
     {

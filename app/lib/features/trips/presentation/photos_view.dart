@@ -1,16 +1,24 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/formatting.dart';
 import '../../../core/l10n.dart';
+import '../../../core/offline/connectivity.dart';
+import '../../../core/offline/offline_store.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
+import '../application/offline_sync.dart';
 import '../data/photo_models.dart';
 import '../data/trip_models.dart';
 import '../data/trips_repository.dart';
 import 'documents_view.dart';
+import 'map_background.dart';
 
 /// Foto o video scelto dal telefono, con la data del file.
 typedef PickedPhoto = ({String name, List<int> bytes, DateTime? modifiedAt});
@@ -19,7 +27,22 @@ typedef PickedPhoto = ({String name, List<int> bytes, DateTime? modifiedAt});
 class PhotosPlatform {
   const PhotosPlatform();
 
+  /// Su Android sceglie MainActivity (canale travel_planner/media), che chiede il permesso di leggere la posizione
+  /// dello scatto: con i picker normali Android la toglie dai metadati e la foto non finisce sulla tappa.
+  static const _media = MethodChannel('travel_planner/media');
+
   Future<List<PickedPhoto>> pick() async {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      final files = await _media.invokeListMethod<Map<Object?, Object?>>('pick') ?? const [];
+      return [
+        for (final f in files)
+          (
+            name: f['name']! as String,
+            bytes: f['bytes']! as Uint8List,
+            modifiedAt: f['modifiedAt'] is int ? DateTime.fromMillisecondsSinceEpoch(f['modifiedAt']! as int) : null,
+          ),
+      ];
+    }
     final files = await FilePicker.pickFiles(type: FileType.media);
     return [
       for (final f in files) (name: f.name, bytes: await f.readAsBytes(), modifiedAt: null),
@@ -30,6 +53,12 @@ class PhotosPlatform {
 }
 
 final photosPlatformProvider = Provider<PhotosPlatform>((ref) => const PhotosPlatform());
+
+/// Foto del viaggio in attesa di invio (scelte senza rete o con Immich che non rispondeva).
+final pendingPhotosProvider = StreamProvider.autoDispose.family<List<PendingUpload>, String>((ref, tripId) => ref
+    .watch(offlineStoreProvider)
+    .watchUploads()
+    .map((all) => [for (final u in all) if (u.tripId == tripId && u.kind == PendingUpload.photo) u]));
 
 /// Foto del viaggio dall'album Immich condiviso, raggruppate per giornata e tappa.
 class PhotosView extends ConsumerStatefulWidget {
@@ -45,8 +74,13 @@ class _PhotosViewState extends ConsumerState<PhotosView> {
   /// Caricamento in corso: (caricate, totale).
   (int, int)? _progress;
 
+  /// Foto sulla mappa invece che in elenco.
+  var _map = false;
+
   Trip get trip => widget.trip;
 
+  /// Senza rete, o se il server non risponde, le foto vanno in coda e partono da sole al ritorno della rete
+  /// (cartella privata dell'app, come le foto degli scontrini). Un rifiuto del server (es. formato) si mostra subito.
   Future<void> _upload(TripPhotos current) async {
     final picked = await ref.read(photosPlatformProvider).pick();
     if (picked.isEmpty || !mounted) return;
@@ -55,26 +89,44 @@ class _PhotosViewState extends ConsumerState<PhotosView> {
     String? error = tooLarge.isEmpty ? null : l10n.photosTooLarge(tooLarge.length, current.maxBytes ~/ (1024 * 1024));
     setState(() => _progress = (0, files.length));
     final repository = ref.read(tripsRepositoryProvider);
+    final store = ref.read(offlineStoreProvider);
+    final offline = ref.read(connectivityProvider) == NetworkStatus.offline;
     var done = 0;
+    var queued = 0;
     for (final f in files) {
-      try {
-        await repository.uploadPhoto(trip.id, bytes: f.bytes, fileName: f.name, modifiedAt: f.modifiedAt);
-        done++;
-      } on ApiException catch (e) {
-        error = e.message;
-        break;
+      // Dopo il primo errore di rete anche le altre vanno in coda, senza aspettare un altro errore.
+      var later = offline || queued > 0;
+      if (!later) {
+        try {
+          await repository.uploadPhoto(trip.id, bytes: f.bytes, fileName: f.name, modifiedAt: f.modifiedAt);
+          done++;
+        } on ApiException catch (e) {
+          if (e.statusCode != null && e.statusCode! < 500) {
+            error = e.message;
+            break;
+          }
+          later = true;
+        }
       }
-      if (mounted) setState(() => _progress = (done, files.length));
+      if (later) {
+        await store.enqueueUpload(tripId: trip.id, fileName: f.name, bytes: f.bytes, kind: PendingUpload.photo, modifiedAt: f.modifiedAt);
+        queued++;
+      }
+      if (mounted) setState(() => _progress = (done + queued, files.length));
     }
     if (!mounted) return;
     setState(() => _progress = null);
     ref.invalidate(tripPhotosProvider(trip.id));
-    showMessage(context, error ?? l10n.photosUploaded(done));
+    showMessage(context, error ?? (queued > 0 ? l10n.photosQueued(queued) : l10n.photosUploaded(done)));
   }
 
   @override
   Widget build(BuildContext context) {
     final photos = ref.watch(tripPhotosProvider(trip.id));
+    // Quando parte una foto dalla coda, l'album si ricarica.
+    ref.listen(pendingPhotosProvider(trip.id), (previous, next) {
+      if ((next.value?.length ?? 0) < (previous?.value?.length ?? 0)) ref.invalidate(tripPhotosProvider(trip.id));
+    });
     final compact = MediaQuery.sizeOf(context).width < Breakpoints.medium;
     final padding = EdgeInsets.fromLTRB(compact ? 16 : 24, compact ? 12 : 24, compact ? 16 : 24, 32);
     return switch (photos) {
@@ -109,10 +161,66 @@ class _PhotosViewState extends ConsumerState<PhotosView> {
             label: Text(l10n.photosOpenImmich),
           );
 
+    final pending = _PendingPhotos(tripId: trip.id);
     if (value.photos.isEmpty) {
       return ListView(padding: padding, children: [
+        pending,
         EmptyState(icon: Icons.photo_library_outlined, title: l10n.photosEmptyTitle, message: l10n.photosEmptyBody, action: upload),
       ]);
+    }
+
+    final located = value.photos.where((p) => p.latitude != null && p.longitude != null).toList();
+    final showMap = _map && located.isNotEmpty;
+    final header = [
+      Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(l10n.photosCount(value.photos.length), style: textTheme.titleMedium),
+          upload,
+          ?openAlbum,
+          if (located.isNotEmpty)
+            SegmentedButton<bool>(
+              key: const Key('photos-mode'),
+              showSelectedIcon: false,
+              // Sul telefono solo le icone, così sta nella riga di "Apri in Immich".
+              segments: [
+                ButtonSegment(value: false, icon: const Icon(Icons.grid_view, size: 18), tooltip: compact ? l10n.photosGrid : null,
+                    label: compact ? null : Text(l10n.photosGrid)),
+                ButtonSegment(value: true, icon: const Icon(Icons.map_outlined, size: 18), tooltip: compact ? l10n.photosMap : null,
+                    label: compact ? null : Text(l10n.photosMap)),
+              ],
+              selected: {showMap},
+              onSelectionChanged: (s) => setState(() => _map = s.single),
+            ),
+        ],
+      ),
+      pending,
+    ];
+
+    if (showMap) {
+      final missing = value.photos.length - located.length;
+      return Padding(
+        padding: padding.copyWith(bottom: compact ? 12 : 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ...header,
+            const SizedBox(height: 12),
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: PhotoMap(photos: located, describe: _describe),
+              ),
+            ),
+            if (missing > 0) ...[
+              const SizedBox(height: 6),
+              Text(l10n.photosWithoutPosition(missing), style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+            ],
+          ],
+        ),
+      );
     }
 
     final sections = _sections(value.photos);
@@ -123,16 +231,7 @@ class _PhotosViewState extends ConsumerState<PhotosView> {
         child: ListView(
           padding: padding,
           children: [
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(l10n.photosCount(value.photos.length), style: textTheme.titleMedium),
-                upload,
-                ?openAlbum,
-              ],
-            ),
+            ...header,
             const SizedBox(height: 6),
             Text(l10n.photosHint, style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
             for (final s in sections) ...[
@@ -184,6 +283,159 @@ class _PhotosViewState extends ConsumerState<PhotosView> {
       if (taken != null) '${Fmt.shortDate(taken)}, ${Fmt.clock(taken.hour * 60 + taken.minute)}',
       ?stop?.name,
     ].join(', ');
+  }
+}
+
+/// Foto in attesa di invio: miniature dal telefono e "Invia ora" (es. dopo che Immich è tornato).
+class _PendingPhotos extends ConsumerWidget {
+  const _PendingPhotos({required this.tripId});
+
+  final String tripId;
+
+  static const _images = {'.jpg', '.jpeg', '.png', '.webp', '.gif'};
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pending = ref.watch(pendingPhotosProvider(tripId)).value ?? const [];
+    if (pending.isEmpty) return const SizedBox.shrink();
+    final textTheme = Theme.of(context).textTheme;
+    final store = ref.watch(offlineStoreProvider);
+    return Container(
+      key: const Key('pending-photos'),
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.contour),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const Icon(Icons.cloud_upload_outlined, size: 20, color: AppColors.water),
+            const SizedBox(width: 8),
+            Expanded(child: Text(l10n.photosPending(pending.length), style: textTheme.titleSmall)),
+            TextButton(
+              key: const Key('send-pending-photos'),
+              onPressed: () => ref.read(offlineSyncProvider.notifier).flush(),
+              child: Text(l10n.photosSendNow),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final u in pending.take(12))
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: SizedBox.square(
+                    dimension: 56,
+                    child: _images.any((e) => u.fileName.toLowerCase().endsWith(e))
+                        ? FutureBuilder<List<int>?>(
+                            future: store.uploadBytes(u.id),
+                            builder: (_, snapshot) => switch (snapshot.data) {
+                              final bytes? => Image.memory(Uint8List.fromList(bytes), fit: BoxFit.cover, cacheWidth: 160,
+                                  errorBuilder: (_, _, _) => const _PendingTile(icon: Icons.image_outlined)),
+                              _ => const _PendingTile(icon: Icons.image_outlined),
+                            },
+                          )
+                        : const _PendingTile(icon: Icons.videocam_outlined),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PendingTile extends StatelessWidget {
+  const _PendingTile({required this.icon});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(color: AppColors.contour, child: Icon(icon, color: AppColors.muted));
+}
+
+/// Foto con la posizione dello scatto sulla mappa: miniature che aprono la foto a tutto schermo.
+class PhotoMap extends ConsumerWidget {
+  const PhotoMap({super.key, required this.photos, required this.describe});
+
+  final List<TripPhoto> photos;
+  final String Function(TripPhoto) describe;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final platform = ref.watch(photosPlatformProvider);
+    final background = ref.watch(mapAttributionProvider);
+    final points = [for (final p in photos) LatLng(p.latitude!, p.longitude!)];
+    return FlutterMap(
+      key: ValueKey(photos.map((p) => p.id).join(',')),
+      options: MapOptions(
+        backgroundColor: AppColors.paper,
+        initialCameraFit: points.length == 1 ? null : CameraFit.coordinates(coordinates: points, padding: const EdgeInsets.all(48), maxZoom: 17),
+        initialCenter: points.first,
+        initialZoom: 16,
+        interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+      ),
+      children: [
+        const MapBackground(),
+        MarkerLayer(
+          markers: [
+            for (final (i, p) in photos.indexed)
+              Marker(
+                point: points[i],
+                width: 52,
+                height: 52,
+                child: Semantics(
+                  label: describe(p),
+                  button: true,
+                  child: GestureDetector(
+                    key: Key('photo-map-${p.id}'),
+                    onTap: () => showPhotoViewer(context, photos, i, describe),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.contour,
+                        border: Border.all(color: Colors.white, width: 3),
+                        borderRadius: BorderRadius.circular(8),
+                        boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 5, offset: Offset(0, 2))],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(5),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image(
+                              image: platform.image(p.thumbnailUrl),
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined, color: AppColors.muted, size: 20),
+                            ),
+                            if (p.isVideo) const Icon(Icons.play_circle_outline, color: Colors.white, size: 22),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        if (background != null)
+          Align(
+            alignment: Alignment.topLeft,
+            child: Container(
+              margin: const EdgeInsets.all(6),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(color: AppColors.surface.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(4)),
+              child: Text(background, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+            ),
+          ),
+      ],
+    );
   }
 }
 

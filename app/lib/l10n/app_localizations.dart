@@ -3435,6 +3435,48 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Gli importi superano il totale di {amount}.'**
   String expenseAmountsOver(String amount);
+
+  /// No description provided for @photosQueued.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 foto in coda: partirà appena torna la rete.} other{{count} foto in coda: partiranno appena torna la rete.}}'**
+  String photosQueued(int count);
+
+  /// No description provided for @photosPending.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 foto in attesa di invio} other{{count} foto in attesa di invio}}'**
+  String photosPending(int count);
+
+  /// No description provided for @photosSendNow.
+  ///
+  /// In it, this message translates to:
+  /// **'Invia ora'**
+  String get photosSendNow;
+
+  /// No description provided for @photoUploadLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Foto “{name}”'**
+  String photoUploadLabel(String name);
+
+  /// No description provided for @photosGrid.
+  ///
+  /// In it, this message translates to:
+  /// **'Elenco'**
+  String get photosGrid;
+
+  /// No description provided for @photosMap.
+  ///
+  /// In it, this message translates to:
+  /// **'Mappa'**
+  String get photosMap;
+
+  /// No description provided for @photosWithoutPosition.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 foto senza posizione non è sulla mappa.} other{{count} foto senza posizione non sono sulla mappa.}}'**
+  String photosWithoutPosition(int count);
 }
 
 class _AppLocalizationsDelegate

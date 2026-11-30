@@ -117,7 +117,12 @@
   "transitWalk": "Walk",
   "transitCableCar": "Cable car",
   "transitThen": "{first}, then {next}",
-  "@transitThen": {"placeholders": {"first": {}, "next": {}}},
+  "@transitThen": {
+    "placeholders": {
+      "first": {},
+      "next": {}
+    }
+  },
   "expenseLodging": "Accommodation",
   "expenseTransport": "Transport",
   "expenseFood": "Food",
@@ -299,7 +304,13 @@
   "dayExpectedEnd": "Expected end {time}",
   "dayExpectedArrival": "Expected arrival {time}",
   "nextDaySuffix": "{days, plural, =1{ (next day)} other{ (after {days} days)}}",
-  "@nextDaySuffix": {"placeholders": {"days": {"type": "int"}}},
+  "@nextDaySuffix": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "dayTravelTime": "{duration} travelling",
   "dayEstimatedSuffix": " (estimated)",
   "dayPartlyEstimatedSuffix": " (partly estimated)",
@@ -557,5 +568,12 @@
   "expenseErrAmounts": "The amounts for each person must add up to the expense total.",
   "expenseAmountsOk": "The amounts add up to the total.",
   "expenseAmountsLeft": "{amount} left to reach the total.",
-  "expenseAmountsOver": "The amounts exceed the total by {amount}."
+  "expenseAmountsOver": "The amounts exceed the total by {amount}.",
+  "photosQueued": "{count, plural, =1{1 photo queued: it will be sent when you're back online.} other{{count} photos queued: they will be sent when you're back online.}}",
+  "photosPending": "{count, plural, =1{1 photo waiting to be sent} other{{count} photos waiting to be sent}}",
+  "photosSendNow": "Send now",
+  "photoUploadLabel": "Photo “{name}”",
+  "photosGrid": "List",
+  "photosMap": "Map",
+  "photosWithoutPosition": "{count, plural, =1{1 photo without a location is not on the map.} other{{count} photos without a location are not on the map.}}"
 }
