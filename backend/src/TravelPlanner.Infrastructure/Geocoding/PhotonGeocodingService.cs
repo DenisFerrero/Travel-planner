@@ -1,6 +1,8 @@
 using System.Globalization;
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using TravelPlanner.Application.Abstractions;
@@ -78,6 +80,21 @@ public class PhotonGeocodingService(HttpClient http, IOptions<GeocodingOptions> 
     }
 
     private async Task<IReadOnlyList<GeocodingResult>> FetchAsync(Uri url, CancellationToken ct)
+    {
+        try
+        {
+            return await FetchOnceAsync(url, ct);
+        }
+        catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.BadRequest && url.OriginalString.Contains("&lang="))
+        {
+            // Ogni istanza conosce solo le lingue con cui è stata importata (quella pubblica: default, de, en, fr):
+            // senza lingua i nomi arrivano come sono scritti sul posto.
+            var withoutLanguage = Regex.Replace(url.OriginalString, "&lang=[^&]*", "");
+            return await FetchOnceAsync(new Uri(withoutLanguage, url.IsAbsoluteUri ? UriKind.Absolute : UriKind.Relative), ct);
+        }
+    }
+
+    private async Task<IReadOnlyList<GeocodingResult>> FetchOnceAsync(Uri url, CancellationToken ct)
     {
         var collection = await http.GetFromJsonAsync<PhotonFeatureCollection>(url, ct) ?? new PhotonFeatureCollection();
         return collection.Features.Select(ToResult).OfType<GeocodingResult>().ToList();

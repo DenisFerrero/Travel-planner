@@ -126,6 +126,20 @@ public class PhotonGeocodingServiceTests
     }
 
     [Fact]
+    public async Task UnsupportedLanguage_RetriesWithoutLanguage()
+    {
+        // Risposta reale dell'istanza pubblica a lang=it.
+        var handler = new RoutingHandler(request => request.RequestUri!.Query.Contains("lang=it")
+            ? (HttpStatusCode.BadRequest, """{"lang":[{"message":"Language is not supported. Supported are: default, de, en, fr"}]}""")
+            : (HttpStatusCode.OK, SearchResponse));
+        var service = CreateService(handler, new GeocodingOptions { FallbackBaseUrl = "https://riserva.test" });
+
+        Assert.Equal(2, (await service.SearchAsync("mole antonelliana", null, null, 5, "it")).Count);
+        Assert.Equal(["https://photon.test/api?q=mole%20antonelliana&limit=5&lang=it", "https://photon.test/api?q=mole%20antonelliana&limit=5"],
+            handler.Requests.Select(u => u.AbsoluteUri));
+    }
+
+    [Fact]
     public async Task Fallback_NotCalledWhenThePrimaryAnswers()
     {
         var handler = new RoutingHandler(_ => (HttpStatusCode.OK, SearchResponse));
