@@ -621,7 +621,7 @@ class _StopRow extends StatelessWidget {
                         height: 28,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: AppColors.ink,
+                          color: AppColors.inkFill,
                           shape: BoxShape.circle,
                           border: Border.all(color: AppColors.trail, width: 3),
                         ),

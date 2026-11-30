@@ -542,7 +542,7 @@ class _Balances extends ConsumerWidget {
         const SizedBox(height: 16),
         Container(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          decoration: BoxDecoration(color: const Color(0xFFFBE3B0), borderRadius: BorderRadius.circular(8)),
+          decoration: BoxDecoration(color: AppColors.highlight, borderRadius: BorderRadius.circular(8)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -688,7 +688,7 @@ class _Initials extends StatelessWidget {
     final initials = parts.take(2).map((p) => p.isEmpty ? '' : p[0].toUpperCase()).join();
     return CircleAvatar(
       radius: radius,
-      backgroundColor: person.isMember ? AppColors.ink : AppColors.contour,
+      backgroundColor: person.isMember ? AppColors.inkFill : AppColors.contour,
       child: Text(
         initials,
         style: TextStyle(color: Colors.white, fontSize: radius * 0.75, fontWeight: FontWeight.w700),
@@ -1352,7 +1352,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
                   label: Text(c.label),
                   selected: _category == c,
                   showCheckmark: false,
-                  selectedColor: AppColors.ink,
+                  selectedColor: AppColors.inkFill,
                   labelStyle: TextStyle(color: _category == c ? Colors.white : AppColors.ink),
                   onSelected: (_) => setState(() => _category = c),
                 ),

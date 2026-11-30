@@ -169,7 +169,7 @@ class _MemberRow extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 18,
-            backgroundColor: AppColors.water,
+            backgroundColor: AppColors.waterFill,
             child: Text(
               member.initials,
               style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800),

@@ -157,7 +157,7 @@ class LodgingMarker extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: AppColors.water,
+          color: AppColors.waterFill,
           borderRadius: BorderRadius.circular(size * 0.28),
           border: Border.all(color: Colors.white, width: 2),
         ),

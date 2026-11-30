@@ -21,7 +21,7 @@ class _Destination {
 
   Widget iconOf(IconData data) => badge == 0
       ? Icon(data)
-      : Badge(label: Text(badge > 99 ? '99+' : '$badge'), backgroundColor: AppColors.trail, textColor: AppColors.ink, child: Icon(data));
+      : Badge(label: Text(badge > 99 ? '99+' : '$badge'), backgroundColor: AppColors.trail, textColor: AppColors.onTrail, child: Icon(data));
 }
 
 /// Navigazione principale: barra in basso su mobile, barra laterale su tablet e desktop.

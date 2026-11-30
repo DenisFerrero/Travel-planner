@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n.dart';
+import '../../../core/theme/app_theme.dart';
 
 DateTime? _date(Object? value) {
   if (value == null) return null;
@@ -22,7 +23,7 @@ enum ExpenseCategory {
   /// Rimborso tra partecipanti: conta nei saldi, non nel totale speso. Non si sceglie nel modulo della spesa.
   settlement('Settlement', Icons.handshake_outlined, Color(0xFF2F7F8A));
 
-  const ExpenseCategory(this.apiName, this.icon, this.color);
+  const ExpenseCategory(this.apiName, this.icon, this._color);
 
   final String apiName;
 
@@ -41,7 +42,10 @@ enum ExpenseCategory {
   /// Categorie da scegliere per una spesa.
   static List<ExpenseCategory> get spending => [for (final c in values) if (!c.isSettlement) c];
   final IconData icon;
-  final Color color;
+  final Color _color;
+
+  /// Colore della categoria, schiarito nel tema scuro.
+  Color get color => AppColors.adapt(_color);
 
   static ExpenseCategory fromApi(String? value) => values.firstWhere((c) => c.apiName == value, orElse: () => other);
 }
@@ -196,10 +200,12 @@ enum AttachmentKind {
   image(Icons.image_outlined, Color(0xFF2F7F8A)),
   text(Icons.description_outlined, Color(0xFF55696D));
 
-  const AttachmentKind(this.icon, this.color);
+  const AttachmentKind(this.icon, this._color);
 
   final IconData icon;
-  final Color color;
+  final Color _color;
+
+  Color get color => AppColors.adapt(_color);
 }
 
 class Attachment {

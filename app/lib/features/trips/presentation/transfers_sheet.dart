@@ -157,7 +157,7 @@ class TransferMarker extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: AppColors.ink,
+          color: AppColors.inkFill,
           borderRadius: BorderRadius.circular(size / 2),
           border: Border.all(color: Colors.white, width: 2),
         ),

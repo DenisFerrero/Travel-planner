@@ -130,7 +130,7 @@ class _RouteEditorState extends ConsumerState<_RouteEditor> {
 
     Widget stopMarker(int number) => Container(
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: AppColors.ink, shape: BoxShape.circle, border: Border.all(color: AppColors.trail, width: 3)),
+          decoration: BoxDecoration(color: AppColors.inkFill, shape: BoxShape.circle, border: Border.all(color: AppColors.trail, width: 3)),
           child: Text('$number', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
         );
 

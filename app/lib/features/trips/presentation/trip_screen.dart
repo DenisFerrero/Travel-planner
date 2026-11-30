@@ -123,7 +123,7 @@ class _TripScreenState extends ConsumerState<TripScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.commonCancel)),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.errorFill),
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(l10n.tripDelete),
           ),
@@ -507,7 +507,7 @@ class _DayList extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.only(bottom: 4),
           child: Material(
-            color: isSelected ? const Color(0xFFFBE3B0) : Colors.transparent,
+            color: isSelected ? AppColors.highlight : Colors.transparent,
             borderRadius: BorderRadius.circular(6),
             child: InkWell(
               borderRadius: BorderRadius.circular(6),
@@ -584,9 +584,9 @@ class _DayStrip extends StatelessWidget {
           final foreground = isSelected ? Colors.white : AppColors.ink;
           final here = [for (final v in viewers) if (v.dayId == day.id) v];
           final chip = Material(
-            color: isSelected ? AppColors.ink : AppColors.surface,
+            color: isSelected ? AppColors.inkFill : AppColors.surface,
             shape: RoundedRectangleBorder(
-              side: BorderSide(color: isSelected ? AppColors.ink : AppColors.contour),
+              side: BorderSide(color: isSelected ? AppColors.inkFill : AppColors.contour),
               borderRadius: BorderRadius.circular(6),
             ),
             child: InkWell(

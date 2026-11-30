@@ -121,7 +121,7 @@ class DayMap extends ConsumerWidget {
                     child: Container(
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: AppColors.ink,
+                        color: AppColors.inkFill,
                         shape: BoxShape.circle,
                         border: Border.all(color: AppColors.trail, width: 3),
                         boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 4, offset: Offset(0, 1))],

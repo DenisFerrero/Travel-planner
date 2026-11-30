@@ -293,6 +293,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get languageSystem => 'Dispositivo';
 
   @override
+  String get accountTheme => 'Tema';
+
+  @override
+  String get themeSystem => 'Dispositivo';
+
+  @override
+  String get themeLight => 'Claro';
+
+  @override
+  String get themeDark => 'Oscuro';
+
+  @override
   String get placeCategorySight => 'Para ver';
 
   @override
