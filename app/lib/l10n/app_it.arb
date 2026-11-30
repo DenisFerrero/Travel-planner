@@ -1554,11 +1554,32 @@
   },
   "expenseRateHelp": "Il valore del cambio il giorno della spesa",
   "expenseRateEcb": "Cambio BCE del {date}",
-  "@expenseRateEcb": {"placeholders": {"date": {"type": "String"}}},
+  "@expenseRateEcb": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "expenseRateEcbOffline": "Ultimo cambio BCE noto, del {date} (senza rete)",
-  "@expenseRateEcbOffline": {"placeholders": {"date": {"type": "String"}}},
+  "@expenseRateEcbOffline": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "expenseRateEcbEquals": "{source}: pari a {amount}",
-  "@expenseRateEcbEquals": {"placeholders": {"source": {"type": "String"}, "amount": {"type": "String"}}},
+  "@expenseRateEcbEquals": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "expenseRateEquals": "Pari a {amount}",
   "@expenseRateEquals": {
     "placeholders": {
@@ -2586,6 +2607,57 @@
     "placeholders": {
       "place": {
         "type": "String"
+      }
+    }
+  },
+  "placesImport": "Importa luoghi",
+  "placesImportFromFile": "Importa da un file",
+  "placesImportOffline": "Serve la connessione per importare i luoghi.",
+  "placesImportReading": "Lettura del file…",
+  "placesImportFound": "{count, plural, =1{1 luogo nel file} other{{count} luoghi nel file}}",
+  "@placesImportFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "placesImportSkipped": "{count, plural, =1{1 elemento ignorato: senza nome o non è un punto.} other{{count} elementi ignorati: senza nome o non sono punti.}}",
+  "@placesImportSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "placesImportGeocodingUnavailable": "La ricerca dei luoghi non risponde: quelli senza posizione non si possono importare adesso.",
+  "placesImportGeocodingLimit": "Solo i primi 50 luoghi senza posizione sono stati cercati per nome.",
+  "placesImportToCheckHint": "\"Da controllare\": posizione trovata cercando il nome, verificala dopo l'importazione.",
+  "placesImportStatusNew": "Nuovo",
+  "placesImportStatusSaved": "Già salvato",
+  "placesImportStatusRepeated": "Ripetuto nel file",
+  "placesImportStatusToCheck": "Da controllare",
+  "placesImportStatusNoLocation": "Senza posizione",
+  "placesImportCollection": "Collezione",
+  "placesImportNewCollection": "Nuova collezione",
+  "placesImportCollectionName": "Nome della nuova collezione",
+  "placesImportTags": "Tag da aggiungere (separati da virgole)",
+  "placesImportGroupsHint": "Le cartelle del file diventano tag.",
+  "placesImportAll": "Tutti",
+  "placesImportNone": "Nessuno",
+  "placesImportButton": "{count, plural, =0{Importa} =1{Importa 1 luogo} other{Importa {count} luoghi}}",
+  "@placesImportButton": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "placesImportDone": "{count, plural, =1{1 luogo importato.} other{{count} luoghi importati.}}",
+  "@placesImportDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   }

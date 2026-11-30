@@ -3232,4 +3232,109 @@ class AppLocalizationsEn extends AppLocalizations {
   String todayTransferDirections(String place) {
     return 'Directions to $place';
   }
+
+  @override
+  String get placesImport => 'Import places';
+
+  @override
+  String get placesImportFromFile => 'Import from a file';
+
+  @override
+  String get placesImportOffline => 'You need a connection to import places.';
+
+  @override
+  String get placesImportReading => 'Reading the file…';
+
+  @override
+  String placesImportFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places in the file',
+      one: '1 place in the file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String placesImportSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items skipped: no name or not points.',
+      one: '1 item skipped: no name or not a point.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get placesImportGeocodingUnavailable =>
+      'Place search isn\'t responding: places without a position can\'t be imported right now.';
+
+  @override
+  String get placesImportGeocodingLimit =>
+      'Only the first 50 places without a position were searched by name.';
+
+  @override
+  String get placesImportToCheckHint =>
+      '\"To check\": position found by searching the name, verify it after importing.';
+
+  @override
+  String get placesImportStatusNew => 'New';
+
+  @override
+  String get placesImportStatusSaved => 'Already saved';
+
+  @override
+  String get placesImportStatusRepeated => 'Repeated in the file';
+
+  @override
+  String get placesImportStatusToCheck => 'To check';
+
+  @override
+  String get placesImportStatusNoLocation => 'No position';
+
+  @override
+  String get placesImportCollection => 'Collection';
+
+  @override
+  String get placesImportNewCollection => 'New collection';
+
+  @override
+  String get placesImportCollectionName => 'Name of the new collection';
+
+  @override
+  String get placesImportTags => 'Tags to add (comma separated)';
+
+  @override
+  String get placesImportGroupsHint => 'The file\'s folders become tags.';
+
+  @override
+  String get placesImportAll => 'All';
+
+  @override
+  String get placesImportNone => 'None';
+
+  @override
+  String placesImportButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Import $count places',
+      one: 'Import 1 place',
+      zero: 'Import',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String placesImportDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places imported.',
+      one: '1 place imported.',
+    );
+    return '$_temp0';
+  }
 }
