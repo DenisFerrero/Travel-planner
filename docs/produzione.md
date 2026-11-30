@@ -25,8 +25,9 @@ Entrambe le immagini sono pubblicate dalla [pipeline](ci-cd.md) su `ghcr.io/deni
 
 ## Requisiti
 
-- VPS Linux con Docker Engine e il plugin Compose; 2 GB di RAM bastano senza servizi di percorso
-  (vedi [Mappe e percorsi](mappe-e-percorsi.md) per quanto serve con Valhalla e OpenTripPlanner).
+- VPS Linux con Docker Engine e il plugin Compose; 2 GB di RAM bastano senza servizi di percorso. CPU, RAM e
+  disco minimi e consigliati, con e senza Valhalla, OpenTripPlanner, Photon e Immich, sono in
+  [Requisiti del server](requisiti.md).
 - Un dominio con il record A/AAAA verso la VPS e le porte 80 e 443 aperte.
 - Un server SMTP per i codici di accesso (Brevo, Postmark, Amazon SES…), con SPF e DKIM configurati sul dominio.
 
