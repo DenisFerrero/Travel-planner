@@ -3029,4 +3029,198 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get offlineDelayCleared => 'In orario';
+
+  @override
+  String get transferFlight => 'Volo';
+
+  @override
+  String get transferTrain => 'Treno';
+
+  @override
+  String get transferFerry => 'Traghetto';
+
+  @override
+  String get transferBus => 'Bus';
+
+  @override
+  String get transferOther => 'Altro mezzo';
+
+  @override
+  String get tripMenuTransfers => 'Spostamenti';
+
+  @override
+  String get transfersIntro =>
+      'Voli, treni, traghetti e bus da una città all\'altra. Nel programma la giornata finisce dove si parte e ricomincia dove si arriva.';
+
+  @override
+  String get transfersNone => 'Ancora nessuno spostamento';
+
+  @override
+  String get transfersAdd => 'Aggiungi spostamento';
+
+  @override
+  String get transferNew => 'Nuovo spostamento';
+
+  @override
+  String get transferEdit => 'Modifica spostamento';
+
+  @override
+  String get transferFrom => 'Partenza da';
+
+  @override
+  String get transferTo => 'Arrivo a';
+
+  @override
+  String get transferPickPlace => 'Scegli il luogo';
+
+  @override
+  String get transferPickPlaceHint => 'Stazione, aeroporto, porto…';
+
+  @override
+  String get transferWhereFrom => 'Da dove si parte?';
+
+  @override
+  String get transferWhereTo => 'Dove si arriva?';
+
+  @override
+  String get transferDepartureDay => 'Giorno di partenza';
+
+  @override
+  String get transferDepartureTime => 'Ora di partenza';
+
+  @override
+  String get transferArrivalDay => 'Giorno di arrivo';
+
+  @override
+  String get transferArrivalTime => 'Ora di arrivo';
+
+  @override
+  String get transferLocalTimes =>
+      'Orari locali di ciascun luogo, come sul biglietto: il fuso si ricava dalla posizione.';
+
+  @override
+  String get transferCarrier => 'Compagnia';
+
+  @override
+  String get transferNumber => 'Numero';
+
+  @override
+  String get transferBookingCode => 'Codice di prenotazione';
+
+  @override
+  String get transferSeats => 'Posti';
+
+  @override
+  String get transferNotes => 'Note';
+
+  @override
+  String get transferPassengers => 'Chi viaggia';
+
+  @override
+  String get transferPassengersHint =>
+      'Nessuno selezionato = tutti i partecipanti.';
+
+  @override
+  String get transferPlacesRequired =>
+      'Scegli da dove si parte e dove si arriva.';
+
+  @override
+  String transferRemoved(String name) {
+    return '“$name” rimosso dagli spostamenti.';
+  }
+
+  @override
+  String transferRoute(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String transferWhen(String date, String departure, String arrival) {
+    return '$date, $departure – $arrival';
+  }
+
+  @override
+  String transferDuration(String duration) {
+    return 'durata $duration';
+  }
+
+  @override
+  String get transferLocalTime => 'orari locali';
+
+  @override
+  String transferDepartsAt(String time) {
+    return 'Partenza alle $time';
+  }
+
+  @override
+  String transferArrivesAt(String time) {
+    return 'Arrivo alle $time';
+  }
+
+  @override
+  String get transferDepartureLabel => 'Si parte';
+
+  @override
+  String get transferArrivalLabel => 'Si arriva';
+
+  @override
+  String transferBeThereBy(String time) {
+    return 'Essere lì entro le $time';
+  }
+
+  @override
+  String transferLate(String duration) {
+    return 'Si arriva $duration dopo l\'ora consigliata per lo spostamento';
+  }
+
+  @override
+  String transferBooking(String code) {
+    return 'Prenotazione $code';
+  }
+
+  @override
+  String transferSeatsValue(String seats) {
+    return 'Posti $seats';
+  }
+
+  @override
+  String transferTravellers(String names) {
+    return 'Viaggiano: $names';
+  }
+
+  @override
+  String dayStartsAfterArrival(String time) {
+    return 'Si comincia alle $time, dopo l\'arrivo';
+  }
+
+  @override
+  String get anchorTransfer => 'Luogo dello spostamento';
+
+  @override
+  String docLinkTransfer(String name) {
+    return 'Spostamento: $name';
+  }
+
+  @override
+  String offlineEditTransfer(String from, String to) {
+    return 'Spostamento $from – $to modificato';
+  }
+
+  @override
+  String reminderTransferTitle(int minutes, String place) {
+    return 'Tra $minutes min bisogna essere a $place';
+  }
+
+  @override
+  String reminderTransferBody(String transfer, String time) {
+    return '$transfer: partenza alle $time';
+  }
+
+  @override
+  String get todayTransfers => 'Spostamenti di oggi';
+
+  @override
+  String todayTransferDirections(String place) {
+    return 'Indicazioni per $place';
+  }
 }
