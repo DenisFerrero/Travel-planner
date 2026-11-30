@@ -1236,6 +1236,65 @@
   "budgetToSettle": "Per pareggiare",
   "budgetNobodyOwes": "Nessuno deve niente agli altri.",
   "budgetGivesTo": " dà a ",
+  "expenseSettlement": "Rimborso",
+  "budgetClosed": "Conti chiusi",
+  "budgetClosedHint": "Tutti i rimborsi sono stati segnati come pagati.",
+  "budgetReimbursements": "Rimborsi segnati",
+  "settleOne": "Segna come pagato",
+  "settleAll": "Segna tutti",
+  "settleOneTitle": "Segnare come pagato?",
+  "settleAllTitle": "Segnare tutti come pagati?",
+  "settleLine": "{from} ha dato {amount} a {to}",
+  "@settleLine": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "settleHint": "Il rimborso entra nei saldi (non nel totale speso) e si può annullare.",
+  "settleConfirm": "Segna come pagato",
+  "settleDone": "{count, plural, =1{Rimborso segnato} other{{count} rimborsi segnati}}",
+  "@settleDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settlementDescription": "Rimborso da {from} a {to}",
+  "@settlementDescription": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "settleUndo": "Annulla il rimborso",
+  "settleUndoTitle": "Annullare il rimborso?",
+  "notifSettlementAdded": "{actor} ha segnato come pagato: {subject} ({amount})",
+  "@notifSettlementAdded": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "subject": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "docWholeTripGroup": "Tutto il viaggio",
   "listAnd": "{rest} e {last}",
   "@listAnd": {

@@ -26,7 +26,7 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
             db.Expenses.Add(expense);
             Record(m, expense);
-            NotifyInvolved(m, expense, NotificationKind.ExpenseAdded);
+            NotifyInvolved(m, expense, expense.Category == ExpenseCategory.Settlement ? NotificationKind.SettlementAdded : NotificationKind.ExpenseAdded);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -107,6 +107,8 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
         errors.Require(paidBy != Guid.Empty && Allowed(paidBy), "paidByUserId", "Indica chi ha pagato tra i partecipanti.");
         var split = input.SplitBetween is { Count: > 0 } chosen ? chosen.Distinct().ToList() : members;
         errors.Require(split.All(Allowed), "splitBetween", "La spesa si può dividere solo tra i partecipanti del viaggio.");
+        if (input.Category == ExpenseCategory.Settlement)
+            errors.Require(split.Count == 1 && split[0] != paidBy, "splitBetween", "Un rimborso va da una persona a un'altra.");
 
         if (input.DayId is { } dayId)
             errors.Require(await db.TripDays.AnyAsync(d => d.Id == dayId && d.TripId == tripId, ct), "dayId", "La giornata non appartiene al viaggio.");

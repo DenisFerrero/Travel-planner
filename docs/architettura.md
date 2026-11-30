@@ -55,6 +55,10 @@ calcoli degli orari) e vanno in una coda inviata al ritorno della rete, con la l
 **Servizi esterni facoltativi.** Valhalla, OpenTripPlanner e Photon possono mancare o non rispondere: l'API
 passa a stime dichiarate come tali e riprova da sola; la ricerca dei luoghi ripiega su un'istanza di riserva.
 
+**Rimborsi.** Un rimborso è una spesa di categoria `Settlement` pagata da chi restituisce e divisa solo con chi
+riceve: così passa per la stessa API, la coda offline e il registro modifiche delle spese. I saldi la contano, il
+totale speso e le categorie no.
+
 **Notifiche.** Le scrive `TripMutator` nella stessa transazione della modifica: i servizi chiedono quelle mirate
 (`TripMutation.Notify`: partecipanti, spese, documenti), le modifiche al programma diventano una notifica per
 autore che si aggiorna finché non è letta. Dopo il salvataggio l'hub avvisa le connessioni dell'utente
