@@ -73,17 +73,20 @@ class EmptyState extends StatelessWidget {
 
 /// Riga di informazione con icona, usata nei riepiloghi (date, giornate, tappe).
 class InfoChip extends StatelessWidget {
-  const InfoChip({super.key, required this.icon, required this.label, this.color = AppColors.muted, this.wrap = false});
+  const InfoChip({super.key, required this.icon, required this.label, this.color, this.wrap = false});
 
   final IconData icon;
   final String label;
-  final Color color;
+
+  /// Nullo = testo attenuato del tema.
+  final Color? color;
 
   /// Se vero il testo va a capo invece di essere troncato (avvisi da leggere per intero).
   final bool wrap;
 
   @override
   Widget build(BuildContext context) {
+    final color = this.color ?? AppColors.muted;
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: wrap ? CrossAxisAlignment.start : CrossAxisAlignment.center,

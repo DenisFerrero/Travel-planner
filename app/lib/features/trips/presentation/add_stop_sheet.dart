@@ -296,7 +296,7 @@ class _ResultTile extends StatelessWidget {
       subtitle: Text(note == null ? subtitle : '$subtitle\n$note', maxLines: note == null ? 1 : 3, overflow: TextOverflow.ellipsis),
       trailing: busy
           ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-          : const Icon(Icons.add_circle_outline, color: AppColors.ink),
+          : Icon(Icons.add_circle_outline, color: AppColors.ink),
       onTap: onTap,
     );
   }

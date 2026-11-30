@@ -78,7 +78,7 @@ class _OfflineMapDialogState extends ConsumerState<_OfflineMapDialog> {
       body = [
         Row(
           children: [
-            const Icon(Icons.offline_pin_outlined, color: AppColors.water),
+            Icon(Icons.offline_pin_outlined, color: AppColors.water),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

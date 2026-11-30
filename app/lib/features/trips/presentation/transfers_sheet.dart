@@ -136,7 +136,7 @@ class TransferTile extends StatelessWidget {
                   ],
                 ),
               ),
-              if (onTap != null && !dense) const Padding(padding: EdgeInsets.only(top: 6), child: Icon(Icons.chevron_right, color: AppColors.muted)),
+              if (onTap != null && !dense) Padding(padding: EdgeInsets.only(top: 6), child: Icon(Icons.chevron_right, color: AppColors.muted)),
             ],
           ),
         ),
@@ -322,7 +322,7 @@ class _TransferDialogState extends ConsumerState<_TransferDialog> {
               ],
             ),
           ),
-          const Icon(Icons.search, color: AppColors.muted),
+          Icon(Icons.search, color: AppColors.muted),
         ],
       ),
     );

@@ -75,7 +75,7 @@ class AppShell extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(8, 24, 8, 24),
               child: extended
                   ? Text('Travel Planner', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))
-                  : const Icon(Icons.route, color: AppColors.ink),
+                  : Icon(Icons.route, color: AppColors.ink),
             ),
             destinations: [
               for (final d in destinations)

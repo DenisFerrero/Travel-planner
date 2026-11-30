@@ -265,7 +265,7 @@ class _ChecklistTile extends StatelessWidget {
         onTap: canEdit ? () => showChecklistItemDialog(context, trip, item: item) : null,
         child: Container(
           padding: EdgeInsets.fromLTRB(padding - 12, 6, canEdit ? 4 : padding, 6),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.contour, width: 0.5))),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.contour, width: 0.5))),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -313,7 +313,7 @@ class _ChecklistTile extends StatelessWidget {
               if (canEdit)
                 ReorderableDragStartListener(
                   index: index,
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.all(12),
                     child: Icon(Icons.drag_indicator, color: AppColors.muted),
                   ),

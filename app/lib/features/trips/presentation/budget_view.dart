@@ -226,7 +226,7 @@ class ExternalExpensesLink extends ConsumerWidget {
           width: 36,
           height: 36,
           decoration: BoxDecoration(color: AppColors.water.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
-          child: const Icon(Icons.receipt_long_outlined, size: 20, color: AppColors.water),
+          child: Icon(Icons.receipt_long_outlined, size: 20, color: AppColors.water),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -548,7 +548,7 @@ class _Balances extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  if (summary.closed) ...[const Icon(Icons.verified_outlined, size: 20, color: AppColors.water), const SizedBox(width: 6)],
+                  if (summary.closed) ...[Icon(Icons.verified_outlined, size: 20, color: AppColors.water), const SizedBox(width: 6)],
                   Expanded(
                     child: Text(
                       summary.closed
@@ -602,7 +602,7 @@ class _Balances extends ConsumerWidget {
                           tooltip: l10n.settleOne,
                           visualDensity: VisualDensity.compact,
                           onPressed: () => recordSettlements(context, ref, trip, [s]),
-                          icon: const Icon(Icons.check_circle_outline, color: AppColors.inkSoft),
+                          icon: Icon(Icons.check_circle_outline, color: AppColors.inkSoft),
                         ),
                     ],
                   ),
@@ -652,7 +652,7 @@ class _Reimbursements extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
               children: [
-                const Icon(Icons.handshake_outlined, size: 20, color: AppColors.water),
+                Icon(Icons.handshake_outlined, size: 20, color: AppColors.water),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -666,7 +666,7 @@ class _Reimbursements extends ConsumerWidget {
                     tooltip: l10n.settleUndo,
                     visualDensity: VisualDensity.compact,
                     onPressed: () => _undo(context, ref, e),
-                    icon: const Icon(Icons.undo, size: 20, color: AppColors.muted),
+                    icon: Icon(Icons.undo, size: 20, color: AppColors.muted),
                   ),
               ],
             ),
@@ -867,7 +867,7 @@ class _ReceiptPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final placeholder = Container(width: 56, height: 76, color: AppColors.contour, child: const Icon(Icons.receipt_long_outlined, color: AppColors.ink));
+    final placeholder = Container(width: 56, height: 76, color: AppColors.contour, child: Icon(Icons.receipt_long_outlined, color: AppColors.ink));
     return Material(
       key: const Key('receipt-panel'),
       color: AppColors.paper,
@@ -1335,7 +1335,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
                 labelText: l10n.expenseRate(_currency, trip.currency),
                 errorText: _fieldErrors['rate'],
                 helperText: _rateHelp(preview),
-                helperStyle: _suggestion?.offline == true && _rate.text == _suggestedText ? const TextStyle(color: AppColors.attention) : null,
+                helperStyle: _suggestion?.offline == true && _rate.text == _suggestedText ? TextStyle(color: AppColors.attention) : null,
               ),
             ),
           ],

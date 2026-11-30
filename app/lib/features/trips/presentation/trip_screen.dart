@@ -536,7 +536,7 @@ class _DayList extends StatelessWidget {
                               padding: const EdgeInsets.only(top: 2),
                               child: Row(
                                 children: [
-                                  const Icon(Icons.hotel_outlined, size: 14, color: AppColors.water),
+                                  Icon(Icons.hotel_outlined, size: 14, color: AppColors.water),
                                   const SizedBox(width: 4),
                                   Expanded(
                                     child: Text(night.name, style: textTheme.bodySmall?.copyWith(color: AppColors.water), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -636,7 +636,7 @@ class _MapPlaceholder extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.map_outlined, size: 40, color: AppColors.contour),
+              Icon(Icons.map_outlined, size: 40, color: AppColors.contour),
               const SizedBox(height: 12),
               Text(l10n.tripMapEmpty,
                   textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
