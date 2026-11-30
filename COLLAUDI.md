@@ -227,6 +227,19 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
   resta.
 - [ ] **C-184 Spento.** Con `WEATHER_ENABLED=false`. Atteso: nessuna previsione e nessun errore.
 
+## 21. Copia di viaggi e giornate 👥
+
+- [ ] **C-190 Duplica.** Duplicare un viaggio con pernottamenti e partenze scelte a mano, da una data diversa.
+  Atteso: stesse giornate, tappe, tratte e pernottamenti spostati alle nuove date; si apre la copia con solo
+  te come partecipante, senza spese né documenti; l'originale non cambia.
+- [ ] **C-191 Duplica da ospite.** B, in sola lettura nel viaggio di A, lo duplica. Atteso: la copia è di B e
+  modificabile; A non vede la copia.
+- [ ] **C-192 Giornata nel viaggio.** Copiare il giorno 1 nel giorno 3 vuoto. Atteso: tappe, titolo e ora di
+  partenza copiati; il giorno 1 resta com'era; gli altri partecipanti lo vedono in tempo reale.
+- [ ] **C-193 Giornata in un altro viaggio.** Copiare una giornata in un viaggio con tappe già presenti.
+  Atteso: tappe aggiunte in fondo; titolo e orario della destinazione invariati.
+- [ ] **C-194 Senza rete.** Provare a duplicare offline. Atteso: messaggio che serve la connessione.
+
 ---
 
 ## Esiti

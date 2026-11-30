@@ -10,6 +10,7 @@ import '../data/trip_models.dart';
 import '../data/trips_repository.dart';
 import '../data/weather_models.dart';
 import 'add_stop_sheet.dart';
+import 'copy_dialogs.dart';
 import 'leg_widgets.dart';
 import 'lodgings_sheet.dart';
 import 'optimize_sheet.dart';
@@ -60,6 +61,7 @@ class DayTimeline extends ConsumerWidget {
       canEdit: canEdit,
       compact: compact,
       onEdit: () => showDayDialog(context, trip.id, day),
+      onCopy: day.stops.isEmpty ? null : () => showCopyDayDialog(context, trip, day),
       onOptimize: () => showOptimizeSheet(context, tripId: trip.id, dayId: day.id),
       // Su desktop i pernottamenti stanno nella colonna delle giornate.
       onAddLodging: compact && canEdit && trip.lodgings.isEmpty ? () => showLodgingDialog(context, trip) : null,
@@ -180,6 +182,7 @@ class _DayHeader extends StatelessWidget {
     required this.compact,
     required this.onEdit,
     required this.onOptimize,
+    this.onCopy,
     this.onAddLodging,
     this.weather,
     this.weatherSource,
@@ -195,6 +198,9 @@ class _DayHeader extends StatelessWidget {
   final bool compact;
   final VoidCallback onEdit;
   final VoidCallback onOptimize;
+
+  /// Copia le tappe in un'altra giornata (anche di un altro viaggio); assente se la giornata è vuota.
+  final VoidCallback? onCopy;
 
   /// Invito a indicare dove si dorme, finché il viaggio non ha pernottamenti.
   final VoidCallback? onAddLodging;
@@ -229,6 +235,7 @@ class _DayHeader extends StatelessWidget {
                 ],
               ),
             ),
+            if (onCopy != null) IconButton(tooltip: l10n.dayCopy, onPressed: onCopy, icon: const Icon(Icons.content_copy_outlined)),
             if (canEdit) IconButton(tooltip: l10n.dayEdit, onPressed: onEdit, icon: const Icon(Icons.edit_outlined)),
           ],
         ),

@@ -52,6 +52,14 @@ class TripsRepository {
             'endDate': Fmt.isoDate(endDate),
           })));
 
+  /// Nuovo viaggio con lo stesso programma (giornate, tappe, pernottamenti) da [startDate]; ne restituisce la copia.
+  Future<Trip> copyTrip(String tripId, {required String name, required DateTime startDate}) async =>
+      _trip(await callApi(() => _dio.post('/api/trips/$tripId/copy', data: {'name': name, 'startDate': Fmt.isoDate(startDate)})));
+
+  /// Aggiunge le tappe di una giornata in fondo a un'altra (anche di un altro viaggio); restituisce il viaggio di destinazione.
+  Future<Trip> copyDay(String tripId, String dayId, String targetTripId, String targetDayId) async =>
+      _trip(await callApi(() => _dio.post('/api/trips/$tripId/days/$dayId/copy', data: {'targetTripId': targetTripId, 'targetDayId': targetDayId})));
+
   Future<Trip> update(Trip trip, {required String name, required DateTime startDate, required DateTime endDate}) async =>
       _trip(await callApi(() => _dio.put('/api/trips/${trip.id}', data: {
             'name': name,
