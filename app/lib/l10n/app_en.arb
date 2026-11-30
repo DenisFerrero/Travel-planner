@@ -745,7 +745,7 @@
   "deviceExactAllow": "Exact times",
   "tripSectionToday": "Today",
   "tripsInProgress": "In progress",
-  "todayHeading": "Today · {date}",
+  "todayHeading": "Today, {date}",
   "todayNotInProgressTitle": "The trip isn't under way",
   "todayNotInProgressBody": "This view is for the days of the trip.",
   "todayFreeTitle": "Free day",

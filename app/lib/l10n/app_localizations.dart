@@ -4495,7 +4495,7 @@ abstract class AppLocalizations {
   /// No description provided for @todayHeading.
   ///
   /// In it, this message translates to:
-  /// **'Oggi · {date}'**
+  /// **'Oggi, {date}'**
   String todayHeading(String date);
 
   /// No description provided for @todayNotInProgressTitle.

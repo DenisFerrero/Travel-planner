@@ -12,6 +12,7 @@ import 'package:travel_planner/features/notifications/device/device_state.dart';
 import 'package:travel_planner/features/trips/data/trip_models.dart';
 import 'package:travel_planner/features/trips/data/memory_models.dart';
 import 'package:travel_planner/features/trips/presentation/documents_view.dart';
+import 'package:travel_planner/features/trips/application/trip_today.dart';
 import 'package:travel_planner/features/trips/application/budget.dart';
 import 'package:travel_planner/core/map/regions.dart';
 import 'package:travel_planner/core/offline/connectivity.dart';
@@ -650,6 +651,18 @@ void main() {
       await tester.tap(find.text('Esporta'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/export_$name.png'));
+    });
+
+    goldenTest('oggi in viaggio - $name', (tester) async {
+      final trips = FakeTripsRepository(withHotel: true);
+      await trips.setDelay('t-roma', 'd-1', fromStopId: 's-2', minutes: 15);
+      // Le 10:05 a Roma del primo giorno, con 15 minuti di ritardo dai Fori.
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: trips,
+          overrides: [tripClockProvider.overrideWithValue(() => DateTime.utc(2027, 4, 10, 8, 5))]);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/today_$name.png'));
+      await unmountApp(tester);
     });
 
     goldenTest('pagina ricordo - $name', (tester) async {
