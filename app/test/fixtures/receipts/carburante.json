@@ -1,0 +1,103 @@
+{
+ "expected": {
+  "merchant": "Stazione di Servizio Valle",
+  "merchantConfidence": "medium",
+  "totalCents": 6000,
+  "totalConfidence": "high",
+  "currency": "EUR",
+  "date": "2027-04-09",
+  "category": "transport"
+ },
+ "lines": [
+  {
+   "text": "STAZIONE DI SERVIZIO VALLE",
+   "box": [
+    30,
+    40,
+    498,
+    76
+   ]
+  },
+  {
+   "text": "Strada Statale 4 km 12",
+   "box": [
+    30,
+    83,
+    338,
+    111
+   ]
+  },
+  {
+   "text": "DOCUMENTO COMMERCIALE",
+   "box": [
+    30,
+    118,
+    324,
+    146
+   ]
+  },
+  {
+   "text": "GASOLIO SELF",
+   "box": [
+    30,
+    156,
+    198,
+    184
+   ]
+  },
+  {
+   "text": "LITRI 35,29 X 1,700",
+   "box": [
+    30,
+    191,
+    296,
+    219
+   ]
+  },
+  {
+   "text": "TOTALE EURO",
+   "box": [
+    30,
+    226,
+    184,
+    254
+   ]
+  },
+  {
+   "text": "60,00",
+   "box": [
+    520,
+    229,
+    590,
+    257
+   ]
+  },
+  {
+   "text": "BANCOMAT",
+   "box": [
+    30,
+    264,
+    142,
+    292
+   ]
+  },
+  {
+   "text": "60,00",
+   "box": [
+    520,
+    267,
+    590,
+    295
+   ]
+  },
+  {
+   "text": "09/04/2027 07:31",
+   "box": [
+    30,
+    299,
+    254,
+    327
+   ]
+  }
+ ]
+}

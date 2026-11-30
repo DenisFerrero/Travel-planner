@@ -1,6 +1,8 @@
 @Tags(['golden'])
 library;
 
+import 'dart:ui' as ui;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,12 +12,14 @@ import 'package:travel_planner/core/offline/offline_interceptor.dart';
 import 'package:travel_planner/main.dart';
 
 import 'package:travel_planner/features/trips/data/trip_realtime.dart';
+import 'package:travel_planner/features/trips/receipts/receipt_scanner.dart';
 
 import 'fake_realtime.dart';
 import 'fakes_maps.dart';
 import 'offline_map_test.dart' show basemap, offlineMapOverrides, openOfflineMap;
 import 'fakes_trips.dart';
 import 'helpers.dart';
+import 'receipt_scan_test.dart' show FakeReceiptScanner, trattoriaReceipt;
 
 /// flutter_test disegna le ombre come bordi pieni: nei riferimenti grafici le vogliamo come le vede l'utente.
 void goldenTest(String description, Future<void> Function(WidgetTester tester) body) => testWidgets(description, (tester) async {
@@ -26,6 +30,27 @@ void goldenTest(String description, Future<void> Function(WidgetTester tester) b
         debugDisableShadows = true;
       }
     });
+
+/// Miniatura di uno scontrino (carta con righe di testo) per i riferimenti grafici, già nella cache delle immagini.
+Future<ScannedReceipt> receiptWithPhoto(WidgetTester tester) async {
+  final bytes = (await tester.runAsync(() async {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)..drawColor(const Color(0xFF9AA5A1), BlendMode.src);
+    canvas.drawRect(const Rect.fromLTWH(14, 6, 92, 148), Paint()..color = const Color(0xFFFBFAF6));
+    final ink = Paint()..color = const Color(0xFF6B6B6B);
+    canvas.drawRect(const Rect.fromLTWH(28, 16, 64, 7), ink);
+    for (var i = 0; i < 11; i++) {
+      final y = 34.0 + i * 9;
+      canvas.drawRect(Rect.fromLTWH(22, y, i == 9 ? 46 : 36 + (i * 7) % 20, 3), ink);
+      canvas.drawRect(Rect.fromLTWH(i == 9 ? 76 : 82, y, i == 9 ? 22 : 16, 3), ink);
+    }
+    final image = await recorder.endRecording().toImage(120, 160);
+    return (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
+  }))!;
+  final receipt = trattoriaReceipt(bytes);
+  await tester.runAsync(() => precacheImage(MemoryImage(bytes), tester.element(find.byType(TravelPlannerApp))));
+  return receipt;
+}
 
 /// Riferimenti grafici per desktop e mobile. Rigenerarli con `flutter test --update-goldens test/goldens_test.dart`.
 void main() {
@@ -197,6 +222,23 @@ void main() {
       await tester.tap(find.widgetWithText(ChoiceChip, 'Acquisti'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/expense_dialog_$name.png'));
+    });
+
+    goldenTest('spesa da scontrino - $name', (tester) async {
+      final scanner = _LateReceiptScanner();
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withBudget: true),
+          overrides: [receiptScannerProvider.overrideWithValue(scanner)]);
+      scanner.receipt = await receiptWithPhoto(tester);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Spese'));
+      await tester.pumpAndSettle();
+      if (name == 'mobile') {
+        await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/budget_receipt_$name.png'));
+      }
+      await tester.tap(find.byKey(const Key('scan-receipt')));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/expense_receipt_$name.png'));
     });
 
     goldenTest('documenti - $name', (tester) async {
@@ -418,4 +460,14 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/en_budget_$name.png'));
     });
   }
+}
+
+/// Scanner per i riferimenti grafici: lo scontrino (con la miniatura) si prepara dopo l'avvio dell'app.
+class _LateReceiptScanner extends FakeReceiptScanner {
+  ScannedReceipt? _receipt;
+
+  set receipt(ScannedReceipt value) => _receipt = value;
+
+  @override
+  Future<ScannedReceipt?> scan() async => _receipt;
 }

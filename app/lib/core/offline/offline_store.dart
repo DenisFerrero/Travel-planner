@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sembast/sembast.dart';
 
 import 'offline_db.dart';
+import 'offline_files.dart';
 
 /// Risposta salvata per l'uso offline.
 class CachedEntry {
@@ -36,8 +37,18 @@ class PendingChange {
   final DateTime createdAt;
 }
 
+/// File in attesa di essere caricato come allegato.
+class PendingUpload {
+  const PendingUpload({required this.id, required this.tripId, required this.fileName, required this.links});
+
+  final int id;
+  final String tripId;
+  final String fileName;
+  final Map<String, String> links;
+}
+
 final offlineStoreProvider = Provider<OfflineStore>((ref) {
-  final store = OfflineStore(openOfflineDatabase);
+  final store = OfflineStore(openOfflineDatabase, files: deviceOfflineFiles());
   ref.onDispose(store.close);
   return store;
 });
@@ -47,15 +58,18 @@ final pendingChangesProvider = StreamProvider<List<PendingChange>>((ref) => ref.
 
 /// Dati salvati sul dispositivo: ultime risposte del server (viaggi, luoghi, utente) e coda delle modifiche offline.
 class OfflineStore {
-  OfflineStore(this._open);
+  OfflineStore(this._open, {OfflineFiles? files}) : _files = files ?? MemoryOfflineFiles();
 
   final Future<Database> Function() _open;
+  final OfflineFiles _files;
   Future<Database>? _opening;
 
   /// Il database si apre al primo uso.
   Future<Database> get _db => _opening ??= _open();
   final _cache = stringMapStoreFactory.store('cache');
   final _outbox = intMapStoreFactory.store('outbox');
+  // File da caricare (es. la foto di uno scontrino): i dati qui, il contenuto in [_files].
+  final _uploads = intMapStoreFactory.store('uploads');
   // Preferenze del dispositivo (es. lingua): non si cancellano uscendo dall'account.
   final _settings = stringMapStoreFactory.store('settings');
 
@@ -100,11 +114,39 @@ class OfflineStore {
 
   Future<void> dequeue(int id) async => _outbox.record(id).delete(await _db);
 
+  /// Mette in coda un file da caricare come allegato del viaggio, con i collegamenti (es. `expenseId`).
+  Future<int> enqueueUpload({required String tripId, required String fileName, required List<int> bytes, Map<String, String> links = const {}}) async {
+    final db = await _db;
+    final id = await _uploads.add(db, {'tripId': tripId, 'fileName': fileName, 'links': links, 'createdAt': DateTime.now().toIso8601String()});
+    await _files.write('upload-$id', bytes);
+    return id;
+  }
+
+  Future<List<PendingUpload>> pendingUploads() async => [
+        for (final r in await _uploads.find(await _db, finder: Finder(sortOrders: [SortOrder(Field.key)])))
+          PendingUpload(
+            id: r.key,
+            tripId: r['tripId']! as String,
+            fileName: r['fileName']! as String,
+            links: (r['links'] as Map? ?? const {}).cast<String, String>(),
+          ),
+      ];
+
+  /// Contenuto del file in coda; null se è andato perso (es. cartella svuotata dal sistema).
+  Future<List<int>?> uploadBytes(int id) => _files.read('upload-$id');
+
+  Future<void> dequeueUpload(int id) async {
+    await _uploads.record(id).delete(await _db);
+    await _files.delete('upload-$id');
+  }
+
   /// Dimentica tutto (all'uscita dall'account o se accede un altro utente).
   Future<void> clear() async {
     final db = await _db;
     await _cache.delete(db);
     await _outbox.delete(db);
+    await _uploads.delete(db);
+    await _files.clear();
   }
 
   Future<void> close() async {

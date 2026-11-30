@@ -43,6 +43,24 @@ e controllare a vista le immagini cambiate prima del commit. I golden sono gener
 font cambia tra sistemi operativi): in CI si lanciano solo gli altri test. Sono anche gli screenshot di questo
 sito.
 
+### Scontrini
+
+L'interpretazione degli scontrini (`app/lib/features/trips/receipts/receipt_parser.dart`) è Dart puro e si prova
+senza telefono: `test/receipt_parser_test.dart` legge tutte le letture in `app/test/fixtures/receipts/*.json`
+e confronta i campi con quelli attesi. Ogni file ha la forma:
+
+```json
+{
+ "expected": {"merchant": "Bar Centrale", "merchantConfidence": "medium", "totalCents": 740,
+              "totalConfidence": "high", "currency": "EUR", "date": "2027-04-11", "category": "food"},
+ "lines": [{"text": "BAR CENTRALE", "box": [142, 38, 310, 82]}]
+}
+```
+
+`lines` è quello che copia l'icona *Copia il testo letto* nella spesa da scontrino: per aggiungere uno scontrino
+vero si incolla in un file nuovo, si scrive `expected` con i valori giusti e si sistemano le regole finché tutti
+i casi passano. Le foto non servono e non vanno nel repository.
+
 ## Documentazione
 
 ```bash

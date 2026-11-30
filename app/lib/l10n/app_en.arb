@@ -432,5 +432,17 @@
   "coverageBoth": "travel times there are estimates and the map is less detailed.",
   "coveragePlaces": "Outside: {places}",
   "coverageMore": "{count, plural, =1{one more} other{{count} more}}",
-  "coverageHide": "Hide"
+  "coverageHide": "Hide",
+  "receiptScan": "From receipt",
+  "receiptScanFab": "Receipt",
+  "receiptScanFailed": "The receipt couldn't be read: enter the expense by hand.",
+  "receiptPhoto": "Receipt photo",
+  "receiptFound": "Details read from the receipt: check them before saving.",
+  "receiptNoTotal": "No total found on the receipt: enter it by hand.",
+  "receiptAttach": "Attach the photo to the expense",
+  "receiptCopyText": "Copy the recognized text",
+  "receiptCopied": "Recognized text copied",
+  "receiptRead": "Read from the receipt",
+  "receiptCheck": "Read from the receipt, please check",
+  "receiptUploadLabel": "Receipt photo “{name}”"
 }

@@ -10,6 +10,8 @@ abstract final class AppColors {
   static const trail = Color(0xFFF2B134);
   static const water = Color(0xFF2F7F8A);
   static const error = Color(0xFFB3261E);
+  // Testo da guardare con attenzione ma non sbagliato (es. un importo letto dallo scontrino da controllare).
+  static const attention = Color(0xFF8C5E14);
   static const muted = Color(0xFF55696D);
 }
 

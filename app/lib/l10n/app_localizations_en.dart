@@ -1673,4 +1673,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coverageHide => 'Hide';
+
+  @override
+  String get receiptScan => 'From receipt';
+
+  @override
+  String get receiptScanFab => 'Receipt';
+
+  @override
+  String get receiptScanFailed =>
+      'The receipt couldn\'t be read: enter the expense by hand.';
+
+  @override
+  String get receiptPhoto => 'Receipt photo';
+
+  @override
+  String get receiptFound =>
+      'Details read from the receipt: check them before saving.';
+
+  @override
+  String get receiptNoTotal =>
+      'No total found on the receipt: enter it by hand.';
+
+  @override
+  String get receiptAttach => 'Attach the photo to the expense';
+
+  @override
+  String get receiptCopyText => 'Copy the recognized text';
+
+  @override
+  String get receiptCopied => 'Recognized text copied';
+
+  @override
+  String get receiptRead => 'Read from the receipt';
+
+  @override
+  String get receiptCheck => 'Read from the receipt, please check';
+
+  @override
+  String receiptUploadLabel(String name) {
+    return 'Receipt photo “$name”';
+  }
 }
