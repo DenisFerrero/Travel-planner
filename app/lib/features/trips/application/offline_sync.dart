@@ -8,6 +8,8 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/offline/connectivity.dart';
 import '../../../core/offline/offline_interceptor.dart';
 import '../../../core/offline/offline_store.dart';
+import '../../../core/l10n.dart';
+import '../data/budget_models.dart';
 import '../data/trips_repository.dart';
 import 'trip_controller.dart';
 
@@ -36,35 +38,80 @@ class OfflineSync extends Notifier<SyncReport?> {
     return null;
   }
 
-  Future<void> flush() => _running ??= _flush().whenComplete(() => _running = null);
+  var _again = false;
+
+  /// Invia la coda; se è già in corso, la ripete alla fine (es. una foto messa in coda nel frattempo).
+  Future<void> flush() {
+    if (_running case final running?) {
+      _again = true;
+      return running;
+    }
+    return _running = _flush().whenComplete(() {
+      _running = null;
+      if (_again) {
+        _again = false;
+        unawaited(flush());
+      }
+    });
+  }
 
   Future<void> _flush() async {
     final store = ref.read(offlineStoreProvider);
     final pending = await store.pending();
-    if (pending.isEmpty) return;
 
     final dio = ref.read(apiClientProvider);
     final touched = <String>{};
     final rejected = <(String, String)>[];
     var sent = 0;
+    var offline = false;
     for (final change in pending) {
       try {
         await dio.request<Object?>(change.path, data: change.body, options: Options(method: change.method, extra: {outboxExtra: true}));
         sent++;
       } on DioException catch (e) {
         // Ancora senza rete: si riprova al prossimo ritorno della connessione.
-        if (e.response == null) break;
+        if (e.response == null) {
+          offline = true;
+          break;
+        }
         rejected.add((change.label, ApiException.fromDio(e).message));
       }
       await store.dequeue(change.id);
       touched.add(change.tripId);
     }
+    if (!offline) await _upload(store, touched, rejected);
 
     for (final tripId in touched) {
       if (ref.read(tripControllerProvider(tripId).exists)) unawaited(ref.read(tripControllerProvider(tripId).notifier).reload());
     }
+    if (touched.isEmpty) return;
     ref.invalidate(tripsProvider);
     if (sent > 0 || rejected.isNotEmpty) state = SyncReport(sent: sent, rejected: rejected);
+  }
+
+  /// File in coda (le foto degli scontrini): partono dopo le modifiche, così la spesa a cui si collegano esiste già.
+  /// Un file rifiutato dal server (es. la spesa è stata eliminata) si scarta e viene segnalato.
+  Future<void> _upload(OfflineStore store, Set<String> touched, List<(String, String)> rejected) async {
+    final repository = ref.read(tripsRepositoryProvider);
+    for (final upload in await store.pendingUploads()) {
+      final bytes = await store.uploadBytes(upload.id);
+      if (bytes != null) {
+        final links = upload.links;
+        try {
+          await repository.uploadAttachment(
+            upload.tripId,
+            bytes: bytes,
+            fileName: upload.fileName,
+            links: AttachmentLinks(dayId: links['dayId'], stopId: links['stopId'], lodgingId: links['lodgingId'], expenseId: links['expenseId']),
+          );
+        } on ApiException catch (e) {
+          if (e.statusCode == null || e.statusCode! >= 500) return;
+          rejected.add((l10n.receiptUploadLabel(upload.fileName), e.message));
+        }
+      }
+      await store.dequeueUpload(upload.id);
+      touched.add(upload.tripId);
+    }
   }
 }
 
