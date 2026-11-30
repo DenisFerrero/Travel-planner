@@ -37,6 +37,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<Attachment> Attachments => Set<Attachment>();
 
+    public DbSet<ChecklistItem> ChecklistItems => Set<ChecklistItem>();
+
     public DbSet<TripChange> TripChanges => Set<TripChange>();
 
     public DbSet<RouteCacheEntry> RouteCache => Set<RouteCacheEntry>();

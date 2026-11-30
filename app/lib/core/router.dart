@@ -40,7 +40,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, child) => AppShell(location: state.matchedLocation, child: child),
         routes: [
           GoRoute(path: '/trips', builder: (_, _) => const TripsScreen()),
-          GoRoute(path: '/trips/:id', builder: (_, state) => TripScreen(key: ValueKey(state.pathParameters['id']), tripId: state.pathParameters['id']!)),
+          GoRoute(
+            path: '/trips/:id',
+            builder: (_, state) => TripScreen(
+              key: ValueKey(state.uri.toString()),
+              tripId: state.pathParameters['id']!,
+              initialSection: TripSection.values.where((s) => s.name == state.uri.queryParameters['section']).firstOrNull ?? TripSection.plan,
+            ),
+          ),
           GoRoute(path: '/places', builder: (_, _) => const PlacesScreen()),
           GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
           GoRoute(path: '/admin/users', builder: (_, _) => const AdminUsersScreen()),

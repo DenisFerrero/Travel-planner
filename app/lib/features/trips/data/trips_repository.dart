@@ -131,6 +131,25 @@ class TripsRepository {
   Future<Trip> deleteExpense(String tripId, String expenseId) async =>
       _trip(await callApi(() => _dio.delete('/api/trips/$tripId/expenses/$expenseId')));
 
+  /// Nuova voce delle liste con un id generato qui: se la richiesta parte di nuovo (es. dalla coda offline) non si duplica.
+  Future<Trip> createChecklistItem(String tripId, ChecklistDraft draft, {String? id}) async =>
+      _trip(await callApi(() => _dio.post('/api/trips/$tripId/checklist', data: {'id': id ?? newId(), ...draft.toJson()})));
+
+  Future<Trip> updateChecklistItem(String tripId, String itemId, ChecklistDraft draft, {int? baseVersion}) async =>
+      _trip(await callApi(() => _dio.put('/api/trips/$tripId/checklist/$itemId', data: {...draft.toJson(), 'baseVersion': ?baseVersion})));
+
+  Future<Trip> deleteChecklistItem(String tripId, String itemId) async =>
+      _trip(await callApi(() => _dio.delete('/api/trips/$tripId/checklist/$itemId')));
+
+  /// Spunta (o toglie la spunta) di [userId], che è sempre l'utente collegato.
+  Future<Trip> setChecklistDone(String tripId, String itemId, String userId, bool done) async {
+    final path = '/api/trips/$tripId/checklist/$itemId/done/$userId';
+    return _trip(await callApi(() => done ? _dio.put(path) : _dio.delete(path)));
+  }
+
+  Future<Trip> reorderChecklist(String tripId, ChecklistKind kind, List<String> itemIds) async =>
+      _trip(await callApi(() => _dio.put('/api/trips/$tripId/checklist/order', data: {'kind': kind.apiName, 'itemIds': itemIds})));
+
   Future<Trip> uploadAttachment(String tripId, {required List<int> bytes, required String fileName, AttachmentLinks links = AttachmentLinks.none}) async =>
       _trip(await callApi(() => _dio.post('/api/trips/$tripId/attachments',
           data: FormData.fromMap({

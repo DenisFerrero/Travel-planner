@@ -113,5 +113,15 @@
   "Indica una quota o un importo per ogni persona tra cui si divide la spesa.": "Give a share or an amount for each person the expense is split between.",
   "Quote e importi possono avere al massimo due decimali.": "Shares and amounts can have at most two decimals.",
   "Le quote devono essere maggiori di zero (es. 1, 2 o 0,5).": "Shares must be greater than zero (e.g. 1, 2 or 0.5).",
-  "Gli importi delle persone devono sommare il totale della spesa.": "The amounts for each person must add up to the expense total."
+  "Gli importi delle persone devono sommare il totale della spesa.": "The amounts for each person must add up to the expense total.",
+  "Esiste già una voce con questo identificativo.": "An item with this identifier already exists.",
+  "Le liste di un viaggio possono avere al massimo {0} voci.": "A trip's lists can have at most {0} items.",
+  "L'ordine deve contenere una volta ciascuna voce della lista.": "The order must contain each item of the list once.",
+  "Scegli la lista: da fare o bagagli.": "Choose the list: to-do or packing.",
+  "Scrivi la voce (massimo 200 caratteri).": "Write the item (at most 200 characters).",
+  "Le note della voce possono avere al massimo 500 caratteri.": "Item notes can have at most 500 characters.",
+  "La persona incaricata deve partecipare al viaggio.": "The person in charge must be on the trip.",
+  "La scadenza si indica solo per le cose da fare.": "A due date can only be set on to-do items.",
+  "Una voce per ognuno si usa solo nei bagagli.": "An item for everyone is only used in packing.",
+  "questa voce": "this item"
 }

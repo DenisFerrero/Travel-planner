@@ -16,7 +16,8 @@ enum NotificationKind {
   expenseDeleted('ExpenseDeleted'),
   settlementAdded('SettlementAdded'),
   attachmentAdded('AttachmentAdded'),
-  tripDeleted('TripDeleted');
+  tripDeleted('TripDeleted'),
+  checklistAssigned('ChecklistAssigned');
 
   const NotificationKind(this.apiName);
 

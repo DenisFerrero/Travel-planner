@@ -113,5 +113,15 @@
   "Indica una quota o un importo per ogni persona tra cui si divide la spesa.": "Indica una parte o un importe para cada persona entre las que se divide el gasto.",
   "Quote e importi possono avere al massimo due decimali.": "Las partes y los importes pueden tener como máximo dos decimales.",
   "Le quote devono essere maggiori di zero (es. 1, 2 o 0,5).": "Las partes deben ser mayores que cero (p. ej. 1, 2 o 0,5).",
-  "Gli importi delle persone devono sommare il totale della spesa.": "Los importes de las personas deben sumar el total del gasto."
+  "Gli importi delle persone devono sommare il totale della spesa.": "Los importes de las personas deben sumar el total del gasto.",
+  "Esiste già una voce con questo identificativo.": "Ya existe un elemento con este identificador.",
+  "Le liste di un viaggio possono avere al massimo {0} voci.": "Las listas de un viaje pueden tener como máximo {0} elementos.",
+  "L'ordine deve contenere una volta ciascuna voce della lista.": "El orden debe contener una vez cada elemento de la lista.",
+  "Scegli la lista: da fare o bagagli.": "Elige la lista: pendientes o equipaje.",
+  "Scrivi la voce (massimo 200 caratteri).": "Escribe el elemento (máximo 200 caracteres).",
+  "Le note della voce possono avere al massimo 500 caratteri.": "Las notas del elemento pueden tener como máximo 500 caracteres.",
+  "La persona incaricata deve partecipare al viaggio.": "La persona encargada debe participar en el viaje.",
+  "La scadenza si indica solo per le cose da fare.": "La fecha límite solo se indica en los pendientes.",
+  "Una voce per ognuno si usa solo nei bagagli.": "Un elemento para cada uno solo se usa en el equipaje.",
+  "questa voce": "este elemento"
 }

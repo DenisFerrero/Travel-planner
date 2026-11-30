@@ -208,6 +208,28 @@ Leg _leg(Place a, Place b, TravelMode mode, bool isDefault, int option, int seed
   );
 }
 
+/// Voce delle liste nel server finto.
+class FakeChecklistItem {
+  FakeChecklistItem(this.id, this.kind, this.text);
+
+  final String id;
+  ChecklistKind kind;
+  String text;
+  String? notes;
+  String? assignee;
+  DateTime? due;
+  bool perPerson = false;
+  int position = 0;
+  String? doneBy;
+  final checkedBy = <String>[];
+
+  ChecklistItem toModel(PersonRef Function(String) person) => ChecklistItem(
+        id: id, kind: kind, text: text, notes: notes, assignee: assignee == null ? null : person(assignee!), dueDate: due,
+        perPerson: perPerson, position: position, doneBy: doneBy == null ? null : person(doneBy!),
+        doneAt: doneBy == null ? null : DateTime(2027, 3, 1), checkedBy: [for (final u in checkedBy) person(u)],
+      );
+}
+
 class FakeTripsRepository implements TripsRepository {
   /// Basemap pubblicato dal server finto (nullo = solo tile raster, come nei test che non riguardano le mappe).
   final BasemapConfig? basemapConfig;
@@ -215,9 +237,10 @@ class FakeTripsRepository implements TripsRepository {
   /// Zone coperte dichiarate dal server finto (vuoto = nessuna, come in un'installazione senza REGIONS).
   final List<CoverageRegion> coverage;
 
-  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false, bool withBudget = false, this.expensesUrl, this.basemapConfig, this.coverage = const [], this.forecast = const TripWeather(available: false), this.album = const TripPhotos(available: false)}) {
+  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false, bool withBudget = false, bool withChecklist = false, this.expensesUrl, this.basemapConfig, this.coverage = const [], this.forecast = const TripWeather(available: false), this.album = const TripPhotos(available: false)}) {
     if (empty) return;
     if (withBudget) _sampleBudget();
+    if (withChecklist) _sampleChecklist();
     if (withHotel) _lodgings.add(_Lodging('l-1', sampleHotel, DateTime(2027, 4, 10), 3, notes: 'Check-in dalle 14'));
     final place = {for (final p in samplePlaces) p.id: p};
     final d1 = _Day('d-1', DateTime(2027, 4, 10), title: 'Roma antica');
@@ -347,6 +370,7 @@ class FakeTripsRepository implements TripsRepository {
       role: role, version: _version, members: List.of(members), days: days,
       lodgings: [for (final l in _lodgings..sort((a, b) => a.checkIn.compareTo(b.checkIn))) l.toModel()],
       expenses: List.of(expenses), attachments: List.of(attachments),
+      checklist: [for (final i in checklist) i.toModel(_person)],
     );
   }
 
@@ -463,6 +487,105 @@ class FakeTripsRepository implements TripsRepository {
 
   final expenses = <Expense>[];
   final attachments = <Attachment>[];
+
+  /// Voci delle liste, come le salva il server.
+  final checklist = <FakeChecklistItem>[];
+
+  void _sampleChecklist() {
+    final hotel = FakeChecklistItem('c-1', ChecklistKind.todo, 'Prenotare il Colosseo (ingresso Arena)')
+      ..assignee = 'u-2'
+      ..due = DateTime(2027, 3, 20)
+      ..doneBy = 'u-2';
+    checklist.addAll([
+      hotel,
+      FakeChecklistItem('c-2', ChecklistKind.todo, 'Comprare i biglietti del treno')
+        ..assignee = 'u-admin'
+        ..due = DateTime(2027, 3, 31),
+      FakeChecklistItem('c-3', ChecklistKind.todo, 'Assicurazione di viaggio')..notes = 'Confrontare le offerte con annullamento.',
+      FakeChecklistItem('c-4', ChecklistKind.todo, 'Scaricare le mappe offline')..assignee = 'u-3',
+      FakeChecklistItem('c-5', ChecklistKind.packing, 'Documento d’identità')
+        ..perPerson = true
+        ..checkedBy.addAll(['u-admin', 'u-3']),
+      FakeChecklistItem('c-6', ChecklistKind.packing, 'Scarpe comode')
+        ..perPerson = true
+        ..checkedBy.add('u-2'),
+      FakeChecklistItem('c-7', ChecklistKind.packing, 'Caricabatterie da auto')
+        ..assignee = 'u-2'
+        ..doneBy = 'u-2',
+      FakeChecklistItem('c-8', ChecklistKind.packing, 'Adattatore per le prese'),
+      FakeChecklistItem('c-9', ChecklistKind.packing, 'Ombrello pieghevole')..perPerson = true,
+    ]);
+  }
+
+  List<FakeChecklistItem> _ofKind(ChecklistKind kind) => [for (final i in checklist) if (i.kind == kind) i]..sort((a, b) => a.position.compareTo(b.position));
+
+  void _renumber(List<FakeChecklistItem> ordered) {
+    for (final (i, item) in ordered.indexed) {
+      item.position = i;
+    }
+  }
+
+  void _apply(FakeChecklistItem item, ChecklistDraft d) {
+    if (item.kind != d.kind) {
+      final left = _ofKind(item.kind)..remove(item);
+      item
+        ..kind = d.kind
+        ..position = _ofKind(d.kind).length;
+      _renumber(left);
+    }
+    if (item.perPerson != (d.kind == ChecklistKind.packing && d.perPerson)) {
+      item
+        ..doneBy = null
+        ..checkedBy.clear();
+    }
+    final json = d.toJson();
+    item
+      ..text = d.text.trim()
+      ..notes = json['notes'] as String?
+      ..assignee = d.assigneeUserId
+      ..due = json['dueDate'] == null ? null : d.dueDate
+      ..perPerson = json['perPerson'] as bool;
+  }
+
+  @override
+  Future<Trip> createChecklistItem(String tripId, ChecklistDraft draft, {String? id}) async {
+    final item = FakeChecklistItem(id ?? 'c-new-${_nextId++}', draft.kind, draft.text)..position = _ofKind(draft.kind).length;
+    _apply(item, draft);
+    checklist.add(item);
+    return _changed();
+  }
+
+  @override
+  Future<Trip> updateChecklistItem(String tripId, String itemId, ChecklistDraft draft, {int? baseVersion}) async {
+    _apply(checklist.firstWhere((i) => i.id == itemId), draft);
+    return _changed();
+  }
+
+  @override
+  Future<Trip> deleteChecklistItem(String tripId, String itemId) async {
+    final item = checklist.firstWhere((i) => i.id == itemId);
+    checklist.remove(item);
+    _renumber(_ofKind(item.kind));
+    return _changed();
+  }
+
+  @override
+  Future<Trip> setChecklistDone(String tripId, String itemId, String userId, bool done) async {
+    final item = checklist.firstWhere((i) => i.id == itemId);
+    if (item.perPerson) {
+      item.checkedBy.remove(userId);
+      if (done) item.checkedBy.add(userId);
+    } else {
+      item.doneBy = done ? item.doneBy ?? userId : null;
+    }
+    return _changed();
+  }
+
+  @override
+  Future<Trip> reorderChecklist(String tripId, ChecklistKind kind, List<String> itemIds) async {
+    _renumber([for (final id in itemIds) checklist.firstWhere((i) => i.id == id)]);
+    return _changed();
+  }
   var _nextId = 1;
 
   /// File caricati (per i test): nome → byte.

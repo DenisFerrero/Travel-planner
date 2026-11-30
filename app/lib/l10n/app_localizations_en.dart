@@ -2248,4 +2248,130 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get tripSectionLists => 'Lists';
+
+  @override
+  String get checklistTodo => 'To do';
+
+  @override
+  String get checklistPacking => 'Packing';
+
+  @override
+  String checklistProgress(int done, int total) {
+    return '$done of $total';
+  }
+
+  @override
+  String get checklistAddTodo => 'Add a to-do';
+
+  @override
+  String get checklistAddPacking => 'Add something to pack';
+
+  @override
+  String get checklistMoreDetails => 'More details';
+
+  @override
+  String get checklistEmptyTodo =>
+      'Bookings, tickets, insurance: write down what needs doing and share out the jobs.';
+
+  @override
+  String get checklistEmptyPacking =>
+      'Nothing packed yet. An item “for everyone”, like your ID, is ticked by each person for themselves.';
+
+  @override
+  String get checklistEmptyReadOnly => 'This list is still empty.';
+
+  @override
+  String get checklistPerPerson => 'For everyone';
+
+  @override
+  String get checklistPerPersonHint =>
+      'Everyone ticks it for themselves, like your ID.';
+
+  @override
+  String checklistPerPersonCount(int done, int total) {
+    return 'For everyone: $done of $total';
+  }
+
+  @override
+  String checklistAssignee(String name) {
+    return '$name is on it';
+  }
+
+  @override
+  String checklistDue(String date) {
+    return 'By $date';
+  }
+
+  @override
+  String checklistDoneBy(String name) {
+    return 'Done by $name';
+  }
+
+  @override
+  String get checklistNew => 'New item';
+
+  @override
+  String get checklistEdit => 'Edit item';
+
+  @override
+  String get checklistText => 'Item';
+
+  @override
+  String get checklistAssigneeLabel => 'Who\'s on it';
+
+  @override
+  String get checklistNobody => 'Nobody in particular';
+
+  @override
+  String get checklistDueLabel => 'Due date';
+
+  @override
+  String get checklistNoDue => 'No due date';
+
+  @override
+  String get checklistDelete => 'Delete item';
+
+  @override
+  String checklistDeleted(String name) {
+    return '“$name” removed from the lists';
+  }
+
+  @override
+  String get checklistErrText => 'Write the item.';
+
+  @override
+  String offlineNewChecklistItem(String name) {
+    return 'New item “$name”';
+  }
+
+  @override
+  String offlineEditChecklistItem(String name) {
+    return 'Edit of item “$name”';
+  }
+
+  @override
+  String offlineDeleteChecklistItem(String name) {
+    return 'Deletion of item “$name”';
+  }
+
+  @override
+  String offlineCheckItem(String name) {
+    return 'Tick on “$name”';
+  }
+
+  @override
+  String offlineUncheckItem(String name) {
+    return 'Tick removed from “$name”';
+  }
+
+  @override
+  String get offlineReorderChecklist => 'New list order';
+
+  @override
+  String notifChecklistAssigned(String actor, String subject) {
+    return '$actor put you in charge of “$subject”';
+  }
 }
