@@ -20,13 +20,14 @@ final _dayPath = RegExp(r'^/api/trips/([^/]+)/days/([^/]+)$');
 final _expensesPath = RegExp(r'^/api/trips/([^/]+)/expenses(?:/([^/]+))?$');
 final _budgetPath = RegExp(r'^/api/trips/([^/]+)/budget$');
 final _checklistPath = RegExp(r'^/api/trips/([^/]+)/checklist(?:/([^/]+)(?:/done/([^/]+))?)?$');
+final _proposalsPath = RegExp(r'^/api/trips/([^/]+)/proposals(?:/([^/]+)(?:/(options|votes|close|stop)(?:/([^/]+))?)?)?$');
 
 /// Viaggio interessato da una modifica, se il percorso è di un viaggio.
 String? tripOfPath(String path) => RegExp(r'^/api/trips/([^/]+)/').firstMatch(path)?.group(1);
 
 /// Applica offline una modifica al viaggio salvato. Sono possibili solo quelle che non richiedono di ricalcolare
 /// i percorsi: dettagli di una tappa, titolo/note/ora di partenza della giornata, eliminazione di una tappa, spese,
-/// budget, liste.
+/// budget, liste, proposte e voti.
 /// Restituisce null se la modifica richiede la connessione.
 OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String path, Map<String, dynamic>? body) {
   final trip = mutableJson(cachedTrip);
@@ -34,6 +35,7 @@ OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String
 
   if (_expensesPath.firstMatch(path) case final m?) return _expenseOffline(trip, method, m.group(2), body);
   if (_checklistPath.firstMatch(path) case final m?) return _checklistOffline(trip, method, m.group(2), m.group(3), body);
+  if (_proposalsPath.firstMatch(path) case final m?) return _proposalOffline(trip, method, m.group(2), m.group(3), m.group(4), body);
   if (_budgetPath.hasMatch(path) && method == 'PUT') {
     // Come sul server: senza totale né categorie il budget si toglie.
     final categories = (body?['categories'] as List?) ?? const [];
@@ -227,6 +229,117 @@ OfflineEdit? _checklistOffline(Map<String, dynamic> trip, String method, String?
     items[index] = item;
     if (previous['kind'] != kind) renumber(ofKind(previous['kind']));
     return OfflineEdit(trip, l10n.offlineEditChecklistItem(text));
+  }
+  return null;
+}
+
+/// Proposte: nuove (con gli id generati dal client), modificate, eliminate, opzioni, voti, chiusura e riapertura.
+/// Trasformare la scelta in tappa richiede la connessione (percorsi).
+OfflineEdit? _proposalOffline(Map<String, dynamic> trip, String method, String? proposalId, String? part, String? partId, Map<String, dynamic>? body) {
+  final proposals = (trip['proposals'] as List?) ?? (trip['proposals'] = <dynamic>[]);
+  final members = {for (final m in trip['members'] as List) (m as Map)['userId']: m['displayName']};
+  Map<String, dynamic> person(Object? id) => {'userId': id, 'displayName': members[id] ?? l10n.formerMember, 'isMember': members.containsKey(id)};
+  final now = DateTime.now().toUtc().toIso8601String();
+  Map<String, dynamic>? option(Object? json, Object? author) {
+    final o = json is Map ? json : null;
+    final text = (o?['text'] as String?)?.trim();
+    if (o == null || o['id'] == null || text == null || text.isEmpty) return null;
+    final place = o['latitude'] != null && o['longitude'] != null;
+    return {
+      'id': o['id'],
+      'text': text,
+      'latitude': place ? o['latitude'] : null,
+      'longitude': place ? o['longitude'] : null,
+      'address': place ? _clean(o['address']) : null,
+      'category': place ? o['category'] ?? 'Other' : null,
+      'note': _clean(o['note']),
+      'createdBy': person(author),
+      'votes': const <dynamic>[],
+    };
+  }
+
+  if (proposalId == null) {
+    if (method != 'POST' || body == null || body['id'] == null) return null;
+    final question = (body['question'] as String?)?.trim();
+    final author = body['createdByUserId'];
+    final options = [for (final o in body['options'] as List? ?? const []) option(o, author)];
+    if (question == null || question.isEmpty || author == null || options.length < 2 || options.contains(null)) return null;
+    if (proposals.any((p) => (p as Map)['id'] == body['id'])) return OfflineEdit(trip, l10n.offlineNewProposal(question));
+    proposals.add({
+      'id': body['id'],
+      'question': question,
+      'dayId': body['dayId'],
+      'deadline': body['deadline'],
+      'multipleChoice': body['multipleChoice'] == true,
+      'createdBy': person(author),
+      'createdAt': now,
+      'closedAt': null,
+      'closedBy': null,
+      'winner': null,
+      'stopId': null,
+      'options': options,
+    });
+    return OfflineEdit(trip, l10n.offlineNewProposal(question));
+  }
+
+  final index = proposals.indexWhere((p) => (p as Map)['id'] == proposalId);
+  if (index < 0) return null;
+  final proposal = proposals[index] as Map<String, dynamic>;
+  final question = proposal['question'] as String;
+  final options = [for (final o in proposal['options'] as List) o as Map<String, dynamic>];
+  final open = proposal['closedAt'] == null;
+
+  switch ((method, part)) {
+    case ('PUT', null) when body != null && open:
+      final newQuestion = (body['question'] as String?)?.trim();
+      if (newQuestion == null || newQuestion.isEmpty) return null;
+      proposal
+        ..['question'] = newQuestion
+        ..['dayId'] = body['dayId']
+        ..['deadline'] = body['deadline']
+        ..['multipleChoice'] = body['multipleChoice'] == true;
+      if (proposal['multipleChoice'] != true) {
+        // Come sul server: passando al voto singolo resta il primo voto di ognuno.
+        final seen = <Object?>{};
+        for (final o in options) {
+          o['votes'] = [for (final v in o['votes'] as List) if (seen.add((v as Map)['userId'])) v];
+        }
+      }
+      return OfflineEdit(trip, l10n.offlineEditProposal(newQuestion));
+    case ('DELETE', null):
+      proposals.removeAt(index);
+      return OfflineEdit(trip, l10n.offlineDeleteProposal(question));
+    case ('POST', 'options') when body != null && open:
+      if (options.any((o) => o['id'] == body['id'])) return OfflineEdit(trip, l10n.offlineAddOption('${body['text']}'));
+      final added = option(body, body['createdByUserId']);
+      if (added == null || body['createdByUserId'] == null) return null;
+      proposal['options'] = [...options, added];
+      return OfflineEdit(trip, l10n.offlineAddOption('${added['text']}'));
+    case ('DELETE', 'options') when open && options.length > 2:
+      final removed = options.where((o) => o['id'] == partId).firstOrNull;
+      if (removed == null) return null;
+      proposal['options'] = [for (final o in options) if (o['id'] != partId) o];
+      return OfflineEdit(trip, l10n.offlineDeleteOption('${removed['text']}'));
+    case ('PUT', 'votes') when body != null && open && partId != null:
+      final chosen = {for (final id in body['optionIds'] as List? ?? const []) id};
+      if (proposal['multipleChoice'] != true && chosen.length > 1) return null;
+      for (final o in options) {
+        final others = [for (final v in o['votes'] as List) if ((v as Map)['userId'] != partId) v];
+        o['votes'] = [...others, if (chosen.contains(o['id'])) person(partId)];
+      }
+      return OfflineEdit(trip, l10n.offlineVote(question));
+    case ('PUT', 'close') when body != null && open && options.any((o) => o['id'] == body['optionId']):
+      proposal
+        ..['closedAt'] = now
+        ..['winner'] = body['optionId'];
+      return OfflineEdit(trip, l10n.offlineCloseProposal(question));
+    case ('DELETE', 'close') when !open:
+      proposal
+        ..['closedAt'] = null
+        ..['closedBy'] = null
+        ..['winner'] = null
+        ..['stopId'] = null;
+      return OfflineEdit(trip, l10n.offlineReopenProposal(question));
   }
   return null;
 }

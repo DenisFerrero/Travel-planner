@@ -39,6 +39,8 @@ public interface IAppDbContext
     DbSet<Attachment> Attachments { get; }
 
     DbSet<ChecklistItem> ChecklistItems { get; }
+    DbSet<Proposal> Proposals { get; }
+    DbSet<ProposalOption> ProposalOptions { get; }
 
     DbSet<TripChange> TripChanges { get; }
 

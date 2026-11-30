@@ -155,6 +155,11 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(3)")
                         .HasColumnName("currency");
 
+                    b.Property<string>("Detail")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("detail");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -712,6 +717,145 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_lodgings_trip_id_check_in");
 
                     b.ToTable("lodgings", (string)null);
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.Proposal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<Guid?>("ClosedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("closed_by_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<Guid?>("DayId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("day_id");
+
+                    b.Property<DateOnly?>("Deadline")
+                        .HasColumnType("date")
+                        .HasColumnName("deadline");
+
+                    b.Property<bool>("MultipleChoice")
+                        .HasColumnType("boolean")
+                        .HasColumnName("multiple_choice");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("question");
+
+                    b.Property<Guid?>("StopId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("stop_id");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trip_id");
+
+                    b.Property<Guid?>("WinnerOptionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("winner_option_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_proposals");
+
+                    b.HasIndex("ClosedByUserId")
+                        .HasDatabaseName("ix_proposals_closed_by_user_id");
+
+                    b.HasIndex("CreatedByUserId")
+                        .HasDatabaseName("ix_proposals_created_by_user_id");
+
+                    b.HasIndex("DayId")
+                        .HasDatabaseName("ix_proposals_day_id");
+
+                    b.HasIndex("StopId")
+                        .HasDatabaseName("ix_proposals_stop_id");
+
+                    b.HasIndex("TripId", "CreatedAt")
+                        .HasDatabaseName("ix_proposals_trip_id_created_at");
+
+                    b.ToTable("proposals", (string)null);
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.ProposalOption", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("address");
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("category");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("latitude");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("longitude");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid>("ProposalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proposal_id");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("text");
+
+                    b.PrimitiveCollection<List<Guid>>("Votes")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("votes");
+
+                    b.HasKey("Id")
+                        .HasName("pk_proposal_options");
+
+                    b.HasIndex("CreatedByUserId")
+                        .HasDatabaseName("ix_proposal_options_created_by_user_id");
+
+                    b.HasIndex("ProposalId", "SortOrder")
+                        .HasDatabaseName("ix_proposal_options_proposal_id_sort_order");
+
+                    b.ToTable("proposal_options", (string)null);
                 });
 
             modelBuilder.Entity("TravelPlanner.Domain.Trips.Stop", b =>
@@ -1287,6 +1431,58 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_lodgings_trips_trip_id");
                 });
 
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.Proposal", b =>
+                {
+                    b.HasOne("TravelPlanner.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("ClosedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_proposals_users_closed_by_user_id");
+
+                    b.HasOne("TravelPlanner.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_proposals_users_created_by_user_id");
+
+                    b.HasOne("TravelPlanner.Domain.Trips.TripDay", null)
+                        .WithMany()
+                        .HasForeignKey("DayId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_proposals_trip_days_day_id");
+
+                    b.HasOne("TravelPlanner.Domain.Trips.Stop", null)
+                        .WithMany()
+                        .HasForeignKey("StopId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_proposals_stops_stop_id");
+
+                    b.HasOne("TravelPlanner.Domain.Trips.Trip", null)
+                        .WithMany("Proposals")
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_proposals_trips_trip_id");
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.ProposalOption", b =>
+                {
+                    b.HasOne("TravelPlanner.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_proposal_options_users_created_by_user_id");
+
+                    b.HasOne("TravelPlanner.Domain.Trips.Proposal", null)
+                        .WithMany("Options")
+                        .HasForeignKey("ProposalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_proposal_options_proposals_proposal_id");
+                });
+
             modelBuilder.Entity("TravelPlanner.Domain.Trips.Stop", b =>
                 {
                     b.HasOne("TravelPlanner.Domain.Trips.TripDay", null)
@@ -1376,6 +1572,11 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_place_tags_tags_tags_id");
                 });
 
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.Proposal", b =>
+                {
+                    b.Navigation("Options");
+                });
+
             modelBuilder.Entity("TravelPlanner.Domain.Trips.Trip", b =>
                 {
                     b.Navigation("Attachments");
@@ -1389,6 +1590,8 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.Navigation("Lodgings");
 
                     b.Navigation("Members");
+
+                    b.Navigation("Proposals");
                 });
 
             modelBuilder.Entity("TravelPlanner.Domain.Trips.TripDay", b =>

@@ -73,6 +73,9 @@ public class Trip
 
     /// <summary>Voci delle liste condivise (da fare e bagagli).</summary>
     public List<ChecklistItem> Checklist { get; set; } = [];
+
+    /// <summary>Proposte da votare.</summary>
+    public List<Proposal> Proposals { get; set; } = [];
 }
 
 public class TripMember

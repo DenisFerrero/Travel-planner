@@ -38,6 +38,12 @@ public enum NotificationKind
 
     /// <summary>Le spese hanno appena superato il budget previsto (importo: il budget del gruppo).</summary>
     BudgetExceeded,
+
+    /// <summary>Nuova proposta da votare (oggetto: la domanda).</summary>
+    ProposalAdded,
+
+    /// <summary>Proposta chiusa (oggetto: la domanda; dettaglio: l'opzione scelta).</summary>
+    ProposalClosed,
 }
 
 /// <summary>
@@ -65,6 +71,9 @@ public class Notification
 
     /// <summary>Descrizione della spesa o nome del documento.</summary>
     public string? Subject { get; set; }
+
+    /// <summary>Secondo testo, es. l'opzione scelta di una proposta.</summary>
+    public string? Detail { get; set; }
 
     public decimal? Amount { get; set; }
 

@@ -151,6 +151,36 @@ class TripsRepository {
     return _trip(await callApi(() => done ? _dio.put(path) : _dio.delete(path)));
   }
 
+  /// Nuova proposta con un id generato qui (come le opzioni): un nuovo invio dalla coda offline non la duplica.
+  Future<Trip> createProposal(String tripId, ProposalDraft draft, {String? id}) async =>
+      _trip(await callApi(() => _dio.post('/api/trips/$tripId/proposals', data: {'id': id ?? newId(), ...draft.toJson()})));
+
+  Future<Trip> updateProposal(String tripId, String proposalId, ProposalDraft draft, {int? baseVersion}) async =>
+      _trip(await callApi(() => _dio.put('/api/trips/$tripId/proposals/$proposalId', data: {...draft.toJson(), 'baseVersion': ?baseVersion})));
+
+  Future<Trip> deleteProposal(String tripId, String proposalId) async =>
+      _trip(await callApi(() => _dio.delete('/api/trips/$tripId/proposals/$proposalId')));
+
+  Future<Trip> addProposalOption(String tripId, String proposalId, ProposalOptionDraft option) async =>
+      _trip(await callApi(() => _dio.post('/api/trips/$tripId/proposals/$proposalId/options', data: option.toJson())));
+
+  Future<Trip> deleteProposalOption(String tripId, String proposalId, String optionId) async =>
+      _trip(await callApi(() => _dio.delete('/api/trips/$tripId/proposals/$proposalId/options/$optionId')));
+
+  /// Voti di [userId], che è sempre l'utente collegato: sostituiscono i precedenti (vuoto = nessun voto).
+  Future<Trip> voteProposal(String tripId, String proposalId, String userId, List<String> optionIds) async =>
+      _trip(await callApi(() => _dio.put('/api/trips/$tripId/proposals/$proposalId/votes/$userId', data: {'optionIds': optionIds})));
+
+  Future<Trip> closeProposal(String tripId, String proposalId, String optionId) async =>
+      _trip(await callApi(() => _dio.put('/api/trips/$tripId/proposals/$proposalId/close', data: {'optionId': optionId})));
+
+  Future<Trip> reopenProposal(String tripId, String proposalId) async =>
+      _trip(await callApi(() => _dio.delete('/api/trips/$tripId/proposals/$proposalId/close')));
+
+  /// L'opzione scelta diventa una tappa di [dayId] (null = la giornata della proposta).
+  Future<Trip> addProposalStop(String tripId, String proposalId, {String? dayId}) async =>
+      _trip(await callApi(() => _dio.post('/api/trips/$tripId/proposals/$proposalId/stop', data: {'dayId': dayId})));
+
   Future<Trip> reorderChecklist(String tripId, ChecklistKind kind, List<String> itemIds) async =>
       _trip(await callApi(() => _dio.put('/api/trips/$tripId/checklist/order', data: {'kind': kind.apiName, 'itemIds': itemIds})));
 
