@@ -38,6 +38,24 @@ void main() {
       expect(BudgetSummary.splitEvenly(500, const []), isEmpty);
     });
 
+    test('M20: divisione per quote o importi, sempre al centesimo', () {
+      final people = [_p('anna'), _p('bruno'), _p('carla')];
+      List<int> parts(int cents, List<double>? weights) => [for (final (_, c) in BudgetSummary.splitWeighted(cents, people, weights)) c];
+
+      // Cena da 120: Anna conta doppio.
+      expect(parts(12000, [2, 1, 1]), [6000, 3000, 3000]);
+      // Importi nella stessa valuta: esattamente quelli scritti.
+      expect(parts(12000, [55, 35, 30]), [5500, 3500, 3000]);
+      // Quote con decimali e centesimi avanzati: tornano al totale, il centesimo va a chi ha il resto più grande.
+      expect(parts(1000, [1, 1, 0.5]), [400, 400, 200]);
+      expect(parts(1001, [1, 1, 1]), [334, 334, 333]);
+      // Importi in un'altra valuta (30 + 20 CHF a 1,05 = 52,50 €): in proporzione.
+      expect(parts(5250, [30, 20, 0]), [3150, 2100, 0]);
+      // Senza pesi validi, parti uguali come prima.
+      expect(parts(1000, null), [334, 333, 333]);
+      expect(parts(1000, [0, 0, 0]), [334, 333, 333]);
+    });
+
     test('riepilogo del viaggio di prova: totale, categorie, saldi e pagamenti per pareggiare', () async {
       final trip = await FakeTripsRepository(withBudget: true).get('t-roma');
       final summary = BudgetSummary.of(trip);
@@ -215,6 +233,66 @@ void main() {
       expect(tester.widget<Text>(find.byKey(const Key('budget-total'))).data, '90,00 €');
       expect(find.text('Marco dà a Giulia'), findsOneWidget);
       expect(find.text('Anna dà a Giulia'), findsOneWidget);
+    });
+
+    testWidgets('M20: spesa divisa per quote e poi per importi', (tester) async {
+      final trips = FakeTripsRepository();
+      await pumpApp(tester, size: mobileSize, storage: FakeTokenStorage('refresh'), trips: trips);
+      await openSection(tester, 'Spese');
+      await tester.tap(find.byKey(const Key('add-expense')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('expense-description')), 'Hotel');
+      await tester.enterText(find.byKey(const Key('expense-amount')), '120');
+
+      // Quote: si parte da 1 a testa; Giulia (con il compagno) ne ha 2.
+      final modes = tester.widget<SegmentedButton<SplitMode>>(find.byKey(const Key('expense-split-mode')));
+      modes.onSelectionChanged!({SplitMode.shares});
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.byKey(const Key('expense-weight-u-2'))).controller!.text, '1');
+      await tester.enterText(find.byKey(const Key('expense-weight-u-admin')), '2');
+      await tester.pumpAndSettle();
+      expect(find.text('60,00 €'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('save-expense')));
+      await tester.tap(find.byKey(const Key('save-expense')));
+      await tester.pumpAndSettle();
+
+      var expense = trips.expenses.single;
+      expect(expense.splitMode, SplitMode.shares);
+      expect(expense.splitWeights, [2.0, 1.0, 1.0]);
+      await tester.scrollUntilVisible(find.text('Pagata da Giulia, divisa tra tutti, per quote'), 300, scrollable: find.byType(Scrollable).first);
+      expect(find.text('Marco dà a Giulia'), findsOneWidget);
+
+      // Importi: si parte da parti uguali; finché non fanno il totale non si salva.
+      await tester.scrollUntilVisible(find.text('Hotel'), 300, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hotel'));
+      await tester.pumpAndSettle();
+      tester.widget<SegmentedButton<SplitMode>>(find.byKey(const Key('expense-split-mode'))).onSelectionChanged!({SplitMode.amounts});
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.byKey(const Key('expense-weight-u-admin'))).controller!.text, '40,00');
+      await tester.enterText(find.byKey(const Key('expense-weight-u-admin')), '50');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Gli importi superano il totale di 10,00 €.', skipOffstage: false));
+      await tester.pumpAndSettle();
+      expect(find.text('Gli importi superano il totale di 10,00 €.'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('save-expense')));
+      await tester.tap(find.byKey(const Key('save-expense')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Gli importi delle persone devono fare il totale della spesa.', skipOffstage: false));
+      await tester.pumpAndSettle();
+      expect(find.text('Gli importi delle persone devono fare il totale della spesa.'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('expense-weight-u-2')), '30');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Gli importi fanno il totale.', skipOffstage: false));
+      await tester.pumpAndSettle();
+      expect(find.text('Gli importi fanno il totale.'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('save-expense')));
+      await tester.tap(find.byKey(const Key('save-expense')));
+      await tester.pumpAndSettle();
+      expense = trips.expenses.single;
+      expect(expense.splitMode, SplitMode.amounts);
+      expect(expense.splitWeights, [50.0, 30.0, 40.0]);
     });
 
     testWidgets('collegare il tricount del gruppo e aprirlo', (tester) async {

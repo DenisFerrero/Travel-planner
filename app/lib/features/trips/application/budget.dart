@@ -77,7 +77,7 @@ class BudgetSummary {
       total += e.tripAmountCents;
       categories.update(e.category, (v) => v + e.tripAmountCents, ifAbsent: () => e.tripAmountCents);
       of(e.paidBy).paidCents += e.tripAmountCents;
-      for (final (person, cents) in splitEvenly(e.tripAmountCents, e.splitBetween)) {
+      for (final (person, cents) in splitWeighted(e.tripAmountCents, e.splitBetween, e.splitMode == SplitMode.equal ? null : e.splitWeights)) {
         of(person).shareCents += cents;
       }
     }
@@ -92,12 +92,28 @@ class BudgetSummary {
   }
 
   /// Parti uguali al centesimo: i centesimi avanzati vanno ai primi in ordine di id, sempre gli stessi.
-  static List<(PersonRef, int)> splitEvenly(int cents, List<PersonRef> people) {
+  static List<(PersonRef, int)> splitEvenly(int cents, List<PersonRef> people) => splitWeighted(cents, people, null);
+
+  /// Divisione in proporzione a [weights] (quote, o importi nella valuta della spesa), che torna al centesimo:
+  /// ognuno ha la sua parte arrotondata per difetto e i centesimi avanzati vanno a chi ha il resto più grande
+  /// (a parità, in ordine di id). Senza pesi validi, parti uguali. Gli importi nella stessa valuta del viaggio
+  /// tornano esattamente; in un'altra valuta si convertono in proporzione.
+  static List<(PersonRef, int)> splitWeighted(int cents, List<PersonRef> people, List<double>? weights) {
     if (people.isEmpty) return const [];
-    final sorted = [...people]..sort((a, b) => a.userId.compareTo(b.userId));
-    final base = cents ~/ sorted.length;
-    final remainder = cents % sorted.length;
-    return [for (var i = 0; i < sorted.length; i++) (sorted[i], base + (i < remainder ? 1 : 0))];
+    // Al centesimo di quota: interi, così il calcolo è esatto.
+    var units = [for (var i = 0; i < people.length; i++) weights == null || weights.length != people.length ? 1 : (weights[i] * 100).round()];
+    if (units.any((u) => u < 0) || units.fold(0, (a, b) => a + b) == 0) units = [for (final _ in people) 1];
+    final total = units.fold(0, (a, b) => a + b);
+    final order = [for (var i = 0; i < people.length; i++) i]..sort((a, b) => people[a].userId.compareTo(people[b].userId));
+    final parts = {for (final i in order) i: cents * units[i] ~/ total};
+    var left = cents - parts.values.fold(0, (a, b) => a + b);
+    final byRemainder = [...order]..sort((a, b) => (cents * units[b] % total).compareTo(cents * units[a] % total));
+    for (final i in byRemainder) {
+      if (left == 0) break;
+      parts[i] = parts[i]! + 1;
+      left--;
+    }
+    return [for (final i in order) (people[i], parts[i]!)];
   }
 
   /// Pochi pagamenti per pareggiare: chi deve di più paga chi deve ricevere di più, finché i conti tornano.

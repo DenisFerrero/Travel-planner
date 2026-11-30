@@ -108,5 +108,10 @@
   "Le foto non sono attive su questo server.": "Photos are not enabled on this server.",
   "La foto può pesare al massimo {0} MB.": "A photo can be at most {0} MB.",
   "Si possono caricare solo foto e video.": "Only photos and videos can be uploaded.",
-  "Richiesta non valida: controlla i dati inviati.": "Invalid request: check the data you sent."
+  "Richiesta non valida: controlla i dati inviati.": "Invalid request: check the data you sent.",
+  "Un rimborso non si divide.": "A reimbursement can't be split.",
+  "Indica una quota o un importo per ogni persona tra cui si divide la spesa.": "Give a share or an amount for each person the expense is split between.",
+  "Quote e importi possono avere al massimo due decimali.": "Shares and amounts can have at most two decimals.",
+  "Le quote devono essere maggiori di zero (es. 1, 2 o 0,5).": "Shares must be greater than zero (e.g. 1, 2 or 0.5).",
+  "Gli importi delle persone devono sommare il totale della spesa.": "The amounts for each person must add up to the expense total."
 }

@@ -317,6 +317,46 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/expense_dialog_$name.png'));
     });
 
+    goldenTest('nuova spesa divisa per quote - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withBudget: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Spese'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('add-expense')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('expense-description')), 'Appartamento a Trastevere');
+      await tester.enterText(find.byKey(const Key('expense-amount')), '360');
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Alloggio'));
+      tester.widget<SegmentedButton<SplitMode>>(find.byKey(const Key('expense-split-mode'))).onSelectionChanged!({SplitMode.shares});
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('expense-weight-u-admin')), '2');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('expense-weight-u-3'), skipOffstage: false));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/expense_shares_$name.png'));
+    });
+
+    goldenTest('nuova spesa divisa per importi - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withBudget: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Spese'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('add-expense')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('expense-description')), 'Cena da Roscioli');
+      await tester.enterText(find.byKey(const Key('expense-amount')), '120');
+      tester.widget<SegmentedButton<SplitMode>>(find.byKey(const Key('expense-split-mode'))).onSelectionChanged!({SplitMode.amounts});
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('expense-weight-u-admin')), '55');
+      await tester.enterText(find.byKey(const Key('expense-weight-u-2')), '35');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('expense-weight-u-3'), skipOffstage: false));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/expense_amounts_$name.png'));
+    });
+
     goldenTest('spesa da scontrino - $name', (tester) async {
       final scanner = _LateReceiptScanner();
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withBudget: true),

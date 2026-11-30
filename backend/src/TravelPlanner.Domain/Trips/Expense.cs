@@ -18,8 +18,21 @@ public enum ExpenseCategory
     Settlement,
 }
 
+/// <summary>Come si divide una spesa tra le persone di <see cref="Expense.SplitBetween"/>.</summary>
+public enum SplitMode
+{
+    /// <summary>Parti uguali.</summary>
+    Equal,
+
+    /// <summary>In proporzione alle quote di <see cref="Expense.SplitWeights"/> (es. 2 per una coppia, 1 per un single).</summary>
+    Shares,
+
+    /// <summary>Importi di <see cref="Expense.SplitWeights"/>, nella valuta della spesa, che sommano il totale.</summary>
+    Amounts,
+}
+
 /// <summary>
-/// Spesa del viaggio, pagata da un partecipante e divisa in parti uguali tra <see cref="SplitBetween"/>.
+/// Spesa del viaggio, pagata da un partecipante e divisa tra <see cref="SplitBetween"/> secondo <see cref="SplitMode"/>.
 /// Può essere in un'altra valuta: <see cref="ExchangeRate"/> la converte nella valuta del viaggio.
 /// </summary>
 public class Expense
@@ -47,8 +60,13 @@ public class Expense
 
     public User PaidBy { get; set; } = null!;
 
-    /// <summary>Partecipanti tra cui si divide la spesa (parti uguali).</summary>
+    /// <summary>Partecipanti tra cui si divide la spesa.</summary>
     public List<Guid> SplitBetween { get; set; } = [];
+
+    public SplitMode SplitMode { get; set; }
+
+    /// <summary>Quote o importi, nello stesso ordine di <see cref="SplitBetween"/>; vuoto con le parti uguali.</summary>
+    public List<decimal> SplitWeights { get; set; } = [];
 
     /// <summary>Giorno della spesa, se non è legata a una giornata.</summary>
     public DateOnly? Date { get; set; }

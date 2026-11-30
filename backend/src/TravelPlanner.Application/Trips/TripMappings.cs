@@ -116,7 +116,7 @@ public class TripDtoBuilder(LegPlanner legs, IAppDbContext db)
 
     public static ExpenseDto ToDto(Expense e, Func<Guid, PersonDto> people) => new(
         e.Id, e.Description, e.Category, e.Amount, e.Currency, e.ExchangeRate, e.AmountInTripCurrency, people(e.PaidByUserId),
-        e.SplitBetween.Select(people).ToList(), e.Date, e.DayId, e.StopId, e.Notes, e.CreatedAt);
+        e.SplitBetween.Select(people).ToList(), e.Date, e.DayId, e.StopId, e.Notes, e.CreatedAt, e.SplitMode, e.SplitWeights);
 
     /// <summary>Nomi di chi compare in spese e allegati, anche se non partecipa più al viaggio.</summary>
     private async Task<Func<Guid, PersonDto>> PeopleAsync(Trip trip, CancellationToken ct)

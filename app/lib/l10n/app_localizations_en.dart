@@ -2149,4 +2149,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String receiptUploadLabel(String name) {
     return 'Receipt photo “$name”';
   }
+
+  @override
+  String get splitModeEqual => 'Equally';
+
+  @override
+  String get splitModeShares => 'Shares';
+
+  @override
+  String get splitModeAmounts => 'Amounts';
+
+  @override
+  String expenseSplitByShares(String split) {
+    return '$split, by shares';
+  }
+
+  @override
+  String expenseSplitByAmounts(String split) {
+    return '$split, by amounts';
+  }
+
+  @override
+  String expenseSharesSuffix(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'shares',
+      one: 'share',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get expenseErrShares =>
+      'Give each person a share greater than zero (e.g. 1, 2 or 0.5).';
+
+  @override
+  String get expenseErrAmounts =>
+      'The amounts for each person must add up to the expense total.';
+
+  @override
+  String get expenseAmountsOk => 'The amounts add up to the total.';
+
+  @override
+  String expenseAmountsLeft(String amount) {
+    return '$amount left to reach the total.';
+  }
+
+  @override
+  String expenseAmountsOver(String amount) {
+    return 'The amounts exceed the total by $amount.';
+  }
 }

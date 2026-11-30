@@ -533,6 +533,19 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid[]")
                         .HasColumnName("split_between");
 
+                    b.Property<string>("SplitMode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasDefaultValue("Equal")
+                        .HasColumnName("split_mode");
+
+                    b.PrimitiveCollection<List<decimal>>("SplitWeights")
+                        .IsRequired()
+                        .HasColumnType("numeric[]")
+                        .HasColumnName("split_weights");
+
                     b.Property<Guid?>("StopId")
                         .HasColumnType("uuid")
                         .HasColumnName("stop_id");
