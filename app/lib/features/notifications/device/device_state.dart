@@ -20,6 +20,7 @@ class DeviceNotificationsState {
     this.aliveAt,
     this.shownGroupIds = const [],
     this.reminderIds = const [],
+    this.widgetActive = false,
   });
 
   /// Notifiche del gruppo (modifiche, spese, proposte…) anche con l'app chiusa.
@@ -44,7 +45,13 @@ class DeviceNotificationsState {
   /// Promemoria programmati (per toglierli quando cambiano le tappe).
   final List<int> reminderIds;
 
+  /// C'è almeno un widget sulla schermata principale: anche lui va aggiornato con l'app chiusa.
+  final bool widgetActive;
+
   bool get anyEnabled => groupEnabled || remindersEnabled;
+
+  /// Serve il controllo periodico in background (con la sua sessione).
+  bool get needsBackground => anyEnabled || widgetActive;
 
   DeviceNotificationsState copyWith({
     bool? groupEnabled,
@@ -55,6 +62,7 @@ class DeviceNotificationsState {
     DateTime? aliveAt,
     List<int>? shownGroupIds,
     List<int>? reminderIds,
+    bool? widgetActive,
   }) => DeviceNotificationsState(
     groupEnabled: groupEnabled ?? this.groupEnabled,
     remindersEnabled: remindersEnabled ?? this.remindersEnabled,
@@ -64,6 +72,7 @@ class DeviceNotificationsState {
     aliveAt: aliveAt ?? this.aliveAt,
     shownGroupIds: shownGroupIds ?? this.shownGroupIds,
     reminderIds: reminderIds ?? this.reminderIds,
+    widgetActive: widgetActive ?? this.widgetActive,
   );
 
   Map<String, dynamic> toJson() => {
@@ -75,6 +84,7 @@ class DeviceNotificationsState {
     'aliveAt': aliveAt?.toUtc().toIso8601String(),
     'shownGroupIds': shownGroupIds,
     'reminderIds': reminderIds,
+    'widgetActive': widgetActive,
   };
 
   factory DeviceNotificationsState.fromJson(Map<String, dynamic> json) => DeviceNotificationsState(
@@ -86,6 +96,7 @@ class DeviceNotificationsState {
     aliveAt: DateTime.tryParse(json['aliveAt'] as String? ?? ''),
     shownGroupIds: [for (final id in json['shownGroupIds'] as List? ?? const []) id as int],
     reminderIds: [for (final id in json['reminderIds'] as List? ?? const []) id as int],
+    widgetActive: json['widgetActive'] as bool? ?? false,
   );
 }
 

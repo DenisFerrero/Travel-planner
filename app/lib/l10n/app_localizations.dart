@@ -5391,6 +5391,72 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Voce del diario eliminata'**
   String get offlineDeleteDiaryEntry;
+
+  /// No description provided for @widgetSignedOut.
+  ///
+  /// In it, this message translates to:
+  /// **'Accedi per vedere i tuoi viaggi'**
+  String get widgetSignedOut;
+
+  /// No description provided for @widgetOpenApp.
+  ///
+  /// In it, this message translates to:
+  /// **'Tocca per aprire l\'app'**
+  String get widgetOpenApp;
+
+  /// No description provided for @widgetNextTrip.
+  ///
+  /// In it, this message translates to:
+  /// **'Prossimo viaggio'**
+  String get widgetNextTrip;
+
+  /// No description provided for @widgetTomorrow.
+  ///
+  /// In it, this message translates to:
+  /// **'domani'**
+  String get widgetTomorrow;
+
+  /// No description provided for @widgetInDays.
+  ///
+  /// In it, this message translates to:
+  /// **'tra {days} giorni'**
+  String widgetInDays(int days);
+
+  /// No description provided for @widgetNoTrips.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun viaggio in programma'**
+  String get widgetNoTrips;
+
+  /// No description provided for @widgetThen.
+  ///
+  /// In it, this message translates to:
+  /// **'Poi {name}'**
+  String widgetThen(String name);
+
+  /// No description provided for @widgetTimeDeparts.
+  ///
+  /// In it, this message translates to:
+  /// **'parte'**
+  String get widgetTimeDeparts;
+
+  /// No description provided for @widgetTimeUntil.
+  ///
+  /// In it, this message translates to:
+  /// **'fino alle'**
+  String get widgetTimeUntil;
+
+  /// No description provided for @widgetTimeLeave.
+  ///
+  /// In it, this message translates to:
+  /// **'partenza'**
+  String get widgetTimeLeave;
+
+  /// No description provided for @widgetTimeArrive.
+  ///
+  /// In it, this message translates to:
+  /// **'arrivo'**
+  String get widgetTimeArrive;
 }
 
 class _AppLocalizationsDelegate

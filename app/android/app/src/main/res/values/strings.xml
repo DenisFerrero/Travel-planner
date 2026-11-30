@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Testi di Android fuori dall'app (scelta del widget, widget senza dati): nella lingua del sistema. I testi del
+     widget con i dati arrivano dall'app, nella sua lingua. -->
+<resources>
+    <string name="widget_label">Travel Planner</string>
+    <string name="widget_description">Today\'s next stop and when to leave, or your next trip</string>
+    <string name="widget_open_app">Open Travel Planner</string>
+    <string name="widget_preview_title">Colosseum</string>
+    <string name="widget_preview_detail">12 min on foot, arrive at 10:47</string>
+    <string name="widget_preview_time">10:35</string>
+    <string name="widget_preview_time_label">leave</string>
+</resources>

@@ -3504,4 +3504,41 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get offlineDeleteDiaryEntry => 'Voce del diario eliminata';
+
+  @override
+  String get widgetSignedOut => 'Accedi per vedere i tuoi viaggi';
+
+  @override
+  String get widgetOpenApp => 'Tocca per aprire l\'app';
+
+  @override
+  String get widgetNextTrip => 'Prossimo viaggio';
+
+  @override
+  String get widgetTomorrow => 'domani';
+
+  @override
+  String widgetInDays(int days) {
+    return 'tra $days giorni';
+  }
+
+  @override
+  String get widgetNoTrips => 'Nessun viaggio in programma';
+
+  @override
+  String widgetThen(String name) {
+    return 'Poi $name';
+  }
+
+  @override
+  String get widgetTimeDeparts => 'parte';
+
+  @override
+  String get widgetTimeUntil => 'fino alle';
+
+  @override
+  String get widgetTimeLeave => 'partenza';
+
+  @override
+  String get widgetTimeArrive => 'arrivo';
 }
