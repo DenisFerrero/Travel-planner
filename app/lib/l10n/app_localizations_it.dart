@@ -2252,4 +2252,130 @@ class AppLocalizationsIt extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get tripSectionLists => 'Liste';
+
+  @override
+  String get checklistTodo => 'Da fare';
+
+  @override
+  String get checklistPacking => 'Bagagli';
+
+  @override
+  String checklistProgress(int done, int total) {
+    return '$done di $total';
+  }
+
+  @override
+  String get checklistAddTodo => 'Aggiungi una cosa da fare';
+
+  @override
+  String get checklistAddPacking => 'Aggiungi qualcosa da portare';
+
+  @override
+  String get checklistMoreDetails => 'Altri dettagli';
+
+  @override
+  String get checklistEmptyTodo =>
+      'Prenotazioni, biglietti, assicurazione: scrivi qui cosa c\'è da fare e dividetevi i compiti.';
+
+  @override
+  String get checklistEmptyPacking =>
+      'Ancora niente in valigia. Una voce “per ognuno”, come il documento d\'identità, la spunta ciascuno per sé.';
+
+  @override
+  String get checklistEmptyReadOnly => 'La lista è ancora vuota.';
+
+  @override
+  String get checklistPerPerson => 'Per ognuno';
+
+  @override
+  String get checklistPerPersonHint =>
+      'Ognuno la spunta per sé, come il documento d\'identità.';
+
+  @override
+  String checklistPerPersonCount(int done, int total) {
+    return 'Per ognuno: $done di $total';
+  }
+
+  @override
+  String checklistAssignee(String name) {
+    return 'Se ne occupa $name';
+  }
+
+  @override
+  String checklistDue(String date) {
+    return 'Entro $date';
+  }
+
+  @override
+  String checklistDoneBy(String name) {
+    return 'Fatto da $name';
+  }
+
+  @override
+  String get checklistNew => 'Nuova voce';
+
+  @override
+  String get checklistEdit => 'Modifica voce';
+
+  @override
+  String get checklistText => 'Voce';
+
+  @override
+  String get checklistAssigneeLabel => 'Chi se ne occupa';
+
+  @override
+  String get checklistNobody => 'Nessuno in particolare';
+
+  @override
+  String get checklistDueLabel => 'Scadenza';
+
+  @override
+  String get checklistNoDue => 'Nessuna scadenza';
+
+  @override
+  String get checklistDelete => 'Elimina voce';
+
+  @override
+  String checklistDeleted(String name) {
+    return '“$name” eliminata dalle liste';
+  }
+
+  @override
+  String get checklistErrText => 'Scrivi la voce.';
+
+  @override
+  String offlineNewChecklistItem(String name) {
+    return 'Nuova voce “$name”';
+  }
+
+  @override
+  String offlineEditChecklistItem(String name) {
+    return 'Modifica della voce “$name”';
+  }
+
+  @override
+  String offlineDeleteChecklistItem(String name) {
+    return 'Eliminazione della voce “$name”';
+  }
+
+  @override
+  String offlineCheckItem(String name) {
+    return 'Spunta di “$name”';
+  }
+
+  @override
+  String offlineUncheckItem(String name) {
+    return 'Spunta tolta da “$name”';
+  }
+
+  @override
+  String get offlineReorderChecklist => 'Nuovo ordine della lista';
+
+  @override
+  String notifChecklistAssigned(String actor, String subject) {
+    return '$actor ti ha affidato “$subject”';
+  }
 }

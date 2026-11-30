@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n.dart';
 import '../../places/data/place_models.dart';
 import 'budget_models.dart';
+import 'checklist_models.dart';
 
 export 'budget_models.dart';
+export 'checklist_models.dart';
 
 /// Mezzo di una tratta, allineato all'enum TravelMode dell'API.
 enum TravelMode {
@@ -111,6 +113,7 @@ class Trip {
     this.lodgings = const [],
     this.expenses = const [],
     this.attachments = const [],
+    this.checklist = const [],
     this.description,
   });
 
@@ -134,6 +137,12 @@ class Trip {
   final List<Expense> expenses;
   final List<Attachment> attachments;
 
+  /// Voci delle liste, già in ordine.
+  final List<ChecklistItem> checklist;
+
+  /// Voci di una lista, nell'ordine scelto.
+  List<ChecklistItem> checklistOf(ChecklistKind kind) => [for (final i in checklist) if (i.kind == kind) i]..sort((a, b) => a.position.compareTo(b.position));
+
   /// Alloggio in cui si dorme la notte di [date], se c'è.
   Lodging? lodgingForNight(DateTime date) => lodgings.where((l) => l.coversNight(date)).firstOrNull;
 
@@ -153,6 +162,7 @@ class Trip {
         lodgings: [for (final l in json['lodgings'] as List? ?? const []) Lodging.fromJson(l as Map<String, dynamic>)],
         expenses: [for (final e in json['expenses'] as List? ?? const []) Expense.fromJson(e as Map<String, dynamic>)],
         attachments: [for (final a in json['attachments'] as List? ?? const []) Attachment.fromJson(a as Map<String, dynamic>)],
+        checklist: [for (final i in json['checklist'] as List? ?? const []) ChecklistItem.fromJson(i as Map<String, dynamic>)],
       );
 }
 

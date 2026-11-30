@@ -14,7 +14,7 @@ public record DayCopyInput(Guid? TargetTripId, Guid? TargetDayId);
 
 /// <summary>
 /// Copie di viaggi e giornate da usare come modello. Si copia il programma (giornate, tappe, tratte scelte,
-/// pernottamenti); partecipanti, spese e documenti no. Il legame con un luogo salvato resta solo se il luogo è di chi
+/// pernottamenti) e le voci delle liste ancora da fare, senza incaricati né spunte; partecipanti, spese e documenti no. Il legame con un luogo salvato resta solo se il luogo è di chi
 /// copia: i luoghi sono personali.
 /// </summary>
 public class TripCopyService(IAppDbContext db, TripService trips, TripMutator mutator, TripDtoBuilder dtos, TimeProvider clock)
@@ -27,6 +27,7 @@ public class TripCopyService(IAppDbContext db, TripService trips, TripMutator mu
         var source = await db.Trips.AsNoTracking()
             .Include(t => t.Days).ThenInclude(d => d.Stops)
             .Include(t => t.Lodgings)
+            .Include(t => t.Checklist)
             .FirstAsync(t => t.Id == tripId, ct);
 
         var name = input.Name?.Trim() is { Length: > 0 } n ? n : $"Copia di {source.Name}";
@@ -83,6 +84,24 @@ public class TripCopyService(IAppDbContext db, TripService trips, TripMutator mu
             };
             day.Stops.AddRange(d.Stops.OrderBy(s => s.SortOrder).Select(s => CopyStop(s, ownPlaces)));
             trip.Days.Add(day);
+        }
+
+        // Le voci del gruppo già fatte non servono più; quelle "per ognuno" ripartono senza spunte.
+        foreach (var kind in source.Checklist.GroupBy(i => i.Kind))
+        {
+            var position = 0;
+            foreach (var i in kind.Where(i => i.PerPerson || i.DoneByUserId is null).OrderBy(i => i.SortOrder))
+                trip.Checklist.Add(new ChecklistItem
+                {
+                    Kind = i.Kind,
+                    Text = i.Text,
+                    Notes = i.Notes,
+                    DueDate = i.DueDate?.AddDays(offset),
+                    PerPerson = i.PerPerson,
+                    SortOrder = position++,
+                    CreatedByUserId = userId,
+                    CreatedAt = now,
+                });
         }
 
         db.Trips.Add(trip);

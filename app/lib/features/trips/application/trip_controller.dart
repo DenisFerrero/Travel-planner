@@ -79,7 +79,32 @@ class TripController extends AsyncNotifier<Trip> {
     return error;
   }
 
-  static Trip _withDay(Trip trip, TripDay day) => Trip(
+  /// Riordino di una lista con trascinamento: la nuova posizione si vede subito e si annulla se il server rifiuta.
+  Future<String?> reorderChecklist(ChecklistKind kind, int oldIndex, int newIndex) async {
+    final current = state.value;
+    if (current == null || oldIndex == newIndex) return null;
+
+    final items = current.checklistOf(kind);
+    items.insert(newIndex, items.removeAt(oldIndex));
+    final moved = {for (final (i, item) in items.indexed) item.id: i};
+    state = AsyncData(_with(current, checklist: [
+      for (final i in current.checklist)
+        if (moved[i.id] case final position?)
+          ChecklistItem(
+              id: i.id, kind: i.kind, text: i.text, notes: i.notes, assignee: i.assignee, dueDate: i.dueDate, perPerson: i.perPerson,
+              position: position, doneBy: i.doneBy, doneAt: i.doneAt, checkedBy: i.checkedBy)
+        else
+          i,
+    ]));
+
+    final error = await mutate((r) => r.reorderChecklist(tripId, kind, [for (final i in items) i.id]));
+    if (error != null && state.value?.version == current.version) state = AsyncData(current);
+    return error;
+  }
+
+  static Trip _withDay(Trip trip, TripDay day) => _with(trip, days: [for (final d in trip.days) d.id == day.id ? day : d]);
+
+  static Trip _with(Trip trip, {List<TripDay>? days, List<ChecklistItem>? checklist}) => Trip(
         id: trip.id,
         name: trip.name,
         description: trip.description,
@@ -94,6 +119,7 @@ class TripController extends AsyncNotifier<Trip> {
         lodgings: trip.lodgings,
         expenses: trip.expenses,
         attachments: trip.attachments,
-        days: [for (final d in trip.days) d.id == day.id ? day : d],
+        checklist: checklist ?? trip.checklist,
+        days: days ?? trip.days,
       );
 }

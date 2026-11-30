@@ -32,7 +32,26 @@ public record TripDto(
     List<TripDayDto> Days,
     List<LodgingDto> Lodgings,
     List<ExpenseDto> Expenses,
-    List<AttachmentDto> Attachments);
+    List<AttachmentDto> Attachments,
+    List<ChecklistItemDto> Checklist);
+
+/// <summary>
+/// Voce delle liste. <see cref="DoneBy"/>: chi ha fatto una voce del gruppo; <see cref="CheckedBy"/>: chi ha già
+/// spuntato una voce "per ognuno".
+/// </summary>
+public record ChecklistItemDto(
+    Guid Id,
+    ChecklistKind Kind,
+    string Text,
+    string? Notes,
+    PersonDto? Assignee,
+    DateOnly? DueDate,
+    bool PerPerson,
+    int Position,
+    PersonDto? DoneBy,
+    DateTimeOffset? DoneAt,
+    List<PersonDto> CheckedBy,
+    DateTimeOffset CreatedAt);
 
 /// <summary>Pernottamento: notti da <see cref="CheckIn"/> a <see cref="CheckOut"/> escluso.</summary>
 public record LodgingDto(

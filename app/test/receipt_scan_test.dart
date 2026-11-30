@@ -61,9 +61,9 @@ void main() {
     );
     await tester.tap(find.text('Roma in primavera'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Spese'));
+    await tester.ensureVisible(findSection('Spese'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Spese'));
+    await tester.tap(findSection('Spese'));
     await tester.pumpAndSettle();
   }
 

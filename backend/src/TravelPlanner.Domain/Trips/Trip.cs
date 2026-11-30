@@ -67,6 +67,9 @@ public class Trip
     public List<Expense> Expenses { get; set; } = [];
 
     public List<Attachment> Attachments { get; set; } = [];
+
+    /// <summary>Voci delle liste condivise (da fare e bagagli).</summary>
+    public List<ChecklistItem> Checklist { get; set; } = [];
 }
 
 public class TripMember

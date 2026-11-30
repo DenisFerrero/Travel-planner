@@ -287,6 +287,19 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 - [ ] **C-223 Esportazione e ricerca.** PDF del viaggio e ricerca di un luogo (es. "Coliseo"). Atteso: PDF in
   spagnolo; il luogo si trova.
 
+## 25. Liste da fare e bagagli 👥
+
+- [ ] **C-240 Voce e incarico.** Aggiungere "Prenotare il Colosseo" e affidarla a un'altra persona con una
+  scadenza. Atteso: compare subito sul telefono dell'altra persona, che riceve la notifica e la apre sulle Liste.
+- [ ] **C-241 Bagagli per ognuno.** Una voce "Documento d'identità" per ognuno, spuntata da due persone.
+  Atteso: ognuno vede la propria spunta, la riga dice "2 di N".
+- [ ] **C-242 Sola lettura.** Con un partecipante in sola lettura. Atteso: non aggiunge né modifica; spunta solo
+  le voci per ognuno e quelle di cui si occupa.
+- [ ] **C-243 Offline.** In modalità aereo aggiungere, spuntare e riordinare voci. Atteso: subito sul telefono,
+  inviate al ritorno della rete nello stesso ordine.
+- [ ] **C-244 Copia del viaggio.** Copiare un viaggio con voci fatte e non. Atteso: restano quelle da fare e
+  quelle per ognuno, senza spunte né incaricati, scadenze spostate.
+
 ---
 
 ## Esiti

@@ -163,6 +163,7 @@ La voce **Notifiche** della navigazione, con il numero delle non lette, raccogli
   finché non la leggi);
 - spese nuove, modificate o eliminate che ti riguardano (le hai pagate o le dividi);
 - documenti caricati;
+- voci delle liste che ti affidano (la notifica apre le Liste);
 - quando ti aggiungono a un viaggio, cambiano il tuo ruolo o ti tolgono, e quando un viaggio viene eliminato.
 
 Toccando una notifica si apre il viaggio; aprendo un viaggio le sue notifiche diventano lette. Le notifiche
@@ -191,6 +192,27 @@ L'app conserva sul dispositivo i viaggi aperti e quelli in programma. Senza rete
 <figcaption>Mappa offline scaricata</figcaption>
 </figure>
 </div>
+
+## Liste
+
+La sezione **Liste** del viaggio ha due elenchi condivisi: **Da fare** (prenotazioni, biglietti, assicurazione)
+e **Bagagli**. Si scrive la voce e si preme Invio; con *Altri dettagli*, o toccando una voce già scritta, si
+sceglie chi se ne occupa, una scadenza (solo per le cose da fare, in rosso quando è passata) e delle note.
+L'ordine si cambia trascinando la maniglia; in alto si vede quante voci sono fatte.
+
+![Liste](screens/checklist_mobile.png){ .screen }
+
+Nei bagagli una voce può essere **del gruppo** (l'adattatore: basta che qualcuno lo porti, la spunta dice chi) o
+**per ognuno** (il documento d'identità): ciascuno la spunta per sé e la riga mostra quanti l'hanno già messa in
+valigia.
+
+- Chi modifica il viaggio aggiunge, cambia, ordina ed elimina le voci e le spunta tutte.
+- Chi lo guarda in sola lettura spunta le proprie voci "per ognuno" e quelle di cui si occupa.
+- Chi viene incaricato di una voce riceve una notifica.
+
+Le liste funzionano anche senza rete e si aggiornano in tempo reale sugli altri telefoni. Copiando il viaggio
+passano le voci ancora da fare e quelle per ognuno, senza incaricati né spunte e con le scadenze spostate come le
+date.
 
 ## Spese e documenti
 

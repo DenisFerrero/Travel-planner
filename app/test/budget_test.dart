@@ -174,9 +174,9 @@ void main() {
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
       // Con il font dei test le sezioni nell'intestazione possono dover scorrere.
-      await tester.ensureVisible(find.text(label));
+      await tester.ensureVisible(findSection(label));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(label));
+      await tester.tap(findSection(label));
       await tester.pumpAndSettle();
     }
 

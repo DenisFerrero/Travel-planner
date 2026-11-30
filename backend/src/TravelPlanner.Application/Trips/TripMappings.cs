@@ -8,7 +8,8 @@ namespace TravelPlanner.Application.Trips;
 
 public static class TripMappings
 {
-    public static TripDto ToDto(this Trip trip, TripRole role, List<TripDayDto> days, List<ExpenseDto> expenses, List<AttachmentDto> attachments) => new(
+    public static TripDto ToDto(this Trip trip, TripRole role, List<TripDayDto> days, List<ExpenseDto> expenses, List<AttachmentDto> attachments,
+        List<ChecklistItemDto> checklist) => new(
         trip.Id,
         trip.Name,
         trip.Description,
@@ -27,7 +28,8 @@ public static class TripMappings
         days,
         trip.Lodgings.OrderBy(l => l.CheckIn).Select(ToDto).ToList(),
         expenses,
-        attachments);
+        attachments,
+        checklist);
 
     public static LodgingDto ToDto(this Lodging l) =>
         new(l.Id, l.PlaceId, l.Name, l.Location.Y, l.Location.X, l.Address, l.CheckIn, l.Nights, l.CheckOut, l.Notes);
@@ -111,19 +113,23 @@ public class TripDtoBuilder(LegPlanner legs, IAppDbContext db)
         var expenses = trip.Expenses.OrderBy(e => e.CreatedAt).Select(e => ToDto(e, people)).ToList();
         var attachments = trip.Attachments.OrderBy(a => a.CreatedAt).Select(a => new AttachmentDto(
             a.Id, a.FileName, a.ContentType, a.Size, a.DayId, a.StopId, a.LodgingId, a.ExpenseId, people(a.UploadedByUserId), a.CreatedAt)).ToList();
-        return trip.ToDto(role, days, expenses, attachments);
+        var checklist = trip.Checklist.OrderBy(i => i.Kind).ThenBy(i => i.SortOrder).Select(i => new ChecklistItemDto(
+            i.Id, i.Kind, i.Text, i.Notes, i.AssigneeUserId is { } a ? people(a) : null, i.DueDate, i.PerPerson, i.SortOrder,
+            i.DoneByUserId is { } d ? people(d) : null, i.DoneAt, i.CheckedBy.Select(people).ToList(), i.CreatedAt)).ToList();
+        return trip.ToDto(role, days, expenses, attachments, checklist);
     }
 
     public static ExpenseDto ToDto(Expense e, Func<Guid, PersonDto> people) => new(
         e.Id, e.Description, e.Category, e.Amount, e.Currency, e.ExchangeRate, e.AmountInTripCurrency, people(e.PaidByUserId),
         e.SplitBetween.Select(people).ToList(), e.Date, e.DayId, e.StopId, e.Notes, e.CreatedAt, e.SplitMode, e.SplitWeights);
 
-    /// <summary>Nomi di chi compare in spese e allegati, anche se non partecipa più al viaggio.</summary>
+    /// <summary>Nomi di chi compare in spese, allegati e liste, anche se non partecipa più al viaggio.</summary>
     private async Task<Func<Guid, PersonDto>> PeopleAsync(Trip trip, CancellationToken ct)
     {
         var members = trip.Members.ToDictionary(m => m.UserId, m => m.User.DisplayName);
         var others = trip.Expenses.SelectMany(e => e.SplitBetween.Append(e.PaidByUserId))
             .Concat(trip.Attachments.Select(a => a.UploadedByUserId))
+            .Concat(trip.Checklist.SelectMany(i => i.CheckedBy.Concat(new[] { i.AssigneeUserId, i.DoneByUserId }.OfType<Guid>())))
             .Where(id => !members.ContainsKey(id))
             .Distinct()
             .ToList();

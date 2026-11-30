@@ -29,6 +29,9 @@ public enum NotificationKind
 
     /// <summary>Il viaggio è stato eliminato.</summary>
     TripDeleted,
+
+    /// <summary>Sei incaricato di una voce delle liste (da fare o bagagli).</summary>
+    ChecklistAssigned,
 }
 
 /// <summary>
