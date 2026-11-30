@@ -82,7 +82,8 @@ class _PhotosViewState extends ConsumerState<PhotosView> {
           EmptyState(icon: Icons.photo_library_outlined, title: l10n.photosOffTitle, message: l10n.photosOffBody),
         ]),
       AsyncData(:final value) => _gallery(context, value, compact, padding),
-      AsyncError(:final error) => LoadError(
+      // Anche mentre Riverpod riprova da solo (stato "in caricamento" con l'errore precedente).
+      AsyncValue(:final error?) => LoadError(
           message: error is ApiException ? error.message : l10n.photosLoadFailed,
           onRetry: () => ref.invalidate(tripPhotosProvider(trip.id)),
         ),

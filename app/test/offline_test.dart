@@ -103,6 +103,14 @@ void main() {
       expect((await trips.weather('t-1')).forDay('d-1')!.temperatureMax, 22);
     });
 
+    test('C-205: senza rete resta l’ultimo elenco delle foto, anche "foto spente"', () async {
+      server.handle = (_) => (200, {'available': false, 'albumUrl': null, 'maxBytes': 0, 'photos': <Object>[]});
+      await trips.photos('t-1');
+      server.online = false;
+
+      expect((await trips.photos('t-1')).available, isFalse);
+    });
+
     test('modifica offline: subito visibile, in coda e inviata al ritorno della rete con la versione di partenza', () async {
       await trips.get('t-1');
       server.online = false;
