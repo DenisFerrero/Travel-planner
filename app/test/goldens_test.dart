@@ -453,7 +453,9 @@ void main() {
     });
 
     goldenTest('nuova spesa in altra valuta - $name', (tester) async {
-      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withBudget: true));
+      // Il cambio arriva da solo, quello BCE del giorno lavorativo prima.
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'),
+          trips: FakeTripsRepository(withBudget: true)..exchangeRateDate = DateTime(2027, 4, 9));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
       await tester.tap(findSection('Spese'));
@@ -466,7 +468,6 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('CHF').last);
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const Key('expense-rate')), '1,05');
       await tester.tap(find.widgetWithText(ChoiceChip, 'Acquisti'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/expense_dialog_$name.png'));

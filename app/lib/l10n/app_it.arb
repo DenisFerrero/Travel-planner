@@ -1553,6 +1553,12 @@
     }
   },
   "expenseRateHelp": "Il valore del cambio il giorno della spesa",
+  "expenseRateEcb": "Cambio BCE del {date}",
+  "@expenseRateEcb": {"placeholders": {"date": {"type": "String"}}},
+  "expenseRateEcbOffline": "Ultimo cambio BCE noto, del {date} (senza rete)",
+  "@expenseRateEcbOffline": {"placeholders": {"date": {"type": "String"}}},
+  "expenseRateEcbEquals": "{source}: pari a {amount}",
+  "@expenseRateEcbEquals": {"placeholders": {"source": {"type": "String"}, "amount": {"type": "String"}}},
   "expenseRateEquals": "Pari a {amount}",
   "@expenseRateEquals": {
     "placeholders": {

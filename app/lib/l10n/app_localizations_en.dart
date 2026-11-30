@@ -2029,6 +2029,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expenseRateHelp => 'The exchange rate on the day of the expense';
 
   @override
+  String expenseRateEcb(String date) {
+    return 'ECB rate of $date';
+  }
+
+  @override
+  String expenseRateEcbOffline(String date) {
+    return 'Last known ECB rate, of $date (offline)';
+  }
+
+  @override
+  String expenseRateEcbEquals(String source, String amount) {
+    return '$source: equal to $amount';
+  }
+
+  @override
   String expenseRateEquals(String amount) {
     return 'Equal to $amount';
   }
