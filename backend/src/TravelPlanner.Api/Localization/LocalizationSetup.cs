@@ -3,14 +3,16 @@ using Microsoft.AspNetCore.Localization;
 
 namespace TravelPlanner.Api.Localization;
 
-/// <summary>Lingua delle risposte: italiano (predefinito) o inglese, scelta dall'intestazione Accept-Language.</summary>
+/// <summary>Lingua delle risposte: italiano (predefinito), inglese o spagnolo, scelta dall'intestazione Accept-Language.</summary>
 public static class LocalizationSetup
 {
-    public static readonly string[] Languages = ["it", "en"];
+    public static readonly string[] Languages = ["it", "en", "es"];
 
-    /// <summary>Lingua della richiesta in corso ("it" o "en").</summary>
+    /// <summary>Lingua della richiesta in corso ("it", "en" o "es").</summary>
     public static string RequestLanguage(this HttpContext context) =>
-        context.Features.Get<IRequestCultureFeature>()?.RequestCulture.UICulture.TwoLetterISOLanguageName is "en" ? "en" : "it";
+        context.Features.Get<IRequestCultureFeature>()?.RequestCulture.UICulture.TwoLetterISOLanguageName is { } language && Languages.Contains(language)
+            ? language
+            : "it";
 
     public static IServiceCollection AddTravelPlannerLocalization(this IServiceCollection services)
     {

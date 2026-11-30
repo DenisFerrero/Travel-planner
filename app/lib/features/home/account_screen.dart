@@ -78,11 +78,16 @@ class AccountScreen extends ConsumerWidget {
                     SizedBox(width: 110, child: Text(l10n.accountLanguage, style: textTheme.bodyLarge?.copyWith(color: AppColors.muted))),
                     SegmentedButton<AppLanguage>(
                       showSelectedIcon: false,
+                      // Quattro scelte: segmenti stretti, perché stiano in una riga anche sul telefono.
+                      style: const ButtonStyle(
+                        visualDensity: VisualDensity.compact,
+                        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6)),
+                      ),
                       segments: [
                         ButtonSegment(value: AppLanguage.system, label: Text(l10n.languageSystem)),
                         // Ogni lingua è scritta in quella lingua, per ritrovarla anche se non si capisce l'altra.
-                        const ButtonSegment(value: AppLanguage.it, label: Text('Italiano')),
-                        const ButtonSegment(value: AppLanguage.en, label: Text('English')),
+                        for (final language in AppLanguage.values.skip(1))
+                          ButtonSegment(value: language, label: Text(language.nativeName)),
                       ],
                       selected: {ref.watch(appLanguageProvider)},
                       onSelectionChanged: (s) => changeLanguage(ref, s.single),

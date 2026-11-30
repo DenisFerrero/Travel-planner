@@ -17,6 +17,25 @@ public class MessageTranslatorTests
         Assert.Equal("Invalid or expired code.", Translator.Translate("Codice non valido o scaduto.", "en"));
 
     [Fact]
+    public void Spanish_IsTranslated()
+    {
+        Assert.Equal("Código no válido o caducado.", Translator.Translate("Codice non valido o scaduto.", "es"));
+        Assert.Equal("Otro participante acaba de modificar esta parada: revisa los datos actualizados y vuelve a guardar.",
+            Translator.Translate("Un altro partecipante ha appena modificato questa tappa: controlla i dati aggiornati e salva di nuovo.", "es"));
+    }
+
+    [Fact]
+    public void EveryMessage_HasEveryTranslation()
+    {
+        static Dictionary<string, string> Load(string language) => JsonSerializer.Deserialize<Dictionary<string, string>>(
+            typeof(MessageTranslator).Assembly.GetManifestResourceStream($"TravelPlanner.Api.Localization.messages.{language}.json")!)!;
+        var english = Load("en");
+        var spanish = Load("es");
+        Assert.Empty(english.Keys.Except(spanish.Keys));
+        Assert.Empty(spanish.Keys.Except(english.Keys));
+    }
+
+    [Fact]
     public void Italian_IsLeftAsIs() =>
         Assert.Equal("Codice non valido o scaduto.", Translator.Translate("Codice non valido o scaduto.", "it"));
 
@@ -50,6 +69,7 @@ public class LocalizationTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [InlineData("it-IT", "Indirizzo email non valido.")]
     [InlineData("en", "Invalid email address.")]
     [InlineData("en-GB,en;q=0.9", "Invalid email address.")]
+    [InlineData("es-ES", "Dirección de correo no válida.")]
     [InlineData("fr", "Indirizzo email non valido.")]
     public async Task ValidationErrors_FollowAcceptLanguage(string? language, string expected)
     {
@@ -90,6 +110,7 @@ public class LocalizationTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Theory]
     [InlineData("it", "Richiesta non valida: controlla i dati inviati.")]
     [InlineData("en", "Invalid request: check the data you sent.")]
+    [InlineData("es", "Solicitud no válida: revisa los datos enviados.")]
     public async Task MalformedBody_IsBadRequestNotServerError(string language, string title)
     {
         // C-80: una categoria inesistente nel JSON faceva rispondere 500.
@@ -108,6 +129,7 @@ public class LocalizationTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Theory]
     [InlineData("en", "Your sign-in code", "It expires in")]
     [InlineData("it", "Il tuo codice di accesso", "Scade tra")]
+    [InlineData("es", "Tu código de acceso", "Caduca en")]
     public async Task OtpEmail_IsInTheRequestLanguage(string language, string subject, string body)
     {
         var email = await factory.RegisterUserAsync();

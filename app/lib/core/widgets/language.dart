@@ -21,18 +21,24 @@ Future<void> changeLanguage(WidgetRef ref, AppLanguage language, {bool signedIn 
   }
 }
 
-/// Pulsante per passare all'altra lingua (schermata di accesso).
+/// Pulsanti per passare alle altre lingue (schermata di accesso).
 class LanguageToggle extends ConsumerWidget {
   const LanguageToggle({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final other = currentLanguage == 'it' ? AppLanguage.en : AppLanguage.it;
-    return TextButton.icon(
-      onPressed: () => changeLanguage(ref, other, signedIn: false),
-      icon: const Icon(Icons.translate, size: 20),
-      // Il nome della lingua è sempre scritto in quella lingua.
-      label: Text(other == AppLanguage.en ? 'English' : 'Italiano'),
+    final others = [for (final l in AppLanguage.values) if (l != AppLanguage.system && l.name != currentLanguage) l];
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        const Padding(padding: EdgeInsets.only(right: 4), child: Icon(Icons.translate, size: 20)),
+        for (final language in others)
+          TextButton(
+            onPressed: () => changeLanguage(ref, language, signedIn: false),
+            child: Text(language.nativeName),
+          ),
+      ],
     );
   }
 }

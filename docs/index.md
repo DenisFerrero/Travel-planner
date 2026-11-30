@@ -40,7 +40,7 @@ pubblici. Il viaggio si modifica insieme in tempo reale e resta consultabile anc
 - **Meteo** delle giornate dei prossimi 16 giorni, con l'avviso per le tappe all'aperto.
 - **Esportazione** in PDF, calendario (.ics) e tracce GPX.
 - **Notifiche** nell'app sulle modifiche degli altri e sulle spese che ti riguardano.
-- **Italiano e inglese**, scelti dalla lingua del dispositivo o dall'account.
+- **Italiano, inglese e spagnolo**, scelti dalla lingua del dispositivo o dall'account.
 - **Accesso su invito**, senza password: un codice via email.
 
 ## Da dove partire

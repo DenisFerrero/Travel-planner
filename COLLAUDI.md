@@ -268,6 +268,17 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 - [ ] **C-214 Tricount.** Le stesse spese in un tricount. Atteso: saldi uguali (al centesimo, salvo
   arrotondamenti).
 
+## 24. Spagnolo 🇪🇸
+
+- [ ] **C-220 Lingua del telefono.** Telefono in spagnolo, app appena installata. Atteso: tutto in spagnolo, date
+  "sáb 10 abr", importi "1.234,50 €".
+- [ ] **C-221 Scelta dall'account.** Account → Español, poi chiedere un nuovo codice. Atteso: interfaccia ed email
+  del codice in spagnolo.
+- [ ] **C-222 Messaggi del server.** Salvare una spesa con importi che non fanno il totale o un viaggio senza nome.
+  Atteso: errori in spagnolo.
+- [ ] **C-223 Esportazione e ricerca.** PDF del viaggio e ricerca di un luogo (es. "Coliseo"). Atteso: PDF in
+  spagnolo; il luogo si trova.
+
 ---
 
 ## Esiti
