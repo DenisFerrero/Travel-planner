@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
@@ -55,8 +56,11 @@ class TripWidgetProvider : AppWidgetProvider() {
         private const val ACTION_TICK = "it.travelplanner.travel_planner.WIDGET_TICK"
         private const val FILE_NAME = "home_widget.json"
 
-        /** Altezza sotto la quale si usa il formato piccolo (una riga di celle). */
-        private const val SMALL_HEIGHT_DP = 100
+        /**
+         * Altezza sotto la quale si usa il formato piccolo: una riga di celle è alta circa 100-120 dp, due almeno 200.
+         * Si guarda l'altezza in verticale (MAX_HEIGHT); MIN_HEIGHT è quella, più bassa, in orizzontale.
+         */
+        private const val SMALL_HEIGHT_DP = 150
 
         fun ids(context: Context): IntArray =
             AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, TripWidgetProvider::class.java))
@@ -72,7 +76,10 @@ class TripWidgetProvider : AppWidgetProvider() {
             val now = System.currentTimeMillis()
             val entry = snapshot?.takeIf { now < it.expiresAt }?.let { s -> s.entries.lastOrNull { it.from <= now } ?: s.entries.firstOrNull() }
             for (id in ids) {
-                val small = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) in 1 until SMALL_HEIGHT_DP
+                val options = manager.getAppWidgetOptions(id)
+                val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+                    .takeIf { it > 0 } ?: options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+                val small = height in 1 until SMALL_HEIGHT_DP
                 manager.updateAppWidget(id, views(context, entry, small, id))
             }
             scheduleNext(context, snapshot, now)
@@ -90,10 +97,18 @@ class TripWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_caption, entry.caption)
                 views.setTextViewText(R.id.widget_title, entry.title)
                 views.setTextViewText(R.id.widget_detail, entry.detail ?: "")
-                views.setViewVisibility(R.id.widget_detail, if (entry.detail.isNullOrEmpty()) View.GONE else View.VISIBLE)
+                // Nel formato piccolo il dettaglio non ci sta: restano viaggio, tappa e ora.
+                views.setViewVisibility(R.id.widget_detail, if (small || entry.detail.isNullOrEmpty()) View.GONE else View.VISIBLE)
                 views.setViewVisibility(R.id.widget_time_box, if (entry.time == null) View.GONE else View.VISIBLE)
                 views.setTextViewText(R.id.widget_time, entry.time ?: "")
-                views.setTextColor(R.id.widget_time, context.getColor(if (entry.accent) R.color.widget_accent else R.color.widget_ink))
+                val color = if (entry.accent) R.color.widget_accent else R.color.widget_ink
+                // Da Android 12 si passa la risorsa, risolta dal launcher: cambiando tema (values-night) il colore segue
+                // senza ridisegnare. Con getColor resterebbe quello del tema di quando si è disegnato.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    views.setColor(R.id.widget_time, "setTextColor", color)
+                } else {
+                    views.setTextColor(R.id.widget_time, context.getColor(color))
+                }
                 views.setTextViewText(R.id.widget_time_label, entry.timeLabel ?: "")
                 views.setViewVisibility(R.id.widget_time_label, if (entry.timeLabel == null) View.GONE else View.VISIBLE)
             }
