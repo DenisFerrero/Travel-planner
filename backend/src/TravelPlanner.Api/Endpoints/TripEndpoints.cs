@@ -27,6 +27,13 @@ public static class TripEndpoints
         trips.MapDelete("/{id:guid}", async (Guid id, ClaimsPrincipal user, TripService service, CancellationToken ct) =>
             (await service.DeleteAsync(user.GetUserId(), id, ct)).ToHttpResult(_ => Results.NoContent()));
 
+        trips.MapPost("/{id:guid}/copy", async (Guid id, TripCopyInput body, ClaimsPrincipal user, TripCopyService service, CancellationToken ct) =>
+            (await service.CopyTripAsync(user.GetUserId(), id, body, ct)).ToHttpResult(t => Results.Created($"/api/trips/{t.Id}", t)));
+
+        // Restituisce il viaggio di destinazione.
+        trips.MapPost("/{id:guid}/days/{dayId:guid}/copy", async (Guid id, Guid dayId, DayCopyInput body, ClaimsPrincipal user, TripCopyService service, CancellationToken ct) =>
+            (await service.CopyDayAsync(user.GetUserId(), id, dayId, body, ct)).ToHttpResult());
+
         trips.MapGet("/{id:guid}/changes", async (Guid id, long? since, ClaimsPrincipal user, TripService service, CancellationToken ct) =>
             (await service.GetChangesAsync(user.GetUserId(), id, since ?? 0, ct)).ToHttpResult());
 

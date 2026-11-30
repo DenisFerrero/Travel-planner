@@ -40,7 +40,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navAccount => 'Account';
 
   @override
-  String get navNotifications => 'Notifications';
+  String get navNotifications => 'Alerts';
 
   @override
   String get notificationsTitle => 'Notifications';
@@ -656,6 +656,87 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tripMenuExport => 'Export';
+
+  @override
+  String get tripMenuCopy => 'Duplicate';
+
+  @override
+  String get copyTripTitle => 'Duplicate trip';
+
+  @override
+  String get copyTripIntro =>
+      'A new trip with the same days, stops and accommodation, starting on another date. Participants, expenses and documents are not copied.';
+
+  @override
+  String copyTripDefaultName(String name) {
+    return 'Copy of $name';
+  }
+
+  @override
+  String get copyTripStart => 'Start date';
+
+  @override
+  String get copyTripStartRequired => 'Choose when the copy starts.';
+
+  @override
+  String get copyTripSubmit => 'Duplicate';
+
+  @override
+  String copyTripDone(String name) {
+    return 'Created “$name”';
+  }
+
+  @override
+  String get dayCopy => 'Copy day';
+
+  @override
+  String dayNumber(int day) {
+    return 'Day $day';
+  }
+
+  @override
+  String get copyDayTitle => 'Copy day';
+
+  @override
+  String copyDayIntro(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The $count stops are added',
+      one: 'The stop is added',
+    );
+    return '$_temp0 at the end of the chosen day, with their legs and fixed times.';
+  }
+
+  @override
+  String get copyDayTrip => 'Trip';
+
+  @override
+  String get copyDayDay => 'Day';
+
+  @override
+  String get copyDayAppendHint =>
+      'If the day is empty it also takes the title, notes, start time and mode.';
+
+  @override
+  String get copyDayNoTrips =>
+      'You have no trips you can edit: duplicate this trip to get your own.';
+
+  @override
+  String get copyDayLoadFailed => 'Couldn’t load the days of this trip.';
+
+  @override
+  String get copyDaySubmit => 'Copy';
+
+  @override
+  String copyDayDone(int day) {
+    return 'Stops copied to day $day';
+  }
+
+  @override
+  String copyDayDoneOther(int day, String name) {
+    return 'Stops copied to day $day of “$name”';
+  }
 
   @override
   String get exportTitle => 'Export the trip';

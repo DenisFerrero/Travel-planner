@@ -547,6 +547,29 @@ class FakeTripsRepository implements TripsRepository {
   Future<Uri> attachmentUrl(String tripId, String attachmentId, {bool download = false}) async =>
       Uri.parse('https://example.com/api/attachments/$attachmentId/content?expires=1&signature=x${download ? '&download=true' : ''}');
 
+  /// Copie richieste: (viaggio, giornata, viaggio di destinazione, giornata di destinazione).
+  final dayCopies = <(String, String, String, String)>[];
+
+  @override
+  Future<Trip> copyDay(String tripId, String dayId, String targetTripId, String targetDayId) async {
+    dayCopies.add((tripId, dayId, targetTripId, targetDayId));
+    final source = _days.firstWhere((d) => d.id == dayId);
+    final target = _days.firstWhere((d) => d.id == targetDayId);
+    if (target.stops.isEmpty) target.title ??= source.title;
+    target.stops.addAll([for (final s in source.stops) _Stop('${s.id}-copia-${target.stops.length}', s.place, s.duration, notes: s.notes, fixedTime: s.fixedTime, openingHours: s.openingHours)]);
+    return _changed();
+  }
+
+  /// Viaggi duplicati: (viaggio, nome, data di inizio).
+  final tripCopies = <(String, String, DateTime)>[];
+
+  @override
+  Future<Trip> copyTrip(String tripId, {required String name, required DateTime startDate}) async {
+    tripCopies.add((tripId, name, startDate));
+    // Il fake ha un solo viaggio: la "copia" è lo stesso.
+    return _trip();
+  }
+
   @override
   Future<Uri> exportUrl(String tripId, String format) async =>
       Uri.parse('https://example.com/api/trips/$tripId/export/$format?lang=it&expires=1&signature=x');
