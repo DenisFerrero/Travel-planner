@@ -13,6 +13,7 @@ using TravelPlanner.Api.Endpoints;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Auth;
 using TravelPlanner.Application.Users;
+using TravelPlanner.Application.Weather;
 using TravelPlanner.Domain.Users;
 
 namespace TravelPlanner.Tests.Infrastructure;
@@ -51,10 +52,14 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<TimeProvider>(Clock);
             services.RemoveAll<IGeocodingService>();
             services.AddSingleton<IGeocodingService>(Geocoding);
+            services.RemoveAll<IWeatherProvider>();
+            services.AddSingleton<IWeatherProvider>(Weather);
         });
     }
 
     public FakeGeocodingService Geocoding { get; } = new();
+
+    public FakeWeatherProvider Weather { get; } = new();
 
     /// <summary>Registra un nuovo utente, effettua l'accesso e restituisce un client autenticato.</summary>
     public async Task<HttpClient> CreateUserClientAsync()

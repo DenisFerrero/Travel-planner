@@ -123,3 +123,20 @@ rispondere con i dati precedenti. Per tenerli aggiornati basta rilanciarlo, anch
 
 In sviluppo: `infra/scripts/build-geocoding.sh --compose infra/docker-compose.dev.yml torino` e l'API avviata con
 `Geocoding__PhotonBaseUrl=http://localhost:2322`.
+
+## Meteo
+
+Le previsioni delle giornate arrivano da [Open-Meteo](https://open-meteo.com), chiamato dall'API e non
+dall'app. Per ogni zona del viaggio (posizioni arrotondate a circa 10 km) parte una richiesta con coordinate,
+fuso orario e date; la risposta resta in memoria 3 ore. A Open-Meteo arrivano quindi le coordinate delle prime
+tappe, ma non nomi, utenti o viaggi. Se il servizio non risponde le giornate restano semplicemente senza meteo.
+
+L'istanza pubblica è gratuita per uso non commerciale, entro circa 10.000 richieste al giorno. Nel file
+`.env.production`:
+
+```bash
+WEATHER_ENABLED=false                     # spegne il meteo: nessuna posizione esce dal server
+WEATHER_URL=http://open-meteo:8080        # istanza self-hosted (https://github.com/open-meteo/open-meteo)
+```
+
+In sviluppo le stesse impostazioni sono `Weather__Enabled` e `Weather__BaseUrl`.

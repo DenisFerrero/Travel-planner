@@ -31,6 +31,7 @@ Scelte da rispettare:
   e usa l'istanza Photon di riserva. Le zone coperte arrivano da `GET /api/regions`.
 - Offline con **sembast** (JSON) e un intercettore Dio con cache e coda; i file grandi (mappe offline, foto in coda)
   stanno in file nella cartella privata dell'app, non in sembast.
+- Meteo da Open-Meteo chiamato **dall'API** (mai dall'app), facoltativo (`Weather:Enabled`): senza risposta le giornate restano senza previsione.
 - Configurazione della mappa servita dall'API (`GET /api/map`): l'app non si ricompila per cambiarla.
 - Scontrini letti **solo sul telefono** (ML Kit via Google Play services, nessun servizio esterno). Il
   riconoscimento del testo del plugin è sostituito in `app/android/app/build.gradle.kts` con la versione Play

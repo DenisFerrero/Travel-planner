@@ -23,6 +23,7 @@ import 'offline_map_test.dart' show basemap, offlineMapOverrides, openOfflineMap
 import 'fakes_trips.dart';
 import 'helpers.dart';
 import 'receipt_scan_test.dart' show FakeReceiptScanner, trattoriaReceipt;
+import 'weather_test.dart' show sampleForecast;
 
 /// flutter_test disegna le ombre come bordi pieni: nei riferimenti grafici le vogliamo come le vede l'utente.
 void goldenTest(String description, Future<void> Function(WidgetTester tester) body) => testWidgets(description, (tester) async {
@@ -180,6 +181,15 @@ void main() {
       await tester.ensureVisible(find.text('Conti chiusi'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/budget_closed_$name.png'));
+    });
+
+    goldenTest('meteo - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(forecast: sampleForecast));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(size == mobileSize ? '11' : 'dom 11 apr'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/weather_$name.png'));
     });
 
     goldenTest('spese - $name', (tester) async {

@@ -7,6 +7,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
 import '../application/trip_controller.dart';
 import '../data/trip_models.dart';
+import '../data/trips_repository.dart';
+import '../data/weather_models.dart';
 import 'add_stop_sheet.dart';
 import 'leg_widgets.dart';
 import 'lodgings_sheet.dart';
@@ -49,8 +51,11 @@ class DayTimeline extends ConsumerWidget {
     final canEdit = trip.role.canEdit;
     final horizontal = compact ? 16.0 : 32.0;
 
+    final forecast = ref.watch(tripWeatherProvider(trip.id)).value;
     final header = _DayHeader(
       day: day,
+      weather: forecast?.forDay(day.id),
+      weatherSource: forecast?.source,
       dayIndex: dayIndex,
       canEdit: canEdit,
       compact: compact,
@@ -176,9 +181,15 @@ class _DayHeader extends StatelessWidget {
     required this.onEdit,
     required this.onOptimize,
     this.onAddLodging,
+    this.weather,
+    this.weatherSource,
   });
 
   final TripDay day;
+
+  /// Previsione della giornata, se è nei prossimi giorni.
+  final DayWeather? weather;
+  final String? weatherSource;
   final int dayIndex;
   final bool canEdit;
   final bool compact;
@@ -197,6 +208,8 @@ class _DayHeader extends StatelessWidget {
     final legs = day.legs;
     final travel = legs.fold(0, (sum, l) => sum + l.durationMinutes);
     final estimated = legs.where((l) => l.isEstimate).length;
+    final weather = this.weather;
+    final outdoor = weather != null && weather.likelyRain ? DayWeather.outdoorStops(day) : 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -224,6 +237,11 @@ class _DayHeader extends StatelessWidget {
           spacing: 18,
           runSpacing: 6,
           children: [
+            if (weather != null)
+              Tooltip(
+                message: l10n.weatherAt(weather.place),
+                child: InfoChip(key: const Key('day-weather'), icon: weather.kind.icon, label: weather.summary, color: AppColors.water),
+              ),
             InfoChip(icon: Icons.schedule, label: l10n.dayStartsAt(day.startTime)),
             InfoChip(icon: day.defaultMode.icon, label: l10n.dayDefaultMode(day.defaultMode.phrase)),
             if (end != null)
@@ -234,8 +252,14 @@ class _DayHeader extends StatelessWidget {
               InfoChip(icon: Icons.warning_amber_rounded, label: l10n.dayLate(late), color: AppColors.error),
             if (closed > 0)
               InfoChip(icon: Icons.door_front_door_outlined, label: l10n.dayClosed(closed), color: AppColors.error),
+            if (outdoor > 0)
+              InfoChip(key: const Key('day-weather-warning'), icon: Icons.warning_amber_rounded, label: l10n.weatherOutdoor(outdoor), color: AppColors.attention, wrap: true),
           ],
         ),
+        if (weather != null && weatherSource != null) ...[
+          const SizedBox(height: 4),
+          Text(l10n.weatherSource(weatherSource!), style: textTheme.labelSmall?.copyWith(color: AppColors.muted)),
+        ],
         if (day.notes != null) ...[const SizedBox(height: 12), Text(day.notes!, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted))],
         if (canEdit && day.stops.length >= 3 || onAddLodging != null) ...[
           const SizedBox(height: 14),
