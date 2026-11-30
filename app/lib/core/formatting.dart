@@ -102,6 +102,12 @@ abstract final class Fmt {
     return symbol.length == 1 ? '$sign$symbol$number' : '$sign$symbol $number';
   }
 
+  /// Media dei voti con un decimale: "4,5" / "4.5".
+  static String rating(double average) => average.toStringAsFixed(1).replaceAll('.', _decimal);
+
+  /// "apr 2027" / "Apr 2027"
+  static String monthYear(DateTime d) => '${_months[d.month - 1]} ${d.year}';
+
   /// "820 KB", "1,4 MB" / "1.4 MB"
   static String fileSize(int bytes) {
     if (bytes < 1024) return '$bytes B';

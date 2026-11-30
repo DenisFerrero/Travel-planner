@@ -24,6 +24,7 @@ String notificationText(AppNotification n) {
     NotificationKind.budgetExceeded => l10n.notifBudgetExceeded(amount),
     NotificationKind.proposalAdded => l10n.notifProposalAdded(actor, subject),
     NotificationKind.proposalClosed => l10n.notifProposalClosed(actor, subject, n.detail ?? ''),
+    NotificationKind.diaryAdded => l10n.notifDiaryAdded(actor, n.count),
   };
 }
 
@@ -41,7 +42,7 @@ String notificationRoute(AppNotification n) {
     NotificationKind.settlementAdded => '?section=${TripSection.budget.name}',
     NotificationKind.attachmentAdded => '?section=${TripSection.documents.name}',
     NotificationKind.proposalAdded || NotificationKind.proposalClosed => '?section=${TripSection.proposals.name}',
-    NotificationKind.tripChanged => '?section=${TripSection.plan.name}',
+    NotificationKind.tripChanged || NotificationKind.diaryAdded => '?section=${TripSection.plan.name}',
     _ => '',
   };
   return '/trips/${n.tripId}$section';

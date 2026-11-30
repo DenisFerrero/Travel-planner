@@ -229,3 +229,34 @@ class PlaceImportPreview {
         geocodingLimitReached: json['geocodingLimitReached'] as bool? ?? false,
       );
 }
+
+/// Viaggio in cui si è stati in un luogo salvato, con la giornata della tappa.
+class PlaceTripVisit {
+  const PlaceTripVisit({required this.tripId, required this.tripName, required this.date});
+
+  final String tripId;
+  final String tripName;
+  final DateTime date;
+
+  factory PlaceTripVisit.fromJson(Map<String, dynamic> json) =>
+      PlaceTripVisit(tripId: json['tripId'] as String, tripName: json['tripName'] as String, date: DateTime.parse(json['date'] as String));
+}
+
+/// Riassunto di un luogo salvato: voti alle tappe che lo riguardano e viaggi in cui ci si è stati (solo i propri).
+class PlaceVisits {
+  const PlaceVisits({required this.placeId, this.rating, this.ratingCount = 0, this.trips = const []});
+
+  final String placeId;
+  final double? rating;
+  final int ratingCount;
+
+  /// Dal più recente.
+  final List<PlaceTripVisit> trips;
+
+  factory PlaceVisits.fromJson(Map<String, dynamic> json) => PlaceVisits(
+        placeId: json['placeId'] as String,
+        rating: (json['rating'] as num?)?.toDouble(),
+        ratingCount: json['ratingCount'] as int? ?? 0,
+        trips: [for (final t in json['trips'] as List? ?? const []) PlaceTripVisit.fromJson(t as Map<String, dynamic>)],
+      );
+}

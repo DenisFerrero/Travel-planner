@@ -40,8 +40,25 @@ const sampleImportPreview = PlaceImportPreview(
   ],
 );
 
+/// Voti e viaggi dei luoghi salvati: al Colosseo ci si è stati in due viaggi, al Pantheon c'è solo la visita.
+final samplePlaceVisits = {
+  'p-colosseo': PlaceVisits(placeId: 'p-colosseo', rating: 4.5, ratingCount: 2, trips: [
+    PlaceTripVisit(tripId: 't-roma', tripName: 'Roma in primavera', date: DateTime(2027, 4, 10)),
+    PlaceTripVisit(tripId: 't-scuola', tripName: 'Gita di quinta', date: DateTime(2019, 3, 22)),
+  ]),
+  'p-pantheon': PlaceVisits(placeId: 'p-pantheon', trips: [PlaceTripVisit(tripId: 't-roma', tripName: 'Roma in primavera', date: DateTime(2027, 4, 10))]),
+};
+
 class FakePlacesRepository implements PlacesRepository {
+  FakePlacesRepository({this.placeVisits = const {}});
+
   final places = [...samplePlaces];
+
+  /// Voti e viaggi dei luoghi (come `GET /api/places/visits`).
+  final Map<String, PlaceVisits> placeVisits;
+
+  @override
+  Future<Map<String, PlaceVisits>> visits() async => placeVisits;
 
   @override
   Future<List<Place>> list({String? search, String? collectionId}) async => places
@@ -306,11 +323,12 @@ class FakeTripsRepository implements TripsRepository {
   /// Zone coperte dichiarate dal server finto (vuoto = nessuna, come in un'installazione senza REGIONS).
   final List<CoverageRegion> coverage;
 
-  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false, bool withBudget = false, bool withChecklist = false, bool withProposals = false, bool withTransfers = false, this.expensesUrl, this.budget, this.basemapConfig, this.coverage = const [], this.forecast = const TripWeather(available: false), this.album = const TripPhotos(available: false)}) {
+  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false, bool withBudget = false, bool withChecklist = false, bool withProposals = false, bool withTransfers = false, bool withDiary = false, this.expensesUrl, this.budget, this.basemapConfig, this.coverage = const [], this.forecast = const TripWeather(available: false), this.album = const TripPhotos(available: false)}) {
     if (empty) return;
     if (withBudget) _sampleBudget();
     if (withChecklist) _sampleChecklist();
     if (withProposals) _sampleProposals();
+    if (withDiary) _sampleDiary();
     if (withHotel) _lodgings.add(_Lodging('l-1', sampleHotel, DateTime(2027, 4, 10), 3, notes: 'Check-in dalle 14'));
     if (withTransfers) {
       transfers.addAll([
@@ -501,6 +519,7 @@ class FakeTripsRepository implements TripsRepository {
               address: s.place.address, category: s.place.category, durationMinutes: s.duration, fixedTime: s.fixedTime, notes: s.notes,
               openingHours: s.openingHours, opening: _opening(s.openingHours, d.date, clock, clock + s.duration),
               arrivalMinute: clock, departureMinute: clock + s.duration, waitMinutes: wait, lateMinutes: late, leg: leg,
+              visit: visits[s.id],
             ));
             clock += s.duration;
           }
@@ -529,6 +548,11 @@ class FakeTripsRepository implements TripsRepository {
       budget: budget,
       proposals: [for (final p in proposals) Proposal.fromJson(p)],
       transfers: [...transfers..sort((a, b) => a.departureAt.compareTo(b.departureAt))],
+      reviews: [for (final r in reviews) StopReview(stopId: r.stopId, user: _person(r.userId), rating: r.rating, comment: r.comment, updatedAt: r.at)],
+      diary: [
+        for (final e in diary)
+          DiaryEntry(id: e.id, dayId: e.dayId, author: _person(e.userId), text: e.text, createdAt: e.createdAt, updatedAt: e.updatedAt),
+      ],
     );
   }
 
@@ -944,6 +968,75 @@ class FakeTripsRepository implements TripsRepository {
 
   /// File caricati (per i test): nome → byte.
   final uploads = <String, List<int>>{};
+
+  /// "Ci siamo stati" per tappa.
+  final visits = <String, StopVisit>{};
+
+  /// Voti alle tappe, uno per persona e tappa.
+  final reviews = <({String stopId, String userId, int rating, String? comment, DateTime at})>[];
+
+  /// Voci del diario, dalla più vecchia.
+  final diary = <({String id, String dayId, String userId, String text, DateTime createdAt, DateTime updatedAt})>[];
+
+  /// Ora delle modifiche al diario e ai voti (fissa, per i golden).
+  DateTime diaryClock = DateTime(2027, 4, 10, 21, 30);
+
+  void _sampleDiary() {
+    visits['s-1'] = StopVisit(at: DateTime(2027, 4, 10, 11), userId: 'u-admin');
+    visits['s-2'] = StopVisit(at: DateTime(2027, 4, 10, 12), userId: 'u-2');
+    reviews.addAll([
+      (stopId: 's-1', userId: 'u-admin', rating: 5, comment: 'Da brividi, soprattutto i sotterranei.', at: DateTime(2027, 4, 10, 21)),
+      (stopId: 's-1', userId: 'u-2', rating: 4, comment: 'Tanta coda anche con il biglietto.', at: DateTime(2027, 4, 10, 21, 5)),
+      (stopId: 's-2', userId: 'u-3', rating: 3, comment: null, at: DateTime(2027, 4, 10, 21, 10)),
+    ]);
+    diary.addAll([
+      (id: 'e-1', dayId: 'd-1', userId: 'u-2', text: 'Gelato da Giolitti dopo il Pantheon: promosso.', createdAt: DateTime(2027, 4, 10, 18, 40), updatedAt: DateTime(2027, 4, 10, 18, 40)),
+      (id: 'e-2', dayId: 'd-1', userId: 'u-admin', text: 'Giornata lunga ma bellissima, domani sveglia presto.', createdAt: DateTime(2027, 4, 10, 22, 15), updatedAt: DateTime(2027, 4, 10, 22, 15)),
+    ]);
+  }
+
+  @override
+  Future<Trip> setStopVisited(String tripId, String stopId, bool visited) async {
+    if (visited) {
+      visits[stopId] ??= StopVisit(at: diaryClock, userId: 'u-admin');
+    } else {
+      visits.remove(stopId);
+    }
+    return _changed();
+  }
+
+  @override
+  Future<Trip> setStopReview(String tripId, String stopId, String userId, {required int rating, String? comment}) async {
+    reviews.removeWhere((r) => r.stopId == stopId && r.userId == userId);
+    reviews.add((stopId: stopId, userId: userId, rating: rating, comment: comment, at: diaryClock));
+    return _changed();
+  }
+
+  @override
+  Future<Trip> deleteStopReview(String tripId, String stopId, String userId) async {
+    reviews.removeWhere((r) => r.stopId == stopId && r.userId == userId);
+    return _changed();
+  }
+
+  @override
+  Future<Trip> createDiaryEntry(String tripId, String dayId, String userId, String text, {String? id}) async {
+    diary.add((id: id ?? 'e-${diary.length + 1}', dayId: dayId, userId: userId, text: text, createdAt: diaryClock, updatedAt: diaryClock));
+    return _changed();
+  }
+
+  @override
+  Future<Trip> updateDiaryEntry(String tripId, String entryId, String text) async {
+    final index = diary.indexWhere((e) => e.id == entryId);
+    final e = diary[index];
+    diary[index] = (id: e.id, dayId: e.dayId, userId: e.userId, text: text, createdAt: e.createdAt, updatedAt: diaryClock);
+    return _changed();
+  }
+
+  @override
+  Future<Trip> deleteDiaryEntry(String tripId, String entryId) async {
+    diary.removeWhere((e) => e.id == entryId);
+    return _changed();
+  }
 
   PersonRef _person(String userId) {
     final m = members.where((m) => m.userId == userId).firstOrNull;
