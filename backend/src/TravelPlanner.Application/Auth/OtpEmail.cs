@@ -19,29 +19,39 @@ public static class OtpEmail
     private record Texts(
         string Subject, string Preheader, string Title, string Intro, string Expiry, string Ignore, string Footer);
 
-    private static Texts For(string code, int minutes, string language) => language == "en"
-        ? new Texts(
+    private static Texts For(string code, int minutes, string language) => language switch
+    {
+        "en" => new Texts(
             $"Your sign-in code: {code}",
             $"{code} is your code, it expires in {minutes} minutes.",
             "Your sign-in code",
             "Enter this code in Travel Planner to sign in:",
             $"It expires in {minutes} minutes and works only once.",
             "If you didn't ask to sign in, ignore this email: without the code nobody can get into your account.",
-            "Travel Planner, trip planning among friends. Access by invitation only.")
-        : new Texts(
+            "Travel Planner, trip planning among friends. Access by invitation only."),
+        "es" => new Texts(
+            $"Tu código de acceso: {code}",
+            $"{code} es tu código, caduca en {minutes} minutos.",
+            "Tu código de acceso",
+            "Introduce este código en Travel Planner para entrar:",
+            $"Caduca en {minutes} minutos y solo vale una vez.",
+            "Si no has pedido tú el acceso, ignora este correo: sin el código nadie puede entrar en tu cuenta.",
+            "Travel Planner, los viajes que se organizan juntos. Acceso solo por invitación."),
+        _ => new Texts(
             $"Il tuo codice di accesso: {code}",
             $"{code} è il tuo codice, scade tra {minutes} minuti.",
             "Il tuo codice di accesso",
             "Inserisci questo codice in Travel Planner per entrare:",
             $"Scade tra {minutes} minuti e vale una sola volta.",
             "Se non hai richiesto tu l'accesso, ignora questa email: senza il codice nessuno può entrare nel tuo account.",
-            "Travel Planner, i viaggi da organizzare insieme. Accesso solo su invito.");
+            "Travel Planner, i viaggi da organizzare insieme. Accesso solo su invito."),
+    };
 
     public static EmailMessage Create(string to, string code, int minutes, string language)
     {
         var t = For(code, minutes, language);
         var text = $"{t.Title}\n\n{t.Intro}\n\n    {code}\n\n{t.Expiry}\n\n{t.Ignore}\n\n-- \n{t.Footer}\n";
-        return new EmailMessage(to, t.Subject, text, Html(t, code, language == "en" ? "en" : "it"));
+        return new EmailMessage(to, t.Subject, text, Html(t, code, language is "en" or "es" ? language : "it"));
     }
 
     private static string Html(Texts t, string code, string lang)

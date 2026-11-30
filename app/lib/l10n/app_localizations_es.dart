@@ -1,0 +1,2207 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Spanish Castilian (`es`).
+class AppLocalizationsEs extends AppLocalizations {
+  AppLocalizationsEs([String locale = 'es']) : super(locale);
+
+  @override
+  String get appTitle => 'Travel Planner';
+
+  @override
+  String get commonRetry => 'Reintentar';
+
+  @override
+  String get commonCancel => 'Cancelar';
+
+  @override
+  String get commonClose => 'Cerrar';
+
+  @override
+  String get commonSave => 'Guardar';
+
+  @override
+  String get commonDelete => 'Eliminar';
+
+  @override
+  String get navTrips => 'Viajes';
+
+  @override
+  String get navPlaces => 'Lugares';
+
+  @override
+  String get navUsers => 'Usuarios';
+
+  @override
+  String get navAccount => 'Cuenta';
+
+  @override
+  String get navNotifications => 'Avisos';
+
+  @override
+  String get notificationsTitle => 'Notificaciones';
+
+  @override
+  String get notificationsMarkAllRead => 'Marcar todas como leídas';
+
+  @override
+  String get notificationsEmptyTitle => 'Ninguna notificación';
+
+  @override
+  String get notificationsEmptyBody =>
+      'Aquí verás los cambios de los demás en los viajes en los que participas y los gastos que te afectan.';
+
+  @override
+  String get notificationsLoadMore => 'Mostrar anteriores';
+
+  @override
+  String notifTripChanged(String actor, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ha hecho $count cambios en el itinerario',
+      one: 'ha modificado el itinerario',
+    );
+    return '$actor $_temp0';
+  }
+
+  @override
+  String notifMemberAdded(String actor, String role) {
+    return '$actor te ha añadido al viaje ($role)';
+  }
+
+  @override
+  String notifRoleChanged(String actor, String role) {
+    return '$actor ha cambiado tu rol: $role';
+  }
+
+  @override
+  String notifMemberRemoved(String actor) {
+    return '$actor te ha quitado del viaje';
+  }
+
+  @override
+  String notifExpenseAdded(String actor, String subject, String amount) {
+    return '$actor ha añadido el gasto “$subject” ($amount)';
+  }
+
+  @override
+  String notifExpenseChanged(String actor, String subject, String amount) {
+    return '$actor ha modificado el gasto “$subject” ($amount)';
+  }
+
+  @override
+  String notifExpenseDeleted(String actor, String subject) {
+    return '$actor ha eliminado el gasto “$subject”';
+  }
+
+  @override
+  String notifAttachmentAdded(String actor, String subject) {
+    return '$actor ha subido “$subject”';
+  }
+
+  @override
+  String notifTripDeleted(String actor) {
+    return '$actor ha eliminado el viaje';
+  }
+
+  @override
+  String get notifJustNow => 'ahora';
+
+  @override
+  String notifMinutesAgo(int minutes) {
+    return 'hace $minutes min';
+  }
+
+  @override
+  String notifHoursAgo(int hours) {
+    return 'hace $hours h';
+  }
+
+  @override
+  String notifYesterday(String time) {
+    return 'ayer, $time';
+  }
+
+  @override
+  String get errorNoServer =>
+      'No se puede contactar con el servidor. Comprueba la conexión y vuelve a intentarlo.';
+
+  @override
+  String errorGeneric(int code) {
+    return 'Se ha producido un error (código $code). Vuelve a intentarlo.';
+  }
+
+  @override
+  String get offlineNotSaved =>
+      'Estás sin conexión y estos datos no están guardados en el dispositivo. Vuelve a intentarlo cuando vuelva la conexión.';
+
+  @override
+  String get offlineNeedsConnection =>
+      'Estás sin conexión: este cambio requiere conexión. Sin conexión puedes cambiar los detalles de las paradas y los días.';
+
+  @override
+  String offlineEditStop(String name) {
+    return 'Modificación de la parada “$name”';
+  }
+
+  @override
+  String offlineDeleteStop(String name) {
+    return 'Eliminación de la parada “$name”';
+  }
+
+  @override
+  String offlineEditDay(String day) {
+    return 'Modificación de $day';
+  }
+
+  @override
+  String offlineDeleteExpense(String name) {
+    return 'Eliminación del gasto “$name”';
+  }
+
+  @override
+  String offlineNewExpense(String name) {
+    return 'Nuevo gasto “$name”';
+  }
+
+  @override
+  String offlineEditExpense(String name) {
+    return 'Modificación del gasto “$name”';
+  }
+
+  @override
+  String get formerMember => 'Ex participante';
+
+  @override
+  String get loginTagline => 'Lugares, días y rutas en un único plan.';
+
+  @override
+  String get loginInvalidEmail =>
+      'Introduce una dirección de email válida, por ejemplo nombre@ejemplo.es.';
+
+  @override
+  String get loginCodeLength => 'El código tiene 6 cifras.';
+
+  @override
+  String get loginTitle => 'Iniciar sesión';
+
+  @override
+  String get loginCheckMail => 'Revisa tu correo';
+
+  @override
+  String get loginEmailHint =>
+      'Introduce el email de tu cuenta: te enviaremos un código de acceso.';
+
+  @override
+  String loginCodeHint(String email) {
+    return 'Si $email está registrado, recibirás un código de 6 cifras. El código caduca en 10 minutos.';
+  }
+
+  @override
+  String get fieldEmail => 'Email';
+
+  @override
+  String get loginCodeField => 'Código';
+
+  @override
+  String get loginSendCode => 'Enviar código';
+
+  @override
+  String get loginInviteOnly =>
+      'Las cuentas las crea el administrador. Si no tienes una, pide una invitación.';
+
+  @override
+  String loginResendIn(int seconds) {
+    return 'Nuevo código en $seconds s';
+  }
+
+  @override
+  String get loginResend => 'Enviar un nuevo código';
+
+  @override
+  String get loginOtherEmail => 'Usar otro email';
+
+  @override
+  String get adminNever => 'Nunca';
+
+  @override
+  String get adminAddUser => 'Añadir usuario';
+
+  @override
+  String get fieldName => 'Nombre';
+
+  @override
+  String get fieldRole => 'Rol';
+
+  @override
+  String get adminLastLogin => 'Último acceso';
+
+  @override
+  String adminLastLoginValue(String value) {
+    return 'Último acceso: $value';
+  }
+
+  @override
+  String get adminActive => 'Activo';
+
+  @override
+  String get roleUser => 'Usuario';
+
+  @override
+  String get roleAdmin => 'Administrador';
+
+  @override
+  String get adminAddUserHint =>
+      'La persona podrá acceder con este email recibiendo un código.';
+
+  @override
+  String get fieldNameOptional => 'Nombre (opcional)';
+
+  @override
+  String get adminCanManage => 'Puede añadir y desactivar usuarios.';
+
+  @override
+  String get accountLogoutPendingTitle => '¿Salir sin enviar los cambios?';
+
+  @override
+  String accountLogoutPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Hay $count cambios hechos sin conexión que aún no se han enviado: si sales, se perderán. Vuelve a conectarte para enviarlos.',
+      one: 'Hay un cambio hecho sin conexión que aún no se ha enviado: si sales, se perderá. Vuelve a conectarte para enviarlo.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountLogoutAnyway => 'Salir de todos modos';
+
+  @override
+  String get accountLogout => 'Cerrar sesión';
+
+  @override
+  String get accountLanguage => 'Idioma';
+
+  @override
+  String get languageSystem => 'Dispositivo';
+
+  @override
+  String get placeCategorySight => 'Para ver';
+
+  @override
+  String get placeCategoryMuseum => 'Museo';
+
+  @override
+  String get placeCategoryRestaurant => 'Restaurante';
+
+  @override
+  String get placeCategoryCafe => 'Cafetería';
+
+  @override
+  String get placeCategoryBar => 'Bar';
+
+  @override
+  String get placeCategoryShop => 'Tienda';
+
+  @override
+  String get placeCategoryPark => 'Parque';
+
+  @override
+  String get placeCategoryViewpoint => 'Mirador';
+
+  @override
+  String get placeCategoryAccommodation => 'Alojamiento';
+
+  @override
+  String get placeCategoryTransport => 'Transporte';
+
+  @override
+  String get placeCategoryOther => 'Otro';
+
+  @override
+  String get placesDeleteTitle => '¿Eliminar el lugar?';
+
+  @override
+  String placesDeleteBody(String name) {
+    return '“$name” desaparecerá de tus lugares. Las paradas de los viajes que lo usan se mantienen.';
+  }
+
+  @override
+  String get placesAdd => 'Añadir lugar';
+
+  @override
+  String get placesSearchHint => 'Buscar en tus lugares';
+
+  @override
+  String get placesEmptyTitle => 'Ningún lugar guardado';
+
+  @override
+  String get placesEmptyBody =>
+      'Guarda museos, restaurantes y miradores que quieras ver: los encontrarás aquí cuando prepares los días de un viaje.';
+
+  @override
+  String get placesNoMatch => 'Ningún lugar coincide con la búsqueda.';
+
+  @override
+  String deleteNamed(String name) {
+    return 'Eliminar $name';
+  }
+
+  @override
+  String placesSaved(String name) {
+    return '“$name” guardado en tus lugares.';
+  }
+
+  @override
+  String get placesSearchOsm => 'Buscar en OpenStreetMap';
+
+  @override
+  String get placesCollectionOptional => 'Colección (opcional)';
+
+  @override
+  String get placesNoCollection => 'Ninguna';
+
+  @override
+  String get placesSearchPrompt =>
+      'Escribe el nombre de un lugar, una calle o una ciudad.';
+
+  @override
+  String get placesNoResults => 'Sin resultados.';
+
+  @override
+  String get modeWalk => 'A pie';
+
+  @override
+  String get modeBike => 'Bici';
+
+  @override
+  String get modeCar => 'Coche';
+
+  @override
+  String get modeTransit => 'Transporte';
+
+  @override
+  String get modeWalkPhrase => 'a pie';
+
+  @override
+  String get modeBikePhrase => 'en bici';
+
+  @override
+  String get modeCarPhrase => 'en coche';
+
+  @override
+  String get modeTransitPhrase => 'en transporte público';
+
+  @override
+  String get roleViewer => 'Puede ver';
+
+  @override
+  String get roleEditor => 'Puede editar';
+
+  @override
+  String get roleOwner => 'Propietario';
+
+  @override
+  String get transitBus => 'Bus';
+
+  @override
+  String get transitTram => 'Tranvía';
+
+  @override
+  String get transitSubway => 'Metro';
+
+  @override
+  String get transitRail => 'Tren';
+
+  @override
+  String get transitFunicular => 'Funicular';
+
+  @override
+  String get transitFerry => 'Ferry';
+
+  @override
+  String get transitWalk => 'A pie';
+
+  @override
+  String get transitCableCar => 'Teleférico';
+
+  @override
+  String transitThen(Object first, Object next) {
+    return '$first, luego $next';
+  }
+
+  @override
+  String get expenseLodging => 'Alojamiento';
+
+  @override
+  String get expenseTransport => 'Transporte';
+
+  @override
+  String get expenseFood => 'Comida';
+
+  @override
+  String get expenseTickets => 'Entradas y visitas';
+
+  @override
+  String get expenseShopping => 'Compras';
+
+  @override
+  String get expenseOther => 'Otro';
+
+  @override
+  String get tripsTitle => 'Tus viajes';
+
+  @override
+  String get tripsNew => 'Nuevo viaje';
+
+  @override
+  String get tripsEmptyTitle => 'Ningún viaje previsto';
+
+  @override
+  String get tripsEmptyBody =>
+      'Crea un viaje con las fechas: los días se preparan solos, luego añade las paradas desde tus lugares.';
+
+  @override
+  String tripsDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count días',
+      one: '1 día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tripsStops(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count paradas',
+      one: '1 parada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tripsMembers(int count) {
+    return '$count participantes';
+  }
+
+  @override
+  String get tripsAvailableOffline => 'Disponible sin conexión';
+
+  @override
+  String get tripsSharedEdit => 'Compartido contigo, puedes editarlo';
+
+  @override
+  String get tripsSharedView => 'Compartido contigo en solo lectura';
+
+  @override
+  String get tripFormDatesHelp => 'Fechas del viaje';
+
+  @override
+  String get tripFormConfirm => 'Confirmar';
+
+  @override
+  String get tripFormNameRequired => 'Ponle un nombre al viaje.';
+
+  @override
+  String get tripFormDatesRequired => 'Elige las fechas de inicio y fin.';
+
+  @override
+  String get tripFormEditTitle => 'Editar viaje';
+
+  @override
+  String get tripFormNameHint => 'Ej. Roma en primavera';
+
+  @override
+  String get tripFormDates => 'Fechas';
+
+  @override
+  String get tripFormDaysHint => 'Se crea un día por cada fecha.';
+
+  @override
+  String tripFormEditDays(int count) {
+    return '$count días. Si mueves el inicio, los días se mueven junto con sus paradas.';
+  }
+
+  @override
+  String tripFormNewDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Se crearán $count días.',
+      one: 'Se creará 1 día.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tripFormCreate => 'Crear viaje';
+
+  @override
+  String get membersTitle => 'Participantes';
+
+  @override
+  String get membersIntro =>
+      'Quien participa ve el viaje. Quien puede editar añade y mueve las paradas; el propietario gestiona también los participantes.';
+
+  @override
+  String get membersAddPerson => 'Añadir a una persona';
+
+  @override
+  String get membersNeedsAccount =>
+      'Debe tener ya una cuenta: las cuentas las crea el administrador.';
+
+  @override
+  String get membersAdd => 'Añadir';
+
+  @override
+  String membersYou(String name) {
+    return '$name (tú)';
+  }
+
+  @override
+  String membersChangeRole(String name) {
+    return 'Cambiar rol de $name';
+  }
+
+  @override
+  String get membersLeave => 'Salir del viaje';
+
+  @override
+  String get membersRemove => 'Quitar del viaje';
+
+  @override
+  String get membersLeaveShort => 'Salir';
+
+  @override
+  String get tripSomeoneElse => 'Otro participante';
+
+  @override
+  String tripUpdatedBy(String name) {
+    return '$name ha actualizado el viaje';
+  }
+
+  @override
+  String get tripDeletedTitle => 'El viaje se ha eliminado';
+
+  @override
+  String get tripRevokedTitle => 'Ya no participas en este viaje';
+
+  @override
+  String get tripDeletedBody =>
+      'Un propietario ha eliminado el viaje con todos los días y las paradas.';
+
+  @override
+  String get tripRevokedBody =>
+      'Un propietario te ha quitado de los participantes: ya no puedes ver el viaje.';
+
+  @override
+  String get tripBackToTrips => 'Volver a los viajes';
+
+  @override
+  String get tripDeleteTitle => '¿Eliminar el viaje?';
+
+  @override
+  String tripDeleteBody(String name) {
+    return '“$name” se eliminará con todos los días y las paradas, también para los demás participantes.';
+  }
+
+  @override
+  String get tripDelete => 'Eliminar viaje';
+
+  @override
+  String get tripShowStops => 'Paradas';
+
+  @override
+  String get tripShowMap => 'Mapa';
+
+  @override
+  String get tripSectionPlan => 'Itinerario';
+
+  @override
+  String get tripSectionBudget => 'Gastos';
+
+  @override
+  String get tripSectionDocuments => 'Documentos';
+
+  @override
+  String get tripSectionPhotos => 'Fotos';
+
+  @override
+  String get photosOffTitle => 'Fotos no activadas';
+
+  @override
+  String get photosOffBody =>
+      'Este servidor no está conectado a Immich: quien lo gestiona puede activarlo siguiendo la guía.';
+
+  @override
+  String get photosLoadFailed => 'No se pueden cargar las fotos.';
+
+  @override
+  String get photosEmptyTitle => 'Aún no hay fotos';
+
+  @override
+  String get photosEmptyBody =>
+      'Añade las fotos del viaje: van a un álbum de Immich compartido con los participantes y aquí se ordenan por día y parada.';
+
+  @override
+  String get photosAdd => 'Añadir fotos';
+
+  @override
+  String photosUploading(int done, int total) {
+    return 'Subiendo $done de $total…';
+  }
+
+  @override
+  String photosUploaded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fotos subidas',
+      one: '1 foto subida',
+      zero: 'Ninguna foto subida',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String photosTooLarge(int count, int mb) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count archivos superan',
+      one: '1 archivo supera',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'se han subido',
+      one: 'se ha subido',
+    );
+    return '$_temp0 los $mb MB y no $_temp1.';
+  }
+
+  @override
+  String get photosOpenImmich => 'Abrir en Immich';
+
+  @override
+  String photosCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fotos',
+      one: '1 foto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get photosHint =>
+      'Con la app de Immich también puedes añadir las fotos directamente al álbum compartido: el lugar y la hora son los de la toma.';
+
+  @override
+  String get photosElsewhere => 'Durante el día';
+
+  @override
+  String get photosOutside => 'Fuera de las fechas del viaje';
+
+  @override
+  String get photosOpenOriginal => 'Abrir el original';
+
+  @override
+  String get photosPlayVideo => 'Ver el vídeo';
+
+  @override
+  String tripSectionDocumentsCount(int count) {
+    return 'Documentos ($count)';
+  }
+
+  @override
+  String tripSavedToday(String time) {
+    return 'Datos de las $time';
+  }
+
+  @override
+  String tripSavedOn(String date, String time) {
+    return 'Datos del $date, $time';
+  }
+
+  @override
+  String get tripMoreActions => 'Más acciones';
+
+  @override
+  String get tripMenuEdit => 'Editar nombre y fechas';
+
+  @override
+  String get tripMenuLodgings => 'Alojamientos';
+
+  @override
+  String get tripMenuOfflineMap => 'Mapa sin conexión';
+
+  @override
+  String get tripMenuExport => 'Exportar';
+
+  @override
+  String get tripMenuCopy => 'Duplicar';
+
+  @override
+  String get copyTripTitle => 'Duplicar el viaje';
+
+  @override
+  String get copyTripIntro =>
+      'Un viaje nuevo con los mismos días, paradas y alojamientos, a partir de otra fecha. Los participantes, gastos y documentos no se copian.';
+
+  @override
+  String copyTripDefaultName(String name) {
+    return 'Copia de $name';
+  }
+
+  @override
+  String get copyTripStart => 'Fecha de inicio';
+
+  @override
+  String get copyTripStartRequired => 'Elige cuándo empieza la copia.';
+
+  @override
+  String get copyTripSubmit => 'Duplicar';
+
+  @override
+  String copyTripDone(String name) {
+    return 'Creado «$name»';
+  }
+
+  @override
+  String get dayCopy => 'Copiar el día';
+
+  @override
+  String dayNumber(int day) {
+    return 'Día $day';
+  }
+
+  @override
+  String get copyDayTitle => 'Copiar el día';
+
+  @override
+  String copyDayIntro(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Las $count paradas se añaden',
+      one: 'La parada se añade',
+    );
+    return '$_temp0 al final del día elegido, con los trayectos y las horas fijadas.';
+  }
+
+  @override
+  String get copyDayTrip => 'Viaje';
+
+  @override
+  String get copyDayDay => 'Día';
+
+  @override
+  String get copyDayAppendHint =>
+      'Si el día está vacío, toma también el título, las notas, la hora de salida y el medio.';
+
+  @override
+  String get copyDayNoTrips =>
+      'No tienes viajes que puedas editar: duplica el viaje para tener uno tuyo.';
+
+  @override
+  String get copyDayLoadFailed => 'No puedo cargar los días de este viaje.';
+
+  @override
+  String get copyDaySubmit => 'Copiar';
+
+  @override
+  String copyDayDone(int day) {
+    return 'Paradas copiadas al día $day';
+  }
+
+  @override
+  String copyDayDoneOther(int day, String name) {
+    return 'Paradas copiadas al día $day de «$name»';
+  }
+
+  @override
+  String get exportTitle => 'Exportar el viaje';
+
+  @override
+  String get exportPdf => 'Itinerario en PDF';
+
+  @override
+  String get exportPdfHint =>
+      'Días, horarios, trayectos y alojamientos, para imprimir o llevar en el móvil';
+
+  @override
+  String get exportCalendar => 'Calendario (.ics)';
+
+  @override
+  String get exportCalendarHint =>
+      'Paradas y alojamientos en Google Calendar, Outlook, Apple Calendar…';
+
+  @override
+  String get exportGpx => 'Tracks GPX';
+
+  @override
+  String get exportGpxHint =>
+      'Rutas y paradas para OsmAnd, Organic Maps, Komoot…';
+
+  @override
+  String get exportNote =>
+      'El archivo refleja el viaje tal como está ahora: tras un cambio hay que exportarlo de nuevo.';
+
+  @override
+  String get exportOffline => 'Para exportar necesitas conexión.';
+
+  @override
+  String get exportFailed => 'No se ha podido abrir el archivo exportado.';
+
+  @override
+  String get tripReadOnly => 'Solo lectura';
+
+  @override
+  String get tripSavedCopyHint =>
+      'Copia guardada en el dispositivo: los cambios de los demás llegarán cuando vuelva la conexión.';
+
+  @override
+  String get tripLodgingsSet => 'Indica dónde duermes';
+
+  @override
+  String get tripLodgingsManage => 'Gestionar';
+
+  @override
+  String get tripLodgingsSeeAll => 'Ver todos';
+
+  @override
+  String get tripNoStops => 'Ninguna parada';
+
+  @override
+  String get tripMapEmpty =>
+      'Las paradas del día aparecerán aquí, con las rutas entre una y otra.';
+
+  @override
+  String offlineToSendShort(int count) {
+    return '$count por enviar';
+  }
+
+  @override
+  String offlineToSend(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cambios por enviar',
+      one: '1 cambio por enviar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get offlineBarShort => 'Sin conexión';
+
+  @override
+  String get offlineBar =>
+      'Estás sin conexión. Usas los datos guardados en el dispositivo; los cambios en los detalles de paradas y días se enviarán cuando vuelva la conexión.';
+
+  @override
+  String get offlineSendingShort => 'Enviando cambios…';
+
+  @override
+  String get offlineSending => 'Enviando los cambios hechos sin conexión…';
+
+  @override
+  String get offlineServerUnreachable =>
+      'El servidor todavía no está disponible.';
+
+  @override
+  String offlineSent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Enviados $count cambios hechos sin conexión',
+      one: 'Enviado el cambio hecho sin conexión',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String offlineRejectedTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cambios hechos sin conexión no se han aplicado',
+      one: 'Un cambio hecho sin conexión no se ha aplicado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String offlineOthersSent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Los otros $count se han enviado.',
+      one: 'Otro se ha enviado.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get offlineRejectedHint =>
+      'El viaje muestra ahora los datos actualizados: puedes rehacer los cambios si todavía los necesitas.';
+
+  @override
+  String get commonGotIt => 'Entendido';
+
+  @override
+  String liveInTrip(String name) {
+    return '$name está en el viaje';
+  }
+
+  @override
+  String liveViewingDay(String name, int day, String date) {
+    return '$name está mirando el día $day ($date)';
+  }
+
+  @override
+  String liveNotConnected(String name) {
+    return '$name · no conectado';
+  }
+
+  @override
+  String get liveReconnecting => 'Reconectando…';
+
+  @override
+  String get liveOffHint =>
+      'Los cambios de los demás aparecerán cuando vuelva la conexión. Los tuyos se guardan como siempre.';
+
+  @override
+  String get liveOff => 'Actualizaciones en directo desactivadas';
+
+  @override
+  String get offlineMapInterrupted =>
+      'Descarga interrumpida. Comprueba la conexión y vuelve a intentarlo.';
+
+  @override
+  String get omPreparing => 'Preparando la descarga…';
+
+  @override
+  String get omDownloading => 'Descargando el mapa';
+
+  @override
+  String omProgress(String done, String total) {
+    return '$done de $total';
+  }
+
+  @override
+  String get omCanClose => 'Puedes cerrar esta ventana: la descarga continúa.';
+
+  @override
+  String get omCancelDownload => 'Cancelar descarga';
+
+  @override
+  String omDownloadedAt(String date, String time) {
+    return 'Descargado el $date a las $time';
+  }
+
+  @override
+  String omOnDevice(String size) {
+    return '$size en el dispositivo';
+  }
+
+  @override
+  String get omStale =>
+      'Has añadido lugares después de la descarga: actualiza el mapa para verlos también sin conexión.';
+
+  @override
+  String get omCoverage =>
+      'Las paradas, los alojamientos y las calles de alrededor se ven también sin conexión; el resto de la zona, con menos detalle.';
+
+  @override
+  String get omUpdate => 'Actualizar';
+
+  @override
+  String get omIntro =>
+      'Descarga en el móvil el mapa de los lugares del viaje para consultarlo también sin conexión: las calles alrededor de paradas y alojamientos y, con menos detalle, el resto de la zona.';
+
+  @override
+  String get omNoPlaces =>
+      'Añade paradas o alojamientos para descargar el mapa de su zona.';
+
+  @override
+  String get omNeedsConnection => 'Necesitas conexión para descargar el mapa.';
+
+  @override
+  String get omComputing => 'Calculando el tamaño…';
+
+  @override
+  String omSize(String size) {
+    return 'Ocupa unos $size.';
+  }
+
+  @override
+  String get omDownload => 'Descargar';
+
+  @override
+  String get routeGone => 'Este trayecto ya no existe.';
+
+  @override
+  String routeMaxWaypoints(int count) {
+    return 'Como máximo $count puntos de paso por trayecto.';
+  }
+
+  @override
+  String get routeRemovePoint => 'Quitar este punto';
+
+  @override
+  String get routeEstimateSuffix => ' (estimación)';
+
+  @override
+  String get routeTapToAdd =>
+      'Toca el mapa en los puntos por los que quieres pasar: la ruta se recalcula.';
+
+  @override
+  String routeTapToEdit(int count) {
+    return 'Toca un punto blanco para quitarlo, o el mapa para añadir otro (como máximo $count).';
+  }
+
+  @override
+  String get routeClearAll => 'Quitar todos los puntos';
+
+  @override
+  String get commonDone => 'Hecho';
+
+  @override
+  String routeTitle(String name) {
+    return 'Calles hacia $name';
+  }
+
+  @override
+  String get addStopTitle => 'Añadir parada';
+
+  @override
+  String get addStopUsed => 'Ya en este día';
+
+  @override
+  String get addStopMine => 'Mis lugares';
+
+  @override
+  String get addStopSearchNew => 'Buscar nuevos';
+
+  @override
+  String get addStopFilterHint => 'Filtra por nombre o dirección';
+
+  @override
+  String get addStopSearchHint => 'Ej. Coliseo, Trastevere, Via del Corso';
+
+  @override
+  String get addStopNoSaved =>
+      'Todavía no tienes lugares guardados. Pasa a “Buscar nuevos” para encontrar uno en OpenStreetMap.';
+
+  @override
+  String get addStopNoMatch =>
+      'Ningún lugar guardado coincide. Prueba con “Buscar nuevos”.';
+
+  @override
+  String get addStopTypeMore =>
+      'Escribe al menos dos letras: el lugar elegido se guarda también en tus lugares.';
+
+  @override
+  String get addStopNoResults =>
+      'Sin resultados. Prueba con otro nombre o añade la ciudad.';
+
+  @override
+  String stopMoved(String name, String date) {
+    return '“$name” movida al $date.';
+  }
+
+  @override
+  String stopRemoved(String name) {
+    return '“$name” quitada del día.';
+  }
+
+  @override
+  String get dayFreeTitle => 'Día libre';
+
+  @override
+  String get dayFreeBodyEdit =>
+      'Añade las paradas desde tus lugares guardados o buscándolas en OpenStreetMap: los horarios se calculan solos.';
+
+  @override
+  String get dayFreeBody => 'Todavía no hay paradas en este día.';
+
+  @override
+  String dayHeading(int day, String date) {
+    return 'Día $day, $date';
+  }
+
+  @override
+  String get dayUntitled => 'Día sin título';
+
+  @override
+  String get dayEdit => 'Editar día';
+
+  @override
+  String dayStartsAt(String time) {
+    return 'Salida $time';
+  }
+
+  @override
+  String dayDefaultMode(String mode) {
+    return 'Por defecto $mode';
+  }
+
+  @override
+  String dayExpectedEnd(String time) {
+    return 'Fin previsto $time';
+  }
+
+  @override
+  String dayExpectedArrival(String time) {
+    return 'Llegada prevista $time';
+  }
+
+  @override
+  String nextDaySuffix(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: ' ($days días después)',
+      one: ' (día siguiente)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dayTravelTime(String duration) {
+    return '$duration en movimiento';
+  }
+
+  @override
+  String get dayEstimatedSuffix => ' (estimados)';
+
+  @override
+  String get dayPartlyEstimatedSuffix => ' (en parte estimados)';
+
+  @override
+  String dayLate(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count horarios no respetados',
+      one: '1 horario no respetado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dayClosed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count paradas fuera del horario de apertura',
+      one: '1 parada fuera del horario de apertura',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get weatherClear => 'Despejado';
+
+  @override
+  String get weatherPartlyCloudy => 'Poco nuboso';
+
+  @override
+  String get weatherCloudy => 'Nublado';
+
+  @override
+  String get weatherFog => 'Niebla';
+
+  @override
+  String get weatherDrizzle => 'Llovizna';
+
+  @override
+  String get weatherRain => 'Lluvia';
+
+  @override
+  String get weatherShowers => 'Chubascos';
+
+  @override
+  String get weatherSnow => 'Nieve';
+
+  @override
+  String get weatherThunderstorm => 'Tormenta';
+
+  @override
+  String weatherRainChance(int percent) {
+    return 'lluvia $percent%';
+  }
+
+  @override
+  String weatherAt(String place) {
+    return 'Previsión para $place';
+  }
+
+  @override
+  String weatherSource(String source) {
+    return 'Tiempo: $source';
+  }
+
+  @override
+  String weatherOutdoor(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Lluvia probable: plantéate mover las $count paradas al aire libre',
+      one: 'Lluvia probable: plantéate mover la parada al aire libre',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dayOptimize => 'Optimizar el orden';
+
+  @override
+  String get anchorSuggested => 'Sugerido por los alojamientos';
+
+  @override
+  String get anchorLodging => 'Alojamiento elegido';
+
+  @override
+  String get anchorPoint => 'Punto elegido';
+
+  @override
+  String get anchorStart => 'Salida';
+
+  @override
+  String get anchorEnd => 'Llegada';
+
+  @override
+  String stopAt(String time) {
+    return 'A las $time';
+  }
+
+  @override
+  String stopLate(String duration) {
+    return 'Llegada $duration después de la hora fijada';
+  }
+
+  @override
+  String stopWait(String duration) {
+    return '$duration libres antes de esta parada';
+  }
+
+  @override
+  String get stopActions => 'Acciones de la parada';
+
+  @override
+  String get stopEdit => 'Editar';
+
+  @override
+  String get stopMove => 'Mover a otro día';
+
+  @override
+  String get stopRemove => 'Quitar del día';
+
+  @override
+  String get dragToReorder => 'Arrastra para reordenar';
+
+  @override
+  String openingHoursSuffix(String hours) {
+    return ' (horario del día: $hours)';
+  }
+
+  @override
+  String openingBefore(String time) {
+    return 'Se llega antes de la apertura: abre a las $time';
+  }
+
+  @override
+  String openingClosesDuring(String time) {
+    return 'Cierra a las $time, antes del final de la visita';
+  }
+
+  @override
+  String get openingAfter => 'Se llega después del cierre';
+
+  @override
+  String get estimateDisabled =>
+      'El cálculo de rutas no está activo en el servidor: tiempo estimado según la distancia en línea recta.';
+
+  @override
+  String get estimateUnavailable =>
+      'El servicio de rutas no responde: tiempo estimado según la distancia en línea recta. Vuelve a abrirlo más tarde para la ruta real.';
+
+  @override
+  String get estimateNoRoute =>
+      'No se ha encontrado ninguna ruta con este medio: tiempo estimado según la distancia en línea recta.';
+
+  @override
+  String get estimatePending =>
+      'Ruta en cálculo: por ahora, un tiempo estimado según la distancia en línea recta.';
+
+  @override
+  String get estimate => 'estimación';
+
+  @override
+  String get legIndicativeTimes => 'Horarios orientativos';
+
+  @override
+  String legDepartArrive(String departure, String arrival) {
+    return 'Salida $departure, llegada $arrival';
+  }
+
+  @override
+  String legUseDayMode(String mode) {
+    return 'Usar el medio del día ($mode)';
+  }
+
+  @override
+  String get legBeyondCalendar =>
+      'Horarios orientativos: la fecha va más allá del calendario publicado por la compañía, se usan los servicios del mismo día de la semana.';
+
+  @override
+  String get legPickStreets => 'Elige las calles en el mapa';
+
+  @override
+  String legEditWaypoints(int count) {
+    return 'Editar los puntos de paso ($count)';
+  }
+
+  @override
+  String get legRoute => 'Ruta';
+
+  @override
+  String get legRoutes => 'Rutas posibles';
+
+  @override
+  String get legHowToGetThere => 'Cómo llegar';
+
+  @override
+  String legTransfers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transbordos',
+      one: '1 transbordo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get legRecommended => 'Ruta recomendada';
+
+  @override
+  String legAlternative(int n) {
+    return 'Alternativa $n';
+  }
+
+  @override
+  String stepWalkTo(String place) {
+    return 'A pie hasta $place';
+  }
+
+  @override
+  String stepTowards(String headsign) {
+    return ' dirección $headsign';
+  }
+
+  @override
+  String stepBoardAlight(String from, String to) {
+    return 'Sube en $from, baja en $to';
+  }
+
+  @override
+  String get stepStop => 'parada';
+
+  @override
+  String get optApplied =>
+      'Nuevo orden aplicado: los horarios y trayectos se han recalculado.';
+
+  @override
+  String get optNoStops => 'Este día no tiene paradas.';
+
+  @override
+  String optIntro(String mode) {
+    return 'El orden que reduce los desplazamientos $mode, respetando horas fijas y horarios de apertura. Nada cambia hasta que lo apliques.';
+  }
+
+  @override
+  String optStartFrom(String name) {
+    return 'Sales de $name';
+  }
+
+  @override
+  String optArriveAt(String name) {
+    return 'Llegas a $name';
+  }
+
+  @override
+  String optFinishAt(String name) {
+    return 'Terminas en $name';
+  }
+
+  @override
+  String get optProposed => 'Orden propuesto';
+
+  @override
+  String get optCurrent => 'Orden actual';
+
+  @override
+  String get optEstimated =>
+      'Tiempos estimados según la distancia en línea recta: el servicio de rutas no está disponible.';
+
+  @override
+  String get optKeepCurrent => 'Mantener el orden actual';
+
+  @override
+  String get optApply => 'Aplicar';
+
+  @override
+  String get optAlreadyBest => 'El orden actual ya es el mejor encontrado.';
+
+  @override
+  String get optTravelling => 'En movimiento';
+
+  @override
+  String get optDayEnd => 'Fin del día';
+
+  @override
+  String optArrivalAt(String name) {
+    return 'Llegada a $name';
+  }
+
+  @override
+  String get optLate => 'Retraso en las horas fijas';
+
+  @override
+  String get optClosed => 'Paradas fuera del horario de apertura';
+
+  @override
+  String optWasNumber(int n) {
+    return 'antes era la $n.ª';
+  }
+
+  @override
+  String optLateBy(String duration) {
+    return '$duration de retraso';
+  }
+
+  @override
+  String get optOutsideHours => 'fuera del horario de apertura';
+
+  @override
+  String lodgingNights(int count, String from, String to) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count noches',
+      one: '1 noche',
+    );
+    return '$_temp0, del $from al $to';
+  }
+
+  @override
+  String get lodgingsIntro =>
+      'El alojamiento pasa a ser la salida recomendada de la mañana siguiente y la llegada de la noche, también al optimizar el orden. En cada día puedes elegir otro punto.';
+
+  @override
+  String get lodgingsNone => 'No hay alojamientos indicados.';
+
+  @override
+  String lodgingsUncovered(String dates) {
+    return 'Sin alojamiento la noche del $dates';
+  }
+
+  @override
+  String get lodgingsAdd => 'Añadir alojamiento';
+
+  @override
+  String get lodgingWhere => '¿Dónde duermes?';
+
+  @override
+  String get lodgingWhereHint => 'Hotel, apartamento, camping…';
+
+  @override
+  String get lodgingPlaceRequired => 'Elige dónde está el alojamiento.';
+
+  @override
+  String lodgingRemoved(String name) {
+    return '“$name” quitado de los alojamientos.';
+  }
+
+  @override
+  String get lodgingNew => 'Nuevo alojamiento';
+
+  @override
+  String get lodgingEdit => 'Editar alojamiento';
+
+  @override
+  String get lodgingPickPlace => 'Elige el lugar';
+
+  @override
+  String get lodgingPickPlaceHint =>
+      'De tus lugares o buscándolo en OpenStreetMap';
+
+  @override
+  String get lodgingTapToChange => 'Toca para cambiar';
+
+  @override
+  String get lodgingFirstNight => 'Primera noche';
+
+  @override
+  String get lodgingNightsField => 'Noches';
+
+  @override
+  String lodgingCheckout(String date) {
+    return 'Salida $date';
+  }
+
+  @override
+  String get lodgingNotes => 'Notas (reserva, horario del check-in…)';
+
+  @override
+  String get planClearTime => 'Quitar hora';
+
+  @override
+  String get dayTitleField => 'Título';
+
+  @override
+  String get dayTitleHint => 'P. ej. Roma antigua';
+
+  @override
+  String get dayStartTime => 'Hora de salida';
+
+  @override
+  String get dayStartTimeHelp =>
+      'Los horarios de las paradas empiezan desde aquí.';
+
+  @override
+  String get dayModeField => 'Cómo se desplaza';
+
+  @override
+  String get dayModeHelp => 'Se aplica a los trayectos sin medio elegido.';
+
+  @override
+  String get dayStartFrom => 'Se sale de';
+
+  @override
+  String get dayEndAt => 'Por la noche se llega a';
+
+  @override
+  String get fieldNotes => 'Notas';
+
+  @override
+  String get anchorCustomHint =>
+      'Cualquier punto, p. ej. una etapa de un viaje por carretera';
+
+  @override
+  String get anchorNoLodgings =>
+      'Añade los alojamientos para tener salida y llegada recomendadas.';
+
+  @override
+  String get anchorAutoNone => 'Recomendado (ningún alojamiento)';
+
+  @override
+  String anchorAuto(String name) {
+    return 'Recomendado: $name';
+  }
+
+  @override
+  String get anchorOther => 'Otro punto…';
+
+  @override
+  String get anchorNone => 'Ninguno: de la primera a la última parada';
+
+  @override
+  String get stopNameRequired => 'El nombre es obligatorio.';
+
+  @override
+  String get stopEditTitle => 'Editar parada';
+
+  @override
+  String get stopDuration => 'Duración de la visita';
+
+  @override
+  String get stopFixedTime => 'Hora fija (opcional)';
+
+  @override
+  String get stopFixedTimeHelp =>
+      'Para visitas reservadas o citas: la parada no empieza antes de esta hora.';
+
+  @override
+  String get stopArrivalTime => 'Hora de llegada';
+
+  @override
+  String get stopOpeningHours => 'Horario de apertura';
+
+  @override
+  String get stopOpeningHoursHelp =>
+      'Opcional, en formato OpenStreetMap: p. ej. Mo-Fr 09:00-13:00,15:00-19:00; Sa 10:00-13:00';
+
+  @override
+  String get stopNotesHint => 'Entradas, reservas, qué no perderse';
+
+  @override
+  String get moveTo => 'Mover a';
+
+  @override
+  String dayStopsLower(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count paradas',
+      one: '1 parada',
+      zero: 'ninguna parada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String docTooLarge(String name) {
+    return '“$name” supera 20 MB: sube una versión más ligera.';
+  }
+
+  @override
+  String get docUpload => 'Subir documento';
+
+  @override
+  String get docEmptyTitle => 'Ningún documento';
+
+  @override
+  String get docEmptyBodyEdit =>
+      'Sube entradas, reservas y mapas (PDF, imágenes o texto, hasta 20 MB): todos los participantes los tendrán a mano.';
+
+  @override
+  String get docEmptyBody =>
+      'Las entradas y reservas que suban los participantes aparecerán aquí.';
+
+  @override
+  String docCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count documentos',
+      one: '1 documento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String docLinkExpense(String name) {
+    return 'Gasto: $name';
+  }
+
+  @override
+  String docLinkLodging(String name) {
+    return 'Alojamiento: $name';
+  }
+
+  @override
+  String docLinkDay(int day, String name) {
+    return 'Día $day, $name';
+  }
+
+  @override
+  String docOpenFailed(String name) {
+    return 'No se ha podido abrir “$name”.';
+  }
+
+  @override
+  String get docDeleteTitle => '¿Eliminar el documento?';
+
+  @override
+  String docDeleteBody(String name) {
+    return '“$name” se eliminará también para los demás participantes.';
+  }
+
+  @override
+  String docDeleted(String name) {
+    return '“$name” eliminado.';
+  }
+
+  @override
+  String docMeta(String size, String name, String date) {
+    return '$size, subido por $name $date';
+  }
+
+  @override
+  String get docActions => 'Acciones del documento';
+
+  @override
+  String get docOpen => 'Abrir';
+
+  @override
+  String get docDownload => 'Descargar';
+
+  @override
+  String get docLinkTo => 'Vincular a…';
+
+  @override
+  String docUploaded(String name) {
+    return '“$name” subido.';
+  }
+
+  @override
+  String get docWholeTrip => 'Todo el viaje';
+
+  @override
+  String get docLinkTitle => 'Vincular el documento';
+
+  @override
+  String get docLinkedTo => 'Vinculado a';
+
+  @override
+  String get docLinkedToHelp =>
+      'Lo encontrarás junto al día, la parada o el gasto';
+
+  @override
+  String get docUploading => 'Subiendo…';
+
+  @override
+  String get docUploadShort => 'Subir';
+
+  @override
+  String get expenseAdd => 'Añadir gasto';
+
+  @override
+  String get expenseEmptyTitle => 'Ningún gasto registrado';
+
+  @override
+  String get expenseEmptyBodyEdit =>
+      'Apunta alojamientos, entradas y comidas sobre la marcha: verás cuánto cuesta el viaje y quién debe cuánto a quién.';
+
+  @override
+  String get expenseEmptyBody =>
+      'Cuando los participantes apunten los gastos, aquí verás el total y las cuentas por saldar.';
+
+  @override
+  String get expenseFab => 'Gasto';
+
+  @override
+  String get linkOpenFailed => 'No se ha podido abrir el enlace.';
+
+  @override
+  String get linkUnlinked => 'Enlace desvinculado del viaje.';
+
+  @override
+  String get linkTricount => 'Vincular el tricount del grupo';
+
+  @override
+  String linkOpenIn(String name) {
+    return 'Abrir en $name';
+  }
+
+  @override
+  String get linkManage => 'Gestionar el enlace';
+
+  @override
+  String get linkChange => 'Cambiar enlace';
+
+  @override
+  String get linkUnlink => 'Desvincular';
+
+  @override
+  String linkGroupSplits(String name) {
+    return 'El grupo divide los gastos en $name';
+  }
+
+  @override
+  String get linkGroupSplitsHint =>
+      'Aquí puedes apuntarlos para verlos junto al programa.';
+
+  @override
+  String get linkInvalid => 'Pega el enlace completo, que empieza por https://';
+
+  @override
+  String get linkTricountHelp =>
+      'En Tricount abre el tricount del viaje, elige invitar a alguien y copia el enlace. Todos los participantes lo encontrarán aquí, en la pestaña Gastos.';
+
+  @override
+  String get linkTricountField => 'Enlace del tricount';
+
+  @override
+  String get budgetTotal => 'Gasto total';
+
+  @override
+  String budgetCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count gastos',
+      one: '1 gasto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String budgetPerPerson(String amount) {
+    return '$amount por cabeza';
+  }
+
+  @override
+  String get budgetByCategory => 'Por categoría';
+
+  @override
+  String get budgetBalances => 'Cuentas entre participantes';
+
+  @override
+  String budgetFormerMember(String name) {
+    return '$name (ya no participa)';
+  }
+
+  @override
+  String budgetPaidShare(String paid, String share) {
+    return 'Ha pagado $paid, parte $share';
+  }
+
+  @override
+  String budgetGave(String amount) {
+    return 'ha dado $amount';
+  }
+
+  @override
+  String budgetReceived(String amount) {
+    return 'ha recibido $amount';
+  }
+
+  @override
+  String get budgetEven => 'saldado';
+
+  @override
+  String get budgetSettled => 'Las cuentas están saldadas';
+
+  @override
+  String get budgetToSettle => 'Para saldar';
+
+  @override
+  String get budgetNobodyOwes => 'Nadie debe nada a los demás.';
+
+  @override
+  String get budgetGivesTo => ' da a ';
+
+  @override
+  String get expenseSettlement => 'Reembolso';
+
+  @override
+  String get budgetClosed => 'Cuentas cerradas';
+
+  @override
+  String get budgetClosedHint =>
+      'Todos los reembolsos se han marcado como pagados.';
+
+  @override
+  String get budgetReimbursements => 'Reembolsos marcados';
+
+  @override
+  String get settleOne => 'Marcar como pagado';
+
+  @override
+  String get settleAll => 'Marcar todos';
+
+  @override
+  String get settleOneTitle => '¿Marcar como pagado?';
+
+  @override
+  String get settleAllTitle => '¿Marcar todos como pagados?';
+
+  @override
+  String settleLine(String from, String amount, String to) {
+    return '$from ha dado $amount a $to';
+  }
+
+  @override
+  String get settleHint =>
+      'El reembolso cuenta en los saldos (no en el total gastado) y se puede deshacer.';
+
+  @override
+  String get settleConfirm => 'Marcar como pagado';
+
+  @override
+  String settleDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reembolsos marcados',
+      one: 'Reembolso marcado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settlementDescription(String from, String to) {
+    return 'Reembolso de $from a $to';
+  }
+
+  @override
+  String get settleUndo => 'Deshacer el reembolso';
+
+  @override
+  String get settleUndoTitle => '¿Deshacer el reembolso?';
+
+  @override
+  String notifSettlementAdded(String actor, String subject, String amount) {
+    return '$actor ha marcado como pagado: $subject ($amount)';
+  }
+
+  @override
+  String get docWholeTripGroup => 'Todo el viaje';
+
+  @override
+  String listAnd(String rest, String last) {
+    return '$rest y $last';
+  }
+
+  @override
+  String get expenseSplitAll => 'dividido entre todos';
+
+  @override
+  String expenseSplitOnly(String name) {
+    return 'solo para $name';
+  }
+
+  @override
+  String expenseSplitBetween(String names) {
+    return 'dividido entre $names';
+  }
+
+  @override
+  String expensePaidBy(String name) {
+    return 'Pagado por $name';
+  }
+
+  @override
+  String get formerSuffix => ' (ex)';
+
+  @override
+  String get expenseErrDescription => 'Escribe a qué corresponde.';
+
+  @override
+  String get expenseErrAmount => 'Importe no válido, p. ej. 12,50.';
+
+  @override
+  String get expenseErrRate => 'Indica el cambio.';
+
+  @override
+  String get expenseErrPaidBy => '¿Quién ha pagado?';
+
+  @override
+  String get expenseErrSplit => 'Elige al menos una persona.';
+
+  @override
+  String expenseDeleted(String name) {
+    return '“$name” eliminado de los gastos.';
+  }
+
+  @override
+  String get expenseNew => 'Nuevo gasto';
+
+  @override
+  String get expenseEdit => 'Editar gasto';
+
+  @override
+  String get expenseDelete => 'Eliminar gasto';
+
+  @override
+  String get expenseDescription => 'Descripción';
+
+  @override
+  String get expenseDescriptionHint => 'P. ej. Cena en Trastevere';
+
+  @override
+  String get expenseAmount => 'Importe';
+
+  @override
+  String get expenseCurrency => 'Moneda';
+
+  @override
+  String expenseRate(String from, String to) {
+    return 'Cambio: 1 $from en $to';
+  }
+
+  @override
+  String get expenseRateHelp => 'El valor del cambio el día del gasto';
+
+  @override
+  String expenseRateEquals(String amount) {
+    return 'Equivale a $amount';
+  }
+
+  @override
+  String get expenseCategory => 'Categoría';
+
+  @override
+  String get expensePaidByField => 'Pagado por';
+
+  @override
+  String get expenseSplitField => 'Dividido entre';
+
+  @override
+  String get expenseEveryone => 'Todos';
+
+  @override
+  String get expenseOnePerson => 'Todo a cargo de una persona';
+
+  @override
+  String expenseAboutEach(String amount) {
+    return 'Unos $amount por cabeza';
+  }
+
+  @override
+  String get expenseDayOptional => 'Día (opcional)';
+
+  @override
+  String get expenseStopOptional => 'Parada (opcional)';
+
+  @override
+  String get expenseNoStop => 'Ninguna parada en concreto';
+
+  @override
+  String get openingClosed => 'Cerrado este día';
+
+  @override
+  String get tripAllTrips => 'Todos los viajes';
+
+  @override
+  String coverageOutside(int count, String regions) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lugares del viaje están fuera de las zonas cubiertas',
+      one: 'Un lugar del viaje está fuera de las zonas cubiertas',
+    );
+    return '$_temp0 ($regions)';
+  }
+
+  @override
+  String get coverageRouting => 'allí los tiempos de trayecto son estimados.';
+
+  @override
+  String get coverageMap =>
+      'allí el mapa es menos detallado y no se descarga para usarlo sin conexión.';
+
+  @override
+  String get coverageBoth =>
+      'allí los tiempos de trayecto son estimados y el mapa es menos detallado.';
+
+  @override
+  String coveragePlaces(String places) {
+    return 'Fuera de zona: $places';
+  }
+
+  @override
+  String coverageMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count más',
+      one: 'uno más',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get coverageHide => 'Ocultar';
+
+  @override
+  String get receiptScan => 'Desde recibo';
+
+  @override
+  String get receiptScanFab => 'Recibo';
+
+  @override
+  String get receiptScanFailed =>
+      'No se ha podido leer el recibo: introduce el gasto a mano.';
+
+  @override
+  String get receiptPhoto => 'Foto del recibo';
+
+  @override
+  String get receiptFound =>
+      'Datos leídos del recibo: revísalos antes de guardar.';
+
+  @override
+  String get receiptNoTotal =>
+      'No se ha encontrado el importe en el recibo: introdúcelo a mano.';
+
+  @override
+  String get receiptAttach => 'Adjuntar la foto al gasto';
+
+  @override
+  String get receiptCopyText => 'Copiar el texto leído';
+
+  @override
+  String get receiptCopied => 'Texto leído copiado';
+
+  @override
+  String get receiptRead => 'Leído del recibo';
+
+  @override
+  String get receiptCheck => 'Leído del recibo, por revisar';
+
+  @override
+  String receiptUploadLabel(String name) {
+    return 'Foto del recibo “$name”';
+  }
+
+  @override
+  String get splitModeEqual => 'Partes iguales';
+
+  @override
+  String get splitModeShares => 'Partes';
+
+  @override
+  String get splitModeAmounts => 'Importes';
+
+  @override
+  String expenseSplitByShares(String split) {
+    return '$split, por partes';
+  }
+
+  @override
+  String expenseSplitByAmounts(String split) {
+    return '$split, por importes';
+  }
+
+  @override
+  String expenseSharesSuffix(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'partes',
+      one: 'parte',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get expenseErrShares =>
+      'Indica para cada persona una parte mayor que cero (p. ej. 1, 2 o 0,5).';
+
+  @override
+  String get expenseErrAmounts =>
+      'Los importes de las personas deben sumar el total del gasto.';
+
+  @override
+  String get expenseAmountsOk => 'Los importes suman el total.';
+
+  @override
+  String expenseAmountsLeft(String amount) {
+    return 'Faltan $amount para llegar al total.';
+  }
+
+  @override
+  String expenseAmountsOver(String amount) {
+    return 'Los importes superan el total en $amount.';
+  }
+}

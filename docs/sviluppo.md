@@ -36,7 +36,7 @@ cd app && flutter analyze && flutter test
 ### Riferimenti grafici (golden)
 
 Ogni schermata dell'app ha un riferimento grafico su desktop (1440×900) e mobile (390×844) in
-`app/test/goldens/`, in italiano e, per alcune, in inglese. Dopo una modifica voluta all'interfaccia:
+`app/test/goldens/`, in italiano e, per alcune, in inglese e spagnolo. Dopo una modifica voluta all'interfaccia:
 
 ```bash
 flutter test --update-goldens test/goldens_test.dart
@@ -80,5 +80,5 @@ basta rilanciarlo.
 
 - Testi per l'utente e commenti in italiano; identificatori in inglese.
 - Un ramo per milestone, unito a `main` quando è completo.
-- Nuovi testi dell'app sempre nei file ARB, nuovi messaggi del server anche nel dizionario inglese
-  (vedi [Lingue](lingue.md)).
+- Nuovi testi dell'app sempre in tutti i file ARB, nuovi messaggi del server anche nei dizionari inglese e
+  spagnolo (vedi [Lingue](lingue.md)).
