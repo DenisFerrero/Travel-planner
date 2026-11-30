@@ -20,7 +20,9 @@ public record ExpenseDto(
     Guid? DayId,
     Guid? StopId,
     string? Notes,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    SplitMode SplitMode,
+    List<decimal> SplitWeights);
 
 public record AttachmentDto(
     Guid Id,
@@ -37,7 +39,8 @@ public record AttachmentDto(
 /// <summary>
 /// Nuova spesa o modifica. <see cref="Id"/>: facoltativo, lo genera il client per le spese create offline
 /// (un secondo invio con lo stesso id non la duplica). <see cref="ExchangeRate"/>: obbligatorio se la valuta
-/// è diversa da quella del viaggio. <see cref="SplitBetween"/> vuoto o assente = tutti i partecipanti.
+/// è diversa da quella del viaggio. <see cref="SplitBetween"/> vuoto o assente = tutti i partecipanti, in parti uguali.
+/// Con <see cref="SplitMode"/> Shares o Amounts, <see cref="SplitWeights"/> dà quote o importi nello stesso ordine.
 /// </summary>
 public record ExpenseInput(
     Guid? Id,
@@ -52,7 +55,9 @@ public record ExpenseInput(
     Guid? DayId,
     Guid? StopId,
     string? Notes,
-    long? BaseVersion = null);
+    long? BaseVersion = null,
+    SplitMode? SplitMode = null,
+    List<decimal>? SplitWeights = null);
 
 /// <summary>Collegamenti di un allegato (tutti facoltativi).</summary>
 public record AttachmentLinks(Guid? DayId, Guid? StopId, Guid? LodgingId, Guid? ExpenseId);

@@ -475,6 +475,7 @@ class FakeTripsRepository implements TripsRepository {
       id: id, description: d.description, category: d.category, amountCents: d.amountCents, currency: d.currency, exchangeRate: rate,
       tripAmountCents: (d.amountCents * rate).round(), paidBy: _person(d.paidByUserId),
       splitBetween: [for (final u in d.splitBetween.isEmpty ? members.map((m) => m.userId) : d.splitBetween) _person(u)],
+      splitMode: d.splitMode, splitWeights: d.splitMode == SplitMode.equal ? const [] : d.splitWeights,
       dayId: d.dayId, stopId: d.stopId, notes: d.notes, createdAt: createdAt,
     );
   }

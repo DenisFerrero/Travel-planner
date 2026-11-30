@@ -763,6 +763,11 @@ class _ExpenseTile extends StatelessWidget {
         : expense.splitBetween.length == 1
         ? l10n.expenseSplitOnly(expense.splitBetween.single.firstName)
         : l10n.expenseSplitBetween(_names(expense.splitBetween));
+    final how = switch (expense.splitMode) {
+      SplitMode.equal => split,
+      SplitMode.shares => l10n.expenseSplitByShares(split),
+      SplitMode.amounts => l10n.expenseSplitByAmounts(split),
+    };
     final foreign = expense.currency != trip.currency;
     final files = trip.attachments.where((a) => a.expenseId == expense.id).length;
 
@@ -788,7 +793,7 @@ class _ExpenseTile extends StatelessWidget {
                   Text(expense.description, style: textTheme.bodyLarge, maxLines: 2, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 2),
                   Text(
-                    [l10n.expensePaidBy('${expense.paidBy.firstName}${expense.paidBy.isMember ? '' : l10n.formerSuffix}'), split].join(', '),
+                    [l10n.expensePaidBy('${expense.paidBy.firstName}${expense.paidBy.isMember ? '' : l10n.formerSuffix}'), how].join(', '),
                     style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
                   ),
                   if (stop != null)
@@ -925,6 +930,10 @@ double? _parseRate(String text) {
   return value == null || value <= 0 ? null : value;
 }
 
+/// Quota per il campo: "2", "0,5".
+String _formatShare(double share) =>
+    (share == share.roundToDouble() ? share.toInt().toString() : share.toString()).replaceAll('.', currentLanguage == 'it' ? ',' : '.');
+
 String _formatCents(int cents) => '${cents ~/ 100}${currentLanguage == 'it' ? ',' : '.'}${(cents % 100).toString().padLeft(2, '0')}';
 
 class _ExpenseDialog extends ConsumerStatefulWidget {
@@ -958,6 +967,44 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
   late var _currency = widget.expense?.currency ?? _read?.currency ?? widget.trip.currency;
   String? _paidBy;
   late final Set<String> _split = {...?widget.expense?.splitBetween.map((p) => p.userId)};
+  late var _mode = widget.expense?.splitMode ?? SplitMode.equal;
+
+  /// Quota o importo di ogni persona, se la spesa non è in parti uguali.
+  late final Map<String, TextEditingController> _weights = {
+    if (widget.expense case final e? when e.splitWeights.length == e.splitBetween.length)
+      for (final (i, p) in e.splitBetween.indexed)
+        p.userId: TextEditingController(text: e.splitMode == SplitMode.amounts ? _formatCents((e.splitWeights[i] * 100).round()) : _formatShare(e.splitWeights[i])),
+  };
+
+  TextEditingController _weightOf(String userId) => _weights.putIfAbsent(userId, TextEditingController.new);
+
+  /// Persone scelte, nell'ordine dell'elenco: quote e importi vanno nello stesso ordine.
+  List<PersonRef> get _chosen => [for (final p in _people) if (_split.contains(p.userId)) p];
+
+  /// Quote lette dai campi (null se una manca o non è maggiore di zero).
+  List<double>? get _shares {
+    final values = [for (final p in _chosen) double.tryParse(_weightOf(p.userId).text.trim().replaceAll(',', '.'))];
+    return values.every((v) => v != null && v > 0) ? [for (final v in values) v!] : null;
+  }
+
+  /// Importi letti dai campi, in centesimi (un campo vuoto vale zero; null se uno non è un importo).
+  List<int>? get _amounts {
+    final values = [for (final p in _chosen) _weightOf(p.userId).text.trim().isEmpty ? 0 : parseCents(_weightOf(p.userId).text)];
+    return values.every((v) => v != null && v >= 0) ? [for (final v in values) v!] : null;
+  }
+
+  /// Passando a quote o importi si parte da parti uguali, da ritoccare.
+  void _setMode(SplitMode mode) {
+    final cents = parseCents(_amount.text);
+    setState(() {
+      _mode = mode;
+      for (final (p, part) in BudgetSummary.splitEvenly(cents ?? 0, _chosen)) {
+        final field = _weightOf(p.userId);
+        if (mode == SplitMode.shares && double.tryParse(field.text.replaceAll(',', '.')) == null) field.text = '1';
+        if (mode == SplitMode.amounts) field.text = cents == null ? '' : _formatCents(part);
+      }
+    });
+  }
   late String? _dayId = widget.expense?.dayId ?? _dayOf(_read?.date);
   late String? _stopId = widget.expense?.stopId;
   var _busy = false;
@@ -1006,6 +1053,9 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
     _amount.dispose();
     _rate.dispose();
     _notes.dispose();
+    for (final c in _weights.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -1021,7 +1071,12 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
           if (cents == null || cents <= 0) 'amount': l10n.expenseErrAmount,
           if (foreign && rate == null) 'rate': l10n.expenseErrRate,
           if (_paidBy == null) 'paidBy': l10n.expenseErrPaidBy,
-          if (_split.isEmpty) 'split': l10n.expenseErrSplit,
+          if (_split.isEmpty)
+            'split': l10n.expenseErrSplit
+          else if (_mode == SplitMode.shares && _shares == null)
+            'split': l10n.expenseErrShares
+          else if (_mode == SplitMode.amounts && (_amounts == null || cents != null && _amounts!.fold(0, (a, b) => a + b) != cents))
+            'split': l10n.expenseErrAmounts,
         });
       _error = null;
     });
@@ -1037,7 +1092,13 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
       currency: _currency,
       exchangeRate: rate,
       paidByUserId: _paidBy!,
-      splitBetween: _split.toList(),
+      splitBetween: [for (final p in _chosen) p.userId],
+      splitMode: _mode,
+      splitWeights: switch (_mode) {
+        SplitMode.equal => const [],
+        SplitMode.shares => _shares!,
+        SplitMode.amounts => [for (final c in _amounts!) c / 100],
+      },
       dayId: _dayId,
       stopId: _stopId,
       notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
@@ -1076,6 +1137,58 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
         _error = error;
       });
     }
+  }
+
+  /// Un campo per persona (quota o importo) e, sotto, quanto paga ciascuno o quanto manca al totale.
+  List<Widget> _weightFields(TextTheme textTheme) {
+    final cents = parseCents(_amount.text);
+    final shares = _mode == SplitMode.shares ? _shares : null;
+    final parts = cents == null || shares == null ? null : {for (final (p, c) in BudgetSummary.splitWeighted(cents, _chosen, shares)) p.userId: c};
+    final amounts = _mode == SplitMode.amounts ? _amounts : null;
+    final int? left = cents == null || amounts == null ? null : cents - amounts.fold(0, (a, b) => a + b);
+    return [
+      const SizedBox(height: 8),
+      for (final p in _chosen)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(
+            children: [
+              Expanded(child: Text(p.firstName, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              if (parts?[p.userId] case final c?)
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: Text(Fmt.money(c, _currency), style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+                ),
+              SizedBox(
+                width: 128,
+                child: TextField(
+                  key: Key('expense-weight-${p.userId}'),
+                  controller: _weightOf(p.userId),
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  textAlign: TextAlign.end,
+                  decoration: InputDecoration(isDense: true, suffixText: _mode == SplitMode.shares
+                        ? l10n.expenseSharesSuffix(double.tryParse(_weightOf(p.userId).text.trim().replaceAll(',', '.')) ?? 0)
+                        : _currency,
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+            ],
+          ),
+        ),
+      if (left != null && _chosen.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            left == 0
+                ? l10n.expenseAmountsOk
+                : left > 0
+                ? l10n.expenseAmountsLeft(Fmt.money(left, _currency))
+                : l10n.expenseAmountsOver(Fmt.money(-left, _currency)),
+            style: textTheme.bodySmall?.copyWith(color: left == 0 ? AppColors.muted : AppColors.attention),
+          ),
+        ),
+    ];
   }
 
   @override
@@ -1218,12 +1331,21 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
                 ),
             ],
           ),
+          const SizedBox(height: 12),
+          SegmentedButton<SplitMode>(
+            key: const Key('expense-split-mode'),
+            showSelectedIcon: false,
+            segments: [for (final m in SplitMode.values) ButtonSegment(value: m, label: Text(m.label, maxLines: 1, softWrap: false))],
+            selected: {_mode},
+            onSelectionChanged: (s) => _setMode(s.single),
+          ),
+          if (_mode != SplitMode.equal) ..._weightFields(textTheme),
           if (_fieldErrors['split'] case final e?)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(e, style: textTheme.bodySmall?.copyWith(color: AppColors.error)),
             ),
-          if (parseCents(_amount.text) case final cents? when cents > 0 && _split.isNotEmpty)
+          if (parseCents(_amount.text) case final cents? when cents > 0 && _split.isNotEmpty && _mode == SplitMode.equal)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(

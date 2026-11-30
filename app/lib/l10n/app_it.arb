@@ -1393,9 +1393,21 @@
     }
   },
   "budgetGave": "ha dato {amount}",
-  "@budgetGave": {"placeholders": {"amount": {"type": "String"}}},
+  "@budgetGave": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "budgetReceived": "ha ricevuto {amount}",
-  "@budgetReceived": {"placeholders": {"amount": {"type": "String"}}},
+  "@budgetReceived": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "budgetEven": "in pari",
   "budgetSettled": "I conti sono in pari",
   "budgetToSettle": "Per pareggiare",
@@ -1602,6 +1614,52 @@
   "@receiptUploadLabel": {
     "placeholders": {
       "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitModeEqual": "Parti uguali",
+  "splitModeShares": "Quote",
+  "splitModeAmounts": "Importi",
+  "expenseSplitByShares": "{split}, per quote",
+  "@expenseSplitByShares": {
+    "placeholders": {
+      "split": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseSplitByAmounts": "{split}, per importi",
+  "@expenseSplitByAmounts": {
+    "placeholders": {
+      "split": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseSharesSuffix": "{count, plural, =1{quota} other{quote}}",
+  "@expenseSharesSuffix": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "expenseErrShares": "Indica per ogni persona una quota maggiore di zero (es. 1, 2 o 0,5).",
+  "expenseErrAmounts": "Gli importi delle persone devono fare il totale della spesa.",
+  "expenseAmountsOk": "Gli importi fanno il totale.",
+  "expenseAmountsLeft": "Mancano {amount} per arrivare al totale.",
+  "@expenseAmountsLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseAmountsOver": "Gli importi superano il totale di {amount}.",
+  "@expenseAmountsOver": {
+    "placeholders": {
+      "amount": {
         "type": "String"
       }
     }

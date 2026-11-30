@@ -3367,6 +3367,72 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Foto dello scontrino “{name}”'**
   String receiptUploadLabel(String name);
+
+  /// No description provided for @splitModeEqual.
+  ///
+  /// In it, this message translates to:
+  /// **'Parti uguali'**
+  String get splitModeEqual;
+
+  /// No description provided for @splitModeShares.
+  ///
+  /// In it, this message translates to:
+  /// **'Quote'**
+  String get splitModeShares;
+
+  /// No description provided for @splitModeAmounts.
+  ///
+  /// In it, this message translates to:
+  /// **'Importi'**
+  String get splitModeAmounts;
+
+  /// No description provided for @expenseSplitByShares.
+  ///
+  /// In it, this message translates to:
+  /// **'{split}, per quote'**
+  String expenseSplitByShares(String split);
+
+  /// No description provided for @expenseSplitByAmounts.
+  ///
+  /// In it, this message translates to:
+  /// **'{split}, per importi'**
+  String expenseSplitByAmounts(String split);
+
+  /// No description provided for @expenseSharesSuffix.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{quota} other{quote}}'**
+  String expenseSharesSuffix(num count);
+
+  /// No description provided for @expenseErrShares.
+  ///
+  /// In it, this message translates to:
+  /// **'Indica per ogni persona una quota maggiore di zero (es. 1, 2 o 0,5).'**
+  String get expenseErrShares;
+
+  /// No description provided for @expenseErrAmounts.
+  ///
+  /// In it, this message translates to:
+  /// **'Gli importi delle persone devono fare il totale della spesa.'**
+  String get expenseErrAmounts;
+
+  /// No description provided for @expenseAmountsOk.
+  ///
+  /// In it, this message translates to:
+  /// **'Gli importi fanno il totale.'**
+  String get expenseAmountsOk;
+
+  /// No description provided for @expenseAmountsLeft.
+  ///
+  /// In it, this message translates to:
+  /// **'Mancano {amount} per arrivare al totale.'**
+  String expenseAmountsLeft(String amount);
+
+  /// No description provided for @expenseAmountsOver.
+  ///
+  /// In it, this message translates to:
+  /// **'Gli importi superano il totale di {amount}.'**
+  String expenseAmountsOver(String amount);
 }
 
 class _AppLocalizationsDelegate
