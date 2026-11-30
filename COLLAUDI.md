@@ -503,6 +503,36 @@ Servono due persone nello stesso viaggio: Giulia (modifica) e Marco (sola lettur
 - [ ] **C-339 PDF e copia.** Esportare il PDF del programma e duplicare il viaggio. Atteso: nel PDF le tappe segnate
   riportano "Ci siamo stati – 4,5 su 5 (2 voti)" in piccolo; la copia del viaggio non ha spunte, voti né diario.
 
+## 35. Widget Android
+
+Su un telefono Android con l'app installata e un viaggio di prova con la giornata di oggi.
+
+- [ ] **C-340 Aggiungere.** Tenere premuto sulla schermata principale → Widget → Travel Planner. Atteso: nel
+  selettore il nome e la descrizione nella lingua del telefono; aggiunto, mostra subito la prossima tappa con l'ora
+  di partenza (non "Apri Travel Planner").
+- [ ] **C-341 Prossima tappa.** Durante la giornata guardare il widget prima della partenza, in una tappa e dopo
+  l'ultima. Atteso: come la scheda Oggi — "Colosseo · partenza 10:35" con la tratta, poi "Siete qui"/"Poi …",
+  infine "Tappe di oggi finite"; il passaggio avviene da solo entro pochi minuti, anche in modalità aereo.
+- [ ] **C-342 Ritardo.** Indicare "Siamo in ritardo +20" dalla scheda Oggi e tornare alla schermata principale.
+  Atteso: il widget mostra subito gli orari spostati.
+- [ ] **C-343 Modifica di un altro.** Con l'app chiusa (scorsa via) un altro partecipante sposta una tappa. Atteso:
+  il widget si aggiorna entro il controllo periodico più 30 minuti al massimo (annotare il ritardo reale).
+- [ ] **C-344 Spostamento.** Giornata con un volo o un treno. Atteso: prima della partenza "Volo …: Roma Fiumicino –
+  Lisbona", "Essere lì entro le …" e l'ora di partenza in evidenza; durante il viaggio l'ora d'arrivo nell'ora del
+  luogo d'arrivo.
+- [ ] **C-345 Prossimo viaggio.** Fuori dalle date dei viaggi. Atteso: "Prossimo viaggio", il nome e "tra N
+  giorni"; il giorno prima "domani"; senza viaggi "Nessun viaggio in programma".
+- [ ] **C-346 Tocco.** Toccare il widget con l'app chiusa e poi con l'app aperta su un'altra pagina. Atteso: in
+  entrambi i casi si apre il viaggio (sulla scheda Oggi durante il viaggio).
+- [ ] **C-347 Dimensioni e tema.** Restringere il widget a una riga e allargarlo; passare il telefono al tema
+  scuro. Atteso: in una riga viaggio, tappa e ora senza testo tagliato a metà; con il tema scuro sfondo scuro e
+  testi leggibili.
+- [ ] **C-348 Lingua.** Cambiare la lingua dell'app in inglese e tornare alla schermata principale. Atteso: testi
+  del widget in inglese ("Next trip", "leave").
+- [ ] **C-349 Uscire.** Uscire dall'account. Atteso: il widget dice "Accedi per vedere i tuoi viaggi"; togliendo
+  l'ultimo widget con le notifiche spente, la sessione `android-background` risulta ritirata alla riapertura
+  dell'app.
+
 ---
 
 ## Esiti

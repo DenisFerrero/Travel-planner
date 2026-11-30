@@ -61,6 +61,30 @@ Cose da sapere:
   impedisce allo shrinker di toglierla. Il plugin chiede `compileSdk` 37 e il *desugaring* di Java
   (`build.gradle.kts`).
 
+## Widget
+
+Il widget della schermata principale (`TripWidgetProvider.kt`, layout in `res/layout/trip_widget_*.xml`) non ha
+logica propria: l'app calcola in Dart (`lib/features/home_widget/`) le voci dei prossimi 7 giorni, già nella sua
+lingua, e le scrive in `files/home_widget.json` con l'istante da cui vale ciascuna. Il widget mostra la voce del
+momento e programma il ridisegno all'inizio della successiva con un allarme non esatto (`AlarmManager.RTC`, non
+sveglia il telefono e non chiede permessi); `updatePeriodMillis` lo rilegge ogni 30 minuti.
+
+- L'app riscrive il file all'avvio, uscendo (tasto Home), al ritorno, quando un viaggio cambia e ogni 15 minuti, e
+  chiede il ridisegno con il canale `travel_planner/widget`.
+- Con l'app chiusa lo riscrive il controllo periodico di WorkManager (vedi sopra): finché c'è almeno un widget
+  il controllo e la sua sessione restano attivi anche con le notifiche spente. Da lì non si può chiedere il
+  ridisegno: il widget lo rilegge al cambio di voce o entro 30 minuti.
+- Tocco: `MainActivity` riceve la rotta (azione `OPEN_ROUTE`) e la passa a Dart all'avvio o con l'app aperta.
+- Colori in `res/values/widget_colors.xml` e `res/values-night/` (tema scuro del sistema); testi del selettore dei
+  widget in `res/values*/strings.xml`. Il colore dell'ora, che cambia con la voce, da Android 12 si passa come
+  risorsa (`RemoteViews.setColor`): con un colore già risolto, cambiando tema senza ridisegnare l'ora resterebbe
+  scura su sfondo scuro.
+- Formato: piccolo (senza il dettaglio) sotto i 150 dp di altezza in verticale (`OPTION_APPWIDGET_MAX_HEIGHT`; una
+  riga di celle è alta circa 100-120 dp), altrimenti medio.
+
+Per provarlo: aggiungerlo dalla schermata principale; `adb shell run-as it.travelplanner.travel_planner cat
+files/home_widget.json` mostra le voci scritte dall'app.
+
 Per provare sull'emulatore: `adb shell dumpsys alarm | grep travel` mostra i promemoria programmati,
 `adb shell dumpsys notification` quelli mostrati, e
 `adb shell cmd jobscheduler run -f it.travelplanner.travel_planner <id>` forza il controllo periodico (l'id è

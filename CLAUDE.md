@@ -22,6 +22,8 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   `feature/m31-importa-luoghi`, da unire.
 - M32 diario e "ci siamo stati" (spunta del gruppo, voti personali alle tappe, diario delle giornate, voti sui luoghi
   salvati, opzione della pagina ricordo, notifica `DiaryAdded` raggruppata) sul ramo `feature/m32-diario`, da unire.
+- M33 widget Android (viaggio di oggi o prossimo, calcolato in Dart e letto dal widget nativo) sul ramo
+  `feature/m33-widget`, da unire.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
@@ -55,6 +57,9 @@ Scelte da rispettare:
 - Notifiche Android **locali + controllo periodico** (WorkManager, 15 min), **niente FCM** né servizi push esterni.
   Il controllo in background usa una sessione propria (`POST /api/auth/background`), mai il refresh token dell'app
   (la rotazione chiuderebbe tutte le sessioni); app e background condividono `device_notifications.json`.
+- Widget Android **senza logica nativa**: l'app (e il controllo in background, attivo finché c'è un widget) scrive
+  in `files/home_widget.json` le voci dei prossimi giorni già tradotte; `TripWidgetProvider.kt` sceglie quella del
+  momento e si ridisegna all'inizio della successiva. Nessuna dipendenza (niente `home_widget`).
 
 ## Comandi
 
