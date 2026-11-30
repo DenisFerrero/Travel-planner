@@ -1,5 +1,102 @@
 package it.travelplanner.travel_planner
 
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.DocumentsContract
+import android.provider.MediaStore
+import android.provider.OpenableColumns
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import java.util.concurrent.Executors
 
-class MainActivity : FlutterActivity()
+/**
+ * Scelta di foto e video con la posizione dello scatto: con il permesso ACCESS_MEDIA_LOCATION e
+ * MediaStore.setRequireOriginal Android non toglie il GPS dai metadati, come fa invece leggendo il file
+ * attraverso i normali picker. A Dart arrivano nome, data del file e contenuto.
+ */
+class MainActivity : FlutterActivity() {
+    private var pending: MethodChannel.Result? = null
+    private val io = Executors.newSingleThreadExecutor()
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "travel_planner/media").setMethodCallHandler { call, result ->
+            if (call.method != "pick") return@setMethodCallHandler result.notImplemented()
+            if (pending != null) return@setMethodCallHandler result.error("busy", "Scelta già in corso", null)
+            pending = result
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                checkSelfPermission(Manifest.permission.ACCESS_MEDIA_LOCATION) != PackageManager.PERMISSION_GRANTED
+            ) {
+                requestPermissions(arrayOf(Manifest.permission.ACCESS_MEDIA_LOCATION), PERMISSION_REQUEST)
+            } else {
+                openPicker()
+            }
+        }
+    }
+
+    // Anche se il permesso è negato si sceglie lo stesso: le foto arrivano senza posizione.
+    @Deprecated("Deprecated in Java")
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == PERMISSION_REQUEST) openPicker()
+    }
+
+    private fun openPicker() {
+        val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+            type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*"))
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            addCategory(Intent.CATEGORY_OPENABLE)
+        }
+        startActivityForResult(intent, PICK_REQUEST)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != PICK_REQUEST) return
+        val result = pending ?: return
+        pending = null
+        if (resultCode != Activity.RESULT_OK || data == null) return result.success(emptyList<Any>())
+        val uris = data.clipData?.let { clip -> (0 until clip.itemCount).map { clip.getItemAt(it).uri } }
+            ?: listOfNotNull(data.data)
+        io.execute {
+            val files = uris.mapIndexedNotNull { i, uri -> runCatching { read(uri, i) }.getOrNull() }
+            runOnUiThread { result.success(files) }
+        }
+    }
+
+    private fun read(uri: Uri, index: Int): Map<String, Any?> {
+        var name = "media-$index"
+        var modified: Long? = null
+        contentResolver.query(uri, null, null, null, null)?.use { c ->
+            if (c.moveToFirst()) {
+                c.getColumnIndex(OpenableColumns.DISPLAY_NAME).takeIf { it >= 0 }?.let { c.getString(it) }?.let { name = it }
+                c.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED).takeIf { it >= 0 && !c.isNull(it) }
+                    ?.let { modified = c.getLong(it) }
+            }
+        }
+        val bytes = original(uri).use { it.readBytes() }
+        return mapOf("name" to name, "modifiedAt" to modified, "bytes" to bytes)
+    }
+
+    /** Il file con i metadati originali se Android lo concede, altrimenti quello normale. */
+    private fun original(uri: Uri) = runCatching {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+            checkSelfPermission(Manifest.permission.ACCESS_MEDIA_LOCATION) != PackageManager.PERMISSION_GRANTED
+        ) error("senza permesso")
+        // Dalla scelta dei documenti arriva un URI "documents": serve quello di MediaStore.
+        val media = if (uri.authority == MediaStore.AUTHORITY) uri else MediaStore.getMediaUri(this, uri) ?: error("non in MediaStore")
+        contentResolver.openInputStream(MediaStore.setRequireOriginal(media))!!
+    }.getOrElse { contentResolver.openInputStream(uri)!! }
+
+    companion object {
+        private const val PICK_REQUEST = 4210
+        private const val PERMISSION_REQUEST = 4211
+    }
+}

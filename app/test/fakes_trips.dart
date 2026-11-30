@@ -252,8 +252,12 @@ class FakeTripsRepository implements TripsRepository {
   @override
   Future<TripPhotos> photos(String tripId) async => album;
 
+  /// Errore dei caricamenti di foto (es. senza rete); null = riescono.
+  ApiException? photoUploadError;
+
   @override
   Future<void> uploadPhoto(String tripId, {required List<int> bytes, required String fileName, DateTime? modifiedAt}) async {
+    if (photoUploadError case final e?) throw e;
     photoUploads.add((tripId, fileName, bytes.length));
   }
 

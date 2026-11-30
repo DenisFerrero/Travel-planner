@@ -9,8 +9,8 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 
 ## Stato
 
-- Milestone M0–M21 completate e unite in `main` (ultime, 2026-11-30: M14 esportazione, M15 notifiche, M16 saldi,
-  M17 meteo, M18 copia di viaggi e giornate, M19 foto con Immich, M20 spese divise per quote o importi, M21 spagnolo).
+- Milestone M0–M22 completate e unite in `main` (ultime, 2026-11-30: M14 esportazione, M15 notifiche, M16 saldi,
+  M17 meteo, M18 copia di viaggi e giornate, M19 foto con Immich, M20 spese divise per quote o importi, M21 spagnolo, M22 foto complete).
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
@@ -49,6 +49,8 @@ Flutter è in `~/flutter/bin`, non nel PATH di Git Bash: `export PATH="$PATH:$HO
 docker compose -f infra/docker-compose.dev.yml --env-file infra/.env up -d   # Postgres/PostGIS, Mailpit (:8025)
 dotnet run --project backend/src/TravelPlanner.Api                          # http://localhost:5147
 cd app && flutter run -d chrome
+# foto: Immich (:2283) nel profilo photos; lo script attiva le foto nei segreti utente dell'API
+docker compose -f infra/docker-compose.dev.yml --env-file infra/.env --profile photos up -d && infra/scripts/immich-dev.sh
 
 # test
 dotnet test backend                       # serve Docker
@@ -91,5 +93,10 @@ il getter globale `l10n`. Il server traduce i messaggi italiani in inglese e spa
 - Build Android di rilascio: `proguard-rules.pro` serve per R8 (modelli ML Kit non inclusi) e il lint di
   rilascio è spento perché si blocca su `image_picker_android`. L'SDK Android è installato.
 - In sviluppo OTP è sulla porta 8090 (la 8080 è occupata da un altro container).
+- Immich di sviluppo: il database sta in un volume Docker (Postgres su una cartella di Windows non parte); i test
+  di integrazione usano l'ambiente `Testing`, quindi i segreti utente (foto attive) non li toccano.
+- Su Android le foto si scelgono con il canale nativo `travel_planner/media` (`MainActivity.kt`): con
+  `ACCESS_MEDIA_LOCATION` legge l'originale con il GPS. Il picker di sistema di Android 14+ (Photo Picker) lo
+  conserva; `file_picker` invece no.
 - Emulatore Android: `infra/scripts/android-emulator.sh`. `sdkmanager` ora delega alla CLI `android sdk`, che
   vuole i pacchetti con `/` (`system-images/android-35/...`); gli AVD si scrivono a mano (lo fa lo script).

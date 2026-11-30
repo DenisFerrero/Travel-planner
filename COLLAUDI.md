@@ -242,19 +242,27 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 
 ## 22. Foto con Immich 👥
 
-- [ ] **C-200 Primo caricamento.** Da Android aggiungere 3 foto a un viaggio. Atteso: in Immich nasce l'album con il
+- [x] **C-200 Primo caricamento.** Da Android aggiungere 3 foto a un viaggio. Atteso: in Immich nasce l'album con il
   nome del viaggio, condiviso con i partecipanti che hanno un account Immich; nell'app le foto compaiono nella
   giornata dello scatto.
-- [ ] **C-201 Tappa.** Foto scattate davanti a una tappa, aggiunte all'album dall'app Immich (backup). Atteso: in
+- [x] **C-201 Tappa.** Foto scattate davanti a una tappa, aggiunte all'album dall'app Immich (backup). Atteso: in
   Travel Planner compaiono sotto quella tappa.
-- [ ] **C-202 Nuovo partecipante.** Aggiungere al viaggio qualcuno con account Immich. Atteso: entro 10 minuti,
-  aperte le foto, l'album compare anche nel suo Immich.
-- [ ] **C-203 Galleria.** Aprire una foto, scorrere, aprire l'originale e un video. Atteso: tutto si apre; da web
+- [x] **C-202 Nuovo partecipante.** Aggiungere al viaggio qualcuno con account Immich. Atteso: aperte le foto,
+  l'album compare subito anche nel suo Immich.
+- [x] **C-203 Galleria.** Aprire una foto, scorrere, aprire l'originale e un video. Atteso: tutto si apre; da web
   le miniature si caricano velocemente anche riaprendo la scheda.
-- [ ] **C-204 Riservatezza.** Copiare l'indirizzo di una miniatura, cambiare l'id del viaggio e aprirlo. Atteso:
+- [x] **C-204 Riservatezza.** Copiare l'indirizzo di una miniatura, cambiare l'id del viaggio e aprirlo. Atteso:
   non trovato. Un non partecipante non vede la scheda del viaggio.
-- [!] **C-205 Immich fermo.** Fermare Immich e aprire le foto. Atteso: messaggio che il servizio non risponde;
+- [x] **C-205 Immich fermo.** Fermare Immich e aprire le foto. Atteso: messaggio che il servizio non risponde;
   programma e spese funzionano.
+- [ ] **C-230 Posizione da Android.** Su un telefono vero, scegliere dalla galleria una foto scattata davanti a una
+  tappa e concedere il permesso. Atteso: la foto va sotto la tappa. Rifiutando il permesso: solo nella giornata.
+- [ ] **C-231 Foto senza rete.** In modalità aereo aggiungere 2 foto e un video. Atteso: "in coda", miniature in
+  cima alla scheda; tornata la rete partono da sole e compaiono nell'album.
+- [ ] **C-232 Immich fermo con foto in coda.** Fermare Immich, aggiungere una foto (va in coda), riaccendere
+  Immich e toccare *Invia ora*. Atteso: la foto parte.
+- [ ] **C-233 Mappa delle foto.** Aprire la mappa nella scheda Foto. Atteso: le foto con posizione nei punti
+  giusti, toccandone una si apre; sotto quante foto non hanno posizione.
 
 ## 23. Divisione per quote e importi 👥
 
@@ -301,3 +309,7 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 | 2026-11-30 | C-190–C-192, C-194 | ok | Copia con alloggio e partenze, copia da ospite, giornata nel giorno 3 vuoto; offline il dialogo spiega che serve la connessione. |
 | 2026-11-30 | C-205 | corretto | Riaprendo l'app offline compariva la scheda Foto (spente sul server) con una rotella infinita: l'elenco foto ora si salva per l'offline e l'errore si vede anche durante i tentativi (`fix/c-205-foto-offline`). |
 | 2026-11-30 | C-73 | da fare | In sviluppo la mappa di base non è configurata: la voce "Scarica la mappa" non compare (atteso). |
+| 2026-11-30 | C-200, C-201, C-203, C-204 | ok | Con Immich 3.4.2 di sviluppo: album creato al primo caricamento e condiviso con i partecipanti, foto con GPS sotto la tappa, senza GPS nella giornata dello scatto; miniatura, anteprima e originale si aprono (anche dall'emulatore); link con altro viaggio o firma falsa: 404. Video non provato. |
+| 2026-11-30 | C-202 | corretto | Il nuovo partecipante riceveva l'album solo dopo fino a 10 minuti: ora la condivisione si ripete appena cambiano i partecipanti (`feature/m22-foto`). |
+| 2026-11-30 | C-205 | ok | Immich vero fermato: le foto rispondono 503 con il messaggio, il viaggio si apre. |
+| 2026-11-30 | C-230, C-231, C-233 | ok (emulatore) | Android 15: permesso concesso, foto scelta dal Photo Picker con il GPS, finita sotto il Colosseo; in modalità aereo in coda con la miniatura, partita da sola al ritorno della rete; mappa con le tessere reali. Da ripetere su un telefono vero. |
