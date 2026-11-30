@@ -187,6 +187,8 @@ pagamenti che pareggiano i conti, anche offline. Chi usa Tricount può collegare
 
 Quando qualcuno restituisce i soldi, il pagamento si **segna come pagato** (uno alla volta o *Segna tutti*): diventa
 un rimborso che conta nei saldi ma non nel totale speso, compare tra i *Rimborsi segnati* e si può annullare.
+Per ogni persona i conti mostrano quanto ha pagato, la sua quota delle spese e, a parte, i rimborsi dati o
+ricevuti: la somma delle quote resta il totale speso.
 Quando nessuno deve più niente il riepilogo mostra **Conti chiusi**. Chi riceve o fa il rimborso riceve una notifica.
 Biglietti e prenotazioni (PDF, immagini, testo, fino a 20 MB) si caricano e si collegano a giornate, tappe,
 pernottamenti o spese.
