@@ -326,7 +326,12 @@
   "transitWalk": "A piedi",
   "transitCableCar": "Funivia",
   "transitThen": "{first}, poi {next}",
-  "@transitThen": {"placeholders": {"first": {}, "next": {}}},
+  "@transitThen": {
+    "placeholders": {
+      "first": {},
+      "next": {}
+    }
+  },
   "expenseLodging": "Alloggio",
   "expenseTransport": "Trasporti",
   "expenseFood": "Cibo",
@@ -846,7 +851,13 @@
     }
   },
   "nextDaySuffix": "{days, plural, =1{ (giorno dopo)} other{ (dopo {days} giorni)}}",
-  "@nextDaySuffix": {"placeholders": {"days": {"type": "int"}}},
+  "@nextDaySuffix": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "dayTravelTime": "{duration} in movimento",
   "@dayTravelTime": {
     "placeholders": {
@@ -1661,6 +1672,41 @@
     "placeholders": {
       "amount": {
         "type": "String"
+      }
+    }
+  },
+  "photosQueued": "{count, plural, =1{1 foto in coda: partirà appena torna la rete.} other{{count} foto in coda: partiranno appena torna la rete.}}",
+  "@photosQueued": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "photosPending": "{count, plural, =1{1 foto in attesa di invio} other{{count} foto in attesa di invio}}",
+  "@photosPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "photosSendNow": "Invia ora",
+  "photoUploadLabel": "Foto “{name}”",
+  "@photoUploadLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "photosGrid": "Elenco",
+  "photosMap": "Mappa",
+  "photosWithoutPosition": "{count, plural, =1{1 foto senza posizione non è sulla mappa.} other{{count} foto senza posizione non sono sulla mappa.}}",
+  "@photosWithoutPosition": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   }

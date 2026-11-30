@@ -89,24 +89,30 @@ class OfflineSync extends Notifier<SyncReport?> {
     if (sent > 0 || rejected.isNotEmpty) state = SyncReport(sent: sent, rejected: rejected);
   }
 
-  /// File in coda (le foto degli scontrini): partono dopo le modifiche, così la spesa a cui si collegano esiste già.
-  /// Un file rifiutato dal server (es. la spesa è stata eliminata) si scarta e viene segnalato.
+  /// File in coda (foto degli scontrini e dell'album): partono dopo le modifiche, così la spesa a cui si collegano
+  /// esiste già. Un file rifiutato dal server (es. la spesa è stata eliminata, la foto è troppo grande) si scarta e
+  /// viene segnalato; senza rete o con il server (o Immich) che non risponde resta in coda per la volta dopo.
   Future<void> _upload(OfflineStore store, Set<String> touched, List<(String, String)> rejected) async {
     final repository = ref.read(tripsRepositoryProvider);
     for (final upload in await store.pendingUploads()) {
       final bytes = await store.uploadBytes(upload.id);
       if (bytes != null) {
         final links = upload.links;
+        final photo = upload.kind == PendingUpload.photo;
         try {
-          await repository.uploadAttachment(
-            upload.tripId,
-            bytes: bytes,
-            fileName: upload.fileName,
-            links: AttachmentLinks(dayId: links['dayId'], stopId: links['stopId'], lodgingId: links['lodgingId'], expenseId: links['expenseId']),
-          );
+          if (photo) {
+            await repository.uploadPhoto(upload.tripId, bytes: bytes, fileName: upload.fileName, modifiedAt: upload.modifiedAt);
+          } else {
+            await repository.uploadAttachment(
+              upload.tripId,
+              bytes: bytes,
+              fileName: upload.fileName,
+              links: AttachmentLinks(dayId: links['dayId'], stopId: links['stopId'], lodgingId: links['lodgingId'], expenseId: links['expenseId']),
+            );
+          }
         } on ApiException catch (e) {
           if (e.statusCode == null || e.statusCode! >= 500) return;
-          rejected.add((l10n.receiptUploadLabel(upload.fileName), e.message));
+          rejected.add((photo ? l10n.photoUploadLabel(upload.fileName) : l10n.receiptUploadLabel(upload.fileName), e.message));
         }
       }
       await store.dequeueUpload(upload.id);

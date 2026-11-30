@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Prepara Immich di sviluppo (profilo "photos" di infra/docker-compose.dev.yml) per le foto dei viaggi:
+#   1. crea l'amministratore di Immich, che fa da utente di servizio (viaggi@travelplanner.local);
+#   2. crea in Immich gli utenti con le email del database di sviluppo, così gli album si condividono anche lì;
+#   3. crea una chiave API e la salva nei segreti utente dell'API (dotnet user-secrets, fuori dal repository)
+#      insieme a Photos:Enabled e Photos:BaseUrl.
+# Si può rilanciare: utenti già presenti restano, la chiave API viene sostituita.
+#
+#   docker compose -f infra/docker-compose.dev.yml --env-file infra/.env --profile photos up -d
+#   infra/scripts/immich-dev.sh                 # utenti presi dal database di sviluppo
+#   infra/scripts/immich-dev.sh a@x.it b@y.it   # oppure queste email
+#
+# Password di tutti gli utenti Immich creati: travelplanner-dev (solo sviluppo).
+set -euo pipefail
+
+URL="${IMMICH_URL:-http://localhost:2283}"
+SERVICE_EMAIL="viaggi@travelplanner.local"
+PASSWORD="travelplanner-dev"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+API_PROJECT="$ROOT/backend/src/TravelPlanner.Api"
+
+json() { python -c "import json,sys; print(json.load(sys.stdin)$1)"; }
+
+echo "Attendo Immich su $URL..."
+curl -sf --retry 40 --retry-delay 3 --retry-connrefused --retry-all-errors "$URL/api/server/ping" >/dev/null
+
+# 1. Amministratore = utente di servizio (la prima registrazione riesce solo su un Immich vuoto).
+curl -s -o /dev/null -X POST "$URL/api/auth/admin-sign-up" -H 'Content-Type: application/json' \
+  -d "{\"email\":\"$SERVICE_EMAIL\",\"password\":\"$PASSWORD\",\"name\":\"Travel Planner\"}" || true
+TOKEN=$(curl -sf -X POST "$URL/api/auth/login" -H 'Content-Type: application/json' \
+  -d "{\"email\":\"$SERVICE_EMAIL\",\"password\":\"$PASSWORD\"}" | json "['accessToken']")
+AUTH=(-H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json')
+
+# 2. Utenti dei partecipanti.
+if [ $# -gt 0 ]; then
+  EMAILS="$*"
+else
+  EMAILS=$(docker exec travelplanner-dev-postgres-1 psql -U "${POSTGRES_USER:-travelplanner}" -d "${POSTGRES_DB:-travelplanner}" \
+    -At -c "select email from users where is_active" 2>/dev/null || true)
+fi
+EXISTING=$(curl -sf "${AUTH[@]}" "$URL/api/admin/users" | python -c "import json,sys; print('\n'.join(u['email'] for u in json.load(sys.stdin)))")
+for email in $EMAILS; do
+  if grep -qix "$email" <<<"$EXISTING"; then
+    echo "Utente Immich già presente: $email"
+  else
+    curl -sf -o /dev/null "${AUTH[@]}" -X POST "$URL/api/admin/users" \
+      -d "{\"email\":\"$email\",\"password\":\"$PASSWORD\",\"name\":\"${email%%@*}\"}"
+    echo "Utente Immich creato: $email"
+  fi
+done
+
+# 3. Chiave API (sostituisce quella creata da un'esecuzione precedente).
+for id in $(curl -sf "${AUTH[@]}" "$URL/api/api-keys" | python -c "import json,sys; print(' '.join(k['id'] for k in json.load(sys.stdin) if k['name']=='travel-planner-dev'))"); do
+  curl -sf -o /dev/null "${AUTH[@]}" -X DELETE "$URL/api/api-keys/$id"
+done
+KEY=$(curl -sf "${AUTH[@]}" -X POST "$URL/api/api-keys" -d '{"name":"travel-planner-dev","permissions":["all"]}' | json "['secret']")
+
+dotnet user-secrets set "Photos:Enabled" "true" --project "$API_PROJECT" >/dev/null
+dotnet user-secrets set "Photos:BaseUrl" "$URL" --project "$API_PROJECT" >/dev/null
+dotnet user-secrets set "Photos:ApiKey" "$KEY" --project "$API_PROJECT" >/dev/null
+
+echo "Foto attive nell'API di sviluppo (segreti utente di TravelPlanner.Api): riavviare l'API."
+echo "Immich: $URL, accesso come $SERVICE_EMAIL o con le email dei partecipanti, password $PASSWORD."

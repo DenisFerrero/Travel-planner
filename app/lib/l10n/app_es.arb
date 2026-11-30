@@ -555,5 +555,12 @@
   "expenseErrAmounts": "Los importes de las personas deben sumar el total del gasto.",
   "expenseAmountsOk": "Los importes suman el total.",
   "expenseAmountsLeft": "Faltan {amount} para llegar al total.",
-  "expenseAmountsOver": "Los importes superan el total en {amount}."
+  "expenseAmountsOver": "Los importes superan el total en {amount}.",
+  "photosQueued": "{count, plural, =1{1 foto en cola: se enviará en cuanto vuelva la conexión.} other{{count} fotos en cola: se enviarán en cuanto vuelva la conexión.}}",
+  "photosPending": "{count, plural, =1{1 foto pendiente de envío} other{{count} fotos pendientes de envío}}",
+  "photosSendNow": "Enviar ahora",
+  "photoUploadLabel": "Foto “{name}”",
+  "photosGrid": "Lista",
+  "photosMap": "Mapa",
+  "photosWithoutPosition": "{count, plural, =1{1 foto sin ubicación no está en el mapa.} other{{count} fotos sin ubicación no están en el mapa.}}"
 }
