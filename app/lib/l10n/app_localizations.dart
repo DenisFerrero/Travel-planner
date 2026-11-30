@@ -4353,6 +4353,126 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Non è stato possibile leggere la pagina ricordo.'**
   String get memoryLoadFailed;
+
+  /// No description provided for @reminderDayTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Tra {minutes} min si parte'**
+  String reminderDayTitle(int minutes);
+
+  /// No description provided for @reminderDayBody.
+  ///
+  /// In it, this message translates to:
+  /// **'{day}: partenza alle {time}'**
+  String reminderDayBody(String day, String time);
+
+  /// No description provided for @reminderDayBodyFrom.
+  ///
+  /// In it, this message translates to:
+  /// **'{day}: partenza alle {time} da {place}'**
+  String reminderDayBodyFrom(String day, String time, String place);
+
+  /// No description provided for @reminderStopTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Tra {minutes} min si parte per {stop}'**
+  String reminderStopTitle(int minutes, String stop);
+
+  /// No description provided for @reminderStopBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Arrivo alle {time}, {duration} {mode}'**
+  String reminderStopBody(String time, String duration, String mode);
+
+  /// No description provided for @channelGroupName.
+  ///
+  /// In it, this message translates to:
+  /// **'Notifiche del gruppo'**
+  String get channelGroupName;
+
+  /// No description provided for @channelGroupDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifiche, spese e proposte dei compagni di viaggio'**
+  String get channelGroupDescription;
+
+  /// No description provided for @channelRemindersName.
+  ///
+  /// In it, this message translates to:
+  /// **'Promemoria delle tappe'**
+  String get channelRemindersName;
+
+  /// No description provided for @channelRemindersDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Prima della partenza delle giornate e delle tappe a orario fisso'**
+  String get channelRemindersDescription;
+
+  /// No description provided for @deviceSection.
+  ///
+  /// In it, this message translates to:
+  /// **'Notifiche sul telefono'**
+  String get deviceSection;
+
+  /// No description provided for @deviceGroupTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Notifiche del gruppo'**
+  String get deviceGroupTitle;
+
+  /// No description provided for @deviceGroupBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifiche, spese e proposte dei compagni di viaggio, anche con l\'app chiusa (in quel caso con qualche minuto di ritardo).'**
+  String get deviceGroupBody;
+
+  /// No description provided for @deviceRemindersTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Promemoria delle tappe'**
+  String get deviceRemindersTitle;
+
+  /// No description provided for @deviceRemindersBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Prima della partenza di ogni giornata e prima di mettersi in strada verso le tappe a orario fisso, nei prossimi 7 giorni.'**
+  String get deviceRemindersBody;
+
+  /// No description provided for @deviceLead.
+  ///
+  /// In it, this message translates to:
+  /// **'Anticipo'**
+  String get deviceLead;
+
+  /// No description provided for @deviceLeadMinutes.
+  ///
+  /// In it, this message translates to:
+  /// **'{minutes} min'**
+  String deviceLeadMinutes(int minutes);
+
+  /// No description provided for @devicePermissionDenied.
+  ///
+  /// In it, this message translates to:
+  /// **'Android non permette all\'app di mostrare notifiche.'**
+  String get devicePermissionDenied;
+
+  /// No description provided for @devicePermissionAllow.
+  ///
+  /// In it, this message translates to:
+  /// **'Consenti'**
+  String get devicePermissionAllow;
+
+  /// No description provided for @deviceExactDenied.
+  ///
+  /// In it, this message translates to:
+  /// **'Senza il permesso per gli orari precisi i promemoria possono arrivare con qualche minuto di ritardo.'**
+  String get deviceExactDenied;
+
+  /// No description provided for @deviceExactAllow.
+  ///
+  /// In it, this message translates to:
+  /// **'Orari precisi'**
+  String get deviceExactAllow;
 }
 
 class _AppLocalizationsDelegate

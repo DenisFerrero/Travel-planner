@@ -103,6 +103,22 @@ totale speso e le categorie no.
 autore che si aggiorna finché non è letta. Dopo il salvataggio l'hub avvisa le connessioni dell'utente
 (`NotificationsChanged`, gruppo `user:{id}`); l'app controlla comunque le non lette ogni minuto.
 
+**Notifiche sul telefono.** Solo Android e solo locali (`flutter_local_notifications`), senza FCM né altri
+servizi push: un server self-hosted non dipende da Google. `DeviceNotificationsController` le mostra mentre
+l'app è viva ma non in primo piano (controllo ogni minuto e dopo ogni cambio delle non lette); con l'app chiusa
+un lavoro periodico di WorkManager (`backgroundCheckDispatcher`, 15 minuti) fa lo stesso in un altro isolate.
+I due si parlano con un file JSON nella cartella dell'app (`device_notifications.json`, scritto per rinomina):
+scelte, lingua, ultima notifica vista (`lastSeen`), id mostrati e promemoria programmati, e `aliveAt`, il
+segno di vita che l'app scrive ogni minuto: se è più recente di 3 minuti il lavoro in background non fa nulla.
+Si mostra una notifica non letta solo se è più recente di `lastSeen`; l'id Android deriva da quello della
+notifica, così una notifica aggregata del programma sostituisce la precedente; gruppo `trip:{id}` con una
+notifica riassuntiva. Il lavoro in background non usa la sessione dell'app: con la rotazione dei refresh token
+due isolate che rinnovano lo stesso token farebbero scattare il riuso e chiudere tutte le sessioni. Per questo
+`POST /api/auth/background` emette una famiglia di token a parte, salvata con `flutter_secure_storage`.
+I promemoria (`computeReminders`) si calcolano dai viaggi in corso o in arrivo: inizio giornata − anticipo e,
+per le tappe a orario fisso, arrivo − tratta − anticipo, nel fuso del viaggio (`timezone`); 7 giorni, al
+massimo 60, allarmi esatti se concessi (`SCHEDULE_EXACT_ALARM`), altrimenti inesatti.
+
 **Esportazione.** PDF (QuestPDF, licenza Community, con il font Overpass incluso nell'assembly), calendario
 iCalendar e GPX si generano sul server dal viaggio già calcolato. L'app chiede un link firmato
 (`POST /api/trips/{id}/export/{ics|gpx|pdf}/link`), valido pochi minuti e legato a formato e lingua, e lo apre nel
