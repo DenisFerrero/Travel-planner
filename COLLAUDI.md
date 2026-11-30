@@ -415,7 +415,7 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
   l'orario. Atteso: la prima modifica va in coda e parte al ritorno della rete; la seconda chiede la rete.
 - [ ] **C-307 Oggi e promemoria.** Il giorno di un volo, con i promemoria accesi. Atteso: in "Oggi" la scheda
   del volo con l'ora in cui essere all'aeroporto e "Indicazioni per…" che apre la navigazione; il promemoria
-  arriva prima dell'ora dei controlli.
+  arriva prima dell'ora dei controlli, e non arriva a chi non è tra i passeggeri.
 - [ ] **C-308 Esportazioni.** Esportare PDF e calendario, e aprire la pagina ricordo. Atteso: il PDF ha il volo
   nella giornata e nella sezione "Spostamenti"; nel calendario l'evento è all'ora giusta anche con fusi diversi;
   la pagina ricordo mostra il volo senza codice di prenotazione né posti.

@@ -74,9 +74,11 @@ class DeviceNotifier {
 
   /// Riprogramma i promemoria dai dati dei viaggi: toglie quelli che non servono più (tappa spostata o eliminata,
   /// promemoria spenti) e programma gli altri (lo stesso id sostituisce quello già programmato).
-  Future<int> syncReminders(List<Trip> trips) async {
+  /// [userId]: chi usa il telefono, per i promemoria dei soli spostamenti in cui viaggia.
+  Future<int> syncReminders(List<Trip> trips, {String? userId}) async {
     final state = await store.load();
-    final reminders = state.remindersEnabled ? computeReminders(trips, now: _clock(), leadMinutes: state.leadMinutes) : const <Reminder>[];
+    final reminders =
+        state.remindersEnabled ? computeReminders(trips, now: _clock(), leadMinutes: state.leadMinutes, userId: userId) : const <Reminder>[];
     final ids = {for (final r in reminders) r.id};
     for (final id in state.reminderIds) {
       if (!ids.contains(id)) await notifications.cancel(id);
