@@ -24,9 +24,11 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
             var errors = await ApplyAsync(tripId, expense, input, ct);
             if (errors.Any)
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
+            var spentBefore = await SpentAsync(tripId, ct);
             db.Expenses.Add(expense);
             Record(m, expense);
             NotifyInvolved(m, expense, expense.Category == ExpenseCategory.Settlement ? NotificationKind.SettlementAdded : NotificationKind.ExpenseAdded);
+            await NotifyBudgetAsync(m, spentBefore, spentBefore + Spent(expense), ct);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -39,11 +41,14 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
             if (await mutator.ConflictAsync(m, input.BaseVersion, "expense", expenseId, "questa spesa", ct) is { } conflict)
                 return ServiceResult<bool>.Conflict(conflict);
             var before = Involved(expense);
+            var spentBefore = await SpentAsync(tripId, ct);
+            var oldSpent = Spent(expense);
             var errors = await ApplyAsync(tripId, expense, input, ct);
             if (errors.Any)
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
             Record(m, expense);
             NotifyInvolved(m, expense, NotificationKind.ExpenseChanged, before);
+            await NotifyBudgetAsync(m, spentBefore, spentBefore - oldSpent + Spent(expense), ct);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -58,6 +63,34 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
             NotifyInvolved(m, expense, NotificationKind.ExpenseDeleted);
             return ServiceResult<bool>.Ok(true);
         }, ct);
+
+    /// <summary>Quanto la spesa conta nel totale speso, nella valuta del viaggio (i rimborsi no).</summary>
+    private static decimal Spent(Expense e) => e.Category == ExpenseCategory.Settlement ? 0 : e.AmountInTripCurrency;
+
+    /// <summary>Totale speso salvato nel database, prima della modifica in corso.</summary>
+    private async Task<decimal> SpentAsync(Guid tripId, CancellationToken ct) =>
+        (await db.Expenses.AsNoTracking().Where(e => e.TripId == tripId).ToListAsync(ct)).Sum(Spent);
+
+    /// <summary>
+    /// Avvisa tutti i partecipanti quando la modifica fa superare il 90% o il totale del budget previsto: solo nel
+    /// momento in cui si supera la soglia, non a ogni spesa successiva.
+    /// </summary>
+    private async Task NotifyBudgetAsync(TripMutation m, decimal before, decimal after, CancellationToken ct)
+    {
+        if (after <= before)
+            return;
+        var trip = await db.Trips.AsNoTracking().Where(t => t.Id == m.TripId).Select(t => new { t.Budget, t.Currency }).FirstAsync(ct);
+        var members = await db.TripMembers.Where(x => x.TripId == m.TripId).Select(x => x.UserId).ToListAsync(ct);
+        if (trip.Budget?.GroupTotal(members.Count) is not { } budget)
+            return;
+        NotificationKind? kind = before < budget && after >= budget ? NotificationKind.BudgetExceeded
+            : before < budget * TripBudget.WarningRatio && after >= budget * TripBudget.WarningRatio && after < budget ? NotificationKind.BudgetAlmostReached
+            : null;
+        if (kind is null)
+            return;
+        foreach (var member in members)
+            m.Notify(member, kind.Value, amount: budget, currency: trip.Currency);
+    }
 
     /// <summary>Chi ha pagato e chi divide la spesa.</summary>
     private static HashSet<Guid> Involved(Expense e) => [e.PaidByUserId, .. e.SplitBetween];

@@ -17,6 +17,9 @@ public static class BudgetEndpoints
         trips.MapPut("/expenses-link", async (Guid id, ExpensesLinkInput body, ClaimsPrincipal user, TripService service, CancellationToken ct) =>
             (await service.SetExpensesLinkAsync(user.GetUserId(), id, body, ct)).ToHttpResult());
 
+        trips.MapPut("/budget", async (Guid id, BudgetInput body, ClaimsPrincipal user, TripService service, CancellationToken ct) =>
+            (await service.SetBudgetAsync(user.GetUserId(), id, body, ct)).ToHttpResult());
+
         trips.MapPost("/expenses", async (Guid id, ExpenseInput body, ClaimsPrincipal user, ExpenseService service, CancellationToken ct) =>
             (await service.CreateAsync(user.GetUserId(), id, body, ct)).ToHttpResult());
 

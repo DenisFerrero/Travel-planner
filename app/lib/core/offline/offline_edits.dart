@@ -18,13 +18,15 @@ Map<String, dynamic> mutableJson(Object? json) => jsonDecode(jsonEncode(json)) a
 final _stopPath = RegExp(r'^/api/trips/([^/]+)/stops/([^/]+)$');
 final _dayPath = RegExp(r'^/api/trips/([^/]+)/days/([^/]+)$');
 final _expensesPath = RegExp(r'^/api/trips/([^/]+)/expenses(?:/([^/]+))?$');
+final _budgetPath = RegExp(r'^/api/trips/([^/]+)/budget$');
 final _checklistPath = RegExp(r'^/api/trips/([^/]+)/checklist(?:/([^/]+)(?:/done/([^/]+))?)?$');
 
 /// Viaggio interessato da una modifica, se il percorso è di un viaggio.
 String? tripOfPath(String path) => RegExp(r'^/api/trips/([^/]+)/').firstMatch(path)?.group(1);
 
 /// Applica offline una modifica al viaggio salvato. Sono possibili solo quelle che non richiedono di ricalcolare
-/// i percorsi: dettagli di una tappa, titolo/note/ora di partenza della giornata, eliminazione di una tappa, spese, liste.
+/// i percorsi: dettagli di una tappa, titolo/note/ora di partenza della giornata, eliminazione di una tappa, spese,
+/// budget, liste.
 /// Restituisce null se la modifica richiede la connessione.
 OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String path, Map<String, dynamic>? body) {
   final trip = mutableJson(cachedTrip);
@@ -32,6 +34,14 @@ OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String
 
   if (_expensesPath.firstMatch(path) case final m?) return _expenseOffline(trip, method, m.group(2), body);
   if (_checklistPath.firstMatch(path) case final m?) return _checklistOffline(trip, method, m.group(2), m.group(3), body);
+  if (_budgetPath.hasMatch(path) && method == 'PUT') {
+    // Come sul server: senza totale né categorie il budget si toglie.
+    final categories = (body?['categories'] as List?) ?? const [];
+    trip['budget'] = body == null || body['total'] == null && categories.isEmpty
+        ? null
+        : {'total': body['total'], 'perPerson': body['perPerson'] ?? false, 'categories': categories};
+    return OfflineEdit(trip, l10n.offlineEditBudget);
+  }
 
   if (_stopPath.firstMatch(path) case final m?) {
     final stopId = m.group(2)!;

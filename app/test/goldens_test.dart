@@ -26,6 +26,7 @@ import 'helpers.dart';
 import 'receipt_scan_test.dart' show FakeReceiptScanner, trattoriaReceipt;
 import 'weather_test.dart' show sampleForecast;
 import 'photos_test.dart' show FakePhotosPlatform, sampleAlbum;
+import 'trip_budget_test.dart' show sampleBudget;
 import 'package:travel_planner/features/trips/presentation/photos_view.dart';
 
 /// flutter_test disegna le ombre come bordi pieni: nei riferimenti grafici le vogliamo come le vede l'utente.
@@ -276,6 +277,30 @@ void main() {
       await tester.tap(findSection('Spese'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/budget_$name.png'));
+    });
+
+    goldenTest('spese con budget previsto - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withBudget: true, budget: sampleBudget));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(findSection('Spese'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('budget-plan')));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/budget_plan_$name.png'));
+    });
+
+    goldenTest('budget previsto da modificare - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withBudget: true, budget: sampleBudget));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(findSection('Spese'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('edit-budget')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('edit-budget')));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/budget_plan_dialog_$name.png'));
     });
 
     goldenTest('liste da fare - $name', (tester) async {
@@ -665,10 +690,13 @@ void main() {
 
     goldenTest('spese spagnolo - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), locale: const Locale('es'),
-          trips: FakeTripsRepository(withHotel: true, withBudget: true, expensesUrl: 'https://tricount.com/tRomaPrimavera2027'));
+          trips: FakeTripsRepository(withHotel: true, withBudget: true, budget: sampleBudget, expensesUrl: 'https://tricount.com/tRomaPrimavera2027'));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
       await tester.tap(findSection('Gastos'));
+      await tester.pumpAndSettle();
+      // Il budget è la parte con le scritte più lunghe.
+      await tester.ensureVisible(find.byKey(const Key('budget-plan')));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/es_budget_$name.png'));
     });

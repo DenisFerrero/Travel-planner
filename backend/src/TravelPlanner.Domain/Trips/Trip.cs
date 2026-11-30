@@ -45,6 +45,9 @@ public class Trip
     /// <summary>Link a un gestore di spese esterno usato dal gruppo (es. il tricount condiviso).</summary>
     public string? ExpensesUrl { get; set; }
 
+    /// <summary>Budget previsto, deciso insieme prima di partire; null se il gruppo non l'ha fissato.</summary>
+    public TripBudget? Budget { get; set; }
+
     /// <summary>Album Immich con le foto del viaggio, creato al primo caricamento.</summary>
     public string? PhotoAlbumId { get; set; }
 

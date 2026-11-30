@@ -142,3 +142,86 @@ class BudgetSummary {
     return result;
   }
 }
+
+/// Come vanno le spese rispetto al budget.
+enum BudgetStatus {
+  ok,
+
+  /// Oltre il 90%.
+  warning,
+  over;
+
+  static BudgetStatus of(int spentCents, int plannedCents) => spentCents > plannedCents
+      ? over
+      : spentCents * 10 >= plannedCents * 9
+          ? warning
+          : ok;
+}
+
+/// Budget di una categoria confrontato con lo speso.
+class CategoryPlan {
+  const CategoryPlan({required this.category, required this.plannedCents, required this.spentCents});
+
+  final ExpenseCategory category;
+  final int plannedCents;
+  final int spentCents;
+
+  BudgetStatus get status => BudgetStatus.of(spentCents, plannedCents);
+}
+
+/// Budget previsto confrontato con lo speso, per il gruppo e nella valuta del viaggio. Si calcola sul dispositivo.
+class BudgetPlan {
+  const BudgetPlan({
+    required this.plannedCents,
+    required this.spentCents,
+    required this.people,
+    required this.categories,
+    this.forecastCents,
+  });
+
+  /// Totale previsto per il gruppo.
+  final int plannedCents;
+  final int spentCents;
+  final int people;
+
+  /// Categorie con un budget, nell'ordine delle categorie.
+  final List<CategoryPlan> categories;
+
+  /// Stima a fine viaggio se si continua a spendere così (solo a viaggio in corso).
+  final int? forecastCents;
+
+  /// Quanto resta; negativo se si è sforato.
+  int get remainingCents => plannedCents - spentCents;
+
+  BudgetStatus get status => BudgetStatus.of(spentCents, plannedCents);
+
+  /// Parte spesa, da 0 in su (oltre 1 se si è sforato).
+  double get ratio => plannedCents <= 0 ? 0 : spentCents / plannedCents;
+
+  /// Null se il viaggio non ha un budget. [today] serve per la stima a viaggio in corso.
+  static BudgetPlan? of(Trip trip, BudgetSummary summary, DateTime today) {
+    final budget = trip.budget;
+    if (budget == null || budget.isEmpty) return null;
+    final people = trip.members.isEmpty ? 1 : trip.members.length;
+    final spentBy = {for (final (category, cents) in summary.byCategory) category: cents};
+
+    // Speso finora / giorni trascorsi × giorni totali, dal secondo giorno a quello prima della fine.
+    int? forecast;
+    final day = DateTime(today.year, today.month, today.day);
+    final elapsed = day.difference(trip.startDate).inDays + 1;
+    final total = trip.endDate.difference(trip.startDate).inDays + 1;
+    if (elapsed >= 1 && elapsed < total && summary.totalCents > 0) forecast = (summary.totalCents * total / elapsed).round();
+
+    return BudgetPlan(
+      plannedCents: budget.groupTotalCents(people),
+      spentCents: summary.totalCents,
+      people: people,
+      categories: [
+        for (final c in ExpenseCategory.spending)
+          if (budget.categoryCents(c) case final cents?)
+            CategoryPlan(category: c, plannedCents: budget.groupCents(cents, people), spentCents: spentBy[c] ?? 0),
+      ],
+      forecastCents: forecast,
+    );
+  }
+}
