@@ -9,7 +9,8 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 
 ## Stato
 
-- Milestone M0–M13 completate e unite in `main` (ultima: M13, spese dagli scontrini, 2026-11-30).
+- Milestone M0–M19 completate e unite in `main` (ultime, 2026-11-30: M14 esportazione, M15 notifiche, M16 saldi,
+  M17 meteo, M18 copia di viaggi e giornate, M19 foto con Immich).
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
@@ -89,3 +90,5 @@ globale `l10n`. Il server traduce i messaggi italiani in inglese al confine HTTP
 - Build Android di rilascio: `proguard-rules.pro` serve per R8 (modelli ML Kit non inclusi) e il lint di
   rilascio è spento perché si blocca su `image_picker_android`. L'SDK Android è installato.
 - In sviluppo OTP è sulla porta 8090 (la 8080 è occupata da un altro container).
+- Emulatore Android: `infra/scripts/android-emulator.sh`. `sdkmanager` ora delega alla CLI `android sdk`, che
+  vuole i pacchetti con `/` (`system-images/android-35/...`); gli AVD si scrivono a mano (lo fa lo script).
