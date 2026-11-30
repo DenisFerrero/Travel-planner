@@ -25,6 +25,30 @@ String estimateExplanation(String? reason) => switch (reason) {
       _ => l10n.estimatePending,
     };
 
+/// Riepilogo dei mezzi pubblici nella lingua dell'app: il server lo scrive in italiano ("Bus 11, poi Tram 13",
+/// "A piedi") e lo salva con la tratta, quindi si traduce qui.
+String? transitSummary(TravelMode mode, String? summary) {
+  if (summary == null || mode != TravelMode.transit) return summary;
+  String part(String text) {
+    const names = {'A piedi': 'WALK', 'Treno': 'RAIL', 'Funicolare': 'FUNICULAR', 'Traghetto': 'FERRY', 'Funivia': 'CABLE_CAR'};
+    for (final MapEntry(key: italian, value: mode) in names.entries) {
+      if (text == italian || text.startsWith('$italian ')) {
+        final name = switch (mode) {
+          'WALK' => l10n.transitWalk,
+          'RAIL' => l10n.transitRail,
+          'FUNICULAR' => l10n.transitFunicular,
+          'FERRY' => l10n.transitFerry,
+          _ => l10n.transitCableCar,
+        };
+        return '$name${text.substring(italian.length)}';
+      }
+    }
+    return text;
+  }
+
+  return summary.split(', poi ').map(part).reduce((first, next) => l10n.transitThen(first, next));
+}
+
 /// Seconda riga della tratta: strade principali, linee dei mezzi o "stima".
 String _legDetail(Leg leg) {
   final option = leg.options.isEmpty ? null : leg.options[leg.optionIndex.clamp(0, leg.options.length - 1)];
@@ -32,7 +56,7 @@ String _legDetail(Leg leg) {
   if (leg.isEstimate) {
     parts.add(l10n.estimate);
   } else if (option?.summary != null) {
-    parts.add(option!.summary!);
+    parts.add(transitSummary(leg.mode, option!.summary)!);
   }
   return parts.join(', ');
 }
@@ -345,7 +369,7 @@ class _OptionTile extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(option.summary ?? (index == 0 ? l10n.legRecommended : l10n.legAlternative(index)), style: textTheme.titleSmall),
+                      Text(transitSummary(mode, option.summary) ?? (index == 0 ? l10n.legRecommended : l10n.legAlternative(index)), style: textTheme.titleSmall),
                       Text(facts.join(', '), style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
                     ],
                   ),

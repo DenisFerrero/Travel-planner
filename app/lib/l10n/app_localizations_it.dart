@@ -430,6 +430,14 @@ class AppLocalizationsIt extends AppLocalizations {
   String get transitWalk => 'A piedi';
 
   @override
+  String get transitCableCar => 'Funivia';
+
+  @override
+  String transitThen(Object first, Object next) {
+    return '$first, poi $next';
+  }
+
+  @override
   String get expenseLodging => 'Alloggio';
 
   @override
