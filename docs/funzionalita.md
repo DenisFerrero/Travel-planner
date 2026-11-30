@@ -361,6 +361,15 @@ richiede la connessione (si calcolano le tratte). Duplicando il viaggio le propo
 Spese con categoria, valuta (con il cambio), chi ha pagato e tra chi si divide; il riepilogo calcola i saldi e i
 pagamenti che pareggiano i conti, anche offline. Chi usa Tricount può collegare il tricount del gruppo.
 
+**Cambio proposto.** Scegliendo una valuta diversa da quella del viaggio, il cambio si compila da solo con quello
+di riferimento della **Banca Centrale Europea** per la data della spesa (la giornata scelta, altrimenti la data
+dello scontrino o oggi; per sabati e festivi l'ultimo giorno lavorativo prima), con sotto "Cambio BCE del 9 apr:
+pari a 26,49 €". Si può correggere: un cambio scritto a mano non viene più toccato, e quello salvato con la spesa
+non cambia anche se la BCE lo aggiorna. Cambiando valuta o giornata il suggerimento si aggiorna. Senza rete si usa
+l'ultimo cambio ricevuto per la stessa coppia di valute, segnalato come tale; se non c'è, il cambio si scrive a
+mano. La BCE pubblica circa 30 valute (dollaro, sterlina, franco svizzero, yen, corone, zloty, fiorino…): per le
+altre il cambio resta da scrivere. Chi installa può spegnere i suggerimenti (`EXCHANGE_RATES_ENABLED=false`).
+
 Una spesa si divide in tre modi, scelti sotto *Divisa tra*:
 
 - **Parti uguali**: la stessa cifra per ognuno (il modo di sempre).

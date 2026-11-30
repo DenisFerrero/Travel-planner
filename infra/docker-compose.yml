@@ -68,6 +68,9 @@ services:
       # Meteo delle giornate: Open-Meteo pubblico o self-hosted; false = nessuna posizione esce dal server.
       Weather__Enabled: ${WEATHER_ENABLED:-true}
       Weather__BaseUrl: ${WEATHER_URL:-https://api.open-meteo.com}
+      # Cambi di riferimento della BCE per le spese in altra valuta; false = cambio sempre a mano.
+      ExchangeRates__Enabled: ${EXCHANGE_RATES_ENABLED:-true}
+      ExchangeRates__BaseUrl: ${EXCHANGE_RATES_URL:-https://www.ecb.europa.eu/stats/eurofxref/}
       # Foto in un album Immich per viaggio (facoltative): vedi docs/foto.md.
       Photos__Enabled: ${PHOTOS_ENABLED:-false}
       Photos__BaseUrl: ${PHOTOS_URL:-}
