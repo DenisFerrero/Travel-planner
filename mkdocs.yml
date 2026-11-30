@@ -66,6 +66,7 @@ nav:
   - Panoramica: index.md
   - Funzionalità: funzionalita.md
   - Installazione:
+      - Requisiti del server: requisiti.md
       - Produzione e aggiornamenti: produzione.md
       - Mappe e percorsi: mappe-e-percorsi.md
       - Foto con Immich: foto.md
