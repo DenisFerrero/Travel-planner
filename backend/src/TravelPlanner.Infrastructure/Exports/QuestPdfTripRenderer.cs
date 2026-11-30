@@ -64,8 +64,9 @@ public class QuestPdfTripRenderer : ITripPdfRenderer
                 content.Spacing(16);
                 var number = 0;
                 var transfers = trip.Transfers.ToDictionary(t => t.Id);
+                var ratings = (trip.Reviews ?? []).ToLookup(r => r.StopId, r => r.Rating);
                 foreach (var day in trip.Days)
-                    content.Item().Element(c => Day(c, day, ++number, transfers, texts));
+                    content.Item().Element(c => Day(c, day, ++number, transfers, ratings, texts));
                 if (trip.Transfers.Count > 0)
                     content.Item().Element(c => Transfers(c, trip, texts));
                 if (trip.Lodgings.Count > 0)
@@ -91,7 +92,8 @@ public class QuestPdfTripRenderer : ITripPdfRenderer
             });
         })).GeneratePdf();
 
-    private static void Day(IContainer container, TripDayDto day, int number, Dictionary<Guid, TransferDto> transfers, ExportTexts texts) => container.Column(column =>
+    private static void Day(IContainer container, TripDayDto day, int number, Dictionary<Guid, TransferDto> transfers, ILookup<Guid, int> ratings,
+        ExportTexts texts) => container.Column(column =>
     {
         column.Item().Background(Paper).Padding(6).Text(text =>
         {
@@ -142,6 +144,8 @@ public class QuestPdfTripRenderer : ITripPdfRenderer
                         warnings.Add(texts.Wait(stop.WaitMinutes));
                     if (warnings.Count > 0)
                         cell.Item().Text(string.Join(Dot, warnings)).FontSize(9).FontColor(Attention);
+                    if (texts.Memories(stop, [.. ratings[stop.Id]]) is { } memories)
+                        cell.Item().Text(memories).FontSize(9).FontColor(Muted);
                     if (!string.IsNullOrWhiteSpace(stop.Notes))
                         cell.Item().Text(stop.Notes.Trim()).FontSize(9);
                 });

@@ -240,6 +240,8 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             .Include(t => t.Attachments)
             .Include(t => t.Checklist)
             .Include(t => t.Proposals).ThenInclude(p => p.Options)
+            .Include(t => t.Reviews)
+            .Include(t => t.Diary)
             .FirstOrDefaultAsync(t => t.Id == tripId, ct);
 
     /// <summary>Collega (o scollega) il gestore di spese esterno del gruppo, es. il tricount condiviso.</summary>

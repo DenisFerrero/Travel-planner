@@ -44,6 +44,9 @@ public enum NotificationKind
 
     /// <summary>Proposta chiusa (oggetto: la domanda; dettaglio: l'opzione scelta).</summary>
     ProposalClosed,
+
+    /// <summary>Voci nuove nel diario: una sola notifica per autore, che le conta finché non viene letta.</summary>
+    DiaryAdded,
 }
 
 /// <summary>
@@ -82,7 +85,10 @@ public class Notification
     /// <summary>Nuovo ruolo (aggiunta al viaggio o cambio di ruolo).</summary>
     public TripRole? Role { get; set; }
 
-    /// <summary>Modifiche raccolte in questa notifica finché non viene letta (solo <see cref="NotificationKind.TripChanged"/>).</summary>
+    /// <summary>
+    /// Modifiche (o voci del diario) raccolte in questa notifica finché non viene letta (solo
+    /// <see cref="NotificationKind.TripChanged"/> e <see cref="NotificationKind.DiaryAdded"/>).
+    /// </summary>
     public int Count { get; set; } = 1;
 
     public DateTimeOffset CreatedAt { get; set; }
