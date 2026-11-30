@@ -2136,5 +2136,51 @@
         "type": "String"
       }
     }
-  }
+  },
+  "tripMenuMemory": "Pagina ricordo",
+  "memoryTitle": "Pagina ricordo",
+  "memoryIntro": "Una pagina web in sola lettura con il programma del viaggio, da mandare a chi non usa l’app. Si apre solo con il link, che scade e si può ritirare.",
+  "memoryLasts": "Il link vale",
+  "memoryDays": "{days, plural, =1{1 giorno} other{{days} giorni}}",
+  "@memoryDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "memoryYear": "1 anno",
+  "memoryLanguage": "Lingua della pagina",
+  "memoryInclude": "Cosa mostrare oltre al programma",
+  "memoryMap": "Mappa",
+  "memoryPhotos": "Foto",
+  "memoryExpenses": "Totale speso",
+  "memoryExpensesHint": "Per categoria; mai i conti tra le persone",
+  "memoryParticipants": "Nomi dei partecipanti",
+  "memoryParticipantsHint": "Solo il nome, senza email",
+  "memoryNotes": "Note",
+  "memoryNotesHint": "Note delle tappe e descrizione del viaggio",
+  "memoryPrivacy": "Pernottamenti, documenti, scontrini ed email non compaiono mai.",
+  "memoryCreate": "Crea il link",
+  "memorySave": "Salva le modifiche",
+  "memoryExpires": "Scade {date}",
+  "@memoryExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "memoryRenew": "Rinnova la scadenza",
+  "memoryKeepExpiry": "Invariata",
+  "memoryCopy": "Copia il link",
+  "memoryCopied": "Link copiato.",
+  "memoryOpen": "Apri",
+  "memoryRegenerate": "Nuovo link",
+  "memoryRegenerateHint": "Il link di prima smetterà di funzionare.",
+  "memoryRevoke": "Ritira il link",
+  "memoryRevokeConfirm": "Ritirare il link? Chi lo ha ricevuto non vedrà più la pagina.",
+  "memoryRevoked": "Link ritirato.",
+  "memoryOffline": "Per gestire la pagina ricordo serve la connessione.",
+  "memoryLoadFailed": "Non è stato possibile leggere la pagina ricordo."
 }

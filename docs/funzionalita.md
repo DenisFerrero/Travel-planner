@@ -359,6 +359,30 @@ richiede la connessione; dopo una modifica al viaggio va esportato di nuovo.
 
 ![Esporta](screens/export_mobile.png){ .screen }
 
+## Pagina ricordo
+
+Per mostrare il viaggio a chi non usa l'app (i nonni, i colleghi, chi non è venuto), dal menu del viaggio
+**Pagina ricordo** crea un link a una pagina web in sola lettura: titolo e date, la mappa con le tappe numerate e i
+percorsi colorati per giornata, il programma giorno per giorno con orari e tratte, e le foto di ogni giornata.
+Si apre in qualsiasi browser, senza accesso e senza installare niente.
+
+La gestisce chi può modificare il viaggio, e si sceglie:
+
+- **quanto vale il link**: 7 giorni, 30 giorni o un anno; poi la pagina dice che il link è scaduto. La scadenza si
+  può rinnovare in ogni momento;
+- **la lingua** della pagina (italiano, inglese o spagnolo); chi la apre può cambiarla dal fondo della pagina;
+- **cosa mostrare** oltre al programma: mappa, foto (se il server ha [Immich](foto.md)), nomi dei partecipanti
+  (solo il nome), totale speso con le categorie e la spesa a testa, note delle tappe e descrizione del viaggio.
+
+Pernottamenti e loro indirizzi, documenti, scontrini, email e conti tra le persone non compaiono mai, qualunque
+scelta si faccia. La pagina non finisce sui motori di ricerca.
+
+C'è un solo link per viaggio: **Nuovo link** lo sostituisce (quello di prima smette di funzionare, utile se è
+finito nelle mani sbagliate) e **Ritira il link** lo spegne. Le modifiche al viaggio compaiono subito nella pagina:
+non va rigenerata. Creare e gestire il link richiede la connessione.
+
+![Pagina ricordo](screens/memory_mobile.png){ .screen }
+
 ## Italiano, inglese e spagnolo
 
 L'app usa la lingua del dispositivo se è italiano, inglese o spagnolo, altrimenti l'inglese; dalla schermata di

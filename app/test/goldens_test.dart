@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:travel_planner/features/trips/data/trip_models.dart';
+import 'package:travel_planner/features/trips/data/memory_models.dart';
 import 'package:travel_planner/features/trips/application/budget.dart';
 import 'package:travel_planner/core/map/regions.dart';
 import 'package:travel_planner/core/offline/connectivity.dart';
@@ -537,8 +538,12 @@ void main() {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
+      // Su mobile la tappa è sotto la piega: senza scorrere il tocco va a vuoto e il dialogo non si apre.
+      await tester.scrollUntilVisible(find.text('Trattoria da Enzo'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Trattoria da Enzo'));
       await tester.pumpAndSettle();
+      expect(find.text('Modifica tappa'), findsOneWidget);
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/edit_stop_$name.png'));
     });
 
@@ -640,6 +645,19 @@ void main() {
       await tester.tap(find.text('Esporta'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/export_$name.png'));
+    });
+
+    goldenTest('pagina ricordo - $name', (tester) async {
+      final trips = FakeTripsRepository();
+      await trips.saveMemory('t-roma', days: 30, options: const MemoryOptions(includeExpenses: true));
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: trips);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Altre azioni'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pagina ricordo'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/memory_$name.png'));
     });
 
     goldenTest('partecipanti - $name', (tester) async {

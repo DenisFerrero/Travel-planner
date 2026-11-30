@@ -2701,4 +2701,115 @@ class AppLocalizationsEs extends AppLocalizations {
   String offlineReopenProposal(String question) {
     return 'Reapertura de la propuesta “$question”';
   }
+
+  @override
+  String get tripMenuMemory => 'Página recuerdo';
+
+  @override
+  String get memoryTitle => 'Página recuerdo';
+
+  @override
+  String get memoryIntro =>
+      'Una página web de solo lectura con el itinerario del viaje, para enviar a quien no usa la app. Solo se abre con el enlace, que caduca y se puede retirar.';
+
+  @override
+  String get memoryLasts => 'El enlace vale';
+
+  @override
+  String memoryDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days días',
+      one: '1 día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get memoryYear => '1 año';
+
+  @override
+  String get memoryLanguage => 'Idioma de la página';
+
+  @override
+  String get memoryInclude => 'Qué mostrar además del itinerario';
+
+  @override
+  String get memoryMap => 'Mapa';
+
+  @override
+  String get memoryPhotos => 'Fotos';
+
+  @override
+  String get memoryExpenses => 'Gasto total';
+
+  @override
+  String get memoryExpensesHint =>
+      'Por categoría; nunca las cuentas entre personas';
+
+  @override
+  String get memoryParticipants => 'Nombres de los participantes';
+
+  @override
+  String get memoryParticipantsHint => 'Solo el nombre, sin email';
+
+  @override
+  String get memoryNotes => 'Notas';
+
+  @override
+  String get memoryNotesHint => 'Notas de las paradas y descripción del viaje';
+
+  @override
+  String get memoryPrivacy =>
+      'Alojamientos, documentos, tiques y emails nunca aparecen.';
+
+  @override
+  String get memoryCreate => 'Crear el enlace';
+
+  @override
+  String get memorySave => 'Guardar cambios';
+
+  @override
+  String memoryExpires(String date) {
+    return 'Caduca $date';
+  }
+
+  @override
+  String get memoryRenew => 'Renovar la caducidad';
+
+  @override
+  String get memoryKeepExpiry => 'Sin cambios';
+
+  @override
+  String get memoryCopy => 'Copiar el enlace';
+
+  @override
+  String get memoryCopied => 'Enlace copiado.';
+
+  @override
+  String get memoryOpen => 'Abrir';
+
+  @override
+  String get memoryRegenerate => 'Enlace nuevo';
+
+  @override
+  String get memoryRegenerateHint => 'El enlace anterior dejará de funcionar.';
+
+  @override
+  String get memoryRevoke => 'Retirar el enlace';
+
+  @override
+  String get memoryRevokeConfirm =>
+      '¿Retirar el enlace? Quien lo recibió ya no verá la página.';
+
+  @override
+  String get memoryRevoked => 'Enlace retirado.';
+
+  @override
+  String get memoryOffline =>
+      'Para gestionar la página recuerdo hace falta conexión.';
+
+  @override
+  String get memoryLoadFailed => 'No se ha podido cargar la página recuerdo.';
 }

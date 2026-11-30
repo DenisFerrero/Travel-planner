@@ -42,6 +42,8 @@ public interface IAppDbContext
     DbSet<Proposal> Proposals { get; }
     DbSet<ProposalOption> ProposalOptions { get; }
 
+    DbSet<TripMemory> TripMemories { get; }
+
     DbSet<TripChange> TripChanges { get; }
 
     DbSet<RouteCacheEntry> RouteCache { get; }

@@ -133,6 +133,31 @@ public class PhotoService(
         }
     }
 
+    /// <summary>Foto attive su questo server.</summary>
+    public bool Enabled => options.Value.Enabled;
+
+    /// <summary>
+    /// Foto del viaggio per la pagina ricordo, senza controllo dell'utente (lo fa chi chiama). Null se le foto sono
+    /// spente, se l'album non c'è ancora o se Immich non risponde: la pagina si mostra comunque, senza foto.
+    /// </summary>
+    public async Task<IReadOnlyList<PhotoDto>?> ListForMemoryAsync(Guid tripId, CancellationToken ct = default)
+    {
+        if (!options.Value.Enabled)
+            return null;
+        var trip = await db.Trips.AsNoTracking().Include(t => t.Days).ThenInclude(d => d.Stops).FirstOrDefaultAsync(t => t.Id == tripId, ct);
+        if (trip?.PhotoAlbumId is not { } albumId)
+            return null;
+        try
+        {
+            return [.. Place(trip, await library.ListAsync(albumId, ct))];
+        }
+        catch (PhotoLibraryUnavailableException e)
+        {
+            logger.LogWarning(e, "Immich non disponibile per la pagina ricordo del viaggio {TripId}", tripId);
+            return null;
+        }
+    }
+
     /// <summary>Tutti i partecipanti, anche in sola lettura, possono aggiungere foto: sono ricordi, non il programma.</summary>
     public async Task<ServiceResult<TripPhotosDto>> UploadAsync(Guid userId, Guid tripId, Stream content, string fileName, long length, DateTimeOffset? modifiedAt, CancellationToken ct = default)
     {
