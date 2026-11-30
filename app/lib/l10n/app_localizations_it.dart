@@ -1867,6 +1867,16 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String budgetGave(String amount) {
+    return 'ha dato $amount';
+  }
+
+  @override
+  String budgetReceived(String amount) {
+    return 'ha ricevuto $amount';
+  }
+
+  @override
   String get budgetEven => 'in pari';
 
   @override

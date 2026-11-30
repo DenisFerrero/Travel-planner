@@ -64,6 +64,40 @@ void main() {
       expect((summary.reimbursements.length, summary.closed), (2, true));
     });
 
+    test('C-170: i rimborsi non cambiano pagato e quota, si vedono a parte', () async {
+      // I numeri del collaudo: 142,50 in due (71,25 a testa), admin anticipa 112,50 e Bea 30, poi Bea rimborsa 10 e 31,25.
+      Map<String, dynamic> expense(String id, ExpenseCategory category, int cents, String payer, List<String> split) => {
+            'id': id, 'description': id, 'category': category.apiName, 'amount': cents / 100, 'currency': 'EUR', 'exchangeRate': 1,
+            'amountInTripCurrency': cents / 100, 'paidBy': {'userId': payer, 'displayName': payer},
+            'splitBetween': [for (final u in split) {'userId': u, 'displayName': u}], 'date': '2026-12-02',
+          };
+      Trip trip(List<Map<String, dynamic>> expenses) => Trip.fromJson(tripJson()
+        ..['members'] = [
+          {'userId': 'admin', 'email': 'a@example.com', 'displayName': 'admin', 'role': 'Owner'},
+          {'userId': 'bea', 'email': 'b@example.com', 'displayName': 'Bea', 'role': 'Editor'},
+        ]
+        ..['expenses'] = expenses);
+      final spending = [
+        expense('cena', ExpenseCategory.food, 6000, 'admin', ['admin', 'bea']),
+        expense('treno', ExpenseCategory.transport, 5250, 'admin', ['admin', 'bea']),
+        expense('museo', ExpenseCategory.tickets, 3000, 'bea', ['admin', 'bea']),
+        expense('r1', ExpenseCategory.settlement, 1000, 'bea', ['admin']),
+      ];
+      var summary = BudgetSummary.of(trip(spending));
+      String row(String id) {
+        final b = summary.people.firstWhere((p) => p.person.userId == id);
+        return '${b.paidCents} ${b.shareCents} ${b.givenCents} ${b.receivedCents} ${b.balanceCents}';
+      }
+
+      expect((row('admin'), row('bea')), ('11250 7125 0 1000 3125', '3000 7125 1000 0 -3125'));
+      expect(summary.people.fold(0, (sum, b) => sum + b.shareCents), summary.totalCents);
+      expect([for (final s in summary.settlements) (s.from.userId, s.to.userId, s.cents)], [('bea', 'admin', 3125)]);
+
+      summary = BudgetSummary.of(trip([...spending, expense('r2', ExpenseCategory.settlement, 3125, 'bea', ['admin'])]));
+      expect((row('admin'), row('bea')), ('11250 7125 0 4125 0', '3000 7125 4125 0 0'));
+      expect(summary.closed, isTrue);
+    });
+
     test('nessun pagamento se i conti sono in pari; chi non partecipa più resta nei conti', () {
       final a = PersonBalance(_p('a'))..paidCents = 500..shareCents = 500;
       expect(BudgetSummary.settle([a]), isEmpty);
