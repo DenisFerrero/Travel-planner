@@ -2890,4 +2890,138 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deviceExactAllow => 'Exact times';
+
+  @override
+  String get tripSectionToday => 'Today';
+
+  @override
+  String get tripsInProgress => 'In progress';
+
+  @override
+  String todayHeading(String date) {
+    return 'Today · $date';
+  }
+
+  @override
+  String get todayNotInProgressTitle => 'The trip isn\'t under way';
+
+  @override
+  String get todayNotInProgressBody => 'This view is for the days of the trip.';
+
+  @override
+  String get todayFreeTitle => 'Free day';
+
+  @override
+  String get todayFreeBody => 'There are no stops planned for today.';
+
+  @override
+  String get todayFinishedTitle => 'Today\'s stops are done';
+
+  @override
+  String todayFinishedBody(String name) {
+    return 'The last one was $name.';
+  }
+
+  @override
+  String get todayYouAreAt => 'You\'re here';
+
+  @override
+  String todayUntil(String time) {
+    return 'until $time';
+  }
+
+  @override
+  String get todayFirstStop => 'First stop';
+
+  @override
+  String get todayNextStop => 'Next stop';
+
+  @override
+  String todayLeaveAt(String time) {
+    return 'Leave at $time';
+  }
+
+  @override
+  String todayArriveAt(String time) {
+    return 'arrive at $time';
+  }
+
+  @override
+  String todayLeaveIn(String duration) {
+    return 'in $duration';
+  }
+
+  @override
+  String get todayLeaveNowHint => 'time to go';
+
+  @override
+  String todayLeaveLate(String duration) {
+    return 'already $duration late';
+  }
+
+  @override
+  String get todayNavigate => 'Navigate';
+
+  @override
+  String get todayLeavingNow => 'We\'re leaving now';
+
+  @override
+  String get todayLate => 'We\'re running late';
+
+  @override
+  String todayLateBy(int minutes) {
+    return '+$minutes min';
+  }
+
+  @override
+  String get todayLateOther => 'Other…';
+
+  @override
+  String get todayLateDialogTitle => 'How late are you?';
+
+  @override
+  String get todayLateDialogLabel => 'Minutes late';
+
+  @override
+  String get todayOnTime => 'We\'re on time';
+
+  @override
+  String get todayDelayUpdated => 'Times updated for the whole group.';
+
+  @override
+  String get todayRest => 'The day';
+
+  @override
+  String get todayOpenPlan => 'Itinerary';
+
+  @override
+  String todayBackAt(String place, String time) {
+    return 'Back at $place at $time';
+  }
+
+  @override
+  String delayLate(String duration) {
+    return 'Running $duration late';
+  }
+
+  @override
+  String delayEarly(String duration) {
+    return 'Running $duration early';
+  }
+
+  @override
+  String delayHint(String stop) {
+    return 'Times moved for the whole group from $stop on.';
+  }
+
+  @override
+  String get navigateFailed => 'There\'s no app for directions.';
+
+  @override
+  String offlineDelaySet(String duration) {
+    return '$duration delay';
+  }
+
+  @override
+  String get offlineDelayCleared => 'On time';
 }

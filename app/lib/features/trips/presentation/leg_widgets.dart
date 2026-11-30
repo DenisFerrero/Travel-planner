@@ -50,7 +50,7 @@ String? transitSummary(TravelMode mode, String? summary) {
 }
 
 /// Seconda riga della tratta: strade principali, linee dei mezzi o "stima".
-String _legDetail(Leg leg) {
+String legDetail(Leg leg) {
   final option = leg.options.isEmpty ? null : leg.options[leg.optionIndex.clamp(0, leg.options.length - 1)];
   final parts = <String>[Fmt.distance(leg.distanceMeters)];
   if (leg.isEstimate) {
@@ -107,7 +107,7 @@ class LegRow extends StatelessWidget {
                                 style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                               ),
                               Text(
-                                _legDetail(leg),
+                                legDetail(leg),
                                 style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,

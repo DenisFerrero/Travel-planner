@@ -92,6 +92,13 @@ class TripsRepository {
             'baseVersion': ?baseVersion,
           })));
 
+  /// Ritardo del gruppo per la giornata, dalla tappa [fromStopId] in poi (0 minuti = in orario).
+  Future<Trip> setDelay(String tripId, String dayId, {required String fromStopId, required int minutes}) async =>
+      _trip(await callApi(() => _dio.put('/api/trips/$tripId/days/$dayId/delay', data: {'fromStopId': fromStopId, 'minutes': minutes})));
+
+  /// "Siamo in orario": gli orari tornano quelli del programma.
+  Future<Trip> clearDelay(String tripId, String dayId) async => _trip(await callApi(() => _dio.delete('/api/trips/$tripId/days/$dayId/delay')));
+
   /// Nuovo pernottamento da un luogo salvato.
   Future<Trip> createLodging(String tripId, {required String placeId, String? name, required DateTime checkIn, required int nights, String? notes}) async =>
       _trip(await callApi(() => _dio.post('/api/trips/$tripId/lodgings', data: {

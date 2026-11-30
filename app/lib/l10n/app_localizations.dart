@@ -4479,6 +4479,222 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Orari precisi'**
   String get deviceExactAllow;
+
+  /// No description provided for @tripSectionToday.
+  ///
+  /// In it, this message translates to:
+  /// **'Oggi'**
+  String get tripSectionToday;
+
+  /// No description provided for @tripsInProgress.
+  ///
+  /// In it, this message translates to:
+  /// **'In corso'**
+  String get tripsInProgress;
+
+  /// No description provided for @todayHeading.
+  ///
+  /// In it, this message translates to:
+  /// **'Oggi · {date}'**
+  String todayHeading(String date);
+
+  /// No description provided for @todayNotInProgressTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Il viaggio non è in corso'**
+  String get todayNotInProgressTitle;
+
+  /// No description provided for @todayNotInProgressBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Questa vista serve durante il viaggio, nelle sue date.'**
+  String get todayNotInProgressBody;
+
+  /// No description provided for @todayFreeTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Giornata libera'**
+  String get todayFreeTitle;
+
+  /// No description provided for @todayFreeBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Oggi non ci sono tappe in programma.'**
+  String get todayFreeBody;
+
+  /// No description provided for @todayFinishedTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Tappe di oggi finite'**
+  String get todayFinishedTitle;
+
+  /// No description provided for @todayFinishedBody.
+  ///
+  /// In it, this message translates to:
+  /// **'L\'ultima era {name}.'**
+  String todayFinishedBody(String name);
+
+  /// No description provided for @todayYouAreAt.
+  ///
+  /// In it, this message translates to:
+  /// **'Siete qui'**
+  String get todayYouAreAt;
+
+  /// No description provided for @todayUntil.
+  ///
+  /// In it, this message translates to:
+  /// **'fino alle {time}'**
+  String todayUntil(String time);
+
+  /// No description provided for @todayFirstStop.
+  ///
+  /// In it, this message translates to:
+  /// **'Prima tappa'**
+  String get todayFirstStop;
+
+  /// No description provided for @todayNextStop.
+  ///
+  /// In it, this message translates to:
+  /// **'Prossima tappa'**
+  String get todayNextStop;
+
+  /// No description provided for @todayLeaveAt.
+  ///
+  /// In it, this message translates to:
+  /// **'Partite alle {time}'**
+  String todayLeaveAt(String time);
+
+  /// No description provided for @todayArriveAt.
+  ///
+  /// In it, this message translates to:
+  /// **'arrivo alle {time}'**
+  String todayArriveAt(String time);
+
+  /// No description provided for @todayLeaveIn.
+  ///
+  /// In it, this message translates to:
+  /// **'tra {duration}'**
+  String todayLeaveIn(String duration);
+
+  /// No description provided for @todayLeaveNowHint.
+  ///
+  /// In it, this message translates to:
+  /// **'è ora di partire'**
+  String get todayLeaveNowHint;
+
+  /// No description provided for @todayLeaveLate.
+  ///
+  /// In it, this message translates to:
+  /// **'già {duration} di ritardo'**
+  String todayLeaveLate(String duration);
+
+  /// No description provided for @todayNavigate.
+  ///
+  /// In it, this message translates to:
+  /// **'Naviga'**
+  String get todayNavigate;
+
+  /// No description provided for @todayLeavingNow.
+  ///
+  /// In it, this message translates to:
+  /// **'Partiamo adesso'**
+  String get todayLeavingNow;
+
+  /// No description provided for @todayLate.
+  ///
+  /// In it, this message translates to:
+  /// **'Siamo in ritardo'**
+  String get todayLate;
+
+  /// No description provided for @todayLateBy.
+  ///
+  /// In it, this message translates to:
+  /// **'+{minutes} min'**
+  String todayLateBy(int minutes);
+
+  /// No description provided for @todayLateOther.
+  ///
+  /// In it, this message translates to:
+  /// **'Altro…'**
+  String get todayLateOther;
+
+  /// No description provided for @todayLateDialogTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Di quanto siete in ritardo?'**
+  String get todayLateDialogTitle;
+
+  /// No description provided for @todayLateDialogLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Minuti di ritardo'**
+  String get todayLateDialogLabel;
+
+  /// No description provided for @todayOnTime.
+  ///
+  /// In it, this message translates to:
+  /// **'Siamo in orario'**
+  String get todayOnTime;
+
+  /// No description provided for @todayDelayUpdated.
+  ///
+  /// In it, this message translates to:
+  /// **'Orari aggiornati per tutto il gruppo.'**
+  String get todayDelayUpdated;
+
+  /// No description provided for @todayRest.
+  ///
+  /// In it, this message translates to:
+  /// **'La giornata'**
+  String get todayRest;
+
+  /// No description provided for @todayOpenPlan.
+  ///
+  /// In it, this message translates to:
+  /// **'Programma'**
+  String get todayOpenPlan;
+
+  /// No description provided for @todayBackAt.
+  ///
+  /// In it, this message translates to:
+  /// **'Rientro a {place} alle {time}'**
+  String todayBackAt(String place, String time);
+
+  /// No description provided for @delayLate.
+  ///
+  /// In it, this message translates to:
+  /// **'In ritardo di {duration}'**
+  String delayLate(String duration);
+
+  /// No description provided for @delayEarly.
+  ///
+  /// In it, this message translates to:
+  /// **'In anticipo di {duration}'**
+  String delayEarly(String duration);
+
+  /// No description provided for @delayHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Orari spostati per tutto il gruppo da {stop} in poi.'**
+  String delayHint(String stop);
+
+  /// No description provided for @navigateFailed.
+  ///
+  /// In it, this message translates to:
+  /// **'Non c\'è un\'app per le indicazioni.'**
+  String get navigateFailed;
+
+  /// No description provided for @offlineDelaySet.
+  ///
+  /// In it, this message translates to:
+  /// **'Ritardo di {duration}'**
+  String offlineDelaySet(String duration);
+
+  /// No description provided for @offlineDelayCleared.
+  ///
+  /// In it, this message translates to:
+  /// **'In orario'**
+  String get offlineDelayCleared;
 }
 
 class _AppLocalizationsDelegate

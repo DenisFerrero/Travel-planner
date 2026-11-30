@@ -17,6 +17,7 @@ Map<String, dynamic> mutableJson(Object? json) => jsonDecode(jsonEncode(json)) a
 
 final _stopPath = RegExp(r'^/api/trips/([^/]+)/stops/([^/]+)$');
 final _dayPath = RegExp(r'^/api/trips/([^/]+)/days/([^/]+)$');
+final _delayPath = RegExp(r'^/api/trips/([^/]+)/days/([^/]+)/delay$');
 final _expensesPath = RegExp(r'^/api/trips/([^/]+)/expenses(?:/([^/]+))?$');
 final _budgetPath = RegExp(r'^/api/trips/([^/]+)/budget$');
 final _checklistPath = RegExp(r'^/api/trips/([^/]+)/checklist(?:/([^/]+)(?:/done/([^/]+))?)?$');
@@ -26,8 +27,8 @@ final _proposalsPath = RegExp(r'^/api/trips/([^/]+)/proposals(?:/([^/]+)(?:/(opt
 String? tripOfPath(String path) => RegExp(r'^/api/trips/([^/]+)/').firstMatch(path)?.group(1);
 
 /// Applica offline una modifica al viaggio salvato. Sono possibili solo quelle che non richiedono di ricalcolare
-/// i percorsi: dettagli di una tappa, titolo/note/ora di partenza della giornata, eliminazione di una tappa, spese,
-/// budget, liste, proposte e voti.
+/// i percorsi: dettagli di una tappa, titolo/note/ora di partenza della giornata, ritardo del gruppo, eliminazione di
+/// una tappa, spese, budget, liste, proposte e voti.
 /// Restituisce null se la modifica richiede la connessione.
 OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String path, Map<String, dynamic>? body) {
   final trip = mutableJson(cachedTrip);
@@ -74,6 +75,17 @@ OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String
       return OfflineEdit(trip, l10n.offlineDeleteStop('${stop['name']}'));
     }
     return null;
+  }
+
+  if (_delayPath.firstMatch(path) case final m?) {
+    final day = days.where((d) => d['id'] == m.group(2)).firstOrNull;
+    if (day == null) return null;
+    final minutes = method == 'DELETE' ? 0 : (body?['minutes'] as int? ?? 0);
+    final from = body?['fromStopId'] as String?;
+    if (minutes != 0 && !(day['stops'] as List).any((s) => (s as Map)['id'] == from)) return null;
+    day['delay'] = minutes == 0 ? null : {'fromStopId': from, 'minutes': minutes};
+    reschedule(day);
+    return OfflineEdit(trip, minutes == 0 ? l10n.offlineDelayCleared : l10n.offlineDelaySet(Fmt.duration(minutes.abs())));
   }
 
   if (_dayPath.firstMatch(path) case final m? when method == 'PATCH' && body != null) {
@@ -349,16 +361,22 @@ extension on String? {
 }
 
 /// Ricalcola gli orari della giornata a cascata come il server, con le durate delle tratte già note
-/// (una tratta mancante conta 0 finché non viene ricalcolata).
+/// (una tratta mancante conta 0 finché non viene ricalcolata) e il ritardo del gruppo, se c'è.
 void reschedule(Map<String, dynamic> day) {
   final start = day['start'] as Map<String, dynamic>?;
   var clock = _minutes(day['startTime'] as String);
   final stops = day['stops'] as List;
+  final delay = day['delay'] as Map<String, dynamic>?;
+  // Eliminata la tappa da cui valeva, il ritardo non vale più (come sul server).
+  if (delay != null && !stops.any((s) => (s as Map)['id'] == delay['fromStopId'])) day['delay'] = null;
   for (var i = 0; i < stops.length; i++) {
     final stop = stops[i] as Map<String, dynamic>;
     final leg = stop['leg'] as Map<String, dynamic>?;
     // La prima tappa ha la tratta dalla partenza (es. l'hotel) solo se c'è un punto di partenza.
     if (i > 0 || start != null) clock += (leg?['durationMinutes'] as int?) ?? 0;
+    if (day['delay'] case {'fromStopId': final String from, 'minutes': final int minutes} when from == stop['id']) {
+      clock = (clock + minutes).clamp(0, 1 << 30);
+    }
 
     var wait = 0, late = 0;
     if (stop['fixedTime'] case final String fixed) {

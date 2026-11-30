@@ -45,7 +45,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, state) => TripScreen(
               key: ValueKey(state.uri.toString()),
               tripId: state.pathParameters['id']!,
-              initialSection: TripSection.values.where((s) => s.name == state.uri.queryParameters['section']).firstOrNull ?? TripSection.plan,
+              initialSection: TripSection.values.where((s) => s.name == state.uri.queryParameters['section']).firstOrNull,
             ),
           ),
           GoRoute(path: '/places', builder: (_, _) => const PlacesScreen()),

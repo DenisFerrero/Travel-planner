@@ -1,0 +1,124 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+
+import '../data/trip_models.dart';
+
+/// Ora attuale per la modalità "In viaggio" (fissa nei test).
+final tripClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// Data e minuto del giorno nel fuso del viaggio: un viaggio a Lisbona segue l'ora di Lisbona anche con il telefono
+/// ancora sull'ora italiana. Con un fuso sconosciuto si usa l'ora del dispositivo.
+({DateTime date, int minute}) tripLocalNow(String timeZone, DateTime now) {
+  if (tz.timeZoneDatabase.locations.isEmpty) tzdata.initializeTimeZones();
+  DateTime local;
+  try {
+    local = tz.TZDateTime.from(now, tz.getLocation(timeZone));
+  } catch (_) {
+    local = now.toLocal();
+  }
+  return (date: DateTime(local.year, local.month, local.day), minute: local.hour * 60 + local.minute);
+}
+
+/// Il viaggio è in corso: oggi (nel suo fuso) è tra la prima e l'ultima giornata.
+bool isTripInProgress(Trip trip, DateTime now) => todayOf(trip, now) != null;
+
+/// La giornata di oggi, se il viaggio è in corso.
+TripDay? todayOf(Trip trip, DateTime now) {
+  final today = tripLocalNow(trip.timeZone, now).date;
+  return trip.days.where((d) => d.date == today).firstOrNull;
+}
+
+/// A che punto è la giornata.
+enum TodayPhase {
+  /// Nessuna tappa in programma.
+  free,
+
+  /// Non si è ancora partiti verso la prima tappa.
+  beforeStart,
+
+  /// Si è in una tappa ([TodayPlan.current]).
+  atStop,
+
+  /// Si va verso la prossima tappa (o si aspetta il suo orario fisso).
+  onTheWay,
+
+  /// Tutte le tappe sono passate.
+  finished,
+}
+
+/// Situazione della giornata in corso, calcolata dagli orari (già spostati dal ritardo del gruppo).
+class TodayPlan {
+  const TodayPlan({required this.day, required this.minute, required this.phase, this.current, this.next});
+
+  final TripDay day;
+
+  /// Minuto attuale dalla mezzanotte della giornata.
+  final int minute;
+  final TodayPhase phase;
+
+  /// Indice della tappa in cui si è.
+  final int? current;
+
+  /// Indice della prossima tappa.
+  final int? next;
+
+  TripStop? get currentStop => current == null ? null : day.stops[current!];
+  TripStop? get nextStop => next == null ? null : day.stops[next!];
+
+  /// Quando partire verso la prossima tappa per arrivarci all'orario previsto (per quelle a orario fisso: l'ultimo
+  /// momento utile, attese comprese).
+  int? get leaveAt => next == null ? null : leaveMinute(day, next!);
+
+  /// Minuti mancanti alla partenza (negativi = si è già in ritardo).
+  int? get minutesToLeave => leaveAt == null ? null : leaveAt! - minute;
+}
+
+/// Ora di partenza consigliata verso la tappa [index]: l'arrivo meno la tratta. Senza tratta (prima tappa senza punto
+/// di partenza) coincide con l'arrivo.
+int leaveMinute(TripDay day, int index) {
+  final stop = day.stops[index];
+  return stop.arrivalMinute - (stop.leg?.durationMinutes ?? 0);
+}
+
+TodayPlan todayPlan(TripDay day, int minute) {
+  final stops = day.stops;
+  if (stops.isEmpty) return TodayPlan(day: day, minute: minute, phase: TodayPhase.free);
+  if (minute < leaveMinute(day, 0)) return TodayPlan(day: day, minute: minute, phase: TodayPhase.beforeStart, next: 0);
+  for (var i = 0; i < stops.length; i++) {
+    final stop = stops[i];
+    if (minute < stop.arrivalMinute) return TodayPlan(day: day, minute: minute, phase: TodayPhase.onTheWay, next: i, current: i > 0 ? i - 1 : null);
+    if (minute < stop.departureMinute) {
+      return TodayPlan(day: day, minute: minute, phase: TodayPhase.atStop, current: i, next: i + 1 < stops.length ? i + 1 : null);
+    }
+  }
+  return TodayPlan(day: day, minute: minute, phase: TodayPhase.finished, current: stops.length - 1);
+}
+
+/// Momento in cui si arriva alla tappa [index] prima dell'eventuale attesa per l'orario fisso: è il punto in cui
+/// agisce il ritardo del gruppo.
+int _readyMinute(TripStop stop) => stop.arrivalMinute - stop.waitMinutes;
+
+/// Orari della giornata come da programma, senza il ritardo: stesso calcolo a cascata del server, con le tratte note.
+List<int> plannedReadyMinutes(TripDay day) {
+  final parts = day.startTime.split(':').map(int.parse).toList();
+  var clock = parts[0] * 60 + parts[1];
+  final result = <int>[];
+  for (final (i, stop) in day.stops.indexed) {
+    if (i > 0 || day.start != null) clock += stop.leg?.durationMinutes ?? 0;
+    result.add(clock);
+    if (stop.fixedTime case final fixed?) {
+      final f = fixed.split(':').map(int.parse).toList();
+      final fixedMinute = clock ~/ 1440 * 1440 + f[0] * 60 + f[1];
+      if (clock < fixedMinute) clock = fixedMinute;
+    }
+    clock += stop.durationMinutes;
+  }
+  return result;
+}
+
+/// Ritardo da salvare perché alla tappa [index] si arrivi [extra] minuti dopo quanto previsto adesso.
+int delayAdding(TripDay day, int index, int extra) => _readyMinute(day.stops[index]) + extra - plannedReadyMinutes(day)[index];
+
+/// Ritardo da salvare "partendo adesso" verso la tappa [index]: si arriva dopo la sua tratta.
+int delayLeavingNow(TripDay day, int index, int minute) => minute + (day.stops[index].leg?.durationMinutes ?? 0) - plannedReadyMinutes(day)[index];
