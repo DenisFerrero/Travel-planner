@@ -54,6 +54,21 @@ android {
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
+
+    // Il controllo lint che accompagna le build di rilascio si blocca analizzando il codice Java di image_picker
+    // (errore interno di lint, non del codice): il progetto non usa lint, lo si salta.
+    lint {
+        checkReleaseBuilds = false
+    }
+}
+
+// Riconoscimento del testo tramite Google Play services (stessa API, circa 260 KB) al posto di quello incluso dal
+// plugin (circa 11 MB per architettura): lo scanner degli scontrini richiede già Play services.
+configurations.all {
+    resolutionStrategy.dependencySubstitution {
+        substitute(module("com.google.mlkit:text-recognition"))
+            .using(module("com.google.android.gms:play-services-mlkit-text-recognition:19.0.2"))
+    }
 }
 
 kotlin {

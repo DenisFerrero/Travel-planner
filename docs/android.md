@@ -18,6 +18,18 @@ flutter build appbundle --release --dart-define=API_BASE_URL=https://viaggi.exam
 - Per gli amici senza Play Store basta l'APK: si condivide il file e si autorizza l'installazione da fonti
   sconosciute.
 
+## Lettura degli scontrini
+
+Scanner di documenti e riconoscimento del testo (Google ML Kit) sono quelli di Google Play services: l'app
+cresce di meno di 1 MB e il modello del testo lo scarica il sistema all'installazione. La configurazione è in
+`app/android/app/build.gradle.kts` (il plugin includerebbe il riconoscimento nell'app, circa 11 MB per
+architettura) e in `AndroidManifest.xml`. Sempre in `build.gradle.kts` è spento il controllo lint delle build di
+rilascio, che si blocca su un errore interno analizzando `image_picker`; `proguard-rules.pro` dice a R8 di non
+cercare i modelli per gli altri alfabeti, che non si usano.
+
+Con `flutter build apk --release --split-per-abi` si ottiene un APK per architettura (circa 22 MB per arm64,
+quello dei telefoni recenti) invece di uno unico per tutte.
+
 ## Strumenti
 
 Serve l'Android SDK. Senza Android Studio bastano gli strumenti da riga di comando:

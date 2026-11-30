@@ -2695,6 +2695,78 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Nascondi'**
   String get coverageHide;
+
+  /// No description provided for @receiptScan.
+  ///
+  /// In it, this message translates to:
+  /// **'Da scontrino'**
+  String get receiptScan;
+
+  /// No description provided for @receiptScanFab.
+  ///
+  /// In it, this message translates to:
+  /// **'Scontrino'**
+  String get receiptScanFab;
+
+  /// No description provided for @receiptScanFailed.
+  ///
+  /// In it, this message translates to:
+  /// **'Lo scontrino non si è potuto leggere: inserisci la spesa a mano.'**
+  String get receiptScanFailed;
+
+  /// No description provided for @receiptPhoto.
+  ///
+  /// In it, this message translates to:
+  /// **'Foto dello scontrino'**
+  String get receiptPhoto;
+
+  /// No description provided for @receiptFound.
+  ///
+  /// In it, this message translates to:
+  /// **'Dati letti dallo scontrino: controllali prima di salvare.'**
+  String get receiptFound;
+
+  /// No description provided for @receiptNoTotal.
+  ///
+  /// In it, this message translates to:
+  /// **'Importo non trovato sullo scontrino: inseriscilo a mano.'**
+  String get receiptNoTotal;
+
+  /// No description provided for @receiptAttach.
+  ///
+  /// In it, this message translates to:
+  /// **'Allega la foto alla spesa'**
+  String get receiptAttach;
+
+  /// No description provided for @receiptCopyText.
+  ///
+  /// In it, this message translates to:
+  /// **'Copia il testo letto'**
+  String get receiptCopyText;
+
+  /// No description provided for @receiptCopied.
+  ///
+  /// In it, this message translates to:
+  /// **'Testo letto copiato'**
+  String get receiptCopied;
+
+  /// No description provided for @receiptRead.
+  ///
+  /// In it, this message translates to:
+  /// **'Letto dallo scontrino'**
+  String get receiptRead;
+
+  /// No description provided for @receiptCheck.
+  ///
+  /// In it, this message translates to:
+  /// **'Letto dallo scontrino, da controllare'**
+  String get receiptCheck;
+
+  /// No description provided for @receiptUploadLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Foto dello scontrino “{name}”'**
+  String receiptUploadLabel(String name);
 }
 
 class _AppLocalizationsDelegate

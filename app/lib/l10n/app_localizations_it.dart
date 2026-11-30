@@ -1676,4 +1676,45 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get coverageHide => 'Nascondi';
+
+  @override
+  String get receiptScan => 'Da scontrino';
+
+  @override
+  String get receiptScanFab => 'Scontrino';
+
+  @override
+  String get receiptScanFailed =>
+      'Lo scontrino non si è potuto leggere: inserisci la spesa a mano.';
+
+  @override
+  String get receiptPhoto => 'Foto dello scontrino';
+
+  @override
+  String get receiptFound =>
+      'Dati letti dallo scontrino: controllali prima di salvare.';
+
+  @override
+  String get receiptNoTotal =>
+      'Importo non trovato sullo scontrino: inseriscilo a mano.';
+
+  @override
+  String get receiptAttach => 'Allega la foto alla spesa';
+
+  @override
+  String get receiptCopyText => 'Copia il testo letto';
+
+  @override
+  String get receiptCopied => 'Testo letto copiato';
+
+  @override
+  String get receiptRead => 'Letto dallo scontrino';
+
+  @override
+  String get receiptCheck => 'Letto dallo scontrino, da controllare';
+
+  @override
+  String receiptUploadLabel(String name) {
+    return 'Foto dello scontrino “$name”';
+  }
 }
