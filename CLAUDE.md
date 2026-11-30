@@ -62,8 +62,9 @@ flutter build apk --release --split-per-abi --dart-define=API_BASE_URL=https://<
 pip install -r docs/requirements.txt && python docs/prepare.py && zensical build --strict
 ```
 
-Testi dell'app: `app/lib/l10n/app_it.arb` e `app_en.arb`, poi `flutter gen-l10n`; nel codice si usa il getter
-globale `l10n`. Il server traduce i messaggi italiani in inglese al confine HTTP (`messages.en.json`).
+Testi dell'app: `app/lib/l10n/app_it.arb`, `app_en.arb` e `app_es.arb`, poi `flutter gen-l10n`; nel codice si usa
+il getter globale `l10n`. Il server traduce i messaggi italiani in inglese e spagnolo al confine HTTP
+(`messages.en.json`, `messages.es.json`: un messaggio nuovo va in entrambi, un test lo controlla).
 
 ## Convenzioni
 

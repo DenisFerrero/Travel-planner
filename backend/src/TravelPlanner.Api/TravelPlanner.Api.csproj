@@ -22,9 +22,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Dizionario dei messaggi in inglese. WithCulture="false": per il ".en." nel nome finirebbe in un assembly satellite. -->
-    <Content Remove="Localization\messages.en.json" />
-    <EmbeddedResource Include="Localization\messages.en.json" LogicalName="TravelPlanner.Api.Localization.messages.en.json" WithCulture="false" />
+    <!-- Dizionari dei messaggi. WithCulture="false": per il ".en." nel nome finirebbero in un assembly satellite. -->
+    <Content Remove="Localization\messages.*.json" />
+    <EmbeddedResource Include="Localization\messages.*.json" LogicalName="TravelPlanner.Api.Localization.%(Filename)%(Extension)" WithCulture="false" />
   </ItemGroup>
 
 </Project>

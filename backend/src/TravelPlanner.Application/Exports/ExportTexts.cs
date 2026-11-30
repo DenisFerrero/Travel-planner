@@ -4,7 +4,7 @@ using TravelPlanner.Domain.Trips;
 
 namespace TravelPlanner.Application.Exports;
 
-/// <summary>Testi dei file esportati, in italiano o in inglese secondo la lingua di chi li chiede.</summary>
+/// <summary>Testi dei file esportati, in italiano, inglese o spagnolo secondo la lingua di chi li chiede.</summary>
 public sealed class ExportTexts
 {
     public static readonly ExportTexts Italian = new("it", new CultureInfo("it-IT"))
@@ -49,9 +49,35 @@ public sealed class ExportTexts
         Of = "of",
     };
 
+    public static readonly ExportTexts Spanish = new("es", new CultureInfo("es-ES"))
+    {
+        Program = "Programa",
+        Day = "Día",
+        Lodgings = "Alojamientos",
+        Participants = "Participantes",
+        Start = "Salida",
+        End = "Llegada",
+        Nights = n => n == 1 ? "1 noche" : $"{n} noches",
+        Stay = "Alojamiento",
+        NoStops = "Ninguna parada prevista.",
+        Wait = m => $"espera de {m} min",
+        Late = m => $"{m} min tarde respecto a la hora fija",
+        Closed = "cerrado a esa hora",
+        Estimated = "estimación",
+        Notes = "Notas",
+        GeneratedOn = d => $"Creado el {d}",
+        Page = "Página",
+        Of = "de",
+    };
+
     private ExportTexts(string language, CultureInfo culture) => (Language, Culture) = (language, culture);
 
-    public static ExportTexts For(string? language) => language == "en" ? English : Italian;
+    public static ExportTexts For(string? language) => language switch
+    {
+        "en" => English,
+        "es" => Spanish,
+        _ => Italian,
+    };
 
     public string Language { get; }
 
@@ -81,6 +107,10 @@ public sealed class ExportTexts
         ("en", TravelMode.Bike) => "Bike",
         ("en", TravelMode.Car) => "Car",
         ("en", TravelMode.Transit) => "Public transport",
+        ("es", TravelMode.Walk) => "A pie",
+        ("es", TravelMode.Bike) => "En bici",
+        ("es", TravelMode.Car) => "En coche",
+        ("es", TravelMode.Transit) => "Transporte público",
         (_, TravelMode.Walk) => "A piedi",
         (_, TravelMode.Bike) => "In bici",
         (_, TravelMode.Car) => "In auto",

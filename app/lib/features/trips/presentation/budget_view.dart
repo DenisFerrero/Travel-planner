@@ -932,9 +932,9 @@ double? _parseRate(String text) {
 
 /// Quota per il campo: "2", "0,5".
 String _formatShare(double share) =>
-    (share == share.roundToDouble() ? share.toInt().toString() : share.toString()).replaceAll('.', currentLanguage == 'it' ? ',' : '.');
+    (share == share.roundToDouble() ? share.toInt().toString() : share.toString()).replaceAll('.', currentLanguage != 'en' ? ',' : '.');
 
-String _formatCents(int cents) => '${cents ~/ 100}${currentLanguage == 'it' ? ',' : '.'}${(cents % 100).toString().padLeft(2, '0')}';
+String _formatCents(int cents) => '${cents ~/ 100}${currentLanguage != 'en' ? ',' : '.'}${(cents % 100).toString().padLeft(2, '0')}';
 
 class _ExpenseDialog extends ConsumerStatefulWidget {
   const _ExpenseDialog({required this.trip, this.expense, this.receipt});
@@ -960,7 +960,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
         : (_read?.totalCents == null ? null : _formatCents(_read!.totalCents!)),
   );
   late final _rate = TextEditingController(
-    text: widget.expense == null || widget.expense!.currency == widget.trip.currency ? null : widget.expense!.exchangeRate.toString().replaceAll('.', currentLanguage == 'it' ? ',' : '.'),
+    text: widget.expense == null || widget.expense!.currency == widget.trip.currency ? null : widget.expense!.exchangeRate.toString().replaceAll('.', currentLanguage != 'en' ? ',' : '.'),
   );
   late final _notes = TextEditingController(text: widget.expense?.notes);
   late var _category = widget.expense?.category ?? _read?.category ?? ExpenseCategory.food;

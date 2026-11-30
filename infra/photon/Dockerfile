@@ -12,7 +12,7 @@ COPY photon/entrypoint.sh /usr/local/bin/photon-entrypoint
 RUN chmod +x /usr/local/bin/photon-entrypoint
 
 ENV PHOTON_HEAP=2g \
-    PHOTON_LANGUAGES=it,en \
+    PHOTON_LANGUAGES=it,en,es \
     PHOTON_EXTRA_TAGS=opening_hours,website,contact:website,url,phone,contact:phone
 VOLUME /photon
 EXPOSE 2322

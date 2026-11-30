@@ -25,4 +25,20 @@ void main() {
     // Per gli altri mezzi il riepilogo sono nomi di strade: restano come sono.
     expect(transitSummary(TravelMode.car, 'Corso Francia, poi Via Roma'), 'Corso Francia, poi Via Roma');
   });
+
+  test('M21: in spagnolo date, numeri, importi e mezzi pubblici', () {
+    applyLocale(const Locale('es'));
+    expect(currentLanguage, 'es');
+    expect(Fmt.shortDate(DateTime(2027, 4, 10)), 'sáb 10 abr');
+    expect(Fmt.dateRange(DateTime(2027, 4, 28), DateTime(2027, 5, 3)), '28 abril – 3 mayo 2027');
+    expect(Fmt.money(123450, 'EUR'), '1.234,50 €');
+    expect(Fmt.distance(1200), '1,2 km');
+    expect(transitSummary(TravelMode.transit, 'Bus 11, poi Treno R2'), isNot(contains('poi')));
+  });
+
+  test('M21: lingua del dispositivo', () {
+    expect(resolveDeviceLocale(const [Locale('es', 'ES')]), const Locale('es'));
+    expect(resolveDeviceLocale(const [Locale('fr'), Locale('es')]), const Locale('es'));
+    expect(resolveDeviceLocale(const [Locale('fr')]), const Locale('en'));
+  });
 }

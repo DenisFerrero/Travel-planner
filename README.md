@@ -9,7 +9,7 @@ Applicazione web + Android per pianificare viaggi, punti di interesse e giornate
 | `infra/` | Docker Compose, Valhalla, OpenTripPlanner, script di provisioning |
 | `docs/` | Documentazione (Zensical), pubblicata su GitHub Pages |
 
-Documentazione completa: <https://denisferrero.github.io/Travel-planner/>. L'app è in italiano e inglese.
+Documentazione completa: <https://denisferrero.github.io/Travel-planner/>. L'app è in italiano, inglese e spagnolo.
 
 ## Avvio rapido (sviluppo)
 
@@ -199,5 +199,5 @@ cd app && flutter test
 
 ## Lingue
 
-App e server parlano italiano e inglese: testi dell'app in `app/lib/l10n/*.arb`, messaggi del server tradotti
-dal dizionario `backend/src/TravelPlanner.Api/Localization/messages.en.json` secondo `Accept-Language`.
+App e server parlano italiano, inglese e spagnolo: testi dell'app in `app/lib/l10n/*.arb`, messaggi del server
+tradotti dai dizionari `backend/src/TravelPlanner.Api/Localization/messages.{en,es}.json` secondo `Accept-Language`.
