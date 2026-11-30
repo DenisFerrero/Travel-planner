@@ -19,7 +19,9 @@ enum NotificationKind {
   tripDeleted('TripDeleted'),
   checklistAssigned('ChecklistAssigned'),
   budgetAlmostReached('BudgetAlmostReached'),
-  budgetExceeded('BudgetExceeded');
+  budgetExceeded('BudgetExceeded'),
+  proposalAdded('ProposalAdded'),
+  proposalClosed('ProposalClosed');
 
   const NotificationKind(this.apiName);
 
@@ -40,6 +42,7 @@ class AppNotification {
     required this.createdAt,
     required this.read,
     this.subject,
+    this.detail,
     this.amountCents,
     this.currency,
     this.role,
@@ -53,6 +56,9 @@ class AppNotification {
   final String tripName;
   final String actorName;
   final String? subject;
+
+  /// Secondo testo, es. l'opzione scelta di una proposta.
+  final String? detail;
   final int? amountCents;
   final String? currency;
   final TripRole? role;
@@ -64,7 +70,7 @@ class AppNotification {
   bool get opensTrip => tripId != null && kind != NotificationKind.memberRemoved;
 
   AppNotification markedRead() => AppNotification(
-        id: id, kind: kind, tripId: tripId, tripName: tripName, actorName: actorName, subject: subject,
+        id: id, kind: kind, tripId: tripId, tripName: tripName, actorName: actorName, subject: subject, detail: detail,
         amountCents: amountCents, currency: currency, role: role, count: count, createdAt: createdAt, read: true,
       );
 
@@ -75,6 +81,7 @@ class AppNotification {
         tripName: json['tripName'] as String,
         actorName: json['actorName'] as String,
         subject: json['subject'] as String?,
+        detail: json['detail'] as String?,
         amountCents: json['amount'] == null ? null : ((json['amount'] as num) * 100).round(),
         currency: json['currency'] as String?,
         role: json['role'] == null ? null : TripRole.fromApi(json['role'] as String),

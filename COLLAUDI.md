@@ -312,6 +312,22 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
   Atteso: offline subito e inviato al ritorno della rete; in sola lettura si vede ma non si cambia.
 - [ ] **C-254 Copia.** Copiare il viaggio. Atteso: il budget passa alla copia.
 
+## 27. Proposte e voti 👥
+
+- [ ] **C-260 Proposta e voti.** Da un telefono proporre "Dove ceniamo sabato?" sulla prima giornata con due
+  ristoranti scelti tra i luoghi e una scadenza; votare da due telefoni. Atteso: gli altri ricevono la notifica,
+  che apre le Proposte; i voti e i nomi compaiono subito su tutti; nel programma l'avviso sulla giornata.
+- [ ] **C-261 Cambiare voto e opzioni.** Cambiare il proprio voto, aggiungere un'opzione da un altro telefono,
+  provare il voto multiplo. Atteso: un solo voto a testa con il voto singolo; la nuova opzione si vota subito.
+- [ ] **C-262 Chiusura.** Chiudere con la più votata e, in un'altra proposta, a parità. Atteso: la più votata già
+  scelta, a parità nessuna; gli altri ricevono "ha chiuso … : opzione"; dopo la scadenza solo "Scaduta: da chiudere".
+- [ ] **C-263 Aggiungi come tappa.** Dalla proposta chiusa su un ristorante. Atteso: la tappa compare in fondo
+  alla giornata con la nota e le tratte; la proposta mostra "Nel programma".
+- [ ] **C-264 Sola lettura.** Con un partecipante in sola lettura. Atteso: propone, aggiunge opzioni e vota; chiude
+  solo le sue proposte; non vede "Aggiungi come tappa".
+- [ ] **C-265 Offline.** In modalità aereo votare e creare una proposta. Atteso: subito sul telefono, inviati al
+  ritorno della rete; "Aggiungi come tappa" senza rete spiega che serve la connessione.
+
 ---
 
 ## Esiti

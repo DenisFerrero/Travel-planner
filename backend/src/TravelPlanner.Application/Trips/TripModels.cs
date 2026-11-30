@@ -34,7 +34,35 @@ public record TripDto(
     List<ExpenseDto> Expenses,
     List<AttachmentDto> Attachments,
     List<ChecklistItemDto> Checklist,
-    TripBudget? Budget);
+    TripBudget? Budget,
+    List<ProposalDto> Proposals);
+
+/// <summary>Proposta da votare. <see cref="Winner"/>: opzione scelta alla chiusura; <see cref="StopId"/>: tappa creata da lei.</summary>
+public record ProposalDto(
+    Guid Id,
+    string Question,
+    Guid? DayId,
+    DateOnly? Deadline,
+    bool MultipleChoice,
+    PersonDto CreatedBy,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? ClosedAt,
+    PersonDto? ClosedBy,
+    Guid? Winner,
+    Guid? StopId,
+    List<ProposalOptionDto> Options);
+
+/// <summary>Opzione di una proposta: un luogo se ha le coordinate. <see cref="Votes"/>: chi l'ha votata.</summary>
+public record ProposalOptionDto(
+    Guid Id,
+    string Text,
+    double? Latitude,
+    double? Longitude,
+    string? Address,
+    PlaceCategory? Category,
+    string? Note,
+    PersonDto CreatedBy,
+    List<PersonDto> Votes);
 
 /// <summary>
 /// Voce delle liste. <see cref="DoneBy"/>: chi ha fatto una voce del gruppo; <see cref="CheckedBy"/>: chi ha già

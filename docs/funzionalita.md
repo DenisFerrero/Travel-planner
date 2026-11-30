@@ -90,7 +90,7 @@ all'album.
 
 Dal menu del viaggio, **Duplica** crea un nuovo viaggio con le stesse giornate, tappe, tratte scelte e
 pernottamenti, a partire da un'altra data: serve per rifare un viaggio riuscito o per prepararne uno simile.
-La copia è tua e ha solo te come partecipante; spese e documenti non vengono copiati. Chiunque partecipi al
+La copia è tua e ha solo te come partecipante; spese, documenti e proposte non vengono copiati. Chiunque partecipi al
 viaggio, anche in sola lettura, può duplicarlo.
 
 Il pulsante **Copia la giornata** accanto al titolo aggiunge le tappe della giornata in fondo a un'altra, dello
@@ -164,6 +164,7 @@ La voce **Notifiche** della navigazione, con il numero delle non lette, raccogli
 - spese nuove, modificate o eliminate che ti riguardano (le hai pagate o le dividi);
 - documenti caricati;
 - voci delle liste che ti affidano (la notifica apre le Liste);
+- proposte nuove e proposte chiuse, con l'opzione scelta (la notifica apre le Proposte);
 - spese che superano il 90% del budget previsto o il budget intero (una volta per soglia, apre le Spese);
 - quando ti aggiungono a un viaggio, cambiano il tuo ruolo o ti tolgono, e quando un viaggio viene eliminato.
 
@@ -214,6 +215,44 @@ valigia.
 Le liste funzionano anche senza rete e si aggiornano in tempo reale sugli altri telefoni. Copiando il viaggio
 passano le voci ancora da fare e quelle per ognuno, senza incaricati né spunte e con le scadenze spostate come le
 date.
+
+## Proposte e voti
+
+Quando il gruppo deve decidere (dove cenare, cosa vedere la domenica, a che ora partire) qualcuno apre una
+**proposta** nella sezione **Proposte** del viaggio: una domanda, almeno due opzioni e, se serve, la giornata a
+cui si riferisce, un giorno entro cui votare e la possibilità di votare più opzioni. Un'opzione è un testo libero
+oppure un **luogo**, scelto tra i propri o cercato, con una nota facoltativa (es. "prenotare una settimana prima").
+
+Ognuno vota toccando un'opzione e cambia idea quando vuole; sotto ogni opzione si vedono i voti e chi li ha dati.
+Finché la proposta è aperta chiunque può aggiungere un'opzione. Nel programma, la giornata con proposte aperte
+mostra un avviso che porta a votare; nella sezione il numero accanto al nome dice quante sono aperte.
+
+<div class="phones" markdown>
+<figure markdown>
+![Proposte](screens/proposals_mobile.png){ .screen }
+<figcaption>Proposte da votare</figcaption>
+</figure>
+<figure markdown>
+![Chiudi la proposta](screens/proposal_close_mobile.png){ .screen }
+<figcaption>Chiusura con la più votata</figcaption>
+</figure>
+</div>
+
+Chi ha creato la proposta, o chi può modificare il viaggio, la **chiude** scegliendo l'opzione decisa: l'app
+propone la più votata, a parità la scelta è di chi chiude. Gli altri ricevono una notifica. Passato il giorno indicato la
+proposta resta aperta con la scritta *Scaduta: da chiudere*: non si chiude da sola. Una proposta chiusa si può
+riaprire.
+
+Se l'opzione scelta è un luogo, **Aggiungi come tappa** la mette in fondo alla giornata della proposta (o a quella
+che si sceglie) con nome, posizione, indirizzo e nota.
+
+- Tutti i partecipanti, anche in sola lettura, propongono, aggiungono opzioni e votano.
+- Chi ha creato la proposta e chi modifica il viaggio la cambiano, la chiudono, la riaprono e la eliminano.
+- Un'opzione la toglie chi l'ha aggiunta, chi ha creato la proposta o chi modifica il viaggio; ne restano almeno due.
+- Solo chi modifica il viaggio aggiunge la scelta al programma.
+
+Proposte, opzioni, voti e chiusura funzionano anche senza rete e partono al ritorno della rete; aggiungere la tappa
+richiede la connessione (si calcolano le tratte). Duplicando il viaggio le proposte non vengono copiate.
 
 ## Spese e documenti
 

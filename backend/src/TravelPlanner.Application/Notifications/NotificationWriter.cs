@@ -7,7 +7,7 @@ using TravelPlanner.Domain.Trips;
 namespace TravelPlanner.Application.Notifications;
 
 /// <summary>Notifica chiesta da un servizio durante una modifica (vedi <see cref="TripMutation.Notify"/>).</summary>
-public record PendingNotification(Guid Recipient, NotificationKind Kind, string? Subject, decimal? Amount, string? Currency, TripRole? Role);
+public record PendingNotification(Guid Recipient, NotificationKind Kind, string? Subject, decimal? Amount, string? Currency, TripRole? Role, string? Detail = null);
 
 /// <summary>
 /// Scrive le notifiche di una modifica nella stessa transazione, così non si perdono né si duplicano.
@@ -43,6 +43,7 @@ public class NotificationWriter(IAppDbContext db)
                 ActorId = m.UserId,
                 ActorName = actorName,
                 Subject = Trim(n.Subject),
+                Detail = Trim(n.Detail),
                 Amount = n.Amount,
                 Currency = n.Currency,
                 Role = n.Role,

@@ -4,9 +4,11 @@ import '../../../core/l10n.dart';
 import '../../places/data/place_models.dart';
 import 'budget_models.dart';
 import 'checklist_models.dart';
+import 'proposal_models.dart';
 
 export 'budget_models.dart';
 export 'checklist_models.dart';
+export 'proposal_models.dart';
 
 /// Mezzo di una tratta, allineato all'enum TravelMode dell'API.
 enum TravelMode {
@@ -115,6 +117,7 @@ class Trip {
     this.attachments = const [],
     this.checklist = const [],
     this.budget,
+    this.proposals = const [],
     this.description,
   });
 
@@ -144,6 +147,9 @@ class Trip {
   /// Budget previsto; null se il gruppo non l'ha fissato.
   final TripBudget? budget;
 
+  /// Proposte da votare, dalla più vecchia.
+  final List<Proposal> proposals;
+
   /// Voci di una lista, nell'ordine scelto.
   List<ChecklistItem> checklistOf(ChecklistKind kind) => [for (final i in checklist) if (i.kind == kind) i]..sort((a, b) => a.position.compareTo(b.position));
 
@@ -168,6 +174,7 @@ class Trip {
         attachments: [for (final a in json['attachments'] as List? ?? const []) Attachment.fromJson(a as Map<String, dynamic>)],
         checklist: [for (final i in json['checklist'] as List? ?? const []) ChecklistItem.fromJson(i as Map<String, dynamic>)],
         budget: json['budget'] == null ? null : TripBudget.fromJson(json['budget'] as Map<String, dynamic>),
+        proposals: [for (final p in json['proposals'] as List? ?? const []) Proposal.fromJson(p as Map<String, dynamic>)],
       );
 }
 

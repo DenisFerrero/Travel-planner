@@ -38,6 +38,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Attachment> Attachments => Set<Attachment>();
 
     public DbSet<ChecklistItem> ChecklistItems => Set<ChecklistItem>();
+    public DbSet<Proposal> Proposals => Set<Proposal>();
+    public DbSet<ProposalOption> ProposalOptions => Set<ProposalOption>();
 
     public DbSet<TripChange> TripChanges => Set<TripChange>();
 

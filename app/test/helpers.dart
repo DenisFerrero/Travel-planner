@@ -28,6 +28,9 @@ import 'fake_realtime.dart';
 import 'fakes_trips.dart';
 
 const desktopSize = Size(1440, 900);
+
+/// Desktop più alto, per i test che contano tutti gli elementi di un elenco costruito solo dove si vede.
+const tallDesktopSize = Size(1440, 1200);
 const mobileSize = Size(390, 844);
 
 const adminUser = AppUser(id: 'u-admin', email: 'giulia@example.com', displayName: 'Giulia Bianchi', locale: 'it', role: 'Admin');
@@ -195,5 +198,10 @@ Future<void> unmountApp(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
 }
 
-/// Pulsante di una sezione del viaggio: su mobile è un'icona con il nome come suggerimento, altrimenti un'etichetta.
-FinderBase<Element> findSection(String label) => find.byTooltip(label).evaluate().isNotEmpty ? find.byTooltip(label) : find.text(label);
+/// Pulsante di una sezione del viaggio: su mobile è un'icona con il nome come suggerimento, altrimenti un'etichetta
+/// (eventualmente con un numero, es. "Proposte (2)").
+FinderBase<Element> findSection(String label) {
+  if (find.byTooltip(label).evaluate().isNotEmpty) return find.byTooltip(label);
+  if (find.text(label).evaluate().isNotEmpty) return find.text(label);
+  return find.textContaining(RegExp('^${RegExp.escape(label)}' r' \(\d+\)$'));
+}

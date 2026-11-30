@@ -9,7 +9,7 @@ namespace TravelPlanner.Application.Trips;
 public static class TripMappings
 {
     public static TripDto ToDto(this Trip trip, TripRole role, List<TripDayDto> days, List<ExpenseDto> expenses, List<AttachmentDto> attachments,
-        List<ChecklistItemDto> checklist) => new(
+        List<ChecklistItemDto> checklist, List<ProposalDto> proposals) => new(
         trip.Id,
         trip.Name,
         trip.Description,
@@ -30,7 +30,8 @@ public static class TripMappings
         expenses,
         attachments,
         checklist,
-        trip.Budget);
+        trip.Budget,
+        proposals);
 
     public static LodgingDto ToDto(this Lodging l) =>
         new(l.Id, l.PlaceId, l.Name, l.Location.Y, l.Location.X, l.Address, l.CheckIn, l.Nights, l.CheckOut, l.Notes);
@@ -117,7 +118,12 @@ public class TripDtoBuilder(LegPlanner legs, IAppDbContext db)
         var checklist = trip.Checklist.OrderBy(i => i.Kind).ThenBy(i => i.SortOrder).Select(i => new ChecklistItemDto(
             i.Id, i.Kind, i.Text, i.Notes, i.AssigneeUserId is { } a ? people(a) : null, i.DueDate, i.PerPerson, i.SortOrder,
             i.DoneByUserId is { } d ? people(d) : null, i.DoneAt, i.CheckedBy.Select(people).ToList(), i.CreatedAt)).ToList();
-        return trip.ToDto(role, days, expenses, attachments, checklist);
+        var proposals = trip.Proposals.OrderBy(p => p.CreatedAt).Select(p => new ProposalDto(
+            p.Id, p.Question, p.DayId, p.Deadline, p.MultipleChoice, people(p.CreatedByUserId), p.CreatedAt, p.ClosedAt,
+            p.ClosedByUserId is { } c ? people(c) : null, p.WinnerOptionId, p.StopId,
+            p.Options.OrderBy(o => o.SortOrder).Select(o => new ProposalOptionDto(
+                o.Id, o.Text, o.Latitude, o.Longitude, o.Address, o.Category, o.Note, people(o.CreatedByUserId), o.Votes.Select(people).ToList())).ToList())).ToList();
+        return trip.ToDto(role, days, expenses, attachments, checklist, proposals);
     }
 
     public static ExpenseDto ToDto(Expense e, Func<Guid, PersonDto> people) => new(
@@ -131,6 +137,8 @@ public class TripDtoBuilder(LegPlanner legs, IAppDbContext db)
         var others = trip.Expenses.SelectMany(e => e.SplitBetween.Append(e.PaidByUserId))
             .Concat(trip.Attachments.Select(a => a.UploadedByUserId))
             .Concat(trip.Checklist.SelectMany(i => i.CheckedBy.Concat(new[] { i.AssigneeUserId, i.DoneByUserId }.OfType<Guid>())))
+            .Concat(trip.Proposals.SelectMany(p => p.Options.SelectMany(o => o.Votes.Append(o.CreatedByUserId))
+                .Concat(new[] { p.CreatedByUserId, p.ClosedByUserId ?? p.CreatedByUserId })))
             .Where(id => !members.ContainsKey(id))
             .Distinct()
             .ToList();

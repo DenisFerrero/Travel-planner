@@ -3819,6 +3819,348 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Le spese hanno superato il budget ({amount})'**
   String notifBudgetExceeded(String amount);
+
+  /// No description provided for @tripSectionProposals.
+  ///
+  /// In it, this message translates to:
+  /// **'Proposte'**
+  String get tripSectionProposals;
+
+  /// No description provided for @proposalsIntro.
+  ///
+  /// In it, this message translates to:
+  /// **'Chiedete al gruppo e decidete insieme: ognuno vota e la scelta può diventare una tappa.'**
+  String get proposalsIntro;
+
+  /// No description provided for @proposalsNew.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuova proposta'**
+  String get proposalsNew;
+
+  /// No description provided for @proposalsEmptyTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna proposta'**
+  String get proposalsEmptyTitle;
+
+  /// No description provided for @proposalsEmptyBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Proponi dove cenare, cosa visitare o come muovervi: gli altri votano e la scelta può diventare una tappa.'**
+  String get proposalsEmptyBody;
+
+  /// No description provided for @proposalsOpen.
+  ///
+  /// In it, this message translates to:
+  /// **'Da votare'**
+  String get proposalsOpen;
+
+  /// No description provided for @proposalsClosed.
+  ///
+  /// In it, this message translates to:
+  /// **'Decise'**
+  String get proposalsClosed;
+
+  /// No description provided for @proposalBy.
+  ///
+  /// In it, this message translates to:
+  /// **'Proposta da {name}'**
+  String proposalBy(String name);
+
+  /// No description provided for @proposalDeadline.
+  ///
+  /// In it, this message translates to:
+  /// **'Si vota fino al {date}'**
+  String proposalDeadline(String date);
+
+  /// No description provided for @proposalExpired.
+  ///
+  /// In it, this message translates to:
+  /// **'Scaduta: da chiudere'**
+  String get proposalExpired;
+
+  /// No description provided for @proposalMultiple.
+  ///
+  /// In it, this message translates to:
+  /// **'Più scelte'**
+  String get proposalMultiple;
+
+  /// No description provided for @proposalVotes.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =0{nessun voto} =1{1 voto} other{{count} voti}}'**
+  String proposalVotes(int count);
+
+  /// No description provided for @proposalVoters.
+  ///
+  /// In it, this message translates to:
+  /// **'Hanno votato in {voters} su {members}'**
+  String proposalVoters(int voters, int members);
+
+  /// No description provided for @proposalAddOption.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi un\'opzione'**
+  String get proposalAddOption;
+
+  /// No description provided for @proposalClose.
+  ///
+  /// In it, this message translates to:
+  /// **'Chiudi'**
+  String get proposalClose;
+
+  /// No description provided for @proposalCloseTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Chiudi la proposta'**
+  String get proposalCloseTitle;
+
+  /// No description provided for @proposalCloseHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli l\'opzione decisa: gli altri ricevono una notifica.'**
+  String get proposalCloseHint;
+
+  /// No description provided for @proposalTie.
+  ///
+  /// In it, this message translates to:
+  /// **'Parità: scegli tu tra le più votate.'**
+  String get proposalTie;
+
+  /// No description provided for @proposalReopen.
+  ///
+  /// In it, this message translates to:
+  /// **'Riapri'**
+  String get proposalReopen;
+
+  /// No description provided for @proposalEdit.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica'**
+  String get proposalEdit;
+
+  /// No description provided for @proposalDelete.
+  ///
+  /// In it, this message translates to:
+  /// **'Elimina'**
+  String get proposalDelete;
+
+  /// No description provided for @proposalMoreActions.
+  ///
+  /// In it, this message translates to:
+  /// **'Altre azioni'**
+  String get proposalMoreActions;
+
+  /// No description provided for @proposalDeleted.
+  ///
+  /// In it, this message translates to:
+  /// **'Proposta eliminata: “{question}”'**
+  String proposalDeleted(String question);
+
+  /// No description provided for @proposalDecidedBy.
+  ///
+  /// In it, this message translates to:
+  /// **'Decisa da {name}'**
+  String proposalDecidedBy(String name);
+
+  /// No description provided for @proposalDecided.
+  ///
+  /// In it, this message translates to:
+  /// **'Decisa'**
+  String get proposalDecided;
+
+  /// No description provided for @proposalAddStop.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi come tappa'**
+  String get proposalAddStop;
+
+  /// No description provided for @proposalStopInPlan.
+  ///
+  /// In it, this message translates to:
+  /// **'Nel programma'**
+  String get proposalStopInPlan;
+
+  /// No description provided for @proposalStopAdded.
+  ///
+  /// In it, this message translates to:
+  /// **'“{name}” aggiunta al {day}'**
+  String proposalStopAdded(String name, String day);
+
+  /// No description provided for @proposalPickDay.
+  ///
+  /// In it, this message translates to:
+  /// **'In quale giornata?'**
+  String get proposalPickDay;
+
+  /// No description provided for @proposalRemoveOption.
+  ///
+  /// In it, this message translates to:
+  /// **'Togli l\'opzione'**
+  String get proposalRemoveOption;
+
+  /// No description provided for @proposalEditTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica la proposta'**
+  String get proposalEditTitle;
+
+  /// No description provided for @proposalQuestion.
+  ///
+  /// In it, this message translates to:
+  /// **'Domanda'**
+  String get proposalQuestion;
+
+  /// No description provided for @proposalQuestionHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Es. Dove ceniamo sabato?'**
+  String get proposalQuestionHint;
+
+  /// No description provided for @proposalDay.
+  ///
+  /// In it, this message translates to:
+  /// **'Giornata'**
+  String get proposalDay;
+
+  /// No description provided for @proposalNoDay.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna in particolare'**
+  String get proposalNoDay;
+
+  /// No description provided for @proposalDeadlineLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Si vota fino al'**
+  String get proposalDeadlineLabel;
+
+  /// No description provided for @proposalNoDeadline.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna scadenza'**
+  String get proposalNoDeadline;
+
+  /// No description provided for @proposalMultipleLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Si possono votare più opzioni'**
+  String get proposalMultipleLabel;
+
+  /// No description provided for @proposalOptions.
+  ///
+  /// In it, this message translates to:
+  /// **'Opzioni'**
+  String get proposalOptions;
+
+  /// No description provided for @proposalOptionHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Opzione {n}'**
+  String proposalOptionHint(int n);
+
+  /// No description provided for @proposalPickPlace.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli un luogo'**
+  String get proposalPickPlace;
+
+  /// No description provided for @proposalErrQuestion.
+  ///
+  /// In it, this message translates to:
+  /// **'Scrivi la domanda.'**
+  String get proposalErrQuestion;
+
+  /// No description provided for @proposalErrOptions.
+  ///
+  /// In it, this message translates to:
+  /// **'Servono almeno due opzioni.'**
+  String get proposalErrOptions;
+
+  /// No description provided for @proposalOptionText.
+  ///
+  /// In it, this message translates to:
+  /// **'Opzione'**
+  String get proposalOptionText;
+
+  /// No description provided for @proposalOptionNote.
+  ///
+  /// In it, this message translates to:
+  /// **'Nota (facoltativa)'**
+  String get proposalOptionNote;
+
+  /// No description provided for @proposalsBanner.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 proposta da votare per questa giornata} other{{count} proposte da votare per questa giornata}}'**
+  String proposalsBanner(int count);
+
+  /// No description provided for @proposalsBannerAction.
+  ///
+  /// In it, this message translates to:
+  /// **'Vota'**
+  String get proposalsBannerAction;
+
+  /// No description provided for @notifProposalAdded.
+  ///
+  /// In it, this message translates to:
+  /// **'{actor} propone: “{subject}”'**
+  String notifProposalAdded(String actor, String subject);
+
+  /// No description provided for @notifProposalClosed.
+  ///
+  /// In it, this message translates to:
+  /// **'{actor} ha chiuso “{subject}”: {detail}'**
+  String notifProposalClosed(String actor, String subject, String detail);
+
+  /// No description provided for @offlineNewProposal.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuova proposta “{question}”'**
+  String offlineNewProposal(String question);
+
+  /// No description provided for @offlineEditProposal.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica della proposta “{question}”'**
+  String offlineEditProposal(String question);
+
+  /// No description provided for @offlineDeleteProposal.
+  ///
+  /// In it, this message translates to:
+  /// **'Eliminazione della proposta “{question}”'**
+  String offlineDeleteProposal(String question);
+
+  /// No description provided for @offlineAddOption.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuova opzione “{name}”'**
+  String offlineAddOption(String name);
+
+  /// No description provided for @offlineDeleteOption.
+  ///
+  /// In it, this message translates to:
+  /// **'Eliminazione dell\'opzione “{name}”'**
+  String offlineDeleteOption(String name);
+
+  /// No description provided for @offlineVote.
+  ///
+  /// In it, this message translates to:
+  /// **'Voto su “{question}”'**
+  String offlineVote(String question);
+
+  /// No description provided for @offlineCloseProposal.
+  ///
+  /// In it, this message translates to:
+  /// **'Chiusura della proposta “{question}”'**
+  String offlineCloseProposal(String question);
+
+  /// No description provided for @offlineReopenProposal.
+  ///
+  /// In it, this message translates to:
+  /// **'Riapertura della proposta “{question}”'**
+  String offlineReopenProposal(String question);
 }
 
 class _AppLocalizationsDelegate

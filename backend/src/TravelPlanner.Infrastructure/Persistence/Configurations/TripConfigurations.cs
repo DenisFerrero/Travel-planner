@@ -148,6 +148,35 @@ public class ChecklistItemConfiguration : IEntityTypeConfiguration<ChecklistItem
     }
 }
 
+public class ProposalConfiguration : IEntityTypeConfiguration<Proposal>
+{
+    public void Configure(EntityTypeBuilder<Proposal> builder)
+    {
+        builder.HasIndex(p => new { p.TripId, p.CreatedAt });
+        builder.Property(p => p.Question).HasMaxLength(Proposal.MaxQuestionLength);
+        builder.HasOne<Trip>().WithMany(t => t.Proposals).HasForeignKey(p => p.TripId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<User>().WithMany().HasForeignKey(p => p.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(p => p.ClosedByUserId).OnDelete(DeleteBehavior.SetNull);
+        // Giornata eliminata o tappa tolta: la proposta resta, senza collegamento.
+        builder.HasOne<TripDay>().WithMany().HasForeignKey(p => p.DayId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<Stop>().WithMany().HasForeignKey(p => p.StopId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasMany(p => p.Options).WithOne().HasForeignKey(o => o.ProposalId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class ProposalOptionConfiguration : IEntityTypeConfiguration<ProposalOption>
+{
+    public void Configure(EntityTypeBuilder<ProposalOption> builder)
+    {
+        builder.HasIndex(o => new { o.ProposalId, o.SortOrder });
+        builder.Property(o => o.Text).HasMaxLength(ProposalOption.MaxTextLength);
+        builder.Property(o => o.Note).HasMaxLength(ProposalOption.MaxNoteLength);
+        builder.Property(o => o.Address).HasMaxLength(300);
+        builder.Property(o => o.Category).HasConversion<string>().HasMaxLength(20);
+        builder.HasOne<User>().WithMany().HasForeignKey(o => o.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 public class AttachmentConfiguration : IEntityTypeConfiguration<Attachment>
 {
     public void Configure(EntityTypeBuilder<Attachment> builder)
@@ -200,6 +229,7 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
         builder.Property(n => n.TripName).HasMaxLength(200);
         builder.Property(n => n.ActorName).HasMaxLength(200);
         builder.Property(n => n.Subject).HasMaxLength(Notification.SubjectMaxLength);
+        builder.Property(n => n.Detail).HasMaxLength(Notification.SubjectMaxLength);
         builder.Property(n => n.Currency).HasMaxLength(3);
         builder.Property(n => n.Amount).HasPrecision(18, 2);
         builder.HasOne<User>().WithMany().HasForeignKey(n => n.UserId).OnDelete(DeleteBehavior.Cascade);

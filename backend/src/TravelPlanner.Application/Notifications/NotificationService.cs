@@ -13,6 +13,7 @@ public record NotificationDto(
     Guid? ActorId,
     string ActorName,
     string? Subject,
+    string? Detail,
     decimal? Amount,
     string? Currency,
     TripRole? Role,
@@ -48,7 +49,7 @@ public class NotificationService(IAppDbContext db, TimeProvider clock)
             .OrderByDescending(n => n.CreatedAt)
             .ThenByDescending(n => n.Id)
             .Take(take + 1)
-            .Select(n => new NotificationDto(n.Id, n.Kind, n.TripId, n.TripName, n.ActorId, n.ActorName, n.Subject, n.Amount, n.Currency, n.Role, n.Count, n.CreatedAt, n.ReadAt != null))
+            .Select(n => new NotificationDto(n.Id, n.Kind, n.TripId, n.TripName, n.ActorId, n.ActorName, n.Subject, n.Detail, n.Amount, n.Currency, n.Role, n.Count, n.CreatedAt, n.ReadAt != null))
             .ToListAsync(ct);
         var hasMore = items.Count > take;
         return new NotificationsPageDto(items.Take(take).ToList(), await CountUnreadAsync(userId, ct), hasMore);
