@@ -628,6 +628,93 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tripSectionDocuments => 'Documents';
 
   @override
+  String get tripSectionPhotos => 'Photos';
+
+  @override
+  String get photosOffTitle => 'Photos not enabled';
+
+  @override
+  String get photosOffBody =>
+      'This server is not connected to Immich: whoever runs it can enable it by following the guide.';
+
+  @override
+  String get photosLoadFailed => 'Couldn’t load the photos.';
+
+  @override
+  String get photosEmptyTitle => 'No photos yet';
+
+  @override
+  String get photosEmptyBody =>
+      'Add the trip’s photos: they go into an Immich album shared with the participants and are sorted here by day and stop.';
+
+  @override
+  String get photosAdd => 'Add photos';
+
+  @override
+  String photosUploading(int done, int total) {
+    return 'Uploading $done of $total…';
+  }
+
+  @override
+  String photosUploaded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos uploaded',
+      one: '1 photo uploaded',
+      zero: 'No photos uploaded',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String photosTooLarge(int count, int mb) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files are',
+      one: '1 file is',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'were',
+      one: 'was',
+    );
+    return '$_temp0 over $mb MB and $_temp1 not uploaded.';
+  }
+
+  @override
+  String get photosOpenImmich => 'Open in Immich';
+
+  @override
+  String photosCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '1 photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get photosHint =>
+      'With the Immich app you can also add photos straight to the shared album: place and time stay those of the shot.';
+
+  @override
+  String get photosElsewhere => 'During the day';
+
+  @override
+  String get photosOutside => 'Outside the trip dates';
+
+  @override
+  String get photosOpenOriginal => 'Open original';
+
+  @override
+  String get photosPlayVideo => 'Watch video';
+
+  @override
   String tripSectionDocumentsCount(int count) {
     return 'Documents ($count)';
   }

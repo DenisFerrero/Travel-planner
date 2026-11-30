@@ -439,6 +439,57 @@
   "tripSectionPlan": "Programma",
   "tripSectionBudget": "Spese",
   "tripSectionDocuments": "Documenti",
+  "tripSectionPhotos": "Foto",
+  "photosOffTitle": "Foto non attive",
+  "photosOffBody": "Questo server non è collegato a Immich: chi lo gestisce può attivarlo seguendo la guida.",
+  "photosLoadFailed": "Non riesco a caricare le foto.",
+  "photosEmptyTitle": "Ancora nessuna foto",
+  "photosEmptyBody": "Aggiungi le foto del viaggio: finiscono in un album Immich condiviso con i partecipanti e qui si ordinano per giornata e tappa.",
+  "photosAdd": "Aggiungi foto",
+  "photosUploading": "Caricamento {done} di {total}…",
+  "@photosUploading": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "photosUploaded": "{count, plural, =0{Nessuna foto caricata} =1{1 foto caricata} other{{count} foto caricate}}",
+  "@photosUploaded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "photosTooLarge": "{count, plural, =1{1 file supera} other{{count} file superano}} i {mb} MB e non {count, plural, =1{è stato caricato} other{sono stati caricati}}.",
+  "@photosTooLarge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "mb": {
+        "type": "int"
+      }
+    }
+  },
+  "photosOpenImmich": "Apri in Immich",
+  "photosCount": "{count, plural, =1{1 foto} other{{count} foto}}",
+  "@photosCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "photosHint": "Con l’app Immich puoi anche aggiungere le foto direttamente all’album condiviso: luogo e ora restano quelli dello scatto.",
+  "photosElsewhere": "Durante la giornata",
+  "photosOutside": "Fuori dalle date del viaggio",
+  "photosOpenOriginal": "Apri l’originale",
+  "photosPlayVideo": "Guarda il video",
   "tripSectionDocumentsCount": "Documenti ({count})",
   "@tripSectionDocumentsCount": {
     "placeholders": {

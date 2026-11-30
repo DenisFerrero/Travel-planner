@@ -103,5 +103,9 @@
   "{0} ha appena modificato {1}: controlla i dati aggiornati e salva di nuovo.": "{0} has just changed {1}: check the updated data and save again.",
   "Formato di esportazione non previsto.": "Unsupported export format.",
   "Un rimborso va da una persona a un'altra.": "A reimbursement goes from one person to another.",
-  "Scegli la giornata in cui copiare le tappe.": "Choose the day to copy the stops into."
+  "Scegli la giornata in cui copiare le tappe.": "Choose the day to copy the stops into.",
+  "Il servizio delle foto non risponde. Riprova tra poco.": "The photo service is not responding. Try again shortly.",
+  "Le foto non sono attive su questo server.": "Photos are not enabled on this server.",
+  "La foto può pesare al massimo {0} MB.": "A photo can be at most {0} MB.",
+  "Si possono caricare solo foto e video.": "Only photos and videos can be uploaded."
 }

@@ -6,6 +6,7 @@ import 'package:travel_planner/core/map/regions.dart';
 import 'package:travel_planner/core/api/api_exception.dart';
 import 'package:travel_planner/features/places/data/place_models.dart';
 import 'package:travel_planner/features/places/data/places_repository.dart';
+import 'package:travel_planner/features/trips/data/photo_models.dart';
 import 'package:travel_planner/features/trips/data/trip_models.dart';
 import 'package:travel_planner/features/trips/data/trips_repository.dart';
 import 'package:travel_planner/features/trips/data/weather_models.dart';
@@ -214,7 +215,7 @@ class FakeTripsRepository implements TripsRepository {
   /// Zone coperte dichiarate dal server finto (vuoto = nessuna, come in un'installazione senza REGIONS).
   final List<CoverageRegion> coverage;
 
-  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false, bool withBudget = false, this.expensesUrl, this.basemapConfig, this.coverage = const [], this.forecast = const TripWeather(available: false)}) {
+  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false, bool withBudget = false, this.expensesUrl, this.basemapConfig, this.coverage = const [], this.forecast = const TripWeather(available: false), this.album = const TripPhotos(available: false)}) {
     if (empty) return;
     if (withBudget) _sampleBudget();
     if (withHotel) _lodgings.add(_Lodging('l-1', sampleHotel, DateTime(2027, 4, 10), 3, notes: 'Check-in dalle 14'));
@@ -241,6 +242,20 @@ class FakeTripsRepository implements TripsRepository {
 
   @override
   Future<TripWeather> weather(String tripId) async => forecast;
+
+  /// Album restituito dal server finto (foto spente per impostazione predefinita).
+  TripPhotos album;
+
+  /// Foto caricate: (viaggio, nome del file, byte).
+  final photoUploads = <(String, String, int)>[];
+
+  @override
+  Future<TripPhotos> photos(String tripId) async => album;
+
+  @override
+  Future<void> uploadPhoto(String tripId, {required List<int> bytes, required String fileName, DateTime? modifiedAt}) async {
+    photoUploads.add((tripId, fileName, bytes.length));
+  }
 
   /// Se impostato, le tratte sono stime con questo motivo (es. 'disabled': routing spento sul server).
   String? estimateReason;

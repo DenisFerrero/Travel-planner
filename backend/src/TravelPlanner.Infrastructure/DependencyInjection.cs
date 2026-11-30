@@ -16,6 +16,8 @@ using TravelPlanner.Infrastructure.Security;
 using TravelPlanner.Infrastructure.Storage;
 using TravelPlanner.Application.Weather;
 using TravelPlanner.Infrastructure.Weather;
+using TravelPlanner.Application.Photos;
+using TravelPlanner.Infrastructure.Photos;
 
 namespace TravelPlanner.Infrastructure;
 
@@ -79,6 +81,16 @@ public static class DependencyInjection
             http.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
             http.Timeout = options.Timeout;
             http.DefaultRequestHeaders.UserAgent.ParseAdd("TravelPlanner/1.0");
+        });
+
+        // Immich (facoltativo, Photos:Enabled): l'utente di servizio possiede gli album dei viaggi.
+        services.AddHttpClient<IPhotoLibrary, ImmichPhotoLibrary>((sp, http) =>
+        {
+            var options = sp.GetRequiredService<IOptions<PhotosOptions>>().Value;
+            http.BaseAddress = new Uri((string.IsNullOrWhiteSpace(options.BaseUrl) ? "http://localhost:2283" : options.BaseUrl).TrimEnd('/') + "/api/");
+            http.Timeout = options.Timeout;
+            if (!string.IsNullOrEmpty(options.ApiKey))
+                http.DefaultRequestHeaders.Add("x-api-key", options.ApiKey);
         });
 
         return services;
