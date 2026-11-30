@@ -14,6 +14,8 @@ using TravelPlanner.Infrastructure.Persistence;
 using TravelPlanner.Infrastructure.Routing;
 using TravelPlanner.Infrastructure.Security;
 using TravelPlanner.Infrastructure.Storage;
+using TravelPlanner.Application.Weather;
+using TravelPlanner.Infrastructure.Weather;
 
 namespace TravelPlanner.Infrastructure;
 
@@ -66,6 +68,15 @@ public static class DependencyInjection
         {
             var options = sp.GetRequiredService<IOptions<GeocodingOptions>>().Value;
             http.BaseAddress = new Uri(options.PhotonBaseUrl.TrimEnd('/') + "/");
+            http.Timeout = options.Timeout;
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("TravelPlanner/1.0");
+        });
+
+        // Open-Meteo: l'istanza pubblica o una self-hosted (Weather:BaseUrl); Weather:Enabled=false lo spegne.
+        services.AddHttpClient<IWeatherProvider, OpenMeteoWeatherProvider>((sp, http) =>
+        {
+            var options = sp.GetRequiredService<IOptions<WeatherOptions>>().Value;
+            http.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
             http.Timeout = options.Timeout;
             http.DefaultRequestHeaders.UserAgent.ParseAdd("TravelPlanner/1.0");
         });

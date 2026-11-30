@@ -8,6 +8,7 @@ import '../../../core/ids.dart';
 import '../../../core/map/basemap.dart';
 import '../../../core/map/regions.dart';
 import 'trip_models.dart';
+import 'weather_models.dart';
 
 final tripsRepositoryProvider = Provider<TripsRepository>((ref) => TripsRepository(ref.watch(apiClientProvider)));
 
@@ -21,6 +22,15 @@ final basemapConfigProvider = FutureProvider<BasemapConfig?>((ref) async => (awa
 
 /// Zone coperte dall'installazione (percorsi reali, mappa dettagliata); vuoto se il server non ne dichiara.
 final regionsProvider = FutureProvider<List<CoverageRegion>>((ref) => ref.watch(tripsRepositoryProvider).regions());
+
+/// Previsioni delle giornate; nullo se non arrivano (il meteo è un di più e non deve dare errori).
+final tripWeatherProvider = FutureProvider.autoDispose.family<TripWeather?, String>((ref, tripId) async {
+  try {
+    return await ref.watch(tripsRepositoryProvider).weather(tripId);
+  } catch (_) {
+    return null;
+  }
+});
 
 /// Le modifiche restituiscono il viaggio completo aggiornato, già con gli orari ricalcolati.
 class TripsRepository {
@@ -158,6 +168,11 @@ class TripsRepository {
   /// Applica un nuovo ordine completo delle tappe.
   Future<Trip> reorderDay(String tripId, String dayId, List<String> stopIds) async =>
       _trip(await callApi(() => _dio.put('/api/trips/$tripId/days/$dayId/order', data: {'stopIds': stopIds})));
+
+  Future<TripWeather> weather(String tripId) async {
+    final response = await callApi(() => _dio.get<Map<String, dynamic>>('/api/trips/$tripId/weather'));
+    return TripWeather.fromJson(response.data!);
+  }
 
   Future<RoutingStatus> routingStatus() async {
     final response = await callApi(() => _dio.get<Map<String, dynamic>>('/api/routing/status'));

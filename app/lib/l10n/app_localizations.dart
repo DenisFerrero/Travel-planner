@@ -1682,6 +1682,84 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 tappa fuori orario di apertura} other{{count} tappe fuori orario di apertura}}'**
   String dayClosed(int count);
 
+  /// No description provided for @weatherClear.
+  ///
+  /// In it, this message translates to:
+  /// **'Sereno'**
+  String get weatherClear;
+
+  /// No description provided for @weatherPartlyCloudy.
+  ///
+  /// In it, this message translates to:
+  /// **'Poco nuvoloso'**
+  String get weatherPartlyCloudy;
+
+  /// No description provided for @weatherCloudy.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuvoloso'**
+  String get weatherCloudy;
+
+  /// No description provided for @weatherFog.
+  ///
+  /// In it, this message translates to:
+  /// **'Nebbia'**
+  String get weatherFog;
+
+  /// No description provided for @weatherDrizzle.
+  ///
+  /// In it, this message translates to:
+  /// **'Pioviggine'**
+  String get weatherDrizzle;
+
+  /// No description provided for @weatherRain.
+  ///
+  /// In it, this message translates to:
+  /// **'Pioggia'**
+  String get weatherRain;
+
+  /// No description provided for @weatherShowers.
+  ///
+  /// In it, this message translates to:
+  /// **'Rovesci'**
+  String get weatherShowers;
+
+  /// No description provided for @weatherSnow.
+  ///
+  /// In it, this message translates to:
+  /// **'Neve'**
+  String get weatherSnow;
+
+  /// No description provided for @weatherThunderstorm.
+  ///
+  /// In it, this message translates to:
+  /// **'Temporale'**
+  String get weatherThunderstorm;
+
+  /// No description provided for @weatherRainChance.
+  ///
+  /// In it, this message translates to:
+  /// **'pioggia {percent}%'**
+  String weatherRainChance(int percent);
+
+  /// No description provided for @weatherAt.
+  ///
+  /// In it, this message translates to:
+  /// **'Previsione per {place}'**
+  String weatherAt(String place);
+
+  /// No description provided for @weatherSource.
+  ///
+  /// In it, this message translates to:
+  /// **'Meteo: {source}'**
+  String weatherSource(String source);
+
+  /// No description provided for @weatherOutdoor.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{Pioggia probabile: valuta di spostare la tappa all’aperto} other{Pioggia probabile: valuta di spostare le {count} tappe all’aperto}}'**
+  String weatherOutdoor(int count);
+
   /// No description provided for @dayOptimize.
   ///
   /// In it, this message translates to:
