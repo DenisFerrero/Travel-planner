@@ -22,8 +22,15 @@ class Settlement {
 
 /// Riepilogo delle spese nella valuta del viaggio. Si calcola sul dispositivo, così funziona anche offline.
 class BudgetSummary {
-  const BudgetSummary({required this.totalCents, required this.byCategory, required this.people, required this.settlements});
+  const BudgetSummary({
+    required this.totalCents,
+    required this.byCategory,
+    required this.people,
+    required this.settlements,
+    required this.reimbursements,
+  });
 
+  /// Totale speso: i rimborsi tra partecipanti non contano.
   final int totalCents;
 
   /// Categorie con spese, dalla più costosa.
@@ -32,6 +39,12 @@ class BudgetSummary {
   /// Partecipanti attuali (anche senza spese) e poi chi non partecipa più ma compare nelle spese.
   final List<PersonBalance> people;
   final List<Settlement> settlements;
+
+  /// Rimborsi già segnati come pagati, dal più recente.
+  final List<Expense> reimbursements;
+
+  /// Conti chiusi: dopo almeno un rimborso nessuno deve più niente.
+  bool get closed => settlements.isEmpty && reimbursements.isNotEmpty;
 
   factory BudgetSummary.of(Trip trip) {
     final people = <String, PersonBalance>{
@@ -42,8 +55,10 @@ class BudgetSummary {
     var total = 0;
     final categories = <ExpenseCategory, int>{};
     for (final e in trip.expenses) {
-      total += e.tripAmountCents;
-      categories.update(e.category, (v) => v + e.tripAmountCents, ifAbsent: () => e.tripAmountCents);
+      if (!e.category.isSettlement) {
+        total += e.tripAmountCents;
+        categories.update(e.category, (v) => v + e.tripAmountCents, ifAbsent: () => e.tripAmountCents);
+      }
       of(e.paidBy).paidCents += e.tripAmountCents;
       for (final (person, cents) in splitEvenly(e.tripAmountCents, e.splitBetween)) {
         of(person).shareCents += cents;
@@ -55,6 +70,7 @@ class BudgetSummary {
       byCategory: [for (final c in categories.entries) (c.key, c.value)]..sort((a, b) => b.$2.compareTo(a.$2)),
       people: people.values.toList(),
       settlements: settle(people.values.toList()),
+      reimbursements: [for (final e in trip.expenses.reversed) if (e.category.isSettlement) e],
     );
   }
 

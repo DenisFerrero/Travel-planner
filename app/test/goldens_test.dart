@@ -6,6 +6,8 @@ import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:travel_planner/features/trips/data/trip_models.dart';
+import 'package:travel_planner/features/trips/application/budget.dart';
 import 'package:travel_planner/core/map/regions.dart';
 import 'package:travel_planner/core/offline/connectivity.dart';
 import 'package:travel_planner/core/offline/offline_interceptor.dart';
@@ -160,6 +162,24 @@ void main() {
       }
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/lodgings_$name.png'));
+    });
+
+    goldenTest('conti chiusi - $name', (tester) async {
+      final trips = FakeTripsRepository(withBudget: true);
+      for (final s in BudgetSummary.of(await trips.get('t-roma')).settlements) {
+        await trips.createExpense('t-roma', ExpenseDraft(
+          description: 'Rimborso', category: ExpenseCategory.settlement, amountCents: s.cents, currency: 'EUR',
+          paidByUserId: s.from.userId, splitBetween: [s.to.userId],
+        ));
+      }
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: trips);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Spese'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Conti chiusi'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/budget_closed_$name.png'));
     });
 
     goldenTest('spese - $name', (tester) async {

@@ -2630,6 +2630,102 @@ abstract class AppLocalizations {
   /// **' dà a '**
   String get budgetGivesTo;
 
+  /// No description provided for @expenseSettlement.
+  ///
+  /// In it, this message translates to:
+  /// **'Rimborso'**
+  String get expenseSettlement;
+
+  /// No description provided for @budgetClosed.
+  ///
+  /// In it, this message translates to:
+  /// **'Conti chiusi'**
+  String get budgetClosed;
+
+  /// No description provided for @budgetClosedHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutti i rimborsi sono stati segnati come pagati.'**
+  String get budgetClosedHint;
+
+  /// No description provided for @budgetReimbursements.
+  ///
+  /// In it, this message translates to:
+  /// **'Rimborsi segnati'**
+  String get budgetReimbursements;
+
+  /// No description provided for @settleOne.
+  ///
+  /// In it, this message translates to:
+  /// **'Segna come pagato'**
+  String get settleOne;
+
+  /// No description provided for @settleAll.
+  ///
+  /// In it, this message translates to:
+  /// **'Segna tutti'**
+  String get settleAll;
+
+  /// No description provided for @settleOneTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Segnare come pagato?'**
+  String get settleOneTitle;
+
+  /// No description provided for @settleAllTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Segnare tutti come pagati?'**
+  String get settleAllTitle;
+
+  /// No description provided for @settleLine.
+  ///
+  /// In it, this message translates to:
+  /// **'{from} ha dato {amount} a {to}'**
+  String settleLine(String from, String amount, String to);
+
+  /// No description provided for @settleHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Il rimborso entra nei saldi (non nel totale speso) e si può annullare.'**
+  String get settleHint;
+
+  /// No description provided for @settleConfirm.
+  ///
+  /// In it, this message translates to:
+  /// **'Segna come pagato'**
+  String get settleConfirm;
+
+  /// No description provided for @settleDone.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{Rimborso segnato} other{{count} rimborsi segnati}}'**
+  String settleDone(int count);
+
+  /// No description provided for @settlementDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Rimborso da {from} a {to}'**
+  String settlementDescription(String from, String to);
+
+  /// No description provided for @settleUndo.
+  ///
+  /// In it, this message translates to:
+  /// **'Annulla il rimborso'**
+  String get settleUndo;
+
+  /// No description provided for @settleUndoTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Annullare il rimborso?'**
+  String get settleUndoTitle;
+
+  /// No description provided for @notifSettlementAdded.
+  ///
+  /// In it, this message translates to:
+  /// **'{actor} ha segnato come pagato: {subject} ({amount})'**
+  String notifSettlementAdded(String actor, String subject, String amount);
+
   /// No description provided for @docWholeTripGroup.
   ///
   /// In it, this message translates to:

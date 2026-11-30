@@ -80,10 +80,16 @@ class BudgetView extends ConsumerWidget {
                 ? add
                 : Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [add, const SizedBox(height: 8), scan]),
       ),
-      const SizedBox(height: 24),
-      _Categories(trip: trip, summary: summary),
+      if (summary.byCategory.isNotEmpty) ...[
+        const SizedBox(height: 24),
+        _Categories(trip: trip, summary: summary),
+      ],
       const SizedBox(height: 28),
       _Balances(trip: trip, summary: summary),
+      if (summary.reimbursements.isNotEmpty) ...[
+        const SizedBox(height: 24),
+        _Reimbursements(trip: trip, summary: summary),
+      ],
     ];
     final list = _ExpenseList(trip: trip);
 
@@ -328,7 +334,7 @@ class _Total extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final people = trip.members.length;
-    final count = trip.expenses.length;
+    final count = trip.expenses.where((e) => !e.category.isSettlement).length;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -411,16 +417,68 @@ class _Categories extends StatelessWidget {
   }
 }
 
+/// Segna come pagati i rimborsi indicati: ciascuno diventa una spesa "rimborso" (anche offline, dalla coda).
+Future<void> recordSettlements(BuildContext context, WidgetRef ref, Trip trip, List<Settlement> settlements) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(settlements.length == 1 ? l10n.settleOneTitle : l10n.settleAllTitle),
+      content: SizedBox(
+        width: 400,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final s in settlements)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(l10n.settleLine(s.from.firstName, Fmt.money(s.cents, trip.currency), s.to.firstName)),
+              ),
+            const SizedBox(height: 8),
+            Text(l10n.settleHint, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.commonCancel)),
+        FilledButton(key: const Key('confirm-settle'), onPressed: () => Navigator.of(context).pop(true), child: Text(l10n.settleConfirm)),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+
+  final controller = ref.read(tripControllerProvider(trip.id).notifier);
+  for (final s in settlements) {
+    final draft = ExpenseDraft(
+      description: l10n.settlementDescription(s.from.firstName, s.to.firstName),
+      category: ExpenseCategory.settlement,
+      amountCents: s.cents,
+      currency: trip.currency,
+      paidByUserId: s.from.userId,
+      splitBetween: [s.to.userId],
+    );
+    final error = await controller.mutate((r) => r.createExpense(trip.id, draft, id: newId()));
+    if (error != null) {
+      if (context.mounted) showMessage(context, error);
+      return;
+    }
+  }
+  if (context.mounted) showMessage(context, l10n.settleDone(settlements.length));
+}
+
 /// Saldo di ciascuno e pagamenti che pareggiano i conti.
-class _Balances extends StatelessWidget {
+class _Balances extends ConsumerWidget {
   const _Balances({required this.trip, required this.summary});
 
   final Trip trip;
   final BudgetSummary summary;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
+    // Si segna solo tra partecipanti attuali (il server non accetta chi ha lasciato il viaggio).
+    bool canRecord(Settlement s) => trip.role.canEdit && s.from.isMember && s.to.isMember;
+    final recordable = [for (final s in summary.settlements) if (canRecord(s)) s];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -471,11 +529,31 @@ class _Balances extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(summary.settlements.isEmpty ? l10n.budgetSettled : l10n.budgetToSettle, style: textTheme.titleSmall),
+              Row(
+                children: [
+                  if (summary.closed) ...[const Icon(Icons.verified_outlined, size: 20, color: AppColors.water), const SizedBox(width: 6)],
+                  Expanded(
+                    child: Text(
+                      summary.closed
+                          ? l10n.budgetClosed
+                          : summary.settlements.isEmpty
+                              ? l10n.budgetSettled
+                              : l10n.budgetToSettle,
+                      style: textTheme.titleSmall,
+                    ),
+                  ),
+                  if (recordable.length > 1)
+                    TextButton(
+                      key: const Key('settle-all'),
+                      onPressed: () => recordSettlements(context, ref, trip, recordable),
+                      child: Text(l10n.settleAll),
+                    ),
+                ],
+              ),
               if (summary.settlements.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: Text(l10n.budgetNobodyOwes, style: textTheme.bodyMedium),
+                  child: Text(summary.closed ? l10n.budgetClosedHint : l10n.budgetNobodyOwes, style: textTheme.bodyMedium),
                 ),
               for (final s in summary.settlements)
                 Padding(
@@ -501,12 +579,81 @@ class _Balances extends StatelessWidget {
                         ),
                       ),
                       Text(Fmt.money(s.cents, trip.currency), style: textTheme.titleSmall),
+                      if (canRecord(s))
+                        IconButton(
+                          key: Key('settle-${s.from.userId}-${s.to.userId}'),
+                          tooltip: l10n.settleOne,
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => recordSettlements(context, ref, trip, [s]),
+                          icon: const Icon(Icons.check_circle_outline, color: AppColors.inkSoft),
+                        ),
                     ],
                   ),
                 ),
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Rimborsi già segnati: chi ha dato quanto a chi. Si possono annullare.
+class _Reimbursements extends ConsumerWidget {
+  const _Reimbursements({required this.trip, required this.summary});
+
+  final Trip trip;
+  final BudgetSummary summary;
+
+  Future<void> _undo(BuildContext context, WidgetRef ref, Expense e) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.settleUndoTitle),
+        content: Text(l10n.settleLine(e.paidBy.firstName, Fmt.money(e.tripAmountCents, trip.currency), e.splitBetween.first.firstName)),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.commonCancel)),
+          FilledButton(key: const Key('confirm-undo-settle'), onPressed: () => Navigator.of(context).pop(true), child: Text(l10n.settleUndo)),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final error = await ref.read(tripControllerProvider(trip.id).notifier).mutate((r) => r.deleteExpense(trip.id, e.id));
+    if (error != null && context.mounted) showMessage(context, error);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.budgetReimbursements, style: textTheme.titleMedium),
+        const SizedBox(height: 4),
+        for (final e in summary.reimbursements)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                const Icon(Icons.handshake_outlined, size: 20, color: AppColors.water),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    l10n.settleLine(e.paidBy.firstName, Fmt.money(e.tripAmountCents, trip.currency), e.splitBetween.isEmpty ? '' : e.splitBetween.first.firstName),
+                    style: textTheme.bodyMedium,
+                  ),
+                ),
+                if (trip.role.canEdit)
+                  IconButton(
+                    key: Key('undo-settle-${e.id}'),
+                    tooltip: l10n.settleUndo,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _undo(context, ref, e),
+                    icon: const Icon(Icons.undo, size: 20, color: AppColors.muted),
+                  ),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -542,21 +689,22 @@ class _ExpenseList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final spending = [for (final e in trip.expenses) if (!e.category.isSettlement) e];
     final groups = <(String, List<Expense>)>[
       for (final (i, day) in trip.days.indexed)
-        if (trip.expenses.any((e) => e.dayId == day.id))
+        if (spending.any((e) => e.dayId == day.id))
           (
             l10n.docLinkDay(i + 1, Fmt.shortDate(day.date)),
             [
-              for (final e in trip.expenses)
+              for (final e in spending)
                 if (e.dayId == day.id) e,
             ],
           ),
-      if (trip.expenses.any((e) => e.dayId == null || trip.days.every((d) => d.id != e.dayId)))
+      if (spending.any((e) => e.dayId == null || trip.days.every((d) => d.id != e.dayId)))
         (
           l10n.docWholeTrip,
           [
-            for (final e in trip.expenses)
+            for (final e in spending)
               if (e.dayId == null || trip.days.every((d) => d.id != e.dayId)) e,
           ],
         ),
@@ -1018,7 +1166,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final c in ExpenseCategory.values)
+              for (final c in ExpenseCategory.spending)
                 ChoiceChip(
                   avatar: Icon(c.icon, size: 18, color: _category == c ? Colors.white : c.color),
                   label: Text(c.label),
