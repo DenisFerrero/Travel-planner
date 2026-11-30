@@ -1,0 +1,65 @@
+/// Foto o video dell'album del viaggio, con la giornata e la tappa in cui è stato scattato (se si capisce).
+/// Gli indirizzi sono assoluti e firmati: si aprono senza token.
+class TripPhoto {
+  const TripPhoto({
+    required this.id,
+    this.isVideo = false,
+    this.takenAt,
+    this.latitude,
+    this.longitude,
+    this.width,
+    this.height,
+    this.dayId,
+    this.stopId,
+    required this.thumbnailUrl,
+    required this.previewUrl,
+    required this.originalUrl,
+  });
+
+  final String id;
+  final bool isVideo;
+
+  /// Ora locale dello scatto.
+  final DateTime? takenAt;
+  final double? latitude;
+  final double? longitude;
+  final int? width;
+  final int? height;
+  final String? dayId;
+  final String? stopId;
+  final String thumbnailUrl;
+  final String previewUrl;
+  final String originalUrl;
+
+  factory TripPhoto.fromJson(Map<String, dynamic> json, String baseUrl) => TripPhoto(
+        id: json['id'] as String,
+        isVideo: json['isVideo'] as bool? ?? false,
+        takenAt: json['takenAt'] == null ? null : DateTime.parse((json['takenAt'] as String).replaceFirst(RegExp(r'(Z|[+-]\d\d:\d\d)$'), '')),
+        latitude: (json['latitude'] as num?)?.toDouble(),
+        longitude: (json['longitude'] as num?)?.toDouble(),
+        width: json['width'] as int?,
+        height: json['height'] as int?,
+        dayId: json['dayId'] as String?,
+        stopId: json['stopId'] as String?,
+        thumbnailUrl: '$baseUrl${json['thumbnailUrl']}',
+        previewUrl: '$baseUrl${json['previewUrl']}',
+        originalUrl: '$baseUrl${json['originalUrl']}',
+      );
+}
+
+/// Foto del viaggio. [available] falso = il server non ha Immich; [albumUrl] nullo finché nessuno carica una foto.
+class TripPhotos {
+  const TripPhotos({required this.available, this.albumUrl, this.maxBytes = 25 * 1024 * 1024, this.photos = const []});
+
+  final bool available;
+  final String? albumUrl;
+  final int maxBytes;
+  final List<TripPhoto> photos;
+
+  factory TripPhotos.fromJson(Map<String, dynamic> json, String baseUrl) => TripPhotos(
+        available: json['available'] as bool? ?? false,
+        albumUrl: json['albumUrl'] as String?,
+        maxBytes: json['maxBytes'] as int? ?? 25 * 1024 * 1024,
+        photos: [for (final p in json['photos'] as List<dynamic>? ?? const []) TripPhoto.fromJson(p as Map<String, dynamic>, baseUrl)],
+      );
+}

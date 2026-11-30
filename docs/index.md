@@ -35,6 +35,7 @@ pubblici. Il viaggio si modifica insieme in tempo reale e resta consultabile anc
 - **Collaborazione** in tempo reale, con ruoli e gestione dei conflitti.
 - **Offline** su Android: viaggi, modifiche in coda e mappe scaricate.
 - **Spese e documenti** del viaggio, con i conti già pareggiati.
+- **Foto** del viaggio in un album [Immich](foto.md) condiviso, ordinate per giornata e tappa.
 - **Duplica** un viaggio o copia una giornata per usarli come modello.
 - **Meteo** delle giornate dei prossimi 16 giorni, con l'avviso per le tappe all'aperto.
 - **Esportazione** in PDF, calendario (.ics) e tracce GPX.

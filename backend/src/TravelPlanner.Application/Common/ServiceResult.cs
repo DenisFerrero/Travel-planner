@@ -6,6 +6,9 @@ public enum ServiceError
     Conflict,
     Validation,
     Forbidden,
+
+    /// <summary>Un servizio esterno necessario non risponde.</summary>
+    Unavailable,
 }
 
 /// <summary>Esito di un'operazione applicativa: valore, oppure errore con eventuali messaggi per campo.</summary>
@@ -16,6 +19,8 @@ public record ServiceResult<T>(T? Value, ServiceError? Error = null, Dictionary<
     public static ServiceResult<T> NotFound() => new(default, ServiceError.NotFound);
 
     public static ServiceResult<T> Forbidden() => new(default, ServiceError.Forbidden);
+
+    public static ServiceResult<T> Unavailable(string message) => new(default, ServiceError.Unavailable, Message: message);
 
     public static ServiceResult<T> Conflict(string message) => new(default, ServiceError.Conflict, Message: message);
 

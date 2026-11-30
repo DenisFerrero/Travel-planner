@@ -13,6 +13,7 @@ using TravelPlanner.Api.Endpoints;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Auth;
 using TravelPlanner.Application.Users;
+using TravelPlanner.Application.Photos;
 using TravelPlanner.Application.Weather;
 using TravelPlanner.Domain.Users;
 
@@ -44,6 +45,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Auth:BootstrapAdmins:0", BootstrapAdminEmail);
         builder.UseSetting("Storage:RootPath", StorageRoot);
         builder.UseSetting("Attachments:MaxBytes", MaxAttachmentBytes.ToString());
+        builder.UseSetting("Photos:Enabled", "true");
+        builder.UseSetting("Photos:PublicUrl", "https://foto.example");
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IEmailSender>();
@@ -54,12 +57,16 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<IGeocodingService>(Geocoding);
             services.RemoveAll<IWeatherProvider>();
             services.AddSingleton<IWeatherProvider>(Weather);
+            services.RemoveAll<IPhotoLibrary>();
+            services.AddSingleton<IPhotoLibrary>(Photos);
         });
     }
 
     public FakeGeocodingService Geocoding { get; } = new();
 
     public FakeWeatherProvider Weather { get; } = new();
+
+    public FakePhotoLibrary Photos { get; } = new();
 
     /// <summary>Registra un nuovo utente, effettua l'accesso e restituisce un client autenticato.</summary>
     public async Task<HttpClient> CreateUserClientAsync()

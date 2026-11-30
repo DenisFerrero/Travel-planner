@@ -59,6 +59,11 @@ passa a stime dichiarate come tali e riprova da sola; la ricerca dei luoghi ripi
 viaggio), raggruppa le giornate per zona e chiede a `IWeatherProvider` (Open-Meteo) un intervallo di date per
 zona, con cache in memoria. L'app tiene la risposta nella cache offline come le altre letture.
 
+**Foto.** `PhotoService` usa `IPhotoLibrary` (Immich con la chiave API di un utente di servizio): l'album del
+viaggio nasce al primo caricamento (`trips.photo_album_id`) ed è condiviso con gli account Immich dei partecipanti.
+L'elenco attribuisce giornata e tappa da ora locale e posizione dello scatto; miniature e originali passano
+dall'API con link firmati a scadenza arrotondata, così le immagini restano in cache.
+
 **Rimborsi.** Un rimborso è una spesa di categoria `Settlement` pagata da chi restituisce e divisa solo con chi
 riceve: così passa per la stessa API, la coda offline e il registro modifiche delle spese. I saldi la contano, il
 totale speso e le categorie no.

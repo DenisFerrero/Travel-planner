@@ -7,6 +7,7 @@ import '../../../core/formatting.dart';
 import '../../../core/ids.dart';
 import '../../../core/map/basemap.dart';
 import '../../../core/map/regions.dart';
+import 'photo_models.dart';
 import 'trip_models.dart';
 import 'weather_models.dart';
 
@@ -31,6 +32,9 @@ final tripWeatherProvider = FutureProvider.autoDispose.family<TripWeather?, Stri
     return null;
   }
 });
+
+/// Foto dell'album Immich del viaggio.
+final tripPhotosProvider = FutureProvider.autoDispose.family<TripPhotos, String>((ref, tripId) => ref.watch(tripsRepositoryProvider).photos(tripId));
 
 /// Le modifiche restituiscono il viaggio completo aggiornato, già con gli orari ricalcolati.
 class TripsRepository {
@@ -176,6 +180,20 @@ class TripsRepository {
   /// Applica un nuovo ordine completo delle tappe.
   Future<Trip> reorderDay(String tripId, String dayId, List<String> stopIds) async =>
       _trip(await callApi(() => _dio.put('/api/trips/$tripId/days/$dayId/order', data: {'stopIds': stopIds})));
+
+  Future<TripPhotos> photos(String tripId) async {
+    final response = await callApi(() => _dio.get<Map<String, dynamic>>('/api/trips/$tripId/photos'));
+    return TripPhotos.fromJson(response.data!, apiBaseUrl);
+  }
+
+  /// Carica una foto o un video nell'album del viaggio (che il server crea al primo caricamento).
+  Future<void> uploadPhoto(String tripId, {required List<int> bytes, required String fileName, DateTime? modifiedAt}) =>
+      callApi(() => _dio.post('/api/trips/$tripId/photos',
+          data: FormData.fromMap({
+            'file': MultipartFile.fromBytes(bytes, filename: fileName),
+            if (modifiedAt != null) 'modifiedAt': modifiedAt.toUtc().toIso8601String(),
+          }),
+          options: Options(sendTimeout: const Duration(minutes: 5), receiveTimeout: const Duration(minutes: 2))));
 
   Future<TripWeather> weather(String tripId) async {
     final response = await callApi(() => _dio.get<Map<String, dynamic>>('/api/trips/$tripId/weather'));
