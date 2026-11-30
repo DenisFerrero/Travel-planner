@@ -351,7 +351,7 @@ class _AttachmentDialogState extends ConsumerState<_AttachmentDialog> {
           children: [
             Row(
               children: [
-                const Icon(Icons.insert_drive_file_outlined, color: AppColors.water),
+                Icon(Icons.insert_drive_file_outlined, color: AppColors.water),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

@@ -201,7 +201,7 @@ class _MemberRow extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           roleLabel,
-                          const Icon(Icons.arrow_drop_down, color: AppColors.muted),
+                          Icon(Icons.arrow_drop_down, color: AppColors.muted),
                         ],
                       ),
                     ),

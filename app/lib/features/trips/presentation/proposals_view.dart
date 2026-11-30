@@ -363,7 +363,7 @@ class _OptionRow extends StatelessWidget {
                       tooltip: l10n.proposalRemoveOption,
                       visualDensity: VisualDensity.compact,
                       onPressed: onRemove,
-                      icon: const Icon(Icons.close, size: 18, color: AppColors.muted),
+                      icon: Icon(Icons.close, size: 18, color: AppColors.muted),
                     ),
             ),
           ],
@@ -814,7 +814,7 @@ class ProposalsBanner extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
             child: Row(
               children: [
-                const Icon(Icons.how_to_vote_outlined, size: 20, color: AppColors.attention),
+                Icon(Icons.how_to_vote_outlined, size: 20, color: AppColors.attention),
                 const SizedBox(width: 10),
                 Expanded(child: Text(l10n.proposalsBanner(open), style: Theme.of(context).textTheme.bodyMedium)),
                 TextButton(onPressed: onOpen, child: Text(l10n.proposalsBannerAction)),

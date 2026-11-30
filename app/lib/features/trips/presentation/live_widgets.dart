@@ -9,7 +9,7 @@ import '../data/trip_realtime.dart';
 
 /// Colore stabile di un partecipante (stesso colore in testata, elenco giornate e striscia).
 Color memberColor(Trip trip, String userId) {
-  const palette = [AppColors.water, AppColors.inkSoft, Color(0xFF8C5E14), Color(0xFF5A6B91)];
+  final palette = [AppColors.water, AppColors.inkSoft, Color(0xFF8C5E14), Color(0xFF5A6B91)];
   final index = trip.members.indexWhere((m) => m.userId == userId);
   return palette[(index < 0 ? 0 : index) % palette.length];
 }

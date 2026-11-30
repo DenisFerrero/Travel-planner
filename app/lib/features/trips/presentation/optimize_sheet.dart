@@ -272,7 +272,7 @@ class _Verdict extends StatelessWidget {
                 children: [
                   Expanded(child: Text(label, style: textTheme.bodyMedium)),
                   Text(before, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted, decoration: TextDecoration.lineThrough)),
-                  const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Icon(Icons.arrow_forward, size: 16, color: AppColors.muted)),
+                  Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Icon(Icons.arrow_forward, size: 16, color: AppColors.muted)),
                   Text(after, style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
                 ],
               ),

@@ -140,7 +140,7 @@ class DayMap extends ConsumerWidget {
               margin: const EdgeInsets.all(6),
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(color: AppColors.surface.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(4)),
-              child: Text(credits.join(' · '), style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+              child: Text(credits.join(' · '), style: TextStyle(fontSize: 11, color: AppColors.muted)),
             ),
           ),
       ],

@@ -118,9 +118,9 @@ class LegRow extends StatelessWidget {
                         if (leg.isEstimate || leg.indicative)
                           Tooltip(
                             message: leg.isEstimate ? estimateExplanation(leg.estimateReason) : l10n.legIndicativeTimes,
-                            child: const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Icon(Icons.info_outline, size: 18, color: AppColors.muted)),
+                            child: Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Icon(Icons.info_outline, size: 18, color: AppColors.muted)),
                           ),
-                        if (onTap != null) const Icon(Icons.chevron_right, color: AppColors.muted),
+                        if (onTap != null) Icon(Icons.chevron_right, color: AppColors.muted),
                       ],
                     ),
                   ),

@@ -23,7 +23,7 @@ class DeviceNotificationsSection extends ConsumerWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const Icon(Icons.info_outline, size: 20, color: AppColors.attention),
+          Icon(Icons.info_outline, size: 20, color: AppColors.attention),
           const SizedBox(width: 10),
           Expanded(child: Text(text, style: textTheme.bodySmall)),
           const SizedBox(width: 8),

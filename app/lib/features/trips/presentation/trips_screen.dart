@@ -81,7 +81,7 @@ class _TripCard extends StatelessWidget {
     final inProgress = !today.isBefore(trip.startDate) && !today.isAfter(trip.endDate);
     return Material(
       color: AppColors.surface,
-      shape: RoundedRectangleBorder(side: const BorderSide(color: AppColors.contour), borderRadius: BorderRadius.circular(8)),
+      shape: RoundedRectangleBorder(side: BorderSide(color: AppColors.contour), borderRadius: BorderRadius.circular(8)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => context.go('/trips/${trip.id}'),
@@ -121,7 +121,7 @@ class _TripCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(right: 12),
                 child: Icon(Icons.chevron_right, color: AppColors.muted),
               ),
@@ -143,7 +143,7 @@ class _DateStub extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: 76,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.ink,
         border: Border(right: BorderSide(color: AppColors.trail, width: 4)),
       ),
