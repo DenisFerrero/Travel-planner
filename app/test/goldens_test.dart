@@ -206,7 +206,7 @@ void main() {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: trips);
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Spese'));
+      await tester.tap(findSection('Spese'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Conti chiusi'));
       await tester.pumpAndSettle();
@@ -249,7 +249,7 @@ void main() {
       platform.images.addAll(await photoTiles(tester));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Foto').evaluate().isEmpty ? find.text('Foto') : find.byTooltip('Foto'));
+      await tester.tap(findSection('Foto'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/photos_$name.png'));
     });
@@ -261,7 +261,7 @@ void main() {
       platform.images.addAll(await photoTiles(tester));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Foto').evaluate().isEmpty ? find.text('Foto') : find.byTooltip('Foto'));
+      await tester.tap(findSection('Foto'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Mappa').evaluate().isEmpty ? find.text('Mappa') : find.byTooltip('Mappa'));
       await tester.pumpAndSettle();
@@ -273,9 +273,34 @@ void main() {
           trips: FakeTripsRepository(withHotel: true, withBudget: true, expensesUrl: 'https://tricount.com/tRomaPrimavera2027'));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Spese'));
+      await tester.tap(findSection('Spese'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/budget_$name.png'));
+    });
+
+    goldenTest('liste da fare - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withChecklist: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(findSection('Liste'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/checklist_$name.png'));
+    });
+
+    goldenTest('liste bagagli - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withChecklist: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(findSection('Liste'));
+      await tester.pumpAndSettle();
+      // Su schermi larghi le due liste sono già affiancate: si apre il dettaglio di una voce.
+      if (find.byKey(const Key('checklist-kind')).evaluate().isNotEmpty) {
+        await tester.tap(find.text('Bagagli'));
+      } else {
+        await tester.tap(find.text('Documento d’identità'));
+      }
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/checklist_packing_$name.png'));
     });
 
     goldenTest('mappa offline da scaricare - $name', (tester) async {
@@ -306,7 +331,7 @@ void main() {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Spese'));
+      await tester.tap(findSection('Spese'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/budget_empty_$name.png'));
     });
@@ -315,7 +340,7 @@ void main() {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withBudget: true));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Spese'));
+      await tester.tap(findSection('Spese'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('add-expense')));
       await tester.pumpAndSettle();
@@ -335,7 +360,7 @@ void main() {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withBudget: true));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Spese'));
+      await tester.tap(findSection('Spese'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('add-expense')));
       await tester.pumpAndSettle();
@@ -355,7 +380,7 @@ void main() {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withBudget: true));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Spese'));
+      await tester.tap(findSection('Spese'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('add-expense')));
       await tester.pumpAndSettle();
@@ -378,7 +403,7 @@ void main() {
       scanner.receipt = await receiptWithPhoto(tester);
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Spese'));
+      await tester.tap(findSection('Spese'));
       await tester.pumpAndSettle();
       if (name == 'mobile') {
         await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/budget_receipt_$name.png'));
@@ -392,7 +417,7 @@ void main() {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withBudget: true));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(size == mobileSize ? 'Documenti' : 'Documenti (3)'));
+      await tester.tap(findSection(size == mobileSize ? 'Documenti' : 'Documenti (3)'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/documents_$name.png'));
     });
@@ -620,7 +645,7 @@ void main() {
           trips: FakeTripsRepository(withHotel: true, withBudget: true, expensesUrl: 'https://tricount.com/tRomaPrimavera2027'));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Expenses'));
+      await tester.tap(findSection('Expenses'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/en_budget_$name.png'));
     });
@@ -643,9 +668,19 @@ void main() {
           trips: FakeTripsRepository(withHotel: true, withBudget: true, expensesUrl: 'https://tricount.com/tRomaPrimavera2027'));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Gastos'));
+      await tester.tap(findSection('Gastos'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/es_budget_$name.png'));
+    });
+
+    goldenTest('liste spagnolo - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), locale: const Locale('es'),
+          trips: FakeTripsRepository(withHotel: true, withChecklist: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(findSection('Listas'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/es_checklist_$name.png'));
     });
   }
 }

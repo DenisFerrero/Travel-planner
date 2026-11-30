@@ -468,6 +468,89 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.ToTable("attachments", (string)null);
                 });
 
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.ChecklistItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AssigneeUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assignee_user_id");
+
+                    b.PrimitiveCollection<List<Guid>>("CheckedBy")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("checked_by");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTimeOffset?>("DoneAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("done_at");
+
+                    b.Property<Guid?>("DoneByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("done_by_user_id");
+
+                    b.Property<DateOnly?>("DueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("due_date");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("notes");
+
+                    b.Property<bool>("PerPerson")
+                        .HasColumnType("boolean")
+                        .HasColumnName("per_person");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("text");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trip_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_checklist_items");
+
+                    b.HasIndex("AssigneeUserId")
+                        .HasDatabaseName("ix_checklist_items_assignee_user_id");
+
+                    b.HasIndex("CreatedByUserId")
+                        .HasDatabaseName("ix_checklist_items_created_by_user_id");
+
+                    b.HasIndex("DoneByUserId")
+                        .HasDatabaseName("ix_checklist_items_done_by_user_id");
+
+                    b.HasIndex("TripId", "Kind", "SortOrder")
+                        .HasDatabaseName("ix_checklist_items_trip_id_kind_sort_order");
+
+                    b.ToTable("checklist_items", (string)null);
+                });
+
             modelBuilder.Entity("TravelPlanner.Domain.Trips.Expense", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1117,6 +1200,35 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.Navigation("UploadedBy");
                 });
 
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.ChecklistItem", b =>
+                {
+                    b.HasOne("TravelPlanner.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("AssigneeUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_checklist_items_users_assignee_user_id");
+
+                    b.HasOne("TravelPlanner.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_checklist_items_users_created_by_user_id");
+
+                    b.HasOne("TravelPlanner.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("DoneByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_checklist_items_users_done_by_user_id");
+
+                    b.HasOne("TravelPlanner.Domain.Trips.Trip", null)
+                        .WithMany("Checklist")
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_checklist_items_trips_trip_id");
+                });
+
             modelBuilder.Entity("TravelPlanner.Domain.Trips.Expense", b =>
                 {
                     b.HasOne("TravelPlanner.Domain.Users.User", null)
@@ -1263,6 +1375,8 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("TravelPlanner.Domain.Trips.Trip", b =>
                 {
                     b.Navigation("Attachments");
+
+                    b.Navigation("Checklist");
 
                     b.Navigation("Days");
 

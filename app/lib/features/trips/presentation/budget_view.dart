@@ -1212,7 +1212,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
           if (widget.expense != null) IconButton(tooltip: l10n.expenseDelete, onPressed: _busy ? null : _delete, icon: const Icon(Icons.delete_outline)),
           Padding(
             padding: const EdgeInsets.only(right: 12),
-            child: FilledButton(key: const Key('save-expense'), onPressed: _busy ? null : _save, child: const Text('Salva')),
+            child: FilledButton(key: const Key('save-expense'), onPressed: _busy ? null : _save, child: Text(l10n.commonSave)),
           ),
         ],
       ),

@@ -38,6 +38,8 @@ public interface IAppDbContext
 
     DbSet<Attachment> Attachments { get; }
 
+    DbSet<ChecklistItem> ChecklistItems { get; }
+
     DbSet<TripChange> TripChanges { get; }
 
     DbSet<RouteCacheEntry> RouteCache { get; }

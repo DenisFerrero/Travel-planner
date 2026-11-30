@@ -3477,6 +3477,204 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'{count, plural, =1{1 foto senza posizione non è sulla mappa.} other{{count} foto senza posizione non sono sulla mappa.}}'**
   String photosWithoutPosition(int count);
+
+  /// No description provided for @tripSectionLists.
+  ///
+  /// In it, this message translates to:
+  /// **'Liste'**
+  String get tripSectionLists;
+
+  /// No description provided for @checklistTodo.
+  ///
+  /// In it, this message translates to:
+  /// **'Da fare'**
+  String get checklistTodo;
+
+  /// No description provided for @checklistPacking.
+  ///
+  /// In it, this message translates to:
+  /// **'Bagagli'**
+  String get checklistPacking;
+
+  /// No description provided for @checklistProgress.
+  ///
+  /// In it, this message translates to:
+  /// **'{done} di {total}'**
+  String checklistProgress(int done, int total);
+
+  /// No description provided for @checklistAddTodo.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi una cosa da fare'**
+  String get checklistAddTodo;
+
+  /// No description provided for @checklistAddPacking.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi qualcosa da portare'**
+  String get checklistAddPacking;
+
+  /// No description provided for @checklistMoreDetails.
+  ///
+  /// In it, this message translates to:
+  /// **'Altri dettagli'**
+  String get checklistMoreDetails;
+
+  /// No description provided for @checklistEmptyTodo.
+  ///
+  /// In it, this message translates to:
+  /// **'Prenotazioni, biglietti, assicurazione: scrivi qui cosa c\'è da fare e dividetevi i compiti.'**
+  String get checklistEmptyTodo;
+
+  /// No description provided for @checklistEmptyPacking.
+  ///
+  /// In it, this message translates to:
+  /// **'Ancora niente in valigia. Una voce “per ognuno”, come il documento d\'identità, la spunta ciascuno per sé.'**
+  String get checklistEmptyPacking;
+
+  /// No description provided for @checklistEmptyReadOnly.
+  ///
+  /// In it, this message translates to:
+  /// **'La lista è ancora vuota.'**
+  String get checklistEmptyReadOnly;
+
+  /// No description provided for @checklistPerPerson.
+  ///
+  /// In it, this message translates to:
+  /// **'Per ognuno'**
+  String get checklistPerPerson;
+
+  /// No description provided for @checklistPerPersonHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Ognuno la spunta per sé, come il documento d\'identità.'**
+  String get checklistPerPersonHint;
+
+  /// No description provided for @checklistPerPersonCount.
+  ///
+  /// In it, this message translates to:
+  /// **'Per ognuno: {done} di {total}'**
+  String checklistPerPersonCount(int done, int total);
+
+  /// No description provided for @checklistAssignee.
+  ///
+  /// In it, this message translates to:
+  /// **'Se ne occupa {name}'**
+  String checklistAssignee(String name);
+
+  /// No description provided for @checklistDue.
+  ///
+  /// In it, this message translates to:
+  /// **'Entro {date}'**
+  String checklistDue(String date);
+
+  /// No description provided for @checklistDoneBy.
+  ///
+  /// In it, this message translates to:
+  /// **'Fatto da {name}'**
+  String checklistDoneBy(String name);
+
+  /// No description provided for @checklistNew.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuova voce'**
+  String get checklistNew;
+
+  /// No description provided for @checklistEdit.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica voce'**
+  String get checklistEdit;
+
+  /// No description provided for @checklistText.
+  ///
+  /// In it, this message translates to:
+  /// **'Voce'**
+  String get checklistText;
+
+  /// No description provided for @checklistAssigneeLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Chi se ne occupa'**
+  String get checklistAssigneeLabel;
+
+  /// No description provided for @checklistNobody.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuno in particolare'**
+  String get checklistNobody;
+
+  /// No description provided for @checklistDueLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Scadenza'**
+  String get checklistDueLabel;
+
+  /// No description provided for @checklistNoDue.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna scadenza'**
+  String get checklistNoDue;
+
+  /// No description provided for @checklistDelete.
+  ///
+  /// In it, this message translates to:
+  /// **'Elimina voce'**
+  String get checklistDelete;
+
+  /// No description provided for @checklistDeleted.
+  ///
+  /// In it, this message translates to:
+  /// **'“{name}” eliminata dalle liste'**
+  String checklistDeleted(String name);
+
+  /// No description provided for @checklistErrText.
+  ///
+  /// In it, this message translates to:
+  /// **'Scrivi la voce.'**
+  String get checklistErrText;
+
+  /// No description provided for @offlineNewChecklistItem.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuova voce “{name}”'**
+  String offlineNewChecklistItem(String name);
+
+  /// No description provided for @offlineEditChecklistItem.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica della voce “{name}”'**
+  String offlineEditChecklistItem(String name);
+
+  /// No description provided for @offlineDeleteChecklistItem.
+  ///
+  /// In it, this message translates to:
+  /// **'Eliminazione della voce “{name}”'**
+  String offlineDeleteChecklistItem(String name);
+
+  /// No description provided for @offlineCheckItem.
+  ///
+  /// In it, this message translates to:
+  /// **'Spunta di “{name}”'**
+  String offlineCheckItem(String name);
+
+  /// No description provided for @offlineUncheckItem.
+  ///
+  /// In it, this message translates to:
+  /// **'Spunta tolta da “{name}”'**
+  String offlineUncheckItem(String name);
+
+  /// No description provided for @offlineReorderChecklist.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuovo ordine della lista'**
+  String get offlineReorderChecklist;
+
+  /// No description provided for @notifChecklistAssigned.
+  ///
+  /// In it, this message translates to:
+  /// **'{actor} ti ha affidato “{subject}”'**
+  String notifChecklistAssigned(String actor, String subject);
 }
 
 class _AppLocalizationsDelegate

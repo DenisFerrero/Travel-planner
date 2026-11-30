@@ -18,18 +18,20 @@ Map<String, dynamic> mutableJson(Object? json) => jsonDecode(jsonEncode(json)) a
 final _stopPath = RegExp(r'^/api/trips/([^/]+)/stops/([^/]+)$');
 final _dayPath = RegExp(r'^/api/trips/([^/]+)/days/([^/]+)$');
 final _expensesPath = RegExp(r'^/api/trips/([^/]+)/expenses(?:/([^/]+))?$');
+final _checklistPath = RegExp(r'^/api/trips/([^/]+)/checklist(?:/([^/]+)(?:/done/([^/]+))?)?$');
 
 /// Viaggio interessato da una modifica, se il percorso è di un viaggio.
 String? tripOfPath(String path) => RegExp(r'^/api/trips/([^/]+)/').firstMatch(path)?.group(1);
 
 /// Applica offline una modifica al viaggio salvato. Sono possibili solo quelle che non richiedono di ricalcolare
-/// i percorsi: dettagli di una tappa, titolo/note/ora di partenza della giornata, eliminazione di una tappa, spese.
+/// i percorsi: dettagli di una tappa, titolo/note/ora di partenza della giornata, eliminazione di una tappa, spese, liste.
 /// Restituisce null se la modifica richiede la connessione.
 OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String path, Map<String, dynamic>? body) {
   final trip = mutableJson(cachedTrip);
   final days = [for (final d in trip['days'] as List) d as Map<String, dynamic>];
 
   if (_expensesPath.firstMatch(path) case final m?) return _expenseOffline(trip, method, m.group(2), body);
+  if (_checklistPath.firstMatch(path) case final m?) return _checklistOffline(trip, method, m.group(2), m.group(3), body);
 
   if (_stopPath.firstMatch(path) case final m?) {
     final stopId = m.group(2)!;
@@ -137,6 +139,84 @@ OfflineEdit? _expenseOffline(Map<String, dynamic> trip, String method, String? e
   if (method == 'PUT' && index >= 0) {
     expenses[index] = expense;
     return OfflineEdit(trip, l10n.offlineEditExpense('${expense['description']}'));
+  }
+  return null;
+}
+
+/// Liste: voci nuove (con l'id generato dal client), modifiche, eliminazioni, ordine e spunte anche offline.
+OfflineEdit? _checklistOffline(Map<String, dynamic> trip, String method, String? itemId, String? doneFor, Map<String, dynamic>? body) {
+  final items = (trip['checklist'] as List?) ?? (trip['checklist'] = <dynamic>[]);
+  final members = {for (final m in trip['members'] as List) (m as Map)['userId']: m['displayName']};
+  Map<String, dynamic>? person(Object? id, [Map? previous]) => id == null
+      ? null
+      : {'userId': id, 'displayName': members[id] ?? (previous?['userId'] == id ? previous!['displayName'] : null) ?? l10n.formerMember, 'isMember': members.containsKey(id)};
+  List<Map<String, dynamic>> ofKind(Object? kind) =>
+      [for (final i in items) if ((i as Map)['kind'] == kind) i as Map<String, dynamic>]..sort((a, b) => (a['position'] as int).compareTo(b['position'] as int));
+  void renumber(List<Map<String, dynamic>> ordered) {
+    for (final (i, item) in ordered.indexed) {
+      item['position'] = i;
+    }
+  }
+
+  if (itemId == 'order') {
+    if (method != 'PUT' || body == null) return null;
+    final ordered = ofKind(body['kind']);
+    final ids = [for (final id in body['itemIds'] as List? ?? const []) id];
+    if (ids.length != ordered.length || !ordered.every((i) => ids.contains(i['id']))) return null;
+    renumber([for (final id in ids) ordered.firstWhere((i) => i['id'] == id)]);
+    return OfflineEdit(trip, l10n.offlineReorderChecklist);
+  }
+
+  final index = itemId == null ? -1 : items.indexWhere((i) => (i as Map)['id'] == itemId);
+  final previous = index >= 0 ? items[index] as Map<String, dynamic> : null;
+
+  if (doneFor != null) {
+    if (previous == null) return null;
+    final done = method == 'PUT';
+    if (previous['perPerson'] == true) {
+      final checked = [for (final p in previous['checkedBy'] as List? ?? const []) if ((p as Map)['userId'] != doneFor) p];
+      previous['checkedBy'] = [...checked, if (done) person(doneFor)];
+    } else {
+      previous['doneBy'] = done ? previous['doneBy'] ?? person(doneFor) : null;
+      previous['doneAt'] = done ? previous['doneAt'] ?? DateTime.now().toUtc().toIso8601String() : null;
+    }
+    return OfflineEdit(trip, done ? l10n.offlineCheckItem('${previous['text']}') : l10n.offlineUncheckItem('${previous['text']}'));
+  }
+
+  if (method == 'DELETE' && previous != null) {
+    items.removeAt(index);
+    renumber(ofKind(previous['kind']));
+    return OfflineEdit(trip, l10n.offlineDeleteChecklistItem('${previous['text']}'));
+  }
+  final text = (body?['text'] as String?)?.trim();
+  if (body == null || text == null || text.isEmpty) return null;
+
+  final kind = body['kind'] ?? previous?['kind'];
+  final perPerson = body['perPerson'] == true;
+  final samePerPerson = previous != null && previous['perPerson'] == perPerson;
+  final item = <String, dynamic>{
+    'id': previous?['id'] ?? body['id'],
+    'kind': kind,
+    'text': text,
+    'notes': _clean(body['notes']),
+    'assignee': person(body['assigneeUserId'], previous?['assignee'] as Map?),
+    'dueDate': body['dueDate'],
+    'perPerson': perPerson,
+    'position': previous != null && previous['kind'] == kind ? previous['position'] : ofKind(kind).where((i) => i['id'] != previous?['id']).length,
+    // Cambiando il modo di spuntare si riparte da zero, come sul server.
+    'doneBy': samePerPerson ? previous['doneBy'] : null,
+    'doneAt': samePerPerson ? previous['doneAt'] : null,
+    'checkedBy': samePerPerson ? previous['checkedBy'] : const <dynamic>[],
+    'createdAt': previous?['createdAt'] ?? DateTime.now().toUtc().toIso8601String(),
+  };
+  if (method == 'POST' && itemId == null && item['id'] != null) {
+    items.add(item);
+    return OfflineEdit(trip, l10n.offlineNewChecklistItem(text));
+  }
+  if (method == 'PUT' && previous != null) {
+    items[index] = item;
+    if (previous['kind'] != kind) renumber(ofKind(previous['kind']));
+    return OfflineEdit(trip, l10n.offlineEditChecklistItem(text));
   }
   return null;
 }
