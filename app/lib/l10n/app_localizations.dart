@@ -1871,8 +1871,8 @@ abstract class AppLocalizations {
   /// No description provided for @nextDaySuffix.
   ///
   /// In it, this message translates to:
-  /// **' (giorno dopo)'**
-  String get nextDaySuffix;
+  /// **'{days, plural, =1{ (giorno dopo)} other{ (dopo {days} giorni)}}'**
+  String nextDaySuffix(int days);
 
   /// No description provided for @dayTravelTime.
   ///

@@ -842,7 +842,8 @@
       }
     }
   },
-  "nextDaySuffix": " (giorno dopo)",
+  "nextDaySuffix": "{days, plural, =1{ (giorno dopo)} other{ (dopo {days} giorni)}}",
+  "@nextDaySuffix": {"placeholders": {"days": {"type": "int"}}},
   "dayTravelTime": "{duration} in movimento",
   "@dayTravelTime": {
     "placeholders": {

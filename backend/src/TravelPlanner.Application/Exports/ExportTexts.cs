@@ -107,6 +107,9 @@ public sealed class ExportTexts
     /// <summary>Minuti dalla mezzanotte come "HH:mm" (oltre le 24 si riparte da 00:00).</summary>
     public static string Clock(int minute) => $"{minute / 60 % 24:00}:{minute % 60:00}";
 
+    /// <summary>Come <see cref="Clock"/>, con i giorni dopo quello della giornata: "10:32 (+3)".</summary>
+    public static string ClockWithDays(int minute) => minute >= 1440 ? $"{Clock(minute)} (+{minute / 1440})" : Clock(minute);
+
     public string Duration(int minutes) => minutes < 60
         ? $"{minutes} min"
         : minutes % 60 == 0 ? $"{minutes / 60} h" : $"{minutes / 60} h {minutes % 60} min";
