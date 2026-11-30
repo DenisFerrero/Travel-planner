@@ -237,3 +237,17 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
         builder.HasOne<Trip>().WithMany().HasForeignKey(n => n.TripId).OnDelete(DeleteBehavior.SetNull);
     }
 }
+
+public class TripMemoryConfiguration : IEntityTypeConfiguration<TripMemory>
+{
+    public void Configure(EntityTypeBuilder<TripMemory> builder)
+    {
+        // Un solo link per viaggio; il token si ritrova dal suo hash.
+        builder.HasIndex(m => m.TripId).IsUnique();
+        builder.HasIndex(m => m.TokenHash).IsUnique();
+        builder.Property(m => m.TokenHash).HasMaxLength(64);
+        builder.Property(m => m.Language).HasMaxLength(2);
+        builder.HasOne<Trip>().WithMany().HasForeignKey(m => m.TripId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<User>().WithMany().HasForeignKey(m => m.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

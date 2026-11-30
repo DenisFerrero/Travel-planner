@@ -4161,6 +4161,198 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Riapertura della proposta “{question}”'**
   String offlineReopenProposal(String question);
+
+  /// No description provided for @tripMenuMemory.
+  ///
+  /// In it, this message translates to:
+  /// **'Pagina ricordo'**
+  String get tripMenuMemory;
+
+  /// No description provided for @memoryTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Pagina ricordo'**
+  String get memoryTitle;
+
+  /// No description provided for @memoryIntro.
+  ///
+  /// In it, this message translates to:
+  /// **'Una pagina web in sola lettura con il programma del viaggio, da mandare a chi non usa l’app. Si apre solo con il link, che scade e si può ritirare.'**
+  String get memoryIntro;
+
+  /// No description provided for @memoryLasts.
+  ///
+  /// In it, this message translates to:
+  /// **'Il link vale'**
+  String get memoryLasts;
+
+  /// No description provided for @memoryDays.
+  ///
+  /// In it, this message translates to:
+  /// **'{days, plural, =1{1 giorno} other{{days} giorni}}'**
+  String memoryDays(int days);
+
+  /// No description provided for @memoryYear.
+  ///
+  /// In it, this message translates to:
+  /// **'1 anno'**
+  String get memoryYear;
+
+  /// No description provided for @memoryLanguage.
+  ///
+  /// In it, this message translates to:
+  /// **'Lingua della pagina'**
+  String get memoryLanguage;
+
+  /// No description provided for @memoryInclude.
+  ///
+  /// In it, this message translates to:
+  /// **'Cosa mostrare oltre al programma'**
+  String get memoryInclude;
+
+  /// No description provided for @memoryMap.
+  ///
+  /// In it, this message translates to:
+  /// **'Mappa'**
+  String get memoryMap;
+
+  /// No description provided for @memoryPhotos.
+  ///
+  /// In it, this message translates to:
+  /// **'Foto'**
+  String get memoryPhotos;
+
+  /// No description provided for @memoryExpenses.
+  ///
+  /// In it, this message translates to:
+  /// **'Totale speso'**
+  String get memoryExpenses;
+
+  /// No description provided for @memoryExpensesHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Per categoria; mai i conti tra le persone'**
+  String get memoryExpensesHint;
+
+  /// No description provided for @memoryParticipants.
+  ///
+  /// In it, this message translates to:
+  /// **'Nomi dei partecipanti'**
+  String get memoryParticipants;
+
+  /// No description provided for @memoryParticipantsHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Solo il nome, senza email'**
+  String get memoryParticipantsHint;
+
+  /// No description provided for @memoryNotes.
+  ///
+  /// In it, this message translates to:
+  /// **'Note'**
+  String get memoryNotes;
+
+  /// No description provided for @memoryNotesHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Note delle tappe e descrizione del viaggio'**
+  String get memoryNotesHint;
+
+  /// No description provided for @memoryPrivacy.
+  ///
+  /// In it, this message translates to:
+  /// **'Pernottamenti, documenti, scontrini ed email non compaiono mai.'**
+  String get memoryPrivacy;
+
+  /// No description provided for @memoryCreate.
+  ///
+  /// In it, this message translates to:
+  /// **'Crea il link'**
+  String get memoryCreate;
+
+  /// No description provided for @memorySave.
+  ///
+  /// In it, this message translates to:
+  /// **'Salva le modifiche'**
+  String get memorySave;
+
+  /// No description provided for @memoryExpires.
+  ///
+  /// In it, this message translates to:
+  /// **'Scade {date}'**
+  String memoryExpires(String date);
+
+  /// No description provided for @memoryRenew.
+  ///
+  /// In it, this message translates to:
+  /// **'Rinnova la scadenza'**
+  String get memoryRenew;
+
+  /// No description provided for @memoryKeepExpiry.
+  ///
+  /// In it, this message translates to:
+  /// **'Invariata'**
+  String get memoryKeepExpiry;
+
+  /// No description provided for @memoryCopy.
+  ///
+  /// In it, this message translates to:
+  /// **'Copia il link'**
+  String get memoryCopy;
+
+  /// No description provided for @memoryCopied.
+  ///
+  /// In it, this message translates to:
+  /// **'Link copiato.'**
+  String get memoryCopied;
+
+  /// No description provided for @memoryOpen.
+  ///
+  /// In it, this message translates to:
+  /// **'Apri'**
+  String get memoryOpen;
+
+  /// No description provided for @memoryRegenerate.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuovo link'**
+  String get memoryRegenerate;
+
+  /// No description provided for @memoryRegenerateHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Il link di prima smetterà di funzionare.'**
+  String get memoryRegenerateHint;
+
+  /// No description provided for @memoryRevoke.
+  ///
+  /// In it, this message translates to:
+  /// **'Ritira il link'**
+  String get memoryRevoke;
+
+  /// No description provided for @memoryRevokeConfirm.
+  ///
+  /// In it, this message translates to:
+  /// **'Ritirare il link? Chi lo ha ricevuto non vedrà più la pagina.'**
+  String get memoryRevokeConfirm;
+
+  /// No description provided for @memoryRevoked.
+  ///
+  /// In it, this message translates to:
+  /// **'Link ritirato.'**
+  String get memoryRevoked;
+
+  /// No description provided for @memoryOffline.
+  ///
+  /// In it, this message translates to:
+  /// **'Per gestire la pagina ricordo serve la connessione.'**
+  String get memoryOffline;
+
+  /// No description provided for @memoryLoadFailed.
+  ///
+  /// In it, this message translates to:
+  /// **'Non è stato possibile leggere la pagina ricordo.'**
+  String get memoryLoadFailed;
 }
 
 class _AppLocalizationsDelegate

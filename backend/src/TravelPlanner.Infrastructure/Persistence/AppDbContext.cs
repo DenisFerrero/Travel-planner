@@ -41,6 +41,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Proposal> Proposals => Set<Proposal>();
     public DbSet<ProposalOption> ProposalOptions => Set<ProposalOption>();
 
+    public DbSet<TripMemory> TripMemories => Set<TripMemory>();
+
     public DbSet<TripChange> TripChanges => Set<TripChange>();
 
     public DbSet<RouteCacheEntry> RouteCache => Set<RouteCacheEntry>();

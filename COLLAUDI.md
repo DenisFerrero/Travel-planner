@@ -328,6 +328,20 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 - [ ] **C-265 Offline.** In modalità aereo votare e creare una proposta. Atteso: subito sul telefono, inviati al
   ritorno della rete; "Aggiungi come tappa" senza rete spiega che serve la connessione.
 
+## 28. Pagina ricordo 👥
+
+- [ ] **C-270 Creare e mandare.** Dal telefono creare la pagina ricordo di un viaggio con foto, 30 giorni, con
+  mappa, foto e nomi; copiare il link e mandarlo in chat a qualcuno senza account. Atteso: la pagina si apre sul
+  suo telefono senza accesso, con mappa, programma e foto per giornata; nessun indirizzo di albergo.
+- [ ] **C-271 Opzioni e lingua.** Accendere il totale speso e le note, cambiare lingua in inglese; dalla pagina
+  passare allo spagnolo. Atteso: totale e categorie senza i conti tra le persone; testi nella lingua scelta.
+- [ ] **C-272 Nuovo link e ritiro.** Generare un nuovo link, aprire il vecchio; poi ritirarlo. Atteso: il vecchio
+  e poi quello ritirato mostrano "Pagina non trovata"; la scadenza mostra "Il link è scaduto" (provare con 7
+  giorni e la data del telefono avanti, o a fine periodo).
+- [ ] **C-273 Ruoli e anteprima.** Da un partecipante in sola lettura e incollando il link in WhatsApp/Telegram.
+  Atteso: in sola lettura la voce non c'è; l'anteprima del link mostra solo il titolo, e la pagina non compare
+  cercandola su Google dopo qualche giorno.
+
 ---
 
 ## Esiti

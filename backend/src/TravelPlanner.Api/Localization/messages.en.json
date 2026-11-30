@@ -144,5 +144,6 @@
   "La tappa è già stata aggiunta.": "The stop has already been added.",
   "Una proposta deve conservare almeno due opzioni.": "A proposal must keep at least two options.",
   "Esiste già una proposta con questo identificativo.": "A proposal with this identifier already exists.",
-  "questa proposta": "this proposal"
+  "questa proposta": "this proposal",
+  "Scegli per quanti giorni vale il link: {0}.": "Choose how many days the link lasts: {0}."
 }

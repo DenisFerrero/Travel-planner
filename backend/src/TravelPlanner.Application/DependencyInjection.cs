@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using TravelPlanner.Application.Auth;
 using TravelPlanner.Application.Exports;
+using TravelPlanner.Application.Memories;
 using TravelPlanner.Application.Photos;
 using TravelPlanner.Application.Weather;
 using TravelPlanner.Application.Notifications;
@@ -47,6 +48,7 @@ public static class DependencyInjection
         services.AddScoped<TripCopyService>();
         services.Configure<PhotosOptions>(configuration.GetSection(PhotosOptions.SectionName));
         services.AddScoped<PhotoService>();
+        services.AddScoped<MemoryService>();
         services.Configure<WeatherOptions>(configuration.GetSection(WeatherOptions.SectionName));
         services.AddMemoryCache();
         services.AddScoped<WeatherService>();
