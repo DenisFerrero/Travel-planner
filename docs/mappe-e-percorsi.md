@@ -62,6 +62,8 @@ mezzo) e l'app le segna come stime.
 | [Valhalla](https://github.com/valhalla/valhalla) | a piedi, bici, auto | ~1 GB |
 | [OpenTripPlanner 2](https://www.opentripplanner.org/) | mezzi pubblici (GTFS) | ~2 GB (costruzione ~3 GB) |
 
+Il totale per ogni configurazione, con e senza questi servizi, è in [Requisiti del server](requisiti.md).
+
 ### Regioni
 
 Ogni regione è un file in `infra/regions/` con l'estratto OSM (`OSM_URL`, Geofabrik per le regioni, BBBike per

@@ -1,0 +1,72 @@
+# Requisiti del server
+
+Quanto serve per far girare Travel Planner, dal minimo indispensabile all'installazione completa. I servizi di
+percorso, ricerca e foto sono **facoltativi** e si aggiungono uno alla volta: senza, l'app funziona comunque,
+con tratte stimate e ricerca dei luoghi sull'istanza Photon di riserva.
+
+I numeri vengono da un'installazione con la regione **Torino** (estratto OSM della città e feed GTFS di GTT),
+misurati con `docker stats`; per zone più grandi crescono soprattutto OpenTripPlanner e Photon. Conviene sempre
+controllare dopo la prima installazione con `docker stats` e `df -h`.
+
+## In breve
+
+| Configurazione | Cosa offre | Minimo | Consigliato |
+|---|---|---|---|
+| **Base** | tutto tranne i percorsi reali: tratte stimate, ricerca sull'istanza di riserva | 1 vCPU, 2 GB RAM, 20 GB disco | 2 vCPU, 2 GB RAM, 40 GB SSD |
+| **Base + percorsi** (Valhalla e OpenTripPlanner, una città) | tratte reali a piedi, in bici, in auto e con tram, metro e bus | 2 vCPU, 4 GB RAM, 30 GB disco | 4 vCPU, 8 GB RAM, 60 GB SSD |
+| **Completa** (percorsi, Photon per un paese, Immich) | anche ricerca dei luoghi propria e foto dei viaggi | 4 vCPU, 8 GB RAM, 80 GB disco + foto | 4–8 vCPU, 16 GB RAM, 150 GB SSD + spazio per le foto |
+
+Su tutte serve Linux con Docker Engine e il plugin Compose, amd64 o arm64 (le immagini sono pubblicate per
+entrambe), un dominio con le porte 80 e 443 aperte e un server SMTP per i codici di accesso (vedi
+[Produzione](produzione.md#requisiti)).
+
+!!! tip "Lo spazio su disco"
+    Oltre ai servizi servono le immagini Docker (qualche GB), i backup giornalieri del database
+    ([Backup](backup.md)), i documenti e gli scontrini caricati (volume `attachments`) e, con Immich, le foto:
+    calcolare circa 3–5 MB a foto e molto di più per i video.
+
+## Servizio per servizio
+
+| Servizio | Serve per | RAM misurata (Torino) | Disco | Note |
+|---|---|---|---|---|
+| Caddy (web e HTTPS) | app web, certificati, basemap | ~30 MB | < 100 MB | sempre |
+| API (.NET) | tutto | ~150–300 MB | < 200 MB | sempre |
+| PostgreSQL + PostGIS | dati dei viaggi | ~50–200 MB | < 1 GB per un gruppo di amici | sempre |
+| Backup | copie notturne del database | trascurabile | qualche MB per copia | sempre |
+| Basemap PMTiles | mappa vettoriale propria | — (file servito da Caddy) | ~15 MB per una città, centinaia di MB per un paese | facoltativo, consigliato |
+| **Valhalla** | a piedi, bici, auto | **~560 MB** | ~200 MB per una città | profilo `routing` |
+| **OpenTripPlanner** | tram, metro, bus, treni (GTFS) | **~1,2 GB** in uso, **3 GB** durante la costruzione del grafo | ~100 MB per una città | profilo `routing`; `OTP_MEMORY`, `OTP_BUILD_MEMORY` |
+| Photon | ricerca dei luoghi propria | ~2,5 GB con `PHOTON_HEAP=2g` (Italia) | qualche GB per un paese | profilo `geocoding`; senza si usa l'istanza di riserva |
+| Immich (server, database, valkey) | foto dei viaggi | **~1,2 GB** senza machine learning | database < 1 GB + foto | facoltativo, anche su un altro server ([Foto](foto.md)) |
+
+### Con o senza i mezzi pubblici e i percorsi a piedi
+
+- **Senza Valhalla e OpenTripPlanner** le tratte sono stimate dalla distanza in linea d'aria (× 1,3) con velocità
+  tipiche per mezzo, e l'app le segna come stime. Bastano 2 GB di RAM.
+- **Solo Valhalla** (piedi, bici, auto reali; mezzi pubblici stimati): aggiungere ~1 GB di RAM.
+- **Valhalla e OpenTripPlanner** (anche tram, metro e bus con orari): aggiungere ~2 GB in uso. La costruzione del
+  grafo (`infra/scripts/build-region.sh`) chiede per qualche minuto `OTP_BUILD_MEMORY` (3 GB di base) in più:
+  su una macchina da 4 GB conviene fermare temporaneamente OTP, o costruire il grafo su un altro computer e
+  copiare `graph.obj`.
+- **Più città o una regione intera**: la memoria di OpenTripPlanner cresce con la rete (una regione italiana
+  con tutti i feed può chiedere 4–6 GB); alzare `OTP_MEMORY` e `OTP_BUILD_MEMORY` di conseguenza.
+
+### CPU
+
+L'uso abituale è basso (pochi utenti). I picchi sono la costruzione del grafo OTP, l'importazione di Photon
+(decine di minuti per un paese) e, con Immich, la generazione delle miniature: con 2 vCPU tutto funziona, solo
+più lentamente; 4 vCPU rendono le ricostruzioni periodiche più rapide e l'app reattiva durante quei lavori.
+
+## Telefoni e browser
+
+- **Android 7.0** o successivo (API 24); per le notifiche e i promemoria (vedi [App Android](android.md))
+  servono i permessi chiesti dall'app. L'APK pesa ~25 MB per architettura; le mappe offline occupano lo spazio
+  scelto in app.
+- La **lettura degli scontrini** richiede Google Play services (ML Kit sul telefono).
+- **Web**: un browser recente (Chrome, Edge, Firefox, Safari).
+
+## Sviluppo
+
+Sul computer di sviluppo, con tutto acceso (Postgres, Mailpit, Valhalla, OTP, Immich, API, app web ed emulatore
+Android), servono almeno **16 GB di RAM**; senza percorsi e senza Immich ne bastano 8. Docker con
+~50 GB liberi per immagini e volumi. Vedi [Ambiente di sviluppo](sviluppo.md).
