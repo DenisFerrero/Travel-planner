@@ -4,12 +4,14 @@ using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using TravelPlanner.Application.Exports;
 using TravelPlanner.Application.Trips;
+using TravelPlanner.Domain.Trips;
 
 namespace TravelPlanner.Infrastructure.Exports;
 
 /// <summary>
 /// Programma del viaggio in A4: intestazione con date e partecipanti, una sezione per giornata (orari, tratte, avvisi,
-/// note) e l'elenco dei pernottamenti. Font Overpass incluso nell'assembly, come nell'app.
+/// note), i pernottamenti, le liste (da fare, bagagli) e il budget previsto. Font Overpass incluso nell'assembly,
+/// come nell'app.
 /// </summary>
 public class QuestPdfTripRenderer : ITripPdfRenderer
 {
@@ -65,6 +67,11 @@ public class QuestPdfTripRenderer : ITripPdfRenderer
                     content.Item().Element(c => Day(c, day, ++number, texts));
                 if (trip.Lodgings.Count > 0)
                     content.Item().Element(c => Lodgings(c, trip, texts));
+                foreach (var (kind, title) in new[] { (ChecklistKind.Todo, texts.Todo), (ChecklistKind.Packing, texts.Packing) })
+                    if (trip.Checklist.Where(i => i.Kind == kind).OrderBy(i => i.Position).ToList() is { Count: > 0 } items)
+                        content.Item().Element(c => Checklist(c, title, items, trip.Members.Count, texts));
+                if (trip.Budget is { } budget)
+                    content.Item().Element(c => Budget(c, trip, budget, texts));
             });
 
             page.Footer().Row(row =>
@@ -157,6 +164,80 @@ public class QuestPdfTripRenderer : ITripPdfRenderer
         table.Cell();
         table.Cell().PaddingBottom(2).PaddingLeft(10).BorderLeft(2).BorderColor(Trail).PaddingLeft(6).Text(text).FontSize(8.5f).FontColor(Muted);
     }
+
+    /// <summary>
+    /// Una lista con una casella per voce, spuntata se fatta, per usarla anche su carta. Le voci "per ognuno" sono
+    /// fatte quando tutti le hanno spuntate e mostrano quanti l'hanno già fatto.
+    /// </summary>
+    private static void Checklist(IContainer container, string title, List<ChecklistItemDto> items, int members, ExportTexts texts) => container.Column(column =>
+    {
+        column.Item().Background(Paper).Padding(6).Text(title).ExtraBold();
+        foreach (var item in items)
+        {
+            var done = item.PerPerson ? members > 0 && item.CheckedBy.Count(p => p.IsMember) >= members : item.DoneBy is not null;
+            column.Item().BorderBottom(0.5f).BorderColor(Contour).PaddingVertical(4).Row(row =>
+            {
+                row.ConstantItem(18).PaddingTop(1).Width(10).Height(10).Border(1).BorderColor(done ? Muted : Ink)
+                    .Background(done ? Contour : Colors.White);
+                row.RelativeItem().Column(cell =>
+                {
+                    var name = cell.Item().Text(item.Text).SemiBold();
+                    if (done)
+                        name.FontColor(Muted).Strikethrough();
+                    var details = new List<string>();
+                    if (item.PerPerson)
+                        details.Add($"{texts.ForEveryone} ({item.CheckedBy.Count(p => p.IsMember)}/{members})");
+                    else if (item.DoneBy is { } by)
+                        details.Add(texts.DoneBy(FirstName(by)));
+                    else if (item.Assignee is { } assignee)
+                        details.Add(texts.Assignee(FirstName(assignee)));
+                    if (item.DueDate is { } due && !done)
+                        details.Add(texts.Due(texts.ShortDate(due)));
+                    if (details.Count > 0)
+                        cell.Item().Text(string.Join(Dot, details)).FontSize(9).FontColor(Muted);
+                    if (!string.IsNullOrWhiteSpace(item.Notes))
+                        cell.Item().Text(item.Notes.Trim()).FontSize(9);
+                });
+            });
+        }
+    });
+
+    /// <summary>Budget previsto e spesa fin qui (senza i rimborsi tra persone), in totale e per categoria.</summary>
+    private static void Budget(IContainer container, TripDto trip, TripBudget budget, ExportTexts texts) => container.Column(column =>
+    {
+        var members = Math.Max(trip.Members.Count, 1);
+        var expenses = trip.Expenses.Where(e => e.Category != ExpenseCategory.Settlement).ToList();
+        string Money(decimal amount) => texts.Money(amount, trip.Currency);
+        string Status(decimal spent, decimal planned) =>
+            spent <= planned ? texts.Left(Money(planned - spent)) : texts.Over(Money(spent - planned));
+
+        column.Item().Background(Paper).Padding(6).Text(texts.Budget).ExtraBold();
+        if (budget.GroupTotal(members) is { } total)
+        {
+            var spent = expenses.Sum(e => e.AmountInTripCurrency);
+            column.Item().PaddingVertical(4).Text(text =>
+            {
+                text.Span(texts.SpentOf(Money(spent), Money(total))).SemiBold();
+                text.Span($"{Dot}{Status(spent, total)}").FontColor(spent > total ? Attention : Muted);
+            });
+            if (budget.PerPerson)
+                column.Item().Text(texts.PlannedPerPerson(Money(budget.Total ?? budget.Categories.Sum(c => c.Amount)), members)).FontSize(9).FontColor(Muted);
+        }
+        foreach (var category in budget.Categories)
+        {
+            var planned = budget.PerPerson ? category.Amount * members : category.Amount;
+            var spent = expenses.Where(e => e.Category == category.Category).Sum(e => e.AmountInTripCurrency);
+            column.Item().BorderBottom(0.5f).BorderColor(Contour).PaddingVertical(4).Row(row =>
+            {
+                row.RelativeItem().Text(texts.Category(category.Category)).SemiBold();
+                row.AutoItem().Text($"{Money(spent)} / {Money(planned)}");
+                row.ConstantItem(130).AlignRight().Text(Status(spent, planned)).FontSize(9).FontColor(spent > planned ? Attention : Muted);
+            });
+        }
+    });
+
+    private static string FirstName(PersonDto person) =>
+        person.DisplayName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? person.DisplayName;
 
     private static void Lodgings(IContainer container, TripDto trip, ExportTexts texts) => container.Column(column =>
     {
