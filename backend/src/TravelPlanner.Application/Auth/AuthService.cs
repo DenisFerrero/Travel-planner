@@ -141,6 +141,21 @@ public class AuthService(
         return AuthResult.Success(tokens);
     }
 
+    /// <summary>
+    /// Sessione in più per il lavoro in background dell'app Android (notifiche e promemoria): ha un suo refresh token,
+    /// che ruota per conto suo, così il controllo periodico e l'app aperta non usano mai lo stesso token (il riuso di
+    /// un token già ruotato chiuderebbe tutte le sessioni).
+    /// </summary>
+    public async Task<AuthResult> IssueBackgroundSessionAsync(Guid userId, string? device, CancellationToken ct = default)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.IsActive, ct);
+        if (user is null)
+            return AuthResult.Failure(AuthError.InvalidRefreshToken);
+        var tokens = IssueTokens(user, device, clock.GetUtcNow(), out _);
+        await db.SaveChangesAsync(ct);
+        return AuthResult.Success(tokens);
+    }
+
     public async Task LogoutAsync(string? refreshToken, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(refreshToken))

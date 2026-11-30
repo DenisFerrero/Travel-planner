@@ -2812,4 +2812,82 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get memoryLoadFailed => 'No se ha podido cargar la página recuerdo.';
+
+  @override
+  String reminderDayTitle(int minutes) {
+    return 'Salida en $minutes min';
+  }
+
+  @override
+  String reminderDayBody(String day, String time) {
+    return '$day: salida a las $time';
+  }
+
+  @override
+  String reminderDayBodyFrom(String day, String time, String place) {
+    return '$day: salida a las $time desde $place';
+  }
+
+  @override
+  String reminderStopTitle(int minutes, String stop) {
+    return 'Sal hacia $stop en $minutes min';
+  }
+
+  @override
+  String reminderStopBody(String time, String duration, String mode) {
+    return 'Llegada a las $time, $duration $mode';
+  }
+
+  @override
+  String get channelGroupName => 'Avisos del grupo';
+
+  @override
+  String get channelGroupDescription =>
+      'Cambios, gastos y propuestas de tus compañeros de viaje';
+
+  @override
+  String get channelRemindersName => 'Recordatorios de paradas';
+
+  @override
+  String get channelRemindersDescription =>
+      'Antes de salir cada día y antes de las paradas a hora fija';
+
+  @override
+  String get deviceSection => 'Notificaciones en el teléfono';
+
+  @override
+  String get deviceGroupTitle => 'Avisos del grupo';
+
+  @override
+  String get deviceGroupBody =>
+      'Cambios, gastos y propuestas de tus compañeros de viaje, incluso con la app cerrada (en ese caso con unos minutos de retraso).';
+
+  @override
+  String get deviceRemindersTitle => 'Recordatorios de paradas';
+
+  @override
+  String get deviceRemindersBody =>
+      'Antes de salir cada día y antes de ponerse en camino hacia las paradas a hora fija, en los próximos 7 días.';
+
+  @override
+  String get deviceLead => 'Antelación';
+
+  @override
+  String deviceLeadMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get devicePermissionDenied =>
+      'Android no permite que la app muestre notificaciones.';
+
+  @override
+  String get devicePermissionAllow => 'Permitir';
+
+  @override
+  String get deviceExactDenied =>
+      'Sin el permiso de horas exactas, los recordatorios pueden llegar con unos minutos de retraso.';
+
+  @override
+  String get deviceExactAllow => 'Horas exactas';
 }

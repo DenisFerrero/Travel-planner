@@ -93,6 +93,29 @@ public class AuthFlowTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task BackgroundSession_HasItsOwnRefreshToken()
+    {
+        // M27: il controllo periodico delle notifiche su Android usa una sessione sua, che ruota per conto suo.
+        var auth = await factory.LoginAsync(_client, await factory.RegisterUserAsync());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.PostAsJsonAsync("/api/auth/background", new { device = "android" })).StatusCode);
+
+        var response = await factory.CreateAuthenticatedClient(auth.AccessToken).PostAsJsonAsync("/api/auth/background", new { device = "android-background" });
+        response.EnsureSuccessStatusCode();
+        var background = (await response.Content.ReadFromJsonAsync<AuthResponse>())!;
+        Assert.False(string.IsNullOrEmpty(background.RefreshToken));
+        Assert.NotEqual(auth.RefreshToken, background.RefreshToken);
+
+        // Ruotano in modo indipendente: usarle entrambe non è un riuso.
+        var foreground = await _client.PostAsJsonAsync("/api/auth/refresh", new { refreshToken = auth.RefreshToken });
+        foreground.EnsureSuccessStatusCode();
+        var rotated = await _client.PostAsJsonAsync("/api/auth/refresh", new { refreshToken = background.RefreshToken });
+        rotated.EnsureSuccessStatusCode();
+        var me = await factory.CreateAuthenticatedClient((await rotated.Content.ReadFromJsonAsync<AuthResponse>())!.AccessToken)
+            .GetFromJsonAsync<UserDto>("/api/me");
+        Assert.Equal(auth.User.Email, me!.Email);
+    }
+
+    [Fact]
     public async Task Logout_RevokesRefreshToken()
     {
         var auth = await factory.LoginAsync(_client, await factory.RegisterUserAsync());

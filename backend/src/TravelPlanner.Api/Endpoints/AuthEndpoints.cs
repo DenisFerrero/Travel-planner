@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using TravelPlanner.Api.Auth;
 using TravelPlanner.Api.Localization;
 using TravelPlanner.Application.Auth;
 
@@ -12,6 +14,8 @@ public record OtpVerifyBody(string? Email, string? Code, string? Device, bool Us
 public record RefreshBody(string? RefreshToken, string? Device);
 
 public record LogoutBody(string? RefreshToken);
+
+public record BackgroundSessionBody(string? Device);
 
 public record AuthResponse(
     string AccessToken,
@@ -35,6 +39,7 @@ public static class AuthEndpoints
         group.MapPost("/otp/verify", VerifyOtp);
         group.MapPost("/refresh", Refresh);
         group.MapPost("/logout", Logout);
+        group.MapPost("/background", Background).RequireAuthorization();
 
         return app;
     }
@@ -68,6 +73,10 @@ public static class AuthEndpoints
             DeleteRefreshCookie(http);
         return ToResponse(result, http, fromCookie);
     }
+
+    /// <summary>Refresh token separato per il lavoro in background dell'app (sempre nel body, mai in un cookie).</summary>
+    private static async Task<IResult> Background(BackgroundSessionBody? body, ClaimsPrincipal user, AuthService auth, HttpContext http, CancellationToken ct) =>
+        ToResponse(await auth.IssueBackgroundSessionAsync(user.GetUserId(), body?.Device, ct), http, useCookie: false);
 
     private static async Task<IResult> Logout(LogoutBody? body, AuthService auth, HttpContext http, CancellationToken ct)
     {

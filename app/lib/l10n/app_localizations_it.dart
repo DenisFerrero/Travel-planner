@@ -2813,4 +2813,82 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get memoryLoadFailed =>
       'Non è stato possibile leggere la pagina ricordo.';
+
+  @override
+  String reminderDayTitle(int minutes) {
+    return 'Tra $minutes min si parte';
+  }
+
+  @override
+  String reminderDayBody(String day, String time) {
+    return '$day: partenza alle $time';
+  }
+
+  @override
+  String reminderDayBodyFrom(String day, String time, String place) {
+    return '$day: partenza alle $time da $place';
+  }
+
+  @override
+  String reminderStopTitle(int minutes, String stop) {
+    return 'Tra $minutes min si parte per $stop';
+  }
+
+  @override
+  String reminderStopBody(String time, String duration, String mode) {
+    return 'Arrivo alle $time, $duration $mode';
+  }
+
+  @override
+  String get channelGroupName => 'Notifiche del gruppo';
+
+  @override
+  String get channelGroupDescription =>
+      'Modifiche, spese e proposte dei compagni di viaggio';
+
+  @override
+  String get channelRemindersName => 'Promemoria delle tappe';
+
+  @override
+  String get channelRemindersDescription =>
+      'Prima della partenza delle giornate e delle tappe a orario fisso';
+
+  @override
+  String get deviceSection => 'Notifiche sul telefono';
+
+  @override
+  String get deviceGroupTitle => 'Notifiche del gruppo';
+
+  @override
+  String get deviceGroupBody =>
+      'Modifiche, spese e proposte dei compagni di viaggio, anche con l\'app chiusa (in quel caso con qualche minuto di ritardo).';
+
+  @override
+  String get deviceRemindersTitle => 'Promemoria delle tappe';
+
+  @override
+  String get deviceRemindersBody =>
+      'Prima della partenza di ogni giornata e prima di mettersi in strada verso le tappe a orario fisso, nei prossimi 7 giorni.';
+
+  @override
+  String get deviceLead => 'Anticipo';
+
+  @override
+  String deviceLeadMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get devicePermissionDenied =>
+      'Android non permette all\'app di mostrare notifiche.';
+
+  @override
+  String get devicePermissionAllow => 'Consenti';
+
+  @override
+  String get deviceExactDenied =>
+      'Senza il permesso per gli orari precisi i promemoria possono arrivare con qualche minuto di ritardo.';
+
+  @override
+  String get deviceExactAllow => 'Orari precisi';
 }

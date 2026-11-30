@@ -342,6 +342,27 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
   Atteso: in sola lettura la voce non c'è; l'anteprima del link mostra solo il titolo, e la pagina non compare
   cercandola su Google dopo qualche giorno.
 
+## 29. Notifiche sul telefono 👥
+
+- [ ] **C-280 Accensione e permessi.** Su Android 14+ appena installata, Account → accendere le notifiche del
+  gruppo e i promemoria. Atteso: Android chiede il permesso; compare "Orari precisi" che porta a Sveglie e
+  promemoria; dopo averlo concesso l'avviso sparisce.
+- [ ] **C-281 App in background.** App aperta e poi Home; un altro partecipante aggiunge una spesa. Atteso: entro
+  un minuto una notifica del viaggio, nella lingua dell'app; toccandola si aprono le Spese del viaggio.
+- [ ] **C-282 App chiusa.** Chiudere l'app scorrendola via e lasciare il telefono per mezz'ora; intanto un altro
+  partecipante cambia il programma più volte e affida una voce delle Liste. Atteso: le notifiche arrivano (con il
+  ritardo di Android), una sola per le modifiche al programma, raggruppate per viaggio; riaprendo l'app spariscono
+  dalla tendina.
+- [ ] **C-283 Promemoria.** Viaggio di oggi con la partenza tra 40 minuti e una tappa a orario fisso. Atteso:
+  promemoria 30 minuti prima della partenza e della partenza per la tappa (tratta compresa); cambiando l'anticipo
+  a 15 o spostando l'orario, arriva all'ora nuova.
+- [ ] **C-284 Fuso e riavvio.** Un viaggio in un altro fuso (es. Lisbona) e poi riavviare il telefono senza aprire
+  l'app. Atteso: promemoria all'ora del luogo; arrivano anche dopo il riavvio.
+- [ ] **C-285 Spegnere e uscire.** Spegnere tutto, poi riaccendere e uscire dall'account. Atteso: nessuna notifica
+  né promemoria; la sessione `android-background` risulta ritirata sul server.
+- [ ] **C-286 Telefono vero.** Su un telefono Xiaomi/Samsung con l'ottimizzazione della batteria attiva, lasciare
+  l'app chiusa per una notte. Annotare se e quando arrivano le notifiche.
+
 ---
 
 ## Esiti
@@ -368,3 +389,7 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 | 2026-11-30 | C-202 | corretto | Il nuovo partecipante riceveva l'album solo dopo fino a 10 minuti: ora la condivisione si ripete appena cambiano i partecipanti (`feature/m22-foto`). |
 | 2026-11-30 | C-205 | ok | Immich vero fermato: le foto rispondono 503 con il messaggio, il viaggio si apre. |
 | 2026-11-30 | C-230, C-231, C-233 | ok (emulatore) | Android 15: permesso concesso, foto scelta dal Photo Picker con il GPS, finita sotto il Colosseo; in modalità aereo in coda con la miniatura, partita da sola al ritorno della rete; mappa con le tessere reali. Da ripetere su un telefono vero. |
+| 2026-11-30 | C-280 | ok (emulatore) | Android 15: permesso chiesto accendendo le notifiche del gruppo; "Orari precisi" porta a Sveglie e promemoria e, concesso, gli allarmi risultano esatti (`exactAllowReason=permission` in `dumpsys alarm`). |
+| 2026-11-30 | C-281 | corretto | Con l'app in background la spesa di Bea arriva come notifica entro un minuto, in inglese come l'app. Toccandola si apriva il programma: ora le spese aprono le Spese e i documenti i Documenti (anche dall'elenco delle notifiche). |
+| 2026-11-30 | C-282 | ok (emulatore) | Processo chiuso e segno di vita scaduto, lavoro forzato con `cmd jobscheduler run -f -n androidx.work.systemjobscheduler`: arriva solo la spesa nuova (quella già vista no); il tocco avvia l'app sulle Spese del viaggio. Ritardi reali di Android e telefono vero da provare. |
+| 2026-11-30 | C-283 | ok (emulatore) | Partenza alle 18:55 e tappa a orario fisso alle 19:09 (12 min a piedi): promemoria alle 18:25 e 18:27 con anticipo 30, testi "Setting off in 30 min" e "Leave for Museo Egizio in 30 min". |
