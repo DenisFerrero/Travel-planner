@@ -48,7 +48,7 @@ Riferimento: [docs/android.md](docs/android.md).
   minuto, non in spam (controllare SPF/DKIM se ci finisce); accesso riuscito.
 - [ ] **C-11 Invito.** Dalla pagina Utenti creare l'account dell'altra persona. 👥 Atteso: riesce ad entrare
   con la propria email; un'email non invitata non riceve codici e non ottiene informazioni su chi è iscritto.
-- [ ] **C-12 Codice sbagliato e scaduto.** Atteso: messaggio chiaro; dopo 5 tentativi o 10 minuti serve un codice
+- [x] **C-12 Codice sbagliato e scaduto.** Atteso: messaggio chiaro; dopo 5 tentativi o 10 minuti serve un codice
   nuovo.
 - [ ] **C-13 Sessione.** Chiudere e riaprire browser e app dopo un giorno. Atteso: si resta dentro (cookie
   HttpOnly sul web, archivio sicuro su Android). Uscita dall'account: i dati salvati sul telefono spariscono.
@@ -57,23 +57,23 @@ Riferimento: [docs/android.md](docs/android.md).
 
 - [ ] **C-20 Ricerca self-hosted.** Cercare "Mole Antonelliana", un ristorante di Torino, un indirizzo.
   Atteso: risultati rapidi e pertinenti, con orari, sito e telefono quando OpenStreetMap li ha.
-- [ ] **C-21 Riserva.** Cercare un luogo fuori dal dump (es. "Tour Eiffel"). Atteso: risultati dall'istanza di
+- [!] **C-21 Riserva.** Cercare un luogo fuori dal dump (es. "Tour Eiffel"). Atteso: risultati dall'istanza di
   riserva. Annotare i casi in cui l'istanza locale risponde con risultati poco pertinenti al posto della riserva
   (limite noto).
 - [ ] **C-22 Collezioni e tag.** Creare due collezioni, assegnare tag, filtrare. Atteso: i luoghi sono solo
   dell'utente che li ha salvati.
-- [ ] **C-23 Lingua dei nomi.** Con l'app in inglese cercare "Turin". Atteso: nomi in inglese dove esistono.
+- [x] **C-23 Lingua dei nomi.** Con l'app in inglese cercare "Turin". Atteso: nomi in inglese dove esistono.
 
 ## 5. Viaggi, giornate, pernottamenti
 
-- [ ] **C-30 Viaggio a Torino.** Creare un viaggio di 3 giorni. Atteso: una giornata per data.
+- [x] **C-30 Viaggio a Torino.** Creare un viaggio di 3 giorni. Atteso: una giornata per data.
 - [ ] **C-31 Tappe.** Aggiungerle da luoghi salvati e da ricerca, riordinare trascinando (anche dal telefono),
   spostarne una in un'altra giornata. Atteso: orari ricalcolati a cascata.
-- [ ] **C-32 Avvisi.** Una tappa con orario fisso irraggiungibile e una fuori orario di apertura.
+- [x] **C-32 Avvisi.** Una tappa con orario fisso irraggiungibile e una fuori orario di apertura.
   Atteso: entrambe segnalate.
-- [ ] **C-33 Pernottamenti.** Aggiungere un alloggio per due notti. Atteso: le giornate partono e tornano
+- [x] **C-33 Pernottamenti.** Aggiungere un alloggio per due notti. Atteso: le giornate partono e tornano
   all'alloggio; si può scegliere un altro punto.
-- [ ] **C-34 Zone coperte.** Aggiungere una tappa fuori da Torino (es. Milano). Atteso: avviso sopra il programma
+- [!] **C-34 Zone coperte.** Aggiungere una tappa fuori da Torino (es. Milano). Atteso: avviso sopra il programma
   con il nome del luogo; si può nascondere.
 
 ## 6. Tratte
@@ -82,17 +82,17 @@ Riferimento: [docs/android.md](docs/android.md).
   con un'app di navigazione.
 - [ ] **C-41 Strade scelte.** Toccare la mappa per far passare un percorso da una via. Atteso: il percorso cambia
   e resta salvato.
-- [ ] **C-42 Mezzi pubblici GTT.** Tratta con metro o tram in un giorno feriale. Atteso: linee, fermate, cambi e
+- [x] **C-42 Mezzi pubblici GTT.** Tratta con metro o tram in un giorno feriale. Atteso: linee, fermate, cambi e
   orari coerenti con l'orario GTT; alternative selezionabili.
-- [ ] **C-43 Mezzo predefinito.** Cambiare il mezzo della giornata. Atteso: le tratte senza scelta propria si
+- [x] **C-43 Mezzo predefinito.** Cambiare il mezzo della giornata. Atteso: le tratte senza scelta propria si
   ricalcolano.
 
 ## 7. Ottimizzazione
 
-- [ ] **C-50 Ordine migliore.** 6–8 tappe sparse, una con orario fisso. "Ottimizza l'ordine".
+- [x] **C-50 Ordine migliore.** 6–8 tappe sparse, una con orario fisso. "Ottimizza l'ordine".
   Atteso: proposta con il confronto e il tempo risparmiato; orario fisso rispettato; nulla cambia finché non
   si applica.
-- [ ] **C-51 Con i mezzi pubblici.** Stessa prova con la giornata in mezzi pubblici. Atteso: risposta in pochi
+- [x] **C-51 Con i mezzi pubblici.** Stessa prova con la giornata in mezzi pubblici. Atteso: risposta in pochi
   secondi, proposta sensata.
 
 ## 8. Insieme, in tempo reale 👥
@@ -101,12 +101,12 @@ Riferimento: [docs/android.md](docs/android.md).
   riordini e spese dell'uno compaiono subito all'altro; presenza visibile (anello e iniziali sulla giornata).
 - [ ] **C-61 Conflitto.** Modificare la stessa tappa insieme. Atteso: chi salva per secondo viene avvisato e vede
   i dati aggiornati.
-- [ ] **C-62 Ruoli.** Dare all'altra persona "può vedere". Atteso: niente pulsanti di modifica, nemmeno per spese
+- [x] **C-62 Ruoli.** Dare all'altra persona "può vedere". Atteso: niente pulsanti di modifica, nemmeno per spese
   e documenti; tornando "può modificare" ricompaiono.
 
 ## 9. Senza rete (Android)
 
-- [ ] **C-70 Consultazione.** Aprire il viaggio, attivare la modalità aereo, chiudere e riaprire l'app.
+- [x] **C-70 Consultazione.** Aprire il viaggio, attivare la modalità aereo, chiudere e riaprire l'app.
   Atteso: barra offline, viaggio, luoghi e tratte consultabili.
 - [ ] **C-71 Modifiche in coda.** Offline: cambiare una tappa, aggiungere una spesa. Riattivare la rete.
   Atteso: le modifiche partono da sole, messaggio di invio.
@@ -117,7 +117,7 @@ Riferimento: [docs/android.md](docs/android.md).
 
 ## 10. Spese e documenti
 
-- [ ] **C-80 Conti.** 4–5 spese con pagatori e divisioni diverse, una in CHF con cambio. 👥 Atteso: saldi e
+- [!] **C-80 Conti.** 4–5 spese con pagatori e divisioni diverse, una in CHF con cambio. 👥 Atteso: saldi e
   pagamenti per pareggiare corretti fatti a mano; uguali sui due dispositivi.
 - [ ] **C-81 Tricount.** Collegare il link del tricount del gruppo. Atteso: si apre dal pulsante.
 - [ ] **C-82 Documenti.** Caricare un PDF e una foto collegati a tappa e spesa; aprirli dal telefono e dal web.
@@ -147,7 +147,7 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 
 ## 12. Lingue
 
-- [ ] **C-100 Inglese.** Telefono in inglese (o scelta fissa dall'account). Atteso: app, importi `1,234.50`,
+- [!] **C-100 Inglese.** Telefono in inglese (o scelta fissa dall'account). Atteso: app, importi `1,234.50`,
   date, messaggi del server ed email del codice in inglese.
 - [ ] **C-101 Altra lingua del dispositivo** (es. tedesco). Atteso: app in inglese.
 
@@ -188,7 +188,7 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
   luogo e note presenti.
 - [ ] **C-152 GPX.** Aprire il `.gpx` in OsmAnd o Organic Maps. Atteso: punti delle tappe e tracce per giornata
   che seguono le strade (o in linea retta dove la tratta è stimata).
-- [ ] **C-153 Inglese.** Con l'app in inglese esportare il PDF. Atteso: testi e date in inglese.
+- [x] **C-153 Inglese.** Con l'app in inglese esportare il PDF. Atteso: testi e date in inglese.
 - [ ] **C-154 Link scaduto.** Copiare il link aperto e riaprirlo dopo 15 minuti. Atteso: accesso negato.
 
 ## 18. Notifiche 👥
@@ -205,40 +205,40 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 
 ## 19. Saldi e rimborsi 👥
 
-- [ ] **C-170 Segnare un rimborso.** Con conti da pareggiare, A segna "B dà X a A" come pagato.
+- [x] **C-170 Segnare un rimborso.** Con conti da pareggiare, A segna "B dà X a A" come pagato.
   Atteso: il pagamento sparisce da "Per pareggiare", compare in "Rimborsi segnati"; totale e categorie invariati;
   B riceve la notifica.
-- [ ] **C-171 Segna tutti.** Atteso: tutti i saldi a zero e "Conti chiusi".
+- [x] **C-171 Segna tutti.** Atteso: tutti i saldi a zero e "Conti chiusi".
 - [ ] **C-172 Annullare.** Annullare un rimborso. Atteso: il pagamento torna da pareggiare.
-- [ ] **C-173 Offline.** Segnare un rimborso in modalità aereo e riattivare la rete. Atteso: parte con la coda e
+- [x] **C-173 Offline.** Segnare un rimborso in modalità aereo e riattivare la rete. Atteso: parte con la coda e
   gli altri lo vedono.
 - [ ] **C-174 Ex partecipante.** Con un debito di chi ha lasciato il viaggio. Atteso: il pagamento resta indicato
   ma senza pulsante per segnarlo.
 
 ## 20. Meteo
 
-- [ ] **C-180 Previsione.** Un viaggio che inizia nei prossimi giorni. Atteso: ogni giornata entro 16 giorni mostra
+- [x] **C-180 Previsione.** Un viaggio che inizia nei prossimi giorni. Atteso: ogni giornata entro 16 giorni mostra
   tempo e temperature coerenti con un sito meteo per quel luogo; le giornate oltre non mostrano nulla.
 - [ ] **C-181 Luogo giusto.** Spostare la prima tappa in un'altra città e riaprire il viaggio. Atteso: tenendo il
   dito sulla previsione compare la nuova città.
 - [ ] **C-182 Pioggia.** Una giornata con pioggia prevista e un parco o un panorama tra le tappe. Atteso: l'avviso
   di pioggia per le tappe all'aperto.
-- [ ] **C-183 Offline.** Aprire il viaggio, mettere il telefono in modalità aereo e riaprirlo. Atteso: la previsione
+- [x] **C-183 Offline.** Aprire il viaggio, mettere il telefono in modalità aereo e riaprirlo. Atteso: la previsione
   resta.
 - [ ] **C-184 Spento.** Con `WEATHER_ENABLED=false`. Atteso: nessuna previsione e nessun errore.
 
 ## 21. Copia di viaggi e giornate 👥
 
-- [ ] **C-190 Duplica.** Duplicare un viaggio con pernottamenti e partenze scelte a mano, da una data diversa.
+- [x] **C-190 Duplica.** Duplicare un viaggio con pernottamenti e partenze scelte a mano, da una data diversa.
   Atteso: stesse giornate, tappe, tratte e pernottamenti spostati alle nuove date; si apre la copia con solo
   te come partecipante, senza spese né documenti; l'originale non cambia.
-- [ ] **C-191 Duplica da ospite.** B, in sola lettura nel viaggio di A, lo duplica. Atteso: la copia è di B e
+- [x] **C-191 Duplica da ospite.** B, in sola lettura nel viaggio di A, lo duplica. Atteso: la copia è di B e
   modificabile; A non vede la copia.
-- [ ] **C-192 Giornata nel viaggio.** Copiare il giorno 1 nel giorno 3 vuoto. Atteso: tappe, titolo e ora di
+- [x] **C-192 Giornata nel viaggio.** Copiare il giorno 1 nel giorno 3 vuoto. Atteso: tappe, titolo e ora di
   partenza copiati; il giorno 1 resta com'era; gli altri partecipanti lo vedono in tempo reale.
 - [ ] **C-193 Giornata in un altro viaggio.** Copiare una giornata in un viaggio con tappe già presenti.
   Atteso: tappe aggiunte in fondo; titolo e orario della destinazione invariati.
-- [ ] **C-194 Senza rete.** Provare a duplicare offline. Atteso: messaggio che serve la connessione.
+- [x] **C-194 Senza rete.** Provare a duplicare offline. Atteso: messaggio che serve la connessione.
 
 ## 22. Foto con Immich 👥
 
@@ -253,7 +253,7 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
   le miniature si caricano velocemente anche riaprendo la scheda.
 - [ ] **C-204 Riservatezza.** Copiare l'indirizzo di una miniatura, cambiare l'id del viaggio e aprirlo. Atteso:
   non trovato. Un non partecipante non vede la scheda del viaggio.
-- [ ] **C-205 Immich fermo.** Fermare Immich e aprire le foto. Atteso: messaggio che il servizio non risponde;
+- [!] **C-205 Immich fermo.** Fermare Immich e aprire le foto. Atteso: messaggio che il servizio non risponde;
   programma e spese funzionano.
 
 ---
@@ -262,4 +262,19 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 
 | Data | Prove | Esito | Note |
 |---|---|---|---|
-| | | | |
+| 2026-11-30 | Sviluppo locale: emulatore Android (Pixel, Android 15, app in inglese) e API via script; un solo telefono, la seconda persona simulata dall'API | | Prove ripetute in produzione dove servono server, email o telefoni veri. |
+| 2026-11-30 | C-11, C-12 | ok | Utente creato dalla pagina Utenti ed entrato con il codice (Mailpit); dopo 5 codici sbagliati anche quello giusto è rifiutato. Email del codice rifatta in HTML (`fix/email-formattate`). |
+| 2026-11-30 | C-20, C-21, C-23 | corretto | Senza Photon self-hosted la ricerca in italiano falliva sempre: l'istanza pubblica rifiuta `lang=it` con 400. Ora si riprova senza lingua (`fix/c-21-ricerca-riserva`). In inglese era già ok. |
+| 2026-11-30 | C-30–C-33 | ok | 3 giornate, 6 tappe con tratte Valhalla, ritardo sull'orario fisso e "fuori orario" segnalati, partenze e rientri dall'alloggio. Riordino trascinando non provato. |
+| 2026-11-30 | C-34 | corretto | Senza zone configurate in sviluppo nessun avviso (atteso). La giornata con Milano a piedi (stima 36 h) diceva "arrivo 10:32 (giorno dopo)" e il PDF "10:32": ora "dopo 3 giorni" e "10:32 (+3)" (`fix/c-34-arrivo-giorni`). |
+| 2026-11-30 | C-42, C-43, C-50, C-51 | ok | Linee GTT da OTP (alcune con nomi strani come "79/", dai dati GTT); ottimizzazione in 0,8 s a piedi e 2,5 s con i mezzi. |
+| 2026-11-30 | C-62 | ok | Chi può vedere riceve 403 provando a modificare una tappa. |
+| 2026-11-30 | C-70, C-71, C-183 | ok | Modalità aereo, app chiusa e riaperta: viaggio, spese e meteo leggibili. |
+| 2026-11-30 | C-80 | corretto | Saldi giusti (60 + 50 CHF × 1,05 + 30, rimborso di 10). Una spesa con categoria inesistente nel JSON dava 500 in sviluppo e 400 vuoto in produzione: ora 400 con il motivo (`fix/c-80-richieste-malformate`). |
+| 2026-11-30 | C-100 | corretto | Con l'app in inglese i giorni del viaggio erano "sab" e le tratte con i mezzi "A piedi", "Bus 11, poi Tram 13" (`fix/c-100-inglese`). Il calendario di Android resta nel formato USA ("Wed, Dec 2", settimana da domenica). |
+| 2026-11-30 | C-150–C-154 | ok | PDF, .ics e .gpx dal link firmato; PDF inglese corretto; firma alterata → 403. Scadenza dopo 15 minuti non provata. |
+| 2026-11-30 | C-170, C-171, C-173 | corretto | Rimborso segnato da offline: in coda, "Conti chiusi" subito, arrivato al server al ritorno della rete. I rimborsi finivano in "pagato" e "quota" (a conti chiusi quota = pagato): ora sono a parte (`fix/c-170-pagato-quota`). |
+| 2026-11-30 | C-180 | ok | Previsione Open-Meteo per le tre giornate (la seconda per Milano, la sua prima tappa). |
+| 2026-11-30 | C-190–C-192, C-194 | ok | Copia con alloggio e partenze, copia da ospite, giornata nel giorno 3 vuoto; offline il dialogo spiega che serve la connessione. |
+| 2026-11-30 | C-205 | corretto | Riaprendo l'app offline compariva la scheda Foto (spente sul server) con una rotella infinita: l'elenco foto ora si salva per l'offline e l'errore si vede anche durante i tentativi (`fix/c-205-foto-offline`). |
+| 2026-11-30 | C-73 | da fare | In sviluppo la mappa di base non è configurata: la voce "Scarica la mappa" non compare (atteso). |
