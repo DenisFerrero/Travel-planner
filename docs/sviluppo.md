@@ -13,8 +13,11 @@ cd app && flutter run -d chrome
 
 - Il primo amministratore in sviluppo è `admin@travelplanner.local`; i codici di accesso arrivano su Mailpit,
   <http://localhost:8025>.
-- Su un emulatore Android l'API è `http://10.0.2.2:5147`:
-  `flutter run -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:5147`.
+- **Emulatore Android** (senza telefono): `infra/scripts/android-emulator.sh` installa al primo avvio
+  emulatore e immagine Android 15 con Google Play (serve a ML Kit per gli scontrini), crea il dispositivo
+  `Travel_Pixel`, lo accende e aspetta che sia pronto. Poi
+  `cd app && flutter run -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:5147`: dall'emulatore il
+  PC è `10.0.2.2`. Su Windows serve la *Piattaforma hypervisor Windows* (già attiva se c'è Docker Desktop).
   Con un telefono collegato via USB vedi [App Android](android.md).
 - Basemap di sviluppo: `infra/scripts/build-basemap.sh torino`, poi
   `docker compose -f infra/docker-compose.dev.yml --profile tiles up -d` e l'API avviata con
