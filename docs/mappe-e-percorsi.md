@@ -107,7 +107,7 @@ infra/scripts/build-geocoding.sh            # regioni di REGIONS; oppure: build-
 ```
 
 e in `.env.production` `GEOCODING_URL=http://photon:2322`, quindi `infra/scripts/deploy.sh --geocoding`.
-Lo script scarica il dump (solo se è cambiato), lo importa con le lingue italiana e inglese e sostituisce il
+Lo script scarica il dump (solo se è cambiato), lo importa con le lingue italiana, inglese e spagnola e sostituisce il
 database: durante l'importazione, che per l'Italia richiede qualche decina di minuti, Photon continua a
 rispondere con i dati precedenti. Per tenerli aggiornati basta rilanciarlo, anche da cron una volta a settimana.
 

@@ -70,6 +70,11 @@ void main() {
     expect(find.text('Italiano'), findsOneWidget);
     expect(saved, isEmpty);
     expect(await tester.runAsync(() => offline.setting('language')), 'en');
+
+    await tester.tap(find.text('Español'));
+    await tester.pumpAndSettle();
+    expect(find.text('English'), findsOneWidget);
+    expect(await tester.runAsync(() => offline.setting('language')), 'es');
   });
 
   testWidgets('dall’account si cambia lingua e si salva nel profilo', (tester) async {
@@ -90,5 +95,10 @@ void main() {
     // Il dispositivo del test è in italiano.
     expect(find.text('Esci'), findsOneWidget);
     expect(saved, ['en', 'it']);
+
+    await tester.tap(find.text('Español'));
+    await tester.pumpAndSettle();
+    expect(find.text('Idioma'), findsOneWidget);
+    expect(saved, ['en', 'it', 'es']);
   });
 }

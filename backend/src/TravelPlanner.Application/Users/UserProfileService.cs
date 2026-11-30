@@ -8,7 +8,7 @@ public record UpdateProfileRequest(string? DisplayName, string? Locale);
 
 public class UserProfileService(IAppDbContext db)
 {
-    private static readonly string[] SupportedLocales = ["it", "en"];
+    private static readonly string[] SupportedLocales = ["it", "en", "es"];
 
     public async Task<UserDto?> GetAsync(Guid userId, CancellationToken ct = default) =>
         await db.Users

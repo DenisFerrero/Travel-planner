@@ -6,8 +6,8 @@ import 'offline/offline_store.dart';
 
 export '../l10n/app_localizations.dart';
 
-/// Lingue dell'app: italiano (lingua di partenza dei testi) e inglese.
-const supportedLocales = [Locale('it'), Locale('en')];
+/// Lingue dell'app: italiano (lingua di partenza dei testi), inglese e spagnolo.
+const supportedLocales = [Locale('it'), Locale('en'), Locale('es')];
 
 AppLocalizations _current = lookupAppLocalizations(const Locale('it'));
 
@@ -15,7 +15,7 @@ AppLocalizations _current = lookupAppLocalizations(const Locale('it'));
 /// cambiando lingua l'app ricostruisce tutto l'albero (vedi TravelPlannerApp), quindi nessun testo resta indietro.
 AppLocalizations get l10n => _current;
 
-/// Lingua attuale ("it" o "en").
+/// Lingua attuale ("it", "en" o "es").
 String get currentLanguage => _current.localeName;
 
 void applyLocale(Locale locale) => _current = lookupAppLocalizations(locale);
@@ -32,9 +32,18 @@ Locale resolveDeviceLocale(List<Locale>? device) {
 enum AppLanguage {
   system,
   it,
-  en;
+  en,
+  es;
 
   Locale? get locale => this == system ? null : Locale(name);
+
+  /// Nome della lingua scritto in quella lingua, per ritrovarla anche se non si capisce quella attuale.
+  String get nativeName => switch (this) {
+        system => '',
+        it => 'Italiano',
+        en => 'English',
+        es => 'Español',
+      };
 }
 
 final appLanguageProvider = NotifierProvider<AppLanguageController, AppLanguage>(AppLanguageController.new);

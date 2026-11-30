@@ -21,7 +21,7 @@ public class AuthService(
 {
     private readonly AuthOptions _options = options.Value;
 
-    /// <param name="language">Lingua dell'email ("it" o "en"): quella in cui l'utente sta usando l'app.</param>
+    /// <param name="language">Lingua dell'email ("it", "en" o "es"): quella in cui l'utente sta usando l'app.</param>
     public async Task<OtpRequestResult> RequestOtpAsync(string? email, string language = "it", CancellationToken ct = default)
     {
         if (!EmailAddress.TryNormalize(email, out var normalized))

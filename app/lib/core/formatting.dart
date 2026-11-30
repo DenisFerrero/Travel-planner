@@ -1,6 +1,6 @@
 import 'l10n.dart';
 
-/// Formattazione di date, orari, durate e importi nella lingua dell'app (italiano o inglese).
+/// Formattazione di date, orari, durate e importi nella lingua dell'app (italiano, inglese o spagnolo).
 abstract final class Fmt {
   static const _names = {
     'it': (
@@ -21,17 +21,27 @@ abstract final class Fmt {
         'July', 'August', 'September', 'October', 'November', 'December',
       ],
     ),
+    'es': (
+      weekdays: ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'],
+      weekdaysLong: ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'],
+      months: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'],
+      monthsLong: [
+        'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+        'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+      ],
+    ),
   };
 
-  static bool get _it => currentLanguage == 'it';
+  /// Italiano e spagnolo scrivono i numeri allo stesso modo ("1.234,50 €"); l'inglese no.
+  static bool get _commaDecimal => currentLanguage != 'en';
   static List<String> get _weekdays => _names[currentLanguage]!.weekdays;
   static List<String> get _weekdaysLong => _names[currentLanguage]!.weekdaysLong;
   static List<String> get _months => _names[currentLanguage]!.months;
   static List<String> get _monthsLong => _names[currentLanguage]!.monthsLong;
 
-  /// Separatori decimale e migliaia: "1.234,5" in italiano, "1,234.5" in inglese.
-  static String get _decimal => _it ? ',' : '.';
-  static String get _thousands => _it ? '.' : ',';
+  /// Separatori decimale e migliaia: "1.234,5" in italiano e spagnolo, "1,234.5" in inglese.
+  static String get _decimal => _commaDecimal ? ',' : '.';
+  static String get _thousands => _commaDecimal ? '.' : ',';
 
   /// "apr" / "Apr"
   static String monthShort(int month) => _months[month - 1];
@@ -80,7 +90,7 @@ abstract final class Fmt {
 
   static const _currencySymbols = {'EUR': '€', 'GBP': '£', 'USD': r'$', 'JPY': '¥', 'CHF': 'CHF'};
 
-  /// Importo in centesimi: "1.234,50 €" in italiano, "€1,234.50" in inglese; "120,00 SEK" / "SEK 120.00".
+  /// Importo in centesimi: "1.234,50 €" in italiano e spagnolo, "€1,234.50" in inglese; "120,00 SEK" / "SEK 120.00".
   static String money(int cents, String currency) {
     final negative = cents < 0;
     final abs = cents.abs();
@@ -88,7 +98,7 @@ abstract final class Fmt {
     final number = '$units$_decimal${(abs % 100).toString().padLeft(2, '0')}';
     final symbol = _currencySymbols[currency] ?? currency;
     final sign = negative ? '−' : '';
-    if (_it) return '$sign$number $symbol';
+    if (_commaDecimal) return '$sign$number $symbol';
     return symbol.length == 1 ? '$sign$symbol$number' : '$sign$symbol $number';
   }
 

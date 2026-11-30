@@ -269,10 +269,10 @@ richiede la connessione; dopo una modifica al viaggio va esportato di nuovo.
 
 ![Esporta](screens/export_mobile.png){ .screen }
 
-## Italiano e inglese
+## Italiano, inglese e spagnolo
 
-L'app usa la lingua del dispositivo se è italiano o inglese, altrimenti l'inglese; dalla schermata di accesso o
-dall'account si sceglie una lingua fissa. Date, numeri e importi seguono la lingua, e anche i messaggi del server
+L'app usa la lingua del dispositivo se è italiano, inglese o spagnolo, altrimenti l'inglese; dalla schermata di
+accesso o dall'account si sceglie una lingua fissa. Date, numeri e importi seguono la lingua, e anche i messaggi del server
 e l'email con il codice arrivano nella lingua scelta.
 
 <div class="phones" markdown>
@@ -283,5 +283,9 @@ e l'email con il codice arrivano nella lingua scelta.
 <figure markdown>
 ![Spese in inglese](screens/en_budget_mobile.png){ .screen }
 <figcaption>Spese con importi all'inglese</figcaption>
+</figure>
+<figure markdown>
+![Giornata in spagnolo](screens/es_trip_day_mobile.png){ .screen }
+<figcaption>La giornata in spagnolo</figcaption>
 </figure>
 </div>
