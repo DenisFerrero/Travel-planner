@@ -537,8 +537,12 @@ void main() {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
+      // Su mobile la tappa è sotto la piega: senza scorrere il tocco va a vuoto e il dialogo non si apre.
+      await tester.scrollUntilVisible(find.text('Trattoria da Enzo'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Trattoria da Enzo'));
       await tester.pumpAndSettle();
+      expect(find.text('Modifica tappa'), findsOneWidget);
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/edit_stop_$name.png'));
     });
 
