@@ -17,6 +17,8 @@ public static class LocalizationSetup
         services.AddSingleton(MessageTranslator.LoadEmbedded());
         services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
         {
+            if (context.Exception is BadHttpRequestException)
+                context.ProblemDetails.Title = "Richiesta non valida: controlla i dati inviati.";
             var language = context.HttpContext.RequestLanguage();
             if (language == "it")
                 return;

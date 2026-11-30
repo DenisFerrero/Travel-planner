@@ -31,6 +31,8 @@ if (builder.Environment.IsProduction())
 
 builder.Services.AddOpenApi();
 builder.Services.AddTravelPlannerLocalization();
+// Senza, fuori dallo sviluppo una richiesta malformata riceve un 400 vuoto: così passa dal gestore delle eccezioni.
+builder.Services.Configure<Microsoft.AspNetCore.Routing.RouteHandlerOptions>(o => o.ThrowOnBadRequest = true);
 builder.Services.AddApplication(builder.Configuration);
 builder.Services.AddInfrastructure(builder.Configuration);
 
@@ -99,7 +101,12 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseExceptionHandler();
+// JSON malformato, valori non ammessi o parametri mancanti: 400 con il motivo (vedi ThrowOnBadRequest), non 500.
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    StatusCodeSelector = e => e is BadHttpRequestException bad ? bad.StatusCode : StatusCodes.Status500InternalServerError,
+    SuppressDiagnosticsCallback = c => c.Exception is BadHttpRequestException,
+});
 app.UseTravelPlannerLocalization();
 app.UseCors();
 app.UseAuthentication();
