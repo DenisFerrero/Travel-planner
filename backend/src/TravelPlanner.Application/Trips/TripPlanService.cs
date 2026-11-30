@@ -58,6 +58,41 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
+    /// <summary>Massimo ritardo (o anticipo) indicabile: mezza giornata.</summary>
+    public const int MaxDelayMinutes = 720;
+
+    /// <summary>
+    /// Ritardo del gruppo per la giornata ("siamo in ritardo", "partiamo adesso"): sposta gli orari dalla tappa indicata
+    /// in poi senza cambiare il programma. 0 minuti = in orario. Non si controllano i conflitti: vale l'ultimo indicato.
+    /// </summary>
+    public Task<ServiceResult<TripDto>> SetDelayAsync(Guid userId, Guid tripId, Guid dayId, DayDelayInput input, CancellationToken ct = default) =>
+        trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>
+        {
+            var errors = new ValidationErrors();
+            errors.Require(input.Minutes is { } minutes && Math.Abs(minutes) <= MaxDelayMinutes, "minutes", "Il ritardo deve essere al massimo di 12 ore.");
+            if (errors.Any)
+                return ServiceResult<bool>.Invalid(errors.ToDictionary());
+
+            var day = await LoadDayAsync(tripId, dayId, ct);
+            if (day is null)
+                return ServiceResult<bool>.NotFound();
+            if (input.Minutes == 0)
+            {
+                day.DelayMinutes = 0;
+                day.DelayFromStopId = null;
+            }
+            else
+            {
+                errors.Require(input.FromStopId is { } from && day.Stops.Any(s => s.Id == from), "fromStopId", "La tappa non è in questa giornata.");
+                if (errors.Any)
+                    return ServiceResult<bool>.Invalid(errors.ToDictionary());
+                day.DelayMinutes = input.Minutes!.Value;
+                day.DelayFromStopId = input.FromStopId;
+            }
+            await RecordDayAsync(m, day, ct);
+            return ServiceResult<bool>.Ok(true);
+        }, ct);
+
     /// <summary>Aggiunge una tappa copiando nome, coordinate e durata tipica dal luogo salvato, se indicato.</summary>
     public Task<ServiceResult<TripDto>> AddStopAsync(Guid userId, Guid tripId, Guid dayId, StopCreateInput input, CancellationToken ct = default) =>
         trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m => (await AddStopAsync(m, dayId, input, ct)).Result, ct);

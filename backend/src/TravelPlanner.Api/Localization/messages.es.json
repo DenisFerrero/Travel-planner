@@ -145,5 +145,7 @@
   "Una proposta deve conservare almeno due opzioni.": "Una propuesta debe conservar al menos dos opciones.",
   "Esiste già una proposta con questo identificativo.": "Ya existe una propuesta con este identificador.",
   "questa proposta": "esta propuesta",
-  "Scegli per quanti giorni vale il link: {0}.": "Elige cuántos días vale el enlace: {0}."
+  "Scegli per quanti giorni vale il link: {0}.": "Elige cuántos días vale el enlace: {0}.",
+  "Il ritardo deve essere al massimo di 12 ore.": "El retraso puede ser como máximo de 12 horas.",
+  "La tappa non è in questa giornata.": "La parada no está en esta jornada."
 }

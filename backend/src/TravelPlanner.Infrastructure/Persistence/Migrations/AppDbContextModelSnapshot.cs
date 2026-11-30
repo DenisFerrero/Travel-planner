@@ -1086,6 +1086,14 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("default_mode");
 
+                    b.Property<Guid?>("DelayFromStopId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("delay_from_stop_id");
+
+                    b.Property<int>("DelayMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("delay_minutes");
+
                     b.Property<string>("EndAnchor")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
