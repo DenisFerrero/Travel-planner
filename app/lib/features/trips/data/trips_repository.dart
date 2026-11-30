@@ -7,6 +7,7 @@ import '../../../core/formatting.dart';
 import '../../../core/ids.dart';
 import '../../../core/map/basemap.dart';
 import '../../../core/map/regions.dart';
+import 'memory_models.dart';
 import 'photo_models.dart';
 import 'trip_models.dart';
 import 'weather_models.dart';
@@ -208,6 +209,29 @@ class TripsRepository {
   Future<Uri> exportUrl(String tripId, String format) async {
     final response = await callApi(() => _dio.post<Map<String, dynamic>>('/api/trips/$tripId/export/$format/link'));
     return Uri.parse('$apiBaseUrl${response.data!['url']}');
+  }
+
+  /// Pagina ricordo del viaggio (solo per chi può modificarlo).
+  Future<MemorySettings> memory(String tripId) async {
+    final response = await callApi(() => _dio.get<Map<String, dynamic>>('/api/trips/$tripId/memory'));
+    return MemorySettings.fromJson(response.data!, apiBaseUrl);
+  }
+
+  /// Crea o aggiorna il link. [days] nullo = scadenza invariata; [regenerate] = link nuovo, quello di prima smette di funzionare.
+  Future<MemorySettings> saveMemory(String tripId, {int? days, String? language, MemoryOptions? options, bool regenerate = false}) async {
+    final response = await callApi(() => _dio.put<Map<String, dynamic>>('/api/trips/$tripId/memory', data: {
+          'days': ?days,
+          'language': ?language,
+          ...?options?.toJson(),
+          if (regenerate) 'regenerate': true,
+        }));
+    return MemorySettings.fromJson(response.data!, apiBaseUrl);
+  }
+
+  /// Ritira il link: chi lo apre trova una pagina "non trovata".
+  Future<MemorySettings> deleteMemory(String tripId) async {
+    final response = await callApi(() => _dio.delete<Map<String, dynamic>>('/api/trips/$tripId/memory'));
+    return MemorySettings.fromJson(response.data!, apiBaseUrl);
   }
 
   /// [mode] nullo = mezzo predefinito della giornata; [option] = alternativa scelta;

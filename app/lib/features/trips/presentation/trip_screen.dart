@@ -28,6 +28,7 @@ import 'members_dialog.dart';
 import '../../notifications/application/unread_notifications.dart';
 import 'copy_dialogs.dart';
 import 'export_dialog.dart';
+import 'memory_dialog.dart';
 import 'photos_view.dart';
 import 'offline_map_dialog.dart';
 import 'proposals_view.dart';
@@ -361,6 +362,7 @@ class _TripHeader extends ConsumerWidget {
         'delete' => onDelete(),
         'offline-map' => showOfflineMapDialog(context, trip),
         'export' => showExportDialog(context, trip),
+        'memory' => showMemoryDialog(context, trip),
         'copy' => showCopyTripDialog(context, trip),
         _ => null,
       },
@@ -370,6 +372,7 @@ class _TripHeader extends ConsumerWidget {
         if (compact) PopupMenuItem(value: 'lodgings', child: Text(l10n.tripMenuLodgings)),
         if (offlineMaps) PopupMenuItem(value: 'offline-map', child: Text(l10n.tripMenuOfflineMap)),
         PopupMenuItem(value: 'export', child: Text(l10n.tripMenuExport)),
+        if (trip.role.canEdit) PopupMenuItem(value: 'memory', child: Text(l10n.tripMenuMemory)),
         PopupMenuItem(value: 'copy', child: Text(l10n.tripMenuCopy)),
         if (trip.role.isOwner) PopupMenuItem(value: 'delete', child: Text(l10n.tripDelete)),
       ],
