@@ -27,6 +27,7 @@ public static class DependencyInjection
         services.AddScoped<UserProfileService>();
         services.AddScoped<UserAdminService>();
         services.AddScoped<PlaceService>();
+        services.AddScoped<PlaceImportService>();
         services.AddScoped<CollectionService>();
         services.Configure<RoutingOptions>(configuration.GetSection(RoutingOptions.SectionName));
         services.AddSingleton<RoutingAvailability>();

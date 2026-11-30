@@ -34,6 +34,20 @@ public static class PlaceEndpoints
             return (await service.ListAsync(user.GetUserId(), query, ct)).ToHttpResult();
         });
 
+        // Importazione da file in due passi: anteprima (multipart, campo "file") e salvataggio dei luoghi scelti.
+        places.MapPost("/import/preview", async (IFormFile file, ClaimsPrincipal user, PlaceImportService service, HttpContext http, CancellationToken ct) =>
+            {
+                if (file.Length > PlaceFileReader.MaxFileBytes)
+                    return Results.ValidationProblem(new Dictionary<string, string[]> { ["file"] = ["Il file è troppo grande (massimo 10 MB)."] });
+                using var buffer = new MemoryStream();
+                await file.CopyToAsync(buffer, ct);
+                return (await service.PreviewAsync(user.GetUserId(), buffer.ToArray(), file.FileName, http.RequestLanguage(), ct)).ToHttpResult();
+            })
+            .DisableAntiforgery();
+
+        places.MapPost("/import", async (PlaceImportInput body, ClaimsPrincipal user, PlaceImportService service, CancellationToken ct) =>
+            (await service.ImportAsync(user.GetUserId(), body, ct)).ToHttpResult());
+
         places.MapGet("/{id:guid}", async (Guid id, ClaimsPrincipal user, PlaceService service, CancellationToken ct) =>
             await service.GetAsync(user.GetUserId(), id, ct) is { } place ? Results.Ok(place) : Results.NotFound());
 
