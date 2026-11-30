@@ -69,6 +69,13 @@ nello stesso ordine di `SplitBetween`; il server controlla che gli importi facci
 nell'app (`BudgetSummary.splitWeighted`) ripartendo l'importo nella valuta del viaggio in proporzione ai pesi: parti
 arrotondate per difetto e centesimi avanzati a chi ha il resto più grande, a parità in ordine di id.
 
+**Liste.** `ChecklistItem` (`Kind` `Todo` o `Packing`) con `SortOrder` per lista; una voce del gruppo tiene chi
+l'ha fatta (`DoneByUserId`, `DoneAt`), una per ognuno l'elenco di chi l'ha spuntata (`CheckedBy`, `uuid[]`). Le
+spunte hanno un percorso a parte (`PUT`/`DELETE /api/trips/{id}/checklist/{item}/done/{user}`) che vale solo per
+sé: lo può usare anche chi è in sola lettura, per le voci per ognuno e per quelle di cui si occupa; il resto
+richiede il ruolo di modifica. Le modifiche entrano nel registro come entità `checklist`, che non genera
+notifiche di programma: si notifica solo l'incarico.
+
 **Rimborsi.** Un rimborso è una spesa di categoria `Settlement` pagata da chi restituisce e divisa solo con chi
 riceve: così passa per la stessa API, la coda offline e il registro modifiche delle spese. I saldi la contano, il
 totale speso e le categorie no.
@@ -99,5 +106,6 @@ italiano e tradotti al confine HTTP secondo `Accept-Language`. Vedi [Lingue](lin
 | `TripDay`, `Stop` | giornate e tappe (copia di nome e coordinate del luogo); la tappa porta anche la tratta per arrivarci: mezzo, alternativa scelta, punti di passaggio |
 | `Lodging` | pernottamenti, da cui partenza e arrivo consigliati delle giornate |
 | `Expense`, `Attachment` | spese con divisione tra partecipanti, documenti |
+| `ChecklistItem` | voci delle liste da fare e bagagli, con incarico, scadenza e spunte |
 | `TripChange` | registro delle modifiche con versione |
 | `RouteCacheEntry` | percorsi già calcolati |

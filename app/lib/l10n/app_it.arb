@@ -1709,5 +1709,131 @@
         "type": "int"
       }
     }
+  },
+  "tripSectionLists": "Liste",
+  "checklistTodo": "Da fare",
+  "checklistPacking": "Bagagli",
+  "checklistProgress": "{done} di {total}",
+  "@checklistProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "checklistAddTodo": "Aggiungi una cosa da fare",
+  "checklistAddPacking": "Aggiungi qualcosa da portare",
+  "checklistMoreDetails": "Altri dettagli",
+  "checklistEmptyTodo": "Prenotazioni, biglietti, assicurazione: scrivi qui cosa c'è da fare e dividetevi i compiti.",
+  "checklistEmptyPacking": "Ancora niente in valigia. Una voce “per ognuno”, come il documento d'identità, la spunta ciascuno per sé.",
+  "checklistEmptyReadOnly": "La lista è ancora vuota.",
+  "checklistPerPerson": "Per ognuno",
+  "checklistPerPersonHint": "Ognuno la spunta per sé, come il documento d'identità.",
+  "checklistPerPersonCount": "Per ognuno: {done} di {total}",
+  "@checklistPerPersonCount": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "checklistAssignee": "Se ne occupa {name}",
+  "@checklistAssignee": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "checklistDue": "Entro {date}",
+  "@checklistDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "checklistDoneBy": "Fatto da {name}",
+  "@checklistDoneBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "checklistNew": "Nuova voce",
+  "checklistEdit": "Modifica voce",
+  "checklistText": "Voce",
+  "checklistAssigneeLabel": "Chi se ne occupa",
+  "checklistNobody": "Nessuno in particolare",
+  "checklistDueLabel": "Scadenza",
+  "checklistNoDue": "Nessuna scadenza",
+  "checklistDelete": "Elimina voce",
+  "checklistDeleted": "“{name}” eliminata dalle liste",
+  "@checklistDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "checklistErrText": "Scrivi la voce.",
+  "offlineNewChecklistItem": "Nuova voce “{name}”",
+  "@offlineNewChecklistItem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditChecklistItem": "Modifica della voce “{name}”",
+  "@offlineEditChecklistItem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineDeleteChecklistItem": "Eliminazione della voce “{name}”",
+  "@offlineDeleteChecklistItem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineCheckItem": "Spunta di “{name}”",
+  "@offlineCheckItem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineUncheckItem": "Spunta tolta da “{name}”",
+  "@offlineUncheckItem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineReorderChecklist": "Nuovo ordine della lista",
+  "notifChecklistAssigned": "{actor} ti ha affidato “{subject}”",
+  "@notifChecklistAssigned": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "subject": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -8,6 +8,7 @@ import '../../../core/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_shell.dart';
 import '../../../core/widgets/feedback.dart';
+import '../../trips/presentation/trip_screen.dart' show TripSection;
 import '../application/unread_notifications.dart';
 import '../data/notifications_repository.dart';
 
@@ -86,7 +87,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   Future<void> _open(AppNotification notification) async {
     await _markRead([notification]);
-    if (notification.opensTrip && mounted) context.go('/trips/${notification.tripId}');
+    if (!notification.opensTrip || !mounted) return;
+    // Una voce assegnata si apre direttamente nelle liste.
+    final section = notification.kind == NotificationKind.checklistAssigned ? '?section=${TripSection.lists.name}' : '';
+    context.go('/trips/${notification.tripId}$section');
   }
 
   @override
@@ -162,6 +166,7 @@ class _NotificationTile extends StatelessWidget {
         NotificationKind.settlementAdded => Icons.handshake_outlined,
         NotificationKind.attachmentAdded => Icons.description_outlined,
         NotificationKind.tripDeleted => Icons.delete_outline,
+        NotificationKind.checklistAssigned => Icons.checklist,
       };
 
   /// Testo della notifica nella lingua dell'app.
@@ -180,6 +185,7 @@ class _NotificationTile extends StatelessWidget {
       NotificationKind.settlementAdded => l10n.notifSettlementAdded(actor, subject, amount),
       NotificationKind.attachmentAdded => l10n.notifAttachmentAdded(actor, subject),
       NotificationKind.tripDeleted => l10n.notifTripDeleted(actor),
+      NotificationKind.checklistAssigned => l10n.notifChecklistAssigned(actor, subject),
     };
   }
 

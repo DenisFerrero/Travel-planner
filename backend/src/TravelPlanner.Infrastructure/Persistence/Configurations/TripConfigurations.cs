@@ -120,6 +120,22 @@ public class ExpenseConfiguration : IEntityTypeConfiguration<Expense>
     }
 }
 
+public class ChecklistItemConfiguration : IEntityTypeConfiguration<ChecklistItem>
+{
+    public void Configure(EntityTypeBuilder<ChecklistItem> builder)
+    {
+        builder.HasIndex(i => new { i.TripId, i.Kind, i.SortOrder });
+        builder.Property(i => i.Kind).HasConversion<string>().HasMaxLength(10);
+        builder.Property(i => i.Text).HasMaxLength(ChecklistItem.MaxTextLength);
+        builder.Property(i => i.Notes).HasMaxLength(ChecklistItem.MaxNotesLength);
+        builder.HasOne<Trip>().WithMany(t => t.Checklist).HasForeignKey(i => i.TripId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<User>().WithMany().HasForeignKey(i => i.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
+        // Incaricato e chi ha spuntato restano anche se non partecipano più (si vedono come ex partecipanti).
+        builder.HasOne<User>().WithMany().HasForeignKey(i => i.AssigneeUserId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<User>().WithMany().HasForeignKey(i => i.DoneByUserId).OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
 public class AttachmentConfiguration : IEntityTypeConfiguration<Attachment>
 {
     public void Configure(EntityTypeBuilder<Attachment> builder)

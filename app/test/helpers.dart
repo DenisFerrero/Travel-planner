@@ -194,3 +194,6 @@ Future<void> pumpApp(
 Future<void> unmountApp(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
 }
+
+/// Pulsante di una sezione del viaggio: su mobile è un'icona con il nome come suggerimento, altrimenti un'etichetta.
+FinderBase<Element> findSection(String label) => find.byTooltip(label).evaluate().isNotEmpty ? find.byTooltip(label) : find.text(label);
