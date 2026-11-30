@@ -119,6 +119,11 @@ I promemoria (`computeReminders`) si calcolano dai viaggi in corso o in arrivo: 
 per le tappe a orario fisso, arrivo − tratta − anticipo, nel fuso del viaggio (`timezone`); 7 giorni, al
 massimo 60, allarmi esatti se concessi (`SCHEDULE_EXACT_ALARM`), altrimenti inesatti.
 
+**Spostamenti.** Voli, treni, traghetti e bus (`Transfer`) hanno orari locali di partenza e arrivo; il fuso si
+ricava dalla posizione con GeoTimeZone (dati inclusi nella libreria, niente servizi esterni). Nella giornata un
+arrivo diventa il punto di partenza e l'ora minima d'inizio, una partenza il punto d'arrivo e l'ora massima
+(`DayTransfers.For`, `DayAnchors`), con margini per tipo (controlli, uscita).
+
 **Esportazione.** PDF (QuestPDF, licenza Community, con il font Overpass incluso nell'assembly), calendario
 iCalendar e GPX si generano sul server dal viaggio già calcolato. L'app chiede un link firmato
 (`POST /api/trips/{id}/export/{ics|gpx|pdf}/link`), valido pochi minuti e legato a formato e lingua, e lo apre nel

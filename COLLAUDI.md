@@ -395,6 +395,34 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 - [ ] **C-298 Sola lettura.** Da un partecipante in sola lettura. Atteso: "Oggi" e "Naviga" ci sono, "Siamo in
   ritardo" e "Partiamo adesso" no; nel menu delle tappe c'è solo "Naviga".
 
+## 31. Spostamenti lunghi 👥
+
+- [ ] **C-300 Treno all'arrivo.** Aggiungere un treno che arriva la mattina del primo giorno (stazione cercata
+  su OpenStreetMap). Atteso: la giornata comincia dalla stazione all'ora d'arrivo ("Si comincia alle…, dopo
+  l'arrivo") e la prima tratta parte da lì; nell'elenco a sinistra compare "Spostamenti".
+- [ ] **C-301 Volo alla partenza.** Volo il pomeriggio dell'ultimo giorno. Atteso: la giornata finisce
+  all'aeroporto con "Essere lì entro" due ore prima; aggiungendo tappe fino a sforare compare l'avviso rosso.
+- [ ] **C-302 Fusi diversi.** Volo Roma 18:00 → Lisbona 19:35 (o verso Londra/New York). Atteso: durata 2 h 35
+  min, "orari locali"; il giorno dopo a Lisbona gli orari sono quelli di Lisbona.
+- [ ] **C-303 Treno notte.** Partenza alle 21 e arrivo alle 8 del giorno dopo. Atteso: la sera la giornata
+  finisce alla stazione, la mattina dopo comincia dalla stazione d'arrivo.
+- [ ] **C-304 Due persone.** A aggiunge un volo con B tra chi viaggia. Atteso: B lo vede subito nel programma e
+  riceve la notifica di modifica; B modifica i posti mentre A cambia la prenotazione: il secondo che salva vede
+  il conflitto.
+- [ ] **C-305 Sola lettura.** Da un partecipante in sola lettura. Atteso: vede spostamenti, prenotazioni e
+  posti, ma non "Aggiungi spostamento" né la modifica.
+- [ ] **C-306 Offline.** In modalità aereo cambiare posti e prenotazione di un volo, poi provare a cambiare
+  l'orario. Atteso: la prima modifica va in coda e parte al ritorno della rete; la seconda chiede la rete.
+- [ ] **C-307 Oggi e promemoria.** Il giorno di un volo, con i promemoria accesi. Atteso: in "Oggi" la scheda
+  del volo con l'ora in cui essere all'aeroporto e "Indicazioni per…" che apre la navigazione; il promemoria
+  arriva prima dell'ora dei controlli.
+- [ ] **C-308 Esportazioni.** Esportare PDF e calendario, e aprire la pagina ricordo. Atteso: il PDF ha il volo
+  nella giornata e nella sezione "Spostamenti"; nel calendario l'evento è all'ora giusta anche con fusi diversi;
+  la pagina ricordo mostra il volo senza codice di prenotazione né posti.
+- [ ] **C-309 Date e copia.** Spostare le date del viaggio di un giorno, poi duplicarlo. Atteso: gli spostamenti
+  si spostano con le date; nella copia ci sono senza prenotazioni, posti e chi viaggia. Allegare un biglietto
+  allo spostamento dalla scheda Documenti: l'etichetta lo nomina.
+
 ---
 
 ## Esiti
