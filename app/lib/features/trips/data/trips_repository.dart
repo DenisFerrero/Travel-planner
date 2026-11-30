@@ -129,6 +129,12 @@ class TripsRepository {
     return download ? url.replace(queryParameters: {...url.queryParameters, 'download': 'true'}) : url;
   }
 
+  /// Indirizzo temporaneo del viaggio esportato: [format] = ics (calendario), gpx (tracce) o pdf (programma).
+  Future<Uri> exportUrl(String tripId, String format) async {
+    final response = await callApi(() => _dio.post<Map<String, dynamic>>('/api/trips/$tripId/export/$format/link'));
+    return Uri.parse('$apiBaseUrl${response.data!['url']}');
+  }
+
   /// [mode] nullo = mezzo predefinito della giornata; [option] = alternativa scelta;
   /// [via] = punti di passaggio [lat, lon] (nullo = invariati, vuoto = nessuno).
   Future<Trip> updateLeg(String tripId, String stopId, {TravelMode? mode, int? option, List<List<double>>? via, int? baseVersion}) async =>

@@ -20,7 +20,7 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 |---|---|
 | `app/` | Flutter 3.50.1, web e Android (niente iOS). `lib/core` (api Dio, offline, mappe, tema, l10n), `lib/features/{auth,admin,home,places,trips}` |
 | `app/lib/features/trips/receipts/` | lettura scontrini: `receipt_parser.dart` (Dart puro), scanner ML Kit (`_io`) / non disponibile (`_web`) |
-| `backend/` | .NET 10: `TravelPlanner.Api` (endpoint minimal API, SignalR, auth), `.Application`, `.Domain`, `.Infrastructure` (EF Core + Npgsql + NetTopologySuite, Valhalla/OTP/Photon, OR-Tools, MailKit) |
+| `backend/` | .NET 10: `TravelPlanner.Api` (endpoint minimal API, SignalR, auth), `.Application`, `.Domain`, `.Infrastructure` (EF Core + Npgsql + NetTopologySuite, Valhalla/OTP/Photon, OR-Tools, MailKit, QuestPDF) |
 | `backend/tests/TravelPlanner.Tests` | integration test con Postgres/PostGIS in Testcontainers |
 | `infra/` | compose di produzione e sviluppo, Caddyfile, `regions/*.env`, `photon/`, `scripts/` (deploy, restore, build-region, build-basemap, build-geocoding) |
 | `docs/` | sito Zensical (`mkdocs.yml`); `docs/prepare.py` copia golden e font prima della build |

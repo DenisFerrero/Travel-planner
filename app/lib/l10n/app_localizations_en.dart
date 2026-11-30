@@ -567,6 +567,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tripMenuOfflineMap => 'Offline map';
 
   @override
+  String get tripMenuExport => 'Export';
+
+  @override
+  String get exportTitle => 'Export the trip';
+
+  @override
+  String get exportPdf => 'Itinerary as PDF';
+
+  @override
+  String get exportPdfHint =>
+      'Days, times, legs and accommodation, to print or keep on your phone';
+
+  @override
+  String get exportCalendar => 'Calendar (.ics)';
+
+  @override
+  String get exportCalendarHint =>
+      'Stops and accommodation in Google Calendar, Outlook, Apple Calendar…';
+
+  @override
+  String get exportGpx => 'GPX tracks';
+
+  @override
+  String get exportGpxHint =>
+      'Routes and stops for OsmAnd, Organic Maps, Komoot…';
+
+  @override
+  String get exportNote =>
+      'The file reflects the trip as it is now: export again after changes.';
+
+  @override
+  String get exportOffline => 'You need a connection to export.';
+
+  @override
+  String get exportFailed => 'Couldn\'t open the exported file.';
+
+  @override
   String get tripReadOnly => 'View only';
 
   @override
