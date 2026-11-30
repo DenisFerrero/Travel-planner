@@ -1033,6 +1033,59 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get weatherClear => 'Sereno';
+
+  @override
+  String get weatherPartlyCloudy => 'Poco nuvoloso';
+
+  @override
+  String get weatherCloudy => 'Nuvoloso';
+
+  @override
+  String get weatherFog => 'Nebbia';
+
+  @override
+  String get weatherDrizzle => 'Pioviggine';
+
+  @override
+  String get weatherRain => 'Pioggia';
+
+  @override
+  String get weatherShowers => 'Rovesci';
+
+  @override
+  String get weatherSnow => 'Neve';
+
+  @override
+  String get weatherThunderstorm => 'Temporale';
+
+  @override
+  String weatherRainChance(int percent) {
+    return 'pioggia $percent%';
+  }
+
+  @override
+  String weatherAt(String place) {
+    return 'Previsione per $place';
+  }
+
+  @override
+  String weatherSource(String source) {
+    return 'Meteo: $source';
+  }
+
+  @override
+  String weatherOutdoor(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Pioggia probabile: valuta di spostare le $count tappe all’aperto',
+      one: 'Pioggia probabile: valuta di spostare la tappa all’aperto',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get dayOptimize => 'Ottimizza l’ordine';
 
   @override

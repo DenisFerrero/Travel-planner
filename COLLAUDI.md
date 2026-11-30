@@ -215,6 +215,18 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 - [ ] **C-174 Ex partecipante.** Con un debito di chi ha lasciato il viaggio. Atteso: il pagamento resta indicato
   ma senza pulsante per segnarlo.
 
+## 20. Meteo
+
+- [ ] **C-180 Previsione.** Un viaggio che inizia nei prossimi giorni. Atteso: ogni giornata entro 16 giorni mostra
+  tempo e temperature coerenti con un sito meteo per quel luogo; le giornate oltre non mostrano nulla.
+- [ ] **C-181 Luogo giusto.** Spostare la prima tappa in un'altra città e riaprire il viaggio. Atteso: tenendo il
+  dito sulla previsione compare la nuova città.
+- [ ] **C-182 Pioggia.** Una giornata con pioggia prevista e un parco o un panorama tra le tappe. Atteso: l'avviso
+  di pioggia per le tappe all'aperto.
+- [ ] **C-183 Offline.** Aprire il viaggio, mettere il telefono in modalità aereo e riaprirlo. Atteso: la previsione
+  resta.
+- [ ] **C-184 Spento.** Con `WEATHER_ENABLED=false`. Atteso: nessuna previsione e nessun errore.
+
 ---
 
 ## Esiti

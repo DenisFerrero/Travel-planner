@@ -57,6 +57,18 @@ scegliere un altro punto o nessuno.
 </figure>
 </div>
 
+## Meteo
+
+Per le giornate dei prossimi 16 giorni l'intestazione mostra la previsione nel punto in cui la giornata inizia
+(la prima tappa, altrimenti la partenza): tempo, massima e minima e, se c'è, la probabilità di pioggia. Se è
+probabile che piova e la giornata ha parchi o panorami, un avviso suggerisce di spostare le tappe all'aperto.
+L'ultima previsione resta visibile anche senza rete.
+
+![Previsione e avviso di pioggia](screens/weather_mobile.png){ .screen }
+
+Le previsioni sono di [Open-Meteo](https://open-meteo.com) (dati CC BY 4.0). Vedi
+[Mappe e percorsi](mappe-e-percorsi.md#meteo) per disattivarle o usare un'istanza propria.
+
 ## Tratte
 
 Ogni tappa ha la tratta per arrivarci. La giornata ha un mezzo predefinito e ogni tratta può cambiarlo e
