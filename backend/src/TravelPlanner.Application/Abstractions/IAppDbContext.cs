@@ -34,6 +34,8 @@ public interface IAppDbContext
 
     DbSet<Lodging> Lodgings { get; }
 
+    DbSet<Transfer> Transfers { get; }
+
     DbSet<Expense> Expenses { get; }
 
     DbSet<Attachment> Attachments { get; }

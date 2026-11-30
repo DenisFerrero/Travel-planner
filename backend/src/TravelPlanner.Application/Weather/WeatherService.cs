@@ -77,6 +77,7 @@ public class WeatherService(
         var trip = await db.Trips.AsNoTracking()
             .Include(t => t.Days).ThenInclude(d => d.Stops)
             .Include(t => t.Lodgings)
+            .Include(t => t.Transfers)
             .FirstAsync(t => t.Id == tripId, ct);
 
         var zone = TimeZoneInfo.TryFindSystemTimeZoneById(trip.TimeZone, out var z) ? z : TimeZoneInfo.Utc;
@@ -89,7 +90,7 @@ public class WeatherService(
         {
             if (day.Stops.OrderBy(s => s.SortOrder).FirstOrDefault() is { } first)
                 wanted.Add((day, first.Name, first.Location.Y, first.Location.X));
-            else if (DayAnchors.Start(day, trip.Lodgings) is { } anchor)
+            else if (DayAnchors.Start(day, trip.Lodgings, DayTransfers.For(day, trip.Transfers)) is { } anchor)
                 wanted.Add((day, anchor.Name, anchor.Latitude, anchor.Longitude));
             else if (fallback is not null)
                 wanted.Add((day, fallback.Name, fallback.Location.Y, fallback.Location.X));

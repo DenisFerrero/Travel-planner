@@ -63,8 +63,11 @@ public class QuestPdfTripRenderer : ITripPdfRenderer
             {
                 content.Spacing(16);
                 var number = 0;
+                var transfers = trip.Transfers.ToDictionary(t => t.Id);
                 foreach (var day in trip.Days)
-                    content.Item().Element(c => Day(c, day, ++number, texts));
+                    content.Item().Element(c => Day(c, day, ++number, transfers, texts));
+                if (trip.Transfers.Count > 0)
+                    content.Item().Element(c => Transfers(c, trip, texts));
                 if (trip.Lodgings.Count > 0)
                     content.Item().Element(c => Lodgings(c, trip, texts));
                 foreach (var (kind, title) in new[] { (ChecklistKind.Todo, texts.Todo), (ChecklistKind.Packing, texts.Packing) })
@@ -88,7 +91,7 @@ public class QuestPdfTripRenderer : ITripPdfRenderer
             });
         })).GeneratePdf();
 
-    private static void Day(IContainer container, TripDayDto day, int number, ExportTexts texts) => container.Column(column =>
+    private static void Day(IContainer container, TripDayDto day, int number, Dictionary<Guid, TransferDto> transfers, ExportTexts texts) => container.Column(column =>
     {
         column.Item().Background(Paper).Padding(6).Text(text =>
         {
@@ -108,9 +111,13 @@ public class QuestPdfTripRenderer : ITripPdfRenderer
                 columns.RelativeColumn();
             });
 
+            var dayTransfers = (day.Transfers ?? []).Where(t => transfers.ContainsKey(t.TransferId)).ToList();
+            foreach (var t in dayTransfers.Where(t => t.Arrival))
+                Transfer(table, ExportTexts.Clock(t.ArrivalMinute), texts.Route(transfers[t.TransferId]), null);
             if (day.Stops.Count == 0)
             {
                 table.Cell().ColumnSpan(2).PaddingVertical(4).Text(texts.NoStops).FontColor(Muted);
+                DepartingTransfers(table, day, dayTransfers, transfers, texts);
                 return;
             }
             if (day.Start is { } start)
@@ -145,13 +152,78 @@ public class QuestPdfTripRenderer : ITripPdfRenderer
                     Leg(table, Spaced(texts.Leg(leg)));
                 Anchor(table, ExportTexts.ClockWithDays(end.Minute), $"{texts.End}{Dot}{end.Name}");
             }
+            DepartingTransfers(table, day, dayTransfers, transfers, texts);
         });
+    });
+
+    /// <summary>Spostamenti in partenza: il primo dice entro quando essere lì e avvisa se il programma finisce troppo tardi.</summary>
+    private static void DepartingTransfers(TableDescriptor table, TripDayDto day, List<DayTransferDto> dayTransfers, Dictionary<Guid, TransferDto> transfers,
+        ExportTexts texts)
+    {
+        var first = true;
+        foreach (var t in dayTransfers.Where(t => !t.Arrival))
+        {
+            var notes = new List<string>();
+            string? warning = null;
+            if (first && day.LatestEndMinute is { } latest)
+            {
+                notes.Add(texts.BeThereBy(ExportTexts.Clock(latest)));
+                if (day.End is { } end && end.Minute > latest)
+                    warning = texts.LateForTransfer(end.Minute - latest);
+            }
+            first = false;
+            var label = notes.Count > 0 ? $"{texts.Route(transfers[t.TransferId])}{Dot}{string.Join(Dot, notes)}" : texts.Route(transfers[t.TransferId]);
+            Transfer(table, ExportTexts.Clock(t.DepartureMinute), label, warning);
+        }
+    }
+
+    private static void Transfer(TableDescriptor table, string time, string label, string? warning)
+    {
+        table.Cell().BorderTop(0.5f).BorderColor(Contour).PaddingVertical(4).Text(time).SemiBold();
+        table.Cell().BorderTop(0.5f).BorderColor(Contour).PaddingVertical(4).Column(cell =>
+        {
+            cell.Item().Text(Spaced(label)).SemiBold();
+            if (warning is not null)
+                cell.Item().Text(warning).FontSize(9).FontColor(Attention);
+        });
+    }
+
+    /// <summary>Tutti gli spostamenti con i dettagli della prenotazione, da avere a portata di mano.</summary>
+    private static void Transfers(IContainer container, TripDto trip, ExportTexts texts) => container.Column(column =>
+    {
+        column.Item().Background(Paper).Padding(6).Text(texts.Transfers).ExtraBold();
+        var members = trip.Members.ToDictionary(m => m.UserId, m => m.DisplayName);
+        foreach (var transfer in trip.Transfers)
+        {
+            column.Item().BorderBottom(0.5f).BorderColor(Contour).PaddingVertical(4).Column(cell =>
+            {
+                cell.Item().Text(text =>
+                {
+                    text.Span(Spaced(texts.Route(transfer))).SemiBold();
+                    text.Span(Spaced($"  {texts.ShortDate(transfer.DepartureDate)}{Dot}{texts.Schedule(transfer)}{Dot}{texts.Duration(transfer.DurationMinutes)}")).FontColor(Muted);
+                });
+                var details = new List<string>();
+                if (transfer.Carrier is { } carrier)
+                    details.Add(carrier);
+                if (transfer.BookingCode is { } code)
+                    details.Add($"{texts.Booking}: {code}");
+                if (transfer.Seats is { } seats)
+                    details.Add($"{texts.Seats}: {seats}");
+                if (transfer.PassengerIds.Count > 0)
+                    details.Add($"{texts.Passengers}: {string.Join(", ", transfer.PassengerIds.Select(id => members.GetValueOrDefault(id)).OfType<string>())}");
+                if (details.Count > 0)
+                    cell.Item().Text(string.Join(Dot, details)).FontSize(9);
+                if (!string.IsNullOrWhiteSpace(transfer.Notes))
+                    cell.Item().Text(transfer.Notes.Trim()).FontSize(9);
+            });
+        }
     });
 
     /// <summary>Separatore: il punto mediano di Overpass resta attaccato alla parola che segue.</summary>
     private const string Dot = " – ";
 
-    private static string Spaced(string text) => text.Replace(" · ", Dot);
+    /// <summary>Anche la freccia degli spostamenti, che in Overpass manca.</summary>
+    private static string Spaced(string text) => text.Replace(" · ", Dot).Replace("→", "›");
 
     private static void Anchor(TableDescriptor table, string time, string label)
     {
