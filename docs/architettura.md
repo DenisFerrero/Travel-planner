@@ -64,6 +64,11 @@ viaggio nasce al primo caricamento (`trips.photo_album_id`) ed è condiviso con 
 L'elenco attribuisce giornata e tappa da ora locale e posizione dello scatto; miniature e originali passano
 dall'API con link firmati a scadenza arrotondata, così le immagini restano in cache.
 
+**Divisione delle spese.** `Expense.SplitMode` (`Equal`, `Shares`, `Amounts`) e `SplitWeights`, quote o importi
+nello stesso ordine di `SplitBetween`; il server controlla che gli importi facciano il totale. I saldi si calcolano
+nell'app (`BudgetSummary.splitWeighted`) ripartendo l'importo nella valuta del viaggio in proporzione ai pesi: parti
+arrotondate per difetto e centesimi avanzati a chi ha il resto più grande, a parità in ordine di id.
+
 **Rimborsi.** Un rimborso è una spesa di categoria `Settlement` pagata da chi restituisce e divisa solo con chi
 riceve: così passa per la stessa API, la coda offline e il registro modifiche delle spese. I saldi la contano, il
 totale speso e le categorie no.

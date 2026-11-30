@@ -122,6 +122,8 @@ OfflineEdit? _expenseOffline(Map<String, dynamic> trip, String method, String? e
     'amountInTripCurrency': (amount * rate * 100).round() / 100,
     'paidBy': person(body['paidByUserId']),
     'splitBetween': [for (final id in split.isEmpty ? members.keys : split) person(id)],
+    'splitMode': split.isEmpty ? 'Equal' : body['splitMode'] ?? 'Equal',
+    'splitWeights': split.isEmpty ? const <double>[] : body['splitWeights'] ?? const <double>[],
     'date': body['date'],
     'dayId': body['dayId'],
     'stopId': body['stopId'],

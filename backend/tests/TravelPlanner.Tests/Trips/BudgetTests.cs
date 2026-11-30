@@ -60,6 +60,58 @@ public class BudgetTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Expense_SplitBySharesOrAmounts()
+    {
+        var (owner, _, editorId, trip) = await SharedTripAsync();
+        var ownerId = OwnerId(trip);
+        var url = $"/api/trips/{trip.Id}/expenses";
+
+        // Quote: la coppia conta doppio.
+        trip = await Read(await owner.PostAsJsonAsync(url, new
+        {
+            description = "Hotel", category = "Lodging", amount = 300m, paidByUserId = ownerId,
+            splitBetween = new[] { ownerId, editorId }, splitMode = "Shares", splitWeights = new[] { 2m, 1m },
+        }));
+        var hotel = Assert.Single(trip.Expenses);
+        Assert.Equal(SplitMode.Shares, hotel.SplitMode);
+        Assert.Equal([ownerId, editorId], hotel.SplitBetween.Select(p => p.UserId));
+        Assert.Equal([2m, 1m], hotel.SplitWeights);
+
+        // Importi nella valuta della spesa, che devono fare il totale.
+        var wrongSum = await owner.PostAsJsonAsync(url, new
+        {
+            description = "Cena", category = "Food", amount = 90m, paidByUserId = ownerId,
+            splitBetween = new[] { ownerId, editorId }, splitMode = "Amounts", splitWeights = new[] { 55m, 30m },
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, wrongSum.StatusCode);
+        Assert.Contains("devono sommare il totale", await wrongSum.Content.ReadAsStringAsync());
+        trip = await Read(await owner.PostAsJsonAsync(url, new
+        {
+            description = "Cena", category = "Food", amount = 90m, paidByUserId = ownerId,
+            splitBetween = new[] { ownerId, editorId }, splitMode = "Amounts", splitWeights = new[] { 55.50m, 34.50m },
+        }));
+        Assert.Equal(new[] { 55.50m, 34.50m }, trip.Expenses.Single(e => e.Description == "Cena").SplitWeights);
+
+        // Quote mancanti, zero, persone ripetute o un rimborso diviso: tutti rifiutati.
+        foreach (var bad in new object[]
+        {
+            new { description = "X", category = "Food", amount = 10m, paidByUserId = ownerId, splitBetween = new[] { ownerId, editorId }, splitMode = "Shares", splitWeights = new[] { 1m } },
+            new { description = "X", category = "Food", amount = 10m, paidByUserId = ownerId, splitBetween = new[] { ownerId, editorId }, splitMode = "Shares", splitWeights = new[] { 1m, 0m } },
+            new { description = "X", category = "Food", amount = 10m, paidByUserId = ownerId, splitBetween = new[] { ownerId, ownerId }, splitMode = "Shares", splitWeights = new[] { 1m, 1m } },
+            new { description = "X", category = "Settlement", amount = 10m, paidByUserId = ownerId, splitBetween = new[] { editorId }, splitMode = "Amounts", splitWeights = new[] { 10m } },
+        })
+            Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(url, bad)).StatusCode);
+
+        // Tornando alle parti uguali le quote si cancellano; le spese di prima restano in parti uguali.
+        trip = await Read(await owner.PutAsJsonAsync($"{url}/{hotel.Id}", new
+        {
+            description = "Hotel", category = "Lodging", amount = 300m, paidByUserId = ownerId, splitBetween = new[] { ownerId, editorId },
+        }));
+        hotel = trip.Expenses.Single(e => e.Id == hotel.Id);
+        Assert.Equal((SplitMode.Equal, 0), (hotel.SplitMode, hotel.SplitWeights.Count));
+    }
+
+    [Fact]
     public async Task Settlement_GoesFromOnePersonToAnother_AndNotifiesThem()
     {
         var (owner, editor, editorId, trip) = await SharedTripAsync();

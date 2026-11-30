@@ -185,6 +185,17 @@ L'app conserva sul dispositivo i viaggi aperti e quelli in programma. Senza rete
 Spese con categoria, valuta (con il cambio), chi ha pagato e tra chi si divide; il riepilogo calcola i saldi e i
 pagamenti che pareggiano i conti, anche offline. Chi usa Tricount può collegare il tricount del gruppo.
 
+Una spesa si divide in tre modi, scelti sotto *Divisa tra*:
+
+- **Parti uguali**: la stessa cifra per ognuno (il modo di sempre).
+- **Quote**: ognuno conta per un numero di parti, per esempio 2 per chi viene in coppia e 1 per chi è da solo;
+  accanto a ogni quota si vede quanto fa. Vanno bene anche le mezze quote (0,5).
+- **Importi**: quanto spetta a ognuno, nella valuta della spesa (il menu di pesce, il biglietto ridotto); l'app
+  dice quanto manca o quanto si supera il totale e salva solo quando la somma torna.
+
+I centesimi che avanzano dalla divisione vanno sempre alle stesse persone, così i conti non cambiano da un
+dispositivo all'altro; le spese in un'altra valuta si convertono in proporzione.
+
 Quando qualcuno restituisce i soldi, il pagamento si **segna come pagato** (uno alla volta o *Segna tutti*): diventa
 un rimborso che conta nei saldi ma non nel totale speso, compare tra i *Rimborsi segnati* e si può annullare.
 Per ogni persona i conti mostrano quanto ha pagato, la sua quota delle spese e, a parte, i rimborsi dati o
@@ -227,6 +238,10 @@ spesa (si può anche non allegarla).
 <figure markdown>
 ![Nuova spesa](screens/expense_dialog_mobile.png){ .screen }
 <figcaption>Nuova spesa</figcaption>
+</figure>
+<figure markdown>
+![Spesa divisa per quote](screens/expense_shares_mobile.png){ .screen }
+<figcaption>Spesa divisa per quote</figcaption>
 </figure>
 <figure markdown>
 ![Spesa da scontrino](screens/expense_receipt_mobile.png){ .screen }

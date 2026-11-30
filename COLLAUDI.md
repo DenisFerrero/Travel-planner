@@ -256,6 +256,18 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 - [ ] **C-205 Immich fermo.** Fermare Immich e aprire le foto. Atteso: messaggio che il servizio non risponde;
   programma e spese funzionano.
 
+## 23. Divisione per quote e importi 👥
+
+- [ ] **C-210 Quote.** Una spesa di alloggio con quota 2 per chi è in coppia e 1 per gli altri. Atteso: accanto
+  alle quote gli importi giusti, saldi coerenti sul telefono dell'altra persona.
+- [ ] **C-211 Importi.** Una cena con importi diversi per persona. Atteso: "mancano"/"superano" finché la somma
+  non torna; dopo il salvataggio la riga dice "per importi".
+- [ ] **C-212 Valuta estera.** Importi in CHF con il cambio. Atteso: saldi in euro in proporzione, totale giusto.
+- [ ] **C-213 Offline.** Una spesa per quote in modalità aereo. Atteso: subito nei conti, inviata al ritorno
+  della rete con le stesse quote.
+- [ ] **C-214 Tricount.** Le stesse spese in un tricount. Atteso: saldi uguali (al centesimo, salvo
+  arrotondamenti).
+
 ---
 
 ## Esiti

@@ -2138,4 +2138,55 @@ class AppLocalizationsIt extends AppLocalizations {
   String receiptUploadLabel(String name) {
     return 'Foto dello scontrino “$name”';
   }
+
+  @override
+  String get splitModeEqual => 'Parti uguali';
+
+  @override
+  String get splitModeShares => 'Quote';
+
+  @override
+  String get splitModeAmounts => 'Importi';
+
+  @override
+  String expenseSplitByShares(String split) {
+    return '$split, per quote';
+  }
+
+  @override
+  String expenseSplitByAmounts(String split) {
+    return '$split, per importi';
+  }
+
+  @override
+  String expenseSharesSuffix(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'quote',
+      one: 'quota',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get expenseErrShares =>
+      'Indica per ogni persona una quota maggiore di zero (es. 1, 2 o 0,5).';
+
+  @override
+  String get expenseErrAmounts =>
+      'Gli importi delle persone devono fare il totale della spesa.';
+
+  @override
+  String get expenseAmountsOk => 'Gli importi fanno il totale.';
+
+  @override
+  String expenseAmountsLeft(String amount) {
+    return 'Mancano $amount per arrivare al totale.';
+  }
+
+  @override
+  String expenseAmountsOver(String amount) {
+    return 'Gli importi superano il totale di $amount.';
+  }
 }
