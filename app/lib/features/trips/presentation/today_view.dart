@@ -233,7 +233,7 @@ class _NowCard extends StatelessWidget {
         ),
         if (next.leg case final leg?) ...[
           const SizedBox(height: 10),
-          InfoChip(icon: leg.mode.icon, label: '${Fmt.duration(leg.durationMinutes)} ${leg.mode.phrase} · ${legDetail(leg)}', color: modeColor(leg.mode), wrap: true),
+          InfoChip(icon: leg.mode.icon, label: '${Fmt.duration(leg.durationMinutes)} ${leg.mode.phrase}, ${legDetail(leg)}', color: modeColor(leg.mode), wrap: true),
         ],
         if (next.fixedTime != null) ...[
           const SizedBox(height: 6),

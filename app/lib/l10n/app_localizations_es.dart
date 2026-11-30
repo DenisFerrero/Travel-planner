@@ -2902,7 +2902,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String todayHeading(String date) {
-    return 'Hoy · $date';
+    return 'Hoy, $date';
   }
 
   @override

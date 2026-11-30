@@ -2903,7 +2903,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String todayHeading(String date) {
-    return 'Oggi · $date';
+    return 'Oggi, $date';
   }
 
   @override

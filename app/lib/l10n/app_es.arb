@@ -732,7 +732,7 @@
   "deviceExactAllow": "Horas exactas",
   "tripSectionToday": "Hoy",
   "tripsInProgress": "En curso",
-  "todayHeading": "Hoy · {date}",
+  "todayHeading": "Hoy, {date}",
   "todayNotInProgressTitle": "El viaje no está en curso",
   "todayNotInProgressBody": "Esta vista sirve durante el viaje, en sus fechas.",
   "todayFreeTitle": "Día libre",
