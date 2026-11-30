@@ -1,0 +1,117 @@
+using System.Globalization;
+using TravelPlanner.Application.Routing;
+using TravelPlanner.Domain.Trips;
+
+namespace TravelPlanner.Application.Exports;
+
+/// <summary>Testi dei file esportati, in italiano o in inglese secondo la lingua di chi li chiede.</summary>
+public sealed class ExportTexts
+{
+    public static readonly ExportTexts Italian = new("it", new CultureInfo("it-IT"))
+    {
+        Program = "Programma",
+        Day = "Giorno",
+        Lodgings = "Pernottamenti",
+        Participants = "Partecipanti",
+        Start = "Partenza",
+        End = "Arrivo",
+        Nights = n => n == 1 ? "1 notte" : $"{n} notti",
+        Stay = "Pernottamento",
+        NoStops = "Nessuna tappa in programma.",
+        Wait = m => $"attesa {m} min",
+        Late = m => $"in ritardo di {m} min sull'orario fisso",
+        Closed = "chiuso in quell'orario",
+        Estimated = "stima",
+        Notes = "Note",
+        GeneratedOn = d => $"Creato il {d}",
+        Page = "Pagina",
+        Of = "di",
+    };
+
+    public static readonly ExportTexts English = new("en", new CultureInfo("en-GB"))
+    {
+        Program = "Itinerary",
+        Day = "Day",
+        Lodgings = "Accommodation",
+        Participants = "Participants",
+        Start = "Start",
+        End = "End",
+        Nights = n => n == 1 ? "1 night" : $"{n} nights",
+        Stay = "Stay",
+        NoStops = "No stops planned.",
+        Wait = m => $"{m} min wait",
+        Late = m => $"{m} min late for the fixed time",
+        Closed = "closed at that time",
+        Estimated = "estimate",
+        Notes = "Notes",
+        GeneratedOn = d => $"Created on {d}",
+        Page = "Page",
+        Of = "of",
+    };
+
+    private ExportTexts(string language, CultureInfo culture) => (Language, Culture) = (language, culture);
+
+    public static ExportTexts For(string? language) => language == "en" ? English : Italian;
+
+    public string Language { get; }
+
+    public CultureInfo Culture { get; }
+
+    public required string Program { get; init; }
+    public required string Day { get; init; }
+    public required string Lodgings { get; init; }
+    public required string Participants { get; init; }
+    public required string Start { get; init; }
+    public required string End { get; init; }
+    public required Func<int, string> Nights { get; init; }
+    public required string Stay { get; init; }
+    public required string NoStops { get; init; }
+    public required Func<int, string> Wait { get; init; }
+    public required Func<int, string> Late { get; init; }
+    public required string Closed { get; init; }
+    public required string Estimated { get; init; }
+    public required string Notes { get; init; }
+    public required Func<string, string> GeneratedOn { get; init; }
+    public required string Page { get; init; }
+    public required string Of { get; init; }
+
+    public string Mode(TravelMode mode) => (Language, mode) switch
+    {
+        ("en", TravelMode.Walk) => "Walk",
+        ("en", TravelMode.Bike) => "Bike",
+        ("en", TravelMode.Car) => "Car",
+        ("en", TravelMode.Transit) => "Public transport",
+        (_, TravelMode.Walk) => "A piedi",
+        (_, TravelMode.Bike) => "In bici",
+        (_, TravelMode.Car) => "In auto",
+        _ => "Mezzi pubblici",
+    };
+
+    /// <summary>Tratta in una riga, es. "Mezzi pubblici · 25 min · 4,2 km · 4, M1".</summary>
+    public string Leg(LegDto leg)
+    {
+        var parts = new List<string> { Mode(leg.Mode), Duration(leg.DurationMinutes) };
+        if (leg.DistanceMeters > 0)
+            parts.Add(Distance(leg.DistanceMeters));
+        if (leg.Steps?.Where(s => s.Line is not null).Select(s => s.Line!).ToList() is { Count: > 0 } lines)
+            parts.Add(string.Join(", ", lines));
+        var text = string.Join(" · ", parts);
+        return leg.Source == "estimate" ? $"{text} ({Estimated})" : text;
+    }
+
+    /// <summary>Data lunga, es. "lunedì 2 giugno 2027".</summary>
+    public string LongDate(DateOnly date) => date.ToString("dddd d MMMM yyyy", Culture);
+
+    public string ShortDate(DateOnly date) => date.ToString("d MMM yyyy", Culture);
+
+    /// <summary>Minuti dalla mezzanotte come "HH:mm" (oltre le 24 si riparte da 00:00).</summary>
+    public static string Clock(int minute) => $"{minute / 60 % 24:00}:{minute % 60:00}";
+
+    public string Duration(int minutes) => minutes < 60
+        ? $"{minutes} min"
+        : minutes % 60 == 0 ? $"{minutes / 60} h" : $"{minutes / 60} h {minutes % 60} min";
+
+    public string Distance(int meters) => meters < 1000
+        ? $"{meters} m"
+        : (meters / 1000.0).ToString(meters < 10_000 ? "0.0" : "0", Culture) + " km";
+}

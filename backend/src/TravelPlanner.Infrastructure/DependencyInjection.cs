@@ -3,7 +3,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using TravelPlanner.Application.Abstractions;
+using TravelPlanner.Application.Exports;
 using TravelPlanner.Infrastructure.Email;
+using TravelPlanner.Infrastructure.Exports;
 using TravelPlanner.Infrastructure.Geocoding;
 using TravelPlanner.Application.Routing;
 using TravelPlanner.Application.Optimization;
@@ -38,6 +40,8 @@ public static class DependencyInjection
         services.AddScoped<IEmailSender, SmtpEmailSender>();
 
         services.AddSingleton<ITourSolver, OrToolsTourSolver>();
+
+        services.AddSingleton<ITripPdfRenderer, QuestPdfTripRenderer>();
 
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
         services.AddSingleton<IFileStorage, LocalFileStorage>();
