@@ -14,10 +14,13 @@ val keystoreProperties = Properties().apply {
 
 android {
     namespace = "it.travelplanner.travel_planner"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications (M27) e androidx.core 1.19 chiedono di compilare almeno con l'API 37.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // Richiesto da flutter_local_notifications (date dei promemoria con java.time anche su Android vecchi).
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -79,4 +82,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

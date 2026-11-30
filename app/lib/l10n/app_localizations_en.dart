@@ -2809,4 +2809,82 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get memoryLoadFailed => 'Couldn’t load the memory page.';
+
+  @override
+  String reminderDayTitle(int minutes) {
+    return 'Setting off in $minutes min';
+  }
+
+  @override
+  String reminderDayBody(String day, String time) {
+    return '$day: departure at $time';
+  }
+
+  @override
+  String reminderDayBodyFrom(String day, String time, String place) {
+    return '$day: departure at $time from $place';
+  }
+
+  @override
+  String reminderStopTitle(int minutes, String stop) {
+    return 'Leave for $stop in $minutes min';
+  }
+
+  @override
+  String reminderStopBody(String time, String duration, String mode) {
+    return 'Arrive at $time, $duration $mode';
+  }
+
+  @override
+  String get channelGroupName => 'Group notifications';
+
+  @override
+  String get channelGroupDescription =>
+      'Changes, expenses and proposals from your travel companions';
+
+  @override
+  String get channelRemindersName => 'Stop reminders';
+
+  @override
+  String get channelRemindersDescription =>
+      'Before setting off each day and before stops at a fixed time';
+
+  @override
+  String get deviceSection => 'Phone notifications';
+
+  @override
+  String get deviceGroupTitle => 'Group notifications';
+
+  @override
+  String get deviceGroupBody =>
+      'Changes, expenses and proposals from your travel companions, even with the app closed (then a few minutes late).';
+
+  @override
+  String get deviceRemindersTitle => 'Stop reminders';
+
+  @override
+  String get deviceRemindersBody =>
+      'Before setting off each day and before heading to stops at a fixed time, over the next 7 days.';
+
+  @override
+  String get deviceLead => 'Notice';
+
+  @override
+  String deviceLeadMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get devicePermissionDenied =>
+      'Android doesn\'t allow the app to show notifications.';
+
+  @override
+  String get devicePermissionAllow => 'Allow';
+
+  @override
+  String get deviceExactDenied =>
+      'Without the exact alarms permission, reminders may arrive a few minutes late.';
+
+  @override
+  String get deviceExactAllow => 'Exact times';
 }

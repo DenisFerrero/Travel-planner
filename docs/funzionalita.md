@@ -161,18 +161,42 @@ La voce **Notifiche** della navigazione, con il numero delle non lette, raccogli
 
 - modifiche al programma di un viaggio a cui partecipi (una sola notifica per persona, che conta le modifiche
   finché non la leggi);
-- spese nuove, modificate o eliminate che ti riguardano (le hai pagate o le dividi);
-- documenti caricati;
+- spese nuove, modificate o eliminate che ti riguardano (le hai pagate o le dividi; la notifica apre le Spese);
+- documenti caricati (la notifica apre i Documenti);
 - voci delle liste che ti affidano (la notifica apre le Liste);
 - proposte nuove e proposte chiuse, con l'opzione scelta (la notifica apre le Proposte);
 - spese che superano il 90% del budget previsto o il budget intero (una volta per soglia, apre le Spese);
 - quando ti aggiungono a un viaggio, cambiano il tuo ruolo o ti tolgono, e quando un viaggio viene eliminato.
 
 Toccando una notifica si apre il viaggio; aprendo un viaggio le sue notifiche diventano lette. Le notifiche
-restano 90 giorni. Sono solo nell'app: niente email né notifiche push sul telefono. Il numero si aggiorna subito
-mentre hai un viaggio aperto, altrimenti entro un minuto.
+restano 90 giorni. Niente email. Il numero si aggiorna subito mentre hai un viaggio aperto, altrimenti entro un
+minuto.
 
 ![Notifiche](screens/notifications_mobile.png){ .screen }
+
+### Notifiche sul telefono
+
+Nell'app per Android, in **Account → Notifiche sul telefono**, si possono accendere due cose, ognuna per conto
+suo:
+
+- **Notifiche del gruppo**: le stesse notifiche qui sopra arrivano anche come notifiche del telefono, raggruppate
+  per viaggio, quando l'app non è aperta davanti a te. Con l'app in background arrivano entro un minuto; con
+  l'app chiusa Android controlla circa ogni 15 minuti (anche di più se la batteria è bassa o il telefono è
+  fermo da tempo). Ogni notifica arriva una volta sola; quelle del programma che si aggiornano sostituiscono la
+  precedente. Riaprendo l'app spariscono dalla tendina e restano nella voce Notifiche.
+- **Promemoria delle tappe**: un avviso prima della partenza di ogni giornata con tappe e prima di partire per
+  ogni tappa a orario fisso (contando la tratta), con 15, 30 o 60 minuti di anticipo. Gli orari sono quelli
+  del fuso del viaggio. Si preparano per i 7 giorni successivi e si aggiornano quando il programma cambia, a
+  ogni apertura dell'app e dopo il riavvio del telefono.
+
+Toccando una notifica si apre il viaggio, già sulla scheda giusta (Spese, Liste, Proposte, Documenti).
+Le notifiche sono nella lingua dell'app e i canali (*Notifiche del gruppo*, *Promemoria delle tappe*) si possono
+regolare anche dalle impostazioni di Android. Al primo uso l'app chiede il permesso per le notifiche; per i
+promemoria all'ora precisa Android 14 e successivi chiedono un secondo permesso (**Sveglie e promemoria**):
+senza, arrivano con qualche minuto di tolleranza. Uscendo dall'account le notifiche si spengono.
+
+Nessun servizio esterno: niente Google Firebase né altri servizi di notifiche push. È il telefono a chiedere al
+server se c'è qualcosa di nuovo. Nel browser questa sezione non c'è.
 
 ## Senza rete
 
