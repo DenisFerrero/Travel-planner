@@ -1931,5 +1931,210 @@
         "type": "String"
       }
     }
+  },
+  "tripSectionProposals": "Proposte",
+  "proposalsIntro": "Chiedete al gruppo e decidete insieme: ognuno vota e la scelta può diventare una tappa.",
+  "proposalsNew": "Nuova proposta",
+  "proposalsEmptyTitle": "Nessuna proposta",
+  "proposalsEmptyBody": "Proponi dove cenare, cosa visitare o come muovervi: gli altri votano e la scelta può diventare una tappa.",
+  "proposalsOpen": "Da votare",
+  "proposalsClosed": "Decise",
+  "proposalBy": "Proposta da {name}",
+  "@proposalBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "proposalDeadline": "Si vota fino al {date}",
+  "@proposalDeadline": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "proposalExpired": "Scaduta: da chiudere",
+  "proposalMultiple": "Più scelte",
+  "proposalVotes": "{count, plural, =0{nessun voto} =1{1 voto} other{{count} voti}}",
+  "@proposalVotes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "proposalVoters": "Hanno votato in {voters} su {members}",
+  "@proposalVoters": {
+    "placeholders": {
+      "voters": {
+        "type": "int"
+      },
+      "members": {
+        "type": "int"
+      }
+    }
+  },
+  "proposalAddOption": "Aggiungi un'opzione",
+  "proposalClose": "Chiudi",
+  "proposalCloseTitle": "Chiudi la proposta",
+  "proposalCloseHint": "Scegli l'opzione decisa: gli altri ricevono una notifica.",
+  "proposalTie": "Parità: scegli tu tra le più votate.",
+  "proposalReopen": "Riapri",
+  "proposalEdit": "Modifica",
+  "proposalDelete": "Elimina",
+  "proposalMoreActions": "Altre azioni",
+  "proposalDeleted": "Proposta eliminata: “{question}”",
+  "@proposalDeleted": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "proposalDecidedBy": "Decisa da {name}",
+  "@proposalDecidedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "proposalDecided": "Decisa",
+  "proposalAddStop": "Aggiungi come tappa",
+  "proposalStopInPlan": "Nel programma",
+  "proposalStopAdded": "“{name}” aggiunta al {day}",
+  "@proposalStopAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "proposalPickDay": "In quale giornata?",
+  "proposalRemoveOption": "Togli l'opzione",
+  "proposalEditTitle": "Modifica la proposta",
+  "proposalQuestion": "Domanda",
+  "proposalQuestionHint": "Es. Dove ceniamo sabato?",
+  "proposalDay": "Giornata",
+  "proposalNoDay": "Nessuna in particolare",
+  "proposalDeadlineLabel": "Si vota fino al",
+  "proposalNoDeadline": "Nessuna scadenza",
+  "proposalMultipleLabel": "Si possono votare più opzioni",
+  "proposalOptions": "Opzioni",
+  "proposalOptionHint": "Opzione {n}",
+  "@proposalOptionHint": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "proposalPickPlace": "Scegli un luogo",
+  "proposalErrQuestion": "Scrivi la domanda.",
+  "proposalErrOptions": "Servono almeno due opzioni.",
+  "proposalOptionText": "Opzione",
+  "proposalOptionNote": "Nota (facoltativa)",
+  "proposalsBanner": "{count, plural, =1{1 proposta da votare per questa giornata} other{{count} proposte da votare per questa giornata}}",
+  "@proposalsBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "proposalsBannerAction": "Vota",
+  "notifProposalAdded": "{actor} propone: “{subject}”",
+  "@notifProposalAdded": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "notifProposalClosed": "{actor} ha chiuso “{subject}”: {detail}",
+  "@notifProposalClosed": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "subject": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineNewProposal": "Nuova proposta “{question}”",
+  "@offlineNewProposal": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditProposal": "Modifica della proposta “{question}”",
+  "@offlineEditProposal": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineDeleteProposal": "Eliminazione della proposta “{question}”",
+  "@offlineDeleteProposal": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineAddOption": "Nuova opzione “{name}”",
+  "@offlineAddOption": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineDeleteOption": "Eliminazione dell'opzione “{name}”",
+  "@offlineDeleteOption": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineVote": "Voto su “{question}”",
+  "@offlineVote": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineCloseProposal": "Chiusura della proposta “{question}”",
+  "@offlineCloseProposal": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineReopenProposal": "Riapertura della proposta “{question}”",
+  "@offlineReopenProposal": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
   }
 }

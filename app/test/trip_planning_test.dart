@@ -34,7 +34,7 @@ List<String> stopNames(WidgetTester tester) => [
 
 void main() {
   testWidgets('elenco viaggi e apertura della giornata con orari calcolati', (tester) async {
-    await openRomeTrip(tester);
+    await openRomeTrip(tester, size: tallDesktopSize);
 
     expect(find.byType(TripScreen), findsOneWidget);
     expect(find.text('Roma antica'), findsWidgets);
@@ -163,7 +163,7 @@ void main() {
 
   testWidgets('le tratte compaiono tra le tappe e il mezzo si cambia dal dettaglio', (tester) async {
     final trips = FakeTripsRepository();
-    await openRomeTrip(tester, trips: trips);
+    await openRomeTrip(tester, size: tallDesktopSize, trips: trips);
 
     // Colosseo → Fori Imperiali a piedi (mezzo della giornata), Enzo → Pantheon con i mezzi.
     expect(find.textContaining('a piedi'), findsWidgets);
@@ -308,7 +308,7 @@ void main() {
     final trips = FakeTripsRepository();
     // I Fori Imperiali in fondo: tornare indietro dal Pantheon allunga il giro.
     await trips.moveStop('t-roma', 's-2', position: 3);
-    await openRomeTrip(tester, trips: trips);
+    await openRomeTrip(tester, size: tallDesktopSize, trips: trips);
     expect(stopNames(tester), ['Colosseo', 'Trattoria da Enzo', 'Pantheon', 'Fori Imperiali']);
 
     await tester.tap(find.text('Ottimizza l’ordine'));

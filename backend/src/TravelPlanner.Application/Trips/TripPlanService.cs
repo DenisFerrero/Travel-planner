@@ -60,70 +60,77 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
 
     /// <summary>Aggiunge una tappa copiando nome, coordinate e durata tipica dal luogo salvato, se indicato.</summary>
     public Task<ServiceResult<TripDto>> AddStopAsync(Guid userId, Guid tripId, Guid dayId, StopCreateInput input, CancellationToken ct = default) =>
-        trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>
+        trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m => (await AddStopAsync(m, dayId, input, ct)).Result, ct);
+
+    /// <summary>
+    /// Aggiunge la tappa dentro una modifica già avviata (anche da altri servizi, es. una proposta chiusa).
+    /// <see cref="Stop"/> è null se la tappa non è valida: allora <c>Result</c> dice perché.
+    /// </summary>
+    internal async Task<(Stop? Stop, ServiceResult<bool> Result)> AddStopAsync(TripMutation m, Guid dayId, StopCreateInput input, CancellationToken ct)
+    {
+        var (userId, tripId) = (m.UserId, m.TripId);
+        var day = await LoadDayAsync(tripId, dayId, ct);
+        if (day is null)
+            return (null, ServiceResult<bool>.NotFound());
+        if (day.Stops.Count >= MaxStopsPerDay)
+            return (null, ServiceResult<bool>.Invalid(new() { ["dayId"] = [$"Una giornata può avere al massimo {MaxStopsPerDay} tappe."] }));
+
+        var errors = new ValidationErrors();
+        ValidateStopFields(errors, input.DurationMinutes, input.FixedTime, input.Notes, out var fixedTime);
+        Stop stop;
+        if (input.PlaceId is { } placeId)
         {
-            var day = await LoadDayAsync(tripId, dayId, ct);
-            if (day is null)
-                return ServiceResult<bool>.NotFound();
-            if (day.Stops.Count >= MaxStopsPerDay)
-                return ServiceResult<bool>.Invalid(new() { ["dayId"] = [$"Una giornata può avere al massimo {MaxStopsPerDay} tappe."] });
+            // Solo i luoghi salvati da chi aggiunge la tappa: i dati copiati restano poi visibili a tutto il viaggio.
+            var place = await db.Places.FirstOrDefaultAsync(p => p.Id == placeId && p.OwnerId == userId, ct);
+            if (place is null)
+                errors.Add("placeId", "Luogo non trovato tra i tuoi luoghi salvati.");
+            if (errors.Any)
+                return (null, ServiceResult<bool>.Invalid(errors.ToDictionary()));
 
-            var errors = new ValidationErrors();
-            ValidateStopFields(errors, input.DurationMinutes, input.FixedTime, input.Notes, out var fixedTime);
-            Stop stop;
-            if (input.PlaceId is { } placeId)
+            stop = new Stop
             {
-                // Solo i luoghi salvati da chi aggiunge la tappa: i dati copiati restano poi visibili a tutto il viaggio.
-                var place = await db.Places.FirstOrDefaultAsync(p => p.Id == placeId && p.OwnerId == userId, ct);
-                if (place is null)
-                    errors.Add("placeId", "Luogo non trovato tra i tuoi luoghi salvati.");
-                if (errors.Any)
-                    return ServiceResult<bool>.Invalid(errors.ToDictionary());
+                PlaceId = place!.Id,
+                Name = place.Name,
+                Location = (Point)place.Location.Copy(),
+                Address = place.Address,
+                Category = place.Category,
+                OpeningHours = place.OpeningHours,
+                DurationMinutes = input.DurationMinutes ?? place.DefaultVisitMinutes ?? DefaultStopMinutes,
+            };
+        }
+        else
+        {
+            var name = input.Name?.Trim();
+            errors.Require(!string.IsNullOrEmpty(name) && name.Length <= 200, "name", "Scegli un luogo salvato oppure indica nome e posizione della tappa.");
+            errors.Require(input.Latitude is >= -90 and <= 90, "latitude", "La latitudine deve essere compresa tra -90 e 90.");
+            errors.Require(input.Longitude is >= -180 and <= 180, "longitude", "La longitudine deve essere compresa tra -180 e 180.");
+            errors.Require(input.Address is not { Length: > 300 }, "address", "L'indirizzo può avere al massimo 300 caratteri.");
+            if (errors.Any)
+                return (null, ServiceResult<bool>.Invalid(errors.ToDictionary()));
 
-                stop = new Stop
-                {
-                    PlaceId = place!.Id,
-                    Name = place.Name,
-                    Location = (Point)place.Location.Copy(),
-                    Address = place.Address,
-                    Category = place.Category,
-                    OpeningHours = place.OpeningHours,
-                    DurationMinutes = input.DurationMinutes ?? place.DefaultVisitMinutes ?? DefaultStopMinutes,
-                };
-            }
-            else
+            stop = new Stop
             {
-                var name = input.Name?.Trim();
-                errors.Require(!string.IsNullOrEmpty(name) && name.Length <= 200, "name", "Scegli un luogo salvato oppure indica nome e posizione della tappa.");
-                errors.Require(input.Latitude is >= -90 and <= 90, "latitude", "La latitudine deve essere compresa tra -90 e 90.");
-                errors.Require(input.Longitude is >= -180 and <= 180, "longitude", "La longitudine deve essere compresa tra -180 e 180.");
-                errors.Require(input.Address is not { Length: > 300 }, "address", "L'indirizzo può avere al massimo 300 caratteri.");
-                if (errors.Any)
-                    return ServiceResult<bool>.Invalid(errors.ToDictionary());
+                Name = name!,
+                Location = Geometry.CreatePoint(new Coordinate(input.Longitude!.Value, input.Latitude!.Value)),
+                Address = Text.Clean(input.Address),
+                Category = input.Category ?? PlaceCategory.Other,
+                DurationMinutes = input.DurationMinutes ?? DefaultStopMinutes,
+            };
+        }
+        stop.DayId = day.Id;
+        stop.FixedTime = fixedTime;
+        stop.Notes = Text.Clean(input.Notes);
 
-                stop = new Stop
-                {
-                    Name = name!,
-                    Location = Geometry.CreatePoint(new Coordinate(input.Longitude!.Value, input.Latitude!.Value)),
-                    Address = Text.Clean(input.Address),
-                    Category = input.Category ?? PlaceCategory.Other,
-                    DurationMinutes = input.DurationMinutes ?? DefaultStopMinutes,
-                };
-            }
-            stop.DayId = day.Id;
-            stop.FixedTime = fixedTime;
-            stop.Notes = Text.Clean(input.Notes);
+        var ordered = day.Stops.OrderBy(s => s.SortOrder).ToList();
+        var before = Predecessors(ordered);
+        ordered.Insert(Math.Clamp(input.Position ?? ordered.Count, 0, ordered.Count), stop);
+        Renumber(ordered, before);
+        db.Stops.Add(stop);
+        day.Stops.Add(stop);
 
-            var ordered = day.Stops.OrderBy(s => s.SortOrder).ToList();
-            var before = Predecessors(ordered);
-            ordered.Insert(Math.Clamp(input.Position ?? ordered.Count, 0, ordered.Count), stop);
-            Renumber(ordered, before);
-            db.Stops.Add(stop);
-            day.Stops.Add(stop);
-
-            await RecordDayAsync(m, day, ct);
-            return ServiceResult<bool>.Ok(true);
-        }, ct);
+        await RecordDayAsync(m, day, ct);
+        return (stop, ServiceResult<bool>.Ok(true));
+    }
 
     public Task<ServiceResult<TripDto>> UpdateStopAsync(Guid userId, Guid tripId, Guid stopId, StopUpdateInput input, CancellationToken ct = default) =>
         trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>

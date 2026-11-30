@@ -82,6 +82,18 @@ sé: lo può usare anche chi è in sola lettura, per le voci per ognuno e per qu
 richiede il ruolo di modifica. Le modifiche entrano nel registro come entità `checklist`, che non genera
 notifiche di programma: si notifica solo l'incarico.
 
+**Proposte.** `Proposal` (domanda, giornata e ultimo giorno per votare facoltativi, voto singolo o multiplo) con
+le sue `ProposalOption` (testo, oppure un luogo con coordinate, indirizzo e categoria copiati, e una nota); i voti
+sono l'elenco di chi ha scelto l'opzione (`Votes`, `uuid[]`). Le rotte stanno sotto `/api/trips/{id}/proposals`:
+creazione con le opzioni, modifica (con `baseVersion`) ed eliminazione, opzioni (`/options`), voti di sé
+(`PUT /{proposal}/votes/{user}`, sostituiscono i precedenti), chiusura e riapertura (`PUT`/`DELETE /{proposal}/close`)
+e trasformazione della scelta in tappa (`POST /{proposal}/stop`, che usa lo stesso codice dell'aggiunta di una
+tappa). Proposte, opzioni e voti sono aperti anche a chi è in sola lettura; gestire la proposta spetta a chi l'ha
+creata o a chi modifica il viaggio, la tappa solo a chi modifica. Le modifiche entrano nel registro come entità
+`proposal`, che non genera notifiche di programma: si notificano solo `ProposalAdded` e `ProposalClosed` (con
+l'opzione scelta in `Detail`). La scadenza non chiude nulla: l'app la segnala soltanto. La copia del viaggio non le
+porta con sé.
+
 **Rimborsi.** Un rimborso è una spesa di categoria `Settlement` pagata da chi restituisce e divisa solo con chi
 riceve: così passa per la stessa API, la coda offline e il registro modifiche delle spese. I saldi la contano, il
 totale speso e le categorie no.
@@ -113,5 +125,6 @@ italiano e tradotti al confine HTTP secondo `Accept-Language`. Vedi [Lingue](lin
 | `Lodging` | pernottamenti, da cui partenza e arrivo consigliati delle giornate |
 | `Expense`, `Attachment` | spese con divisione tra partecipanti, documenti |
 | `ChecklistItem` | voci delle liste da fare e bagagli, con incarico, scadenza e spunte |
+| `Proposal`, `ProposalOption` | proposte da votare, opzioni (testo o luogo) con chi le ha votate, opzione scelta e tappa nata dalla scelta |
 | `TripChange` | registro delle modifiche con versione |
 | `RouteCacheEntry` | percorsi già calcolati |

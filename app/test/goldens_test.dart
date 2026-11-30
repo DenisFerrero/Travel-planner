@@ -328,6 +328,43 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/checklist_packing_$name.png'));
     });
 
+    goldenTest('proposte - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withProposals: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(findSection('Proposte'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/proposals_$name.png'));
+    });
+
+    goldenTest('proposta da chiudere - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withProposals: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(findSection('Proposte'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('close-proposal-pr-1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('close-proposal-pr-1')));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/proposal_close_$name.png'));
+    });
+
+    goldenTest('nuova proposta - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(findSection('Proposte'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('add-proposal')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('proposal-question')), 'Dove ceniamo sabato sera?');
+      await tester.enterText(find.byKey(const Key('proposal-option-0')), 'Da Enzo al 29');
+      await tester.enterText(find.byKey(const Key('proposal-option-1')), 'Roscioli');
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/proposal_new_$name.png'));
+    });
+
     goldenTest('mappa offline da scaricare - $name', (tester) async {
       await pumpApp(tester,
           size: size,
@@ -709,6 +746,16 @@ void main() {
       await tester.tap(findSection('Listas'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/es_checklist_$name.png'));
+    });
+
+    goldenTest('proposte spagnolo - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), locale: const Locale('es'),
+          trips: FakeTripsRepository(withHotel: true, withProposals: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(findSection('Propuestas'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/es_proposals_$name.png'));
     });
   }
 }
