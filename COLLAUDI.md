@@ -1,0 +1,188 @@
+# Collaudi da fare insieme
+
+Prove sul campo di tutto quello che i test automatici non coprono: installazione vera, email vere, telefoni veri,
+due persone sullo stesso viaggio, rete che va e viene. I test automatici (`dotnet test backend`, `flutter test`)
+restano il primo controllo; qui si verifica che l'insieme funzioni per chi lo usa.
+
+**Come si usa.** Ogni prova ha un codice, i passi e il risultato atteso. Si segna l'esito nella casella
+(`[x]` riuscita, `[!]` problema) con una nota e la data; i problemi diventano correzioni con il codice della prova
+nel messaggio di commit (es. `fix C-31: ...`). Le prove con 👥 richiedono due persone o due dispositivi.
+
+**Ordine consigliato.** Le sezioni 1–2 preparano tutto il resto; poi 3–13 nell'ordine, 14–16 alla fine.
+
+---
+
+## 1. Installazione sulla VPS
+
+Prerequisiti: VPS con Docker, dominio con record A/AAAA, porte 80/443 aperte, SMTP con SPF e DKIM.
+Riferimento: [docs/produzione.md](docs/produzione.md).
+
+- [ ] **C-01 Prima installazione.** `infra/.env.production` da `.env.production.example` (segreti generati con
+  `openssl rand -base64 48`), poi `infra/scripts/deploy.sh`.
+  Atteso: lo script termina con `/health/ready` raggiungibile; certificato HTTPS valido sul dominio.
+- [ ] **C-02 Configurazione sbagliata.** Lasciare un segreto di sviluppo o togliere `SMTP_HOST` e riavviare l'API.
+  Atteso: l'API non parte e nei log c'è il motivo in chiaro. Poi ripristinare.
+- [ ] **C-03 Controlli di salute.** Aprire `/health/live`, `/health/ready`, `/health`.
+  Atteso: `Healthy`; `/health` `Degraded` se i servizi di percorso sono spenti, non un errore.
+- [ ] **C-04 Immagini da GHCR.** Pacchetti `travel-planner-api`, `-web`, `-photon` pubblici (o `docker login
+  ghcr.io` sulla VPS). Atteso: `deploy.sh` scarica le immagini senza compilare; amd64 o arm64 secondo la VPS.
+- [ ] **C-05 Servizi facoltativi.** `deploy.sh --routing --geocoding` con `REGIONS=torino`, dopo
+  `build-region.sh torino` e `build-geocoding.sh`. Atteso: `/health` tutto `Healthy`; RAM e disco annotati
+  (`docker stats`, `du -sh infra/data/*`) per confrontarli con le stime della documentazione.
+- [ ] **C-06 Spegnere i servizi di percorso.** Fermare Valhalla e OTP. Atteso: l'app continua a funzionare, le
+  tratte sono stimate e l'app lo dice; riaccesi, le tratte tornano reali.
+
+## 2. App Android
+
+Riferimento: [docs/android.md](docs/android.md).
+
+- [ ] **C-07 Build firmata.** `key.properties` con la chiave di rilascio, poi
+  `flutter build apk --release --split-per-abi --dart-define=API_BASE_URL=https://<dominio>`.
+  Atteso: APK arm64 intorno a 22 MB, installabile da file sul telefono.
+- [ ] **C-08 Aggiornamento dell'APK.** Installare una build successiva sopra la precedente.
+  Atteso: si aggiorna senza disinstallare; sessione e viaggi salvati restano.
+
+## 3. Accesso e utenti
+
+- [ ] **C-10 Primo amministratore.** Entrare con `ADMIN_EMAIL`. Atteso: codice a 6 cifre via email entro un
+  minuto, non in spam (controllare SPF/DKIM se ci finisce); accesso riuscito.
+- [ ] **C-11 Invito.** Dalla pagina Utenti creare l'account dell'altra persona. 👥 Atteso: riesce ad entrare
+  con la propria email; un'email non invitata non riceve codici e non ottiene informazioni su chi è iscritto.
+- [ ] **C-12 Codice sbagliato e scaduto.** Atteso: messaggio chiaro; dopo 5 tentativi o 10 minuti serve un codice
+  nuovo.
+- [ ] **C-13 Sessione.** Chiudere e riaprire browser e app dopo un giorno. Atteso: si resta dentro (cookie
+  HttpOnly sul web, archivio sicuro su Android). Uscita dall'account: i dati salvati sul telefono spariscono.
+
+## 4. Luoghi e collezioni
+
+- [ ] **C-20 Ricerca self-hosted.** Cercare "Mole Antonelliana", un ristorante di Torino, un indirizzo.
+  Atteso: risultati rapidi e pertinenti, con orari, sito e telefono quando OpenStreetMap li ha.
+- [ ] **C-21 Riserva.** Cercare un luogo fuori dal dump (es. "Tour Eiffel"). Atteso: risultati dall'istanza di
+  riserva. Annotare i casi in cui l'istanza locale risponde con risultati poco pertinenti al posto della riserva
+  (limite noto).
+- [ ] **C-22 Collezioni e tag.** Creare due collezioni, assegnare tag, filtrare. Atteso: i luoghi sono solo
+  dell'utente che li ha salvati.
+- [ ] **C-23 Lingua dei nomi.** Con l'app in inglese cercare "Turin". Atteso: nomi in inglese dove esistono.
+
+## 5. Viaggi, giornate, pernottamenti
+
+- [ ] **C-30 Viaggio a Torino.** Creare un viaggio di 3 giorni. Atteso: una giornata per data.
+- [ ] **C-31 Tappe.** Aggiungerle da luoghi salvati e da ricerca, riordinare trascinando (anche dal telefono),
+  spostarne una in un'altra giornata. Atteso: orari ricalcolati a cascata.
+- [ ] **C-32 Avvisi.** Una tappa con orario fisso irraggiungibile e una fuori orario di apertura.
+  Atteso: entrambe segnalate.
+- [ ] **C-33 Pernottamenti.** Aggiungere un alloggio per due notti. Atteso: le giornate partono e tornano
+  all'alloggio; si può scegliere un altro punto.
+- [ ] **C-34 Zone coperte.** Aggiungere una tappa fuori da Torino (es. Milano). Atteso: avviso sopra il programma
+  con il nome del luogo; si può nascondere.
+
+## 6. Tratte
+
+- [ ] **C-40 A piedi, bici, auto.** Su tappe a Torino. Atteso: percorsi sulle strade, tempi credibili confrontati
+  con un'app di navigazione.
+- [ ] **C-41 Strade scelte.** Toccare la mappa per far passare un percorso da una via. Atteso: il percorso cambia
+  e resta salvato.
+- [ ] **C-42 Mezzi pubblici GTT.** Tratta con metro o tram in un giorno feriale. Atteso: linee, fermate, cambi e
+  orari coerenti con l'orario GTT; alternative selezionabili.
+- [ ] **C-43 Mezzo predefinito.** Cambiare il mezzo della giornata. Atteso: le tratte senza scelta propria si
+  ricalcolano.
+
+## 7. Ottimizzazione
+
+- [ ] **C-50 Ordine migliore.** 6–8 tappe sparse, una con orario fisso. "Ottimizza l'ordine".
+  Atteso: proposta con il confronto e il tempo risparmiato; orario fisso rispettato; nulla cambia finché non
+  si applica.
+- [ ] **C-51 Con i mezzi pubblici.** Stessa prova con la giornata in mezzi pubblici. Atteso: risposta in pochi
+  secondi, proposta sensata.
+
+## 8. Insieme, in tempo reale 👥
+
+- [ ] **C-60 Modifiche dal vivo.** Stesso viaggio aperto su web e telefono da due persone. Atteso: tappe,
+  riordini e spese dell'uno compaiono subito all'altro; presenza visibile (anello e iniziali sulla giornata).
+- [ ] **C-61 Conflitto.** Modificare la stessa tappa insieme. Atteso: chi salva per secondo viene avvisato e vede
+  i dati aggiornati.
+- [ ] **C-62 Ruoli.** Dare all'altra persona "può vedere". Atteso: niente pulsanti di modifica, nemmeno per spese
+  e documenti; tornando "può modificare" ricompaiono.
+
+## 9. Senza rete (Android)
+
+- [ ] **C-70 Consultazione.** Aprire il viaggio, attivare la modalità aereo, chiudere e riaprire l'app.
+  Atteso: barra offline, viaggio, luoghi e tratte consultabili.
+- [ ] **C-71 Modifiche in coda.** Offline: cambiare una tappa, aggiungere una spesa. Riattivare la rete.
+  Atteso: le modifiche partono da sole, messaggio di invio.
+- [ ] **C-72 Conflitto offline.** 👥 Mentre il telefono è offline, l'altra persona modifica la stessa tappa.
+  Atteso: al ritorno della rete la modifica rifiutata viene elencata con il motivo.
+- [ ] **C-73 Mappa offline.** Scaricare la mappa del viaggio dal menu, poi modalità aereo. Atteso: vie leggibili
+  intorno a tappe e alloggi; dimensione e data mostrate.
+
+## 10. Spese e documenti
+
+- [ ] **C-80 Conti.** 4–5 spese con pagatori e divisioni diverse, una in CHF con cambio. 👥 Atteso: saldi e
+  pagamenti per pareggiare corretti fatti a mano; uguali sui due dispositivi.
+- [ ] **C-81 Tricount.** Collegare il link del tricount del gruppo. Atteso: si apre dal pulsante.
+- [ ] **C-82 Documenti.** Caricare un PDF e una foto collegati a tappa e spesa; aprirli dal telefono e dal web.
+  Atteso: link temporaneo funzionante; file oltre 20 MB fermato prima del caricamento.
+
+## 11. Spese dagli scontrini (Android)
+
+Raccogliere scontrini veri: ristorante, bar, museo, supermercato, carburante, uno estero, uno sbiadito o
+stropicciato. Per ogni lettura sbagliata: icona **Copia il testo letto** e incollare il testo nella sessione,
+diventa un caso di test in `app/test/fixtures/receipts/`.
+
+- [ ] **C-90 Primo avvio.** Appena installata l'app, pulsante **Scontrino**. Atteso: lo scanner si apre (il
+  modello di Play services può richiedere qualche istante la prima volta).
+- [ ] **C-91 Scontrino italiano pulito.** Atteso: nome, totale, data → giornata, categoria corretti; nota "Letto
+  dallo scontrino" sotto i campi; divisa tra tutti, pagata da chi scatta.
+- [ ] **C-92 Campione completo.** Tutti gli scontrini raccolti. Annotare per ciascuno: totale giusto?
+  esercizio giusto? data? categoria? Atteso minimo: totale giusto sugli scontrini italiani leggibili.
+- [ ] **C-93 Campi incerti.** Uno scontrino senza "TOTALE" o con ragione sociale. Atteso: campo segnato "da
+  controllare".
+- [ ] **C-94 Foto allegata.** Salvare con e senza "Allega la foto". Atteso: la foto compare tra i documenti
+  collegata alla spesa solo nel primo caso.
+- [ ] **C-95 Offline.** Modalità aereo, scontrino, salvare; riattivare la rete. Atteso: spesa e poi foto arrivano
+  sul server, collegate.
+- [ ] **C-96 Annullare.** Aprire lo scanner e tornare indietro. Atteso: nessun errore, nessuna spesa.
+- [ ] **C-97 Senza Play services** (se c'è un telefono così). Atteso: si scatta con la fotocamera normale, la
+  foto si allega, importo da scrivere.
+
+## 12. Lingue
+
+- [ ] **C-100 Inglese.** Telefono in inglese (o scelta fissa dall'account). Atteso: app, importi `1,234.50`,
+  date, messaggi del server ed email del codice in inglese.
+- [ ] **C-101 Altra lingua del dispositivo** (es. tedesco). Atteso: app in inglese.
+
+## 13. Web
+
+- [ ] **C-110 Browser.** Chrome, Firefox e Safari (iPhone) per le funzioni principali.
+  Atteso: impaginazione corretta su desktop e mobile; nessun pulsante Scontrino.
+
+## 14. Aggiornamenti automatici
+
+- [ ] **C-120 Watchtower.** Con `IMAGE_TAG=latest`, pubblicare una modifica su `main` (la pipeline `images` deve
+  passare) e attendere le 4:00 (o, per non aspettare, impostare `WATCHTOWER_SCHEDULE` a pochi minuti dopo e
+  riavviare `watchtower`).
+  Atteso: API e web aggiornati, database intatto, immagini vecchie eliminate.
+- [ ] **C-121 Versione fissa.** `IMAGE_TAG=1.0.0` dopo un tag `v1.0.0`. Atteso: Watchtower non aggiorna più.
+
+## 15. Backup e ripristino
+
+- [ ] **C-130 Backup notturno.** Il mattino dopo: `db-*.dump` e `attachments-*.tar.gz` in `BACKUP_DIR`.
+- [ ] **C-131 Ripristino.** Backup immediato, poi una modifica di prova, poi `infra/scripts/restore.sh` con i file.
+  Atteso: dati e allegati tornano al momento del backup; l'API riparte da sola.
+- [ ] **C-132 Copia esterna.** Configurare la copia fuori dalla VPS (rclone o restic) e verificare un file
+  scaricato.
+
+## 16. Pipeline e documentazione
+
+- [ ] **C-140 CI sui rami.** Push di un ramo con una modifica all'app e al backend. Atteso: workflow `app` e
+  `backend` verdi.
+- [ ] **C-141 Sito.** <https://denisferrero.github.io/Travel-planner/> aggiornato dopo un push su `main`;
+  screenshot presenti.
+
+---
+
+## Esiti
+
+| Data | Prove | Esito | Note |
+|---|---|---|---|
+| | | | |
