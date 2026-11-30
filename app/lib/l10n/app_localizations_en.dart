@@ -40,6 +40,94 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navAccount => 'Account';
 
   @override
+  String get navNotifications => 'Notifications';
+
+  @override
+  String get notificationsTitle => 'Notifications';
+
+  @override
+  String get notificationsMarkAllRead => 'Mark all as read';
+
+  @override
+  String get notificationsEmptyTitle => 'No notifications';
+
+  @override
+  String get notificationsEmptyBody =>
+      'Here you\'ll find other people\'s changes to your trips and the expenses that involve you.';
+
+  @override
+  String get notificationsLoadMore => 'Show older';
+
+  @override
+  String notifTripChanged(String actor, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'made $count changes to the itinerary',
+      one: 'changed the itinerary',
+    );
+    return '$actor $_temp0';
+  }
+
+  @override
+  String notifMemberAdded(String actor, String role) {
+    return '$actor added you to the trip ($role)';
+  }
+
+  @override
+  String notifRoleChanged(String actor, String role) {
+    return '$actor changed your role: $role';
+  }
+
+  @override
+  String notifMemberRemoved(String actor) {
+    return '$actor removed you from the trip';
+  }
+
+  @override
+  String notifExpenseAdded(String actor, String subject, String amount) {
+    return '$actor added the expense “$subject” ($amount)';
+  }
+
+  @override
+  String notifExpenseChanged(String actor, String subject, String amount) {
+    return '$actor changed the expense “$subject” ($amount)';
+  }
+
+  @override
+  String notifExpenseDeleted(String actor, String subject) {
+    return '$actor deleted the expense “$subject”';
+  }
+
+  @override
+  String notifAttachmentAdded(String actor, String subject) {
+    return '$actor uploaded “$subject”';
+  }
+
+  @override
+  String notifTripDeleted(String actor) {
+    return '$actor deleted the trip';
+  }
+
+  @override
+  String get notifJustNow => 'just now';
+
+  @override
+  String notifMinutesAgo(int minutes) {
+    return '$minutes min ago';
+  }
+
+  @override
+  String notifHoursAgo(int hours) {
+    return '$hours h ago';
+  }
+
+  @override
+  String notifYesterday(String time) {
+    return 'yesterday, $time';
+  }
+
+  @override
   String get errorNoServer =>
       'Can\'t reach the server. Check your connection and try again.';
 

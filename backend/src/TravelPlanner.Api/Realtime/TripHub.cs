@@ -23,6 +23,8 @@ public interface ITripClient
     Task TripDeleted(Guid tripId);
 
     Task AccessRevoked(Guid tripId);
+
+    Task NotificationsChanged();
 }
 
 /// <summary>
@@ -33,6 +35,15 @@ public interface ITripClient
 public class TripHub(TripMutator trips, PresenceTracker presence) : Hub<ITripClient>
 {
     public static string Group(Guid tripId) => $"trip:{tripId}";
+
+    /// <summary>Tutte le connessioni di un utente, per le notifiche.</summary>
+    public static string UserGroup(Guid userId) => $"user:{userId}";
+
+    public override async Task OnConnectedAsync()
+    {
+        await Groups.AddToGroupAsync(Context.ConnectionId, UserGroup(Context.User!.GetUserId()));
+        await base.OnConnectedAsync();
+    }
 
     /// <summary>Entra nel viaggio: restituisce chi lo sta guardando, oppure un errore se non si partecipa.</summary>
     public async Task<PresenceDto> JoinTrip(Guid tripId, Guid? dayId)
@@ -144,4 +155,7 @@ public class SignalRTripNotifier(IHubContext<TripHub, ITripClient> hub, Presence
         }
         await hub.Clients.Group(TripHub.Group(tripId)).Presence(presence.Of(tripId));
     }
+
+    public Task NotificationsChangedAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct = default) =>
+        hub.Clients.Groups(userIds.Select(TripHub.UserGroup).ToList()).NotificationsChanged();
 }

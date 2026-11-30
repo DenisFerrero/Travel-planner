@@ -191,6 +191,18 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 - [ ] **C-153 Inglese.** Con l'app in inglese esportare il PDF. Atteso: testi e date in inglese.
 - [ ] **C-154 Link scaduto.** Copiare il link aperto e riaprirlo dopo 15 minuti. Atteso: accesso negato.
 
+## 18. Notifiche 👥
+
+- [ ] **C-160 Modifiche al programma.** A aggiunge e sposta tappe mentre B ha l'app aperta sui Viaggi.
+  Atteso: entro un minuto B vede il numero sulla voce Notifiche e una sola notifica "ha fatto N modifiche".
+- [ ] **C-161 Subito con un viaggio aperto.** B tiene aperto un viaggio qualsiasi; A aggiunge una spesa divisa
+  con B. Atteso: il numero di B si aggiorna in pochi secondi; la notifica riporta descrizione e importo.
+- [ ] **C-162 Spesa che non mi riguarda.** A aggiunge una spesa divisa solo con sé. Atteso: B non riceve nulla.
+- [ ] **C-163 Aprire.** B tocca una notifica. Atteso: si apre il viaggio e tutte le sue notifiche diventano lette.
+- [ ] **C-164 Partecipanti.** A aggiunge B a un viaggio, cambia il suo ruolo, poi lo toglie; infine elimina un
+  altro viaggio condiviso. Atteso: B riceve le quattro notifiche; quelle del viaggio eliminato non aprono nulla.
+- [ ] **C-165 Offline.** B in modalità aereo. Atteso: nessun errore; al ritorno della rete il numero si aggiorna.
+
 ---
 
 ## Esiti

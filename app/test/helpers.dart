@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sembast/sembast_memory.dart';
+import 'package:travel_planner/features/notifications/application/unread_notifications.dart';
+import 'package:travel_planner/features/notifications/data/notifications_repository.dart';
+import 'package:travel_planner/features/notifications/presentation/notifications_screen.dart';
 import 'package:travel_planner/core/api/api_exception.dart';
 import 'package:travel_planner/core/offline/connectivity.dart';
 import 'package:travel_planner/core/offline/offline_store.dart';
@@ -20,6 +23,7 @@ import 'package:travel_planner/features/trips/data/trip_realtime.dart';
 import 'package:travel_planner/features/trips/data/trips_repository.dart';
 import 'package:travel_planner/main.dart';
 
+import 'fakes_notifications.dart';
 import 'fake_realtime.dart';
 import 'fakes_trips.dart';
 
@@ -149,6 +153,7 @@ Future<void> pumpApp(
   FakeTripsRepository? trips,
   FakePlacesRepository? places,
   FakeTripRealtime? realtime,
+  FakeNotificationsRepository? notifications,
   OfflineStore? offline,
   Future<bool> Function()? serverProbe,
   List<Override> overrides = const [],
@@ -170,6 +175,9 @@ Future<void> pumpApp(
       tripsRepositoryProvider.overrideWithValue(trips ?? FakeTripsRepository()),
       placesRepositoryProvider.overrideWithValue(places ?? FakePlacesRepository()),
       tripRealtimeProvider.overrideWithValue(realtime ?? FakeTripRealtime()),
+      notificationsRepositoryProvider.overrideWithValue(notifications ?? FakeNotificationsRepository()),
+      notificationsPollIntervalProvider.overrideWithValue(null),
+      notificationsClockProvider.overrideWithValue(() => notificationsNow),
       offlineStoreProvider.overrideWithValue(offline ?? memoryOfflineStore()),
       serverProbeProvider.overrideWithValue(serverProbe ?? () async => true),
       profileLanguageSaverProvider.overrideWithValue((language) async => savedLanguages?.add(language)),

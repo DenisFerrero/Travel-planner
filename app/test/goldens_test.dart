@@ -14,6 +14,7 @@ import 'package:travel_planner/main.dart';
 import 'package:travel_planner/features/trips/data/trip_realtime.dart';
 import 'package:travel_planner/features/trips/receipts/receipt_scanner.dart';
 
+import 'fakes_notifications.dart';
 import 'fake_realtime.dart';
 import 'fakes_maps.dart';
 import 'offline_map_test.dart' show basemap, offlineMapOverrides, openOfflineMap;
@@ -389,6 +390,13 @@ void main() {
         await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_map_$name.png'));
       });
     }
+
+    goldenTest('notifiche - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), notifications: FakeNotificationsRepository(sample: true));
+      await tester.tap(find.text('Notifiche'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/notifications_$name.png'));
+    });
 
     goldenTest('esporta - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));

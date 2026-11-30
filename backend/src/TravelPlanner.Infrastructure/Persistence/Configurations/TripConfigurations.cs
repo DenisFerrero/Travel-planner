@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using TravelPlanner.Domain.Notifications;
 using TravelPlanner.Domain.Places;
 using TravelPlanner.Domain.Routing;
 using TravelPlanner.Domain.Trips;
@@ -156,5 +157,23 @@ public class RouteCacheEntryConfiguration : IEntityTypeConfiguration<RouteCacheE
         builder.Property(e => e.Mode).HasConversion<string>().HasMaxLength(20);
         builder.Property(e => e.Provider).HasMaxLength(20);
         builder.Property(e => e.Options).HasColumnType("jsonb");
+    }
+}
+
+public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
+{
+    public void Configure(EntityTypeBuilder<Notification> builder)
+    {
+        builder.HasIndex(n => new { n.UserId, n.CreatedAt });
+        builder.Property(n => n.Kind).HasConversion<string>().HasMaxLength(30);
+        builder.Property(n => n.Role).HasConversion<string>().HasMaxLength(20);
+        builder.Property(n => n.TripName).HasMaxLength(200);
+        builder.Property(n => n.ActorName).HasMaxLength(200);
+        builder.Property(n => n.Subject).HasMaxLength(Notification.SubjectMaxLength);
+        builder.Property(n => n.Currency).HasMaxLength(3);
+        builder.Property(n => n.Amount).HasPrecision(18, 2);
+        builder.HasOne<User>().WithMany().HasForeignKey(n => n.UserId).OnDelete(DeleteBehavior.Cascade);
+        // Viaggio eliminato: la notifica resta, senza collegamento.
+        builder.HasOne<Trip>().WithMany().HasForeignKey(n => n.TripId).OnDelete(DeleteBehavior.SetNull);
     }
 }

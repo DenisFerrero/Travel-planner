@@ -4,16 +4,24 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
 import '../../features/auth/application/auth_controller.dart';
+import '../../features/notifications/application/unread_notifications.dart';
 import '../../features/trips/presentation/offline_bar.dart';
 import '../theme/app_theme.dart';
 
 class _Destination {
-  const _Destination(this.path, this.label, this.icon, this.selectedIcon);
+  const _Destination(this.path, this.label, this.icon, this.selectedIcon, {this.badge = 0});
 
   final String path;
   final String label;
   final IconData icon;
   final IconData selectedIcon;
+
+  /// Numero sul segno (es. notifiche non lette); 0 = nessun segno.
+  final int badge;
+
+  Widget iconOf(IconData data) => badge == 0
+      ? Icon(data)
+      : Badge(label: Text(badge > 99 ? '99+' : '$badge'), backgroundColor: AppColors.trail, textColor: AppColors.ink, child: Icon(data));
 }
 
 /// Navigazione principale: barra in basso su mobile, barra laterale su tablet e desktop.
@@ -27,9 +35,11 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authControllerProvider);
     final isAdmin = auth is Authenticated && auth.user.isAdmin;
+    final unread = ref.watch(unreadNotificationsProvider);
     final destinations = [
       _Destination('/trips', l10n.navTrips, Icons.map_outlined, Icons.map),
       _Destination('/places', l10n.navPlaces, Icons.bookmark_border, Icons.bookmark),
+      _Destination('/notifications', l10n.navNotifications, Icons.notifications_none, Icons.notifications, badge: unread),
       if (isAdmin) _Destination('/admin/users', l10n.navUsers, Icons.group_outlined, Icons.group),
       _Destination('/account', l10n.navAccount, Icons.person_outline, Icons.person),
     ];
@@ -45,7 +55,7 @@ class AppShell extends ConsumerWidget {
           onDestinationSelected: onSelect,
           destinations: [
             for (final d in destinations)
-              NavigationDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: d.label),
+              NavigationDestination(icon: d.iconOf(d.icon), selectedIcon: d.iconOf(d.selectedIcon), label: d.label),
           ],
         ),
       );
@@ -69,7 +79,7 @@ class AppShell extends ConsumerWidget {
             ),
             destinations: [
               for (final d in destinations)
-                NavigationRailDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: Text(d.label)),
+                NavigationRailDestination(icon: d.iconOf(d.icon), selectedIcon: d.iconOf(d.selectedIcon), label: Text(d.label)),
             ],
           ),
           const VerticalDivider(width: 1),

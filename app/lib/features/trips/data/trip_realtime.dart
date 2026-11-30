@@ -61,6 +61,9 @@ abstract class TripRealtime {
 
   RealtimeStatus get status;
 
+  /// Il server segnala nuove notifiche per l'utente (solo mentre la connessione è aperta).
+  Stream<void> get notificationsChanged;
+
   /// Entra nel viaggio aperto; restituisce chi lo sta guardando.
   Future<List<Viewer>> join(String tripId, String dayId);
 
@@ -92,6 +95,7 @@ class SignalRTripRealtime implements TripRealtime {
 
   final _events = StreamController<RealtimeEvent>.broadcast();
   final _status = StreamController<RealtimeStatus>.broadcast();
+  final _notifications = StreamController<void>.broadcast();
   var _current = RealtimeStatus.connecting;
   HubConnection? _connection;
   Future<void>? _starting;
@@ -108,6 +112,9 @@ class SignalRTripRealtime implements TripRealtime {
 
   @override
   RealtimeStatus get status => _current;
+
+  @override
+  Stream<void> get notificationsChanged => _notifications.stream;
 
   void _setStatus(RealtimeStatus value) {
     if (_current == value) return;
@@ -127,6 +134,7 @@ class SignalRTripRealtime implements TripRealtime {
     connection.on('Presence', (args) => _events.add(_presence(args!.first as Map<String, dynamic>)));
     connection.on('TripDeleted', (args) => _events.add(TripDeleted(args!.first as String)));
     connection.on('AccessRevoked', (args) => _events.add(AccessRevoked(args!.first as String)));
+    connection.on('NotificationsChanged', (_) => _notifications.add(null));
     connection.onreconnecting(({error}) => _setStatus(RealtimeStatus.reconnecting));
     connection.onreconnected(({connectionId}) async {
       _setStatus(RealtimeStatus.connected);
@@ -208,5 +216,6 @@ class SignalRTripRealtime implements TripRealtime {
     await _connection?.stop();
     await _events.close();
     await _status.close();
+    await _notifications.close();
   }
 }

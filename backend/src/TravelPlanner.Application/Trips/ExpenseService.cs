@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Common;
 using TravelPlanner.Application.Places;
+using TravelPlanner.Domain.Notifications;
 using TravelPlanner.Domain.Trips;
 
 namespace TravelPlanner.Application.Trips;
@@ -25,6 +26,7 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
             db.Expenses.Add(expense);
             Record(m, expense);
+            NotifyInvolved(m, expense, NotificationKind.ExpenseAdded);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -36,10 +38,12 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
                 return ServiceResult<bool>.NotFound();
             if (await mutator.ConflictAsync(m, input.BaseVersion, "expense", expenseId, "questa spesa", ct) is { } conflict)
                 return ServiceResult<bool>.Conflict(conflict);
+            var before = Involved(expense);
             var errors = await ApplyAsync(tripId, expense, input, ct);
             if (errors.Any)
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
             Record(m, expense);
+            NotifyInvolved(m, expense, NotificationKind.ExpenseChanged, before);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -51,8 +55,19 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
                 return ServiceResult<bool>.NotFound();
             db.Expenses.Remove(expense);
             m.Delete("expense", expenseId);
+            NotifyInvolved(m, expense, NotificationKind.ExpenseDeleted);
             return ServiceResult<bool>.Ok(true);
         }, ct);
+
+    /// <summary>Chi ha pagato e chi divide la spesa.</summary>
+    private static HashSet<Guid> Involved(Expense e) => [e.PaidByUserId, .. e.SplitBetween];
+
+    /// <summary>Avvisa chi la spesa riguarda, prima e dopo la modifica.</summary>
+    private static void NotifyInvolved(TripMutation m, Expense e, NotificationKind kind, IEnumerable<Guid>? before = null)
+    {
+        foreach (var userId in Involved(e).Union(before ?? []))
+            m.Notify(userId, kind, e.Description, e.Amount, e.Currency);
+    }
 
     private static void Record(TripMutation m, Expense e) => m.Upsert("expense", e.Id, new
     {

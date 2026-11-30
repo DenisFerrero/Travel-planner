@@ -4,7 +4,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Common;
+using TravelPlanner.Application.Notifications;
 using TravelPlanner.Application.Realtime;
+using TravelPlanner.Domain.Notifications;
 using TravelPlanner.Domain.Trips;
 
 namespace TravelPlanner.Application.Trips;
@@ -15,6 +17,8 @@ public class TripMutation(Guid tripId, long version, Guid userId, TripRole role,
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     internal List<TripChange> Changes { get; } = [];
+
+    internal List<PendingNotification> Notifications { get; } = [];
 
     public Guid TripId => tripId;
 
@@ -31,6 +35,10 @@ public class TripMutation(Guid tripId, long version, Guid userId, TripRole role,
     public void Upsert<T>(string entity, Guid entityId, T data) => Add(entity, entityId, "upsert", JsonSerializer.Serialize(data, Json));
 
     public void Delete(string entity, Guid entityId) => Add(entity, entityId, "delete", null);
+
+    /// <summary>Notifica per un partecipante (chi fa la modifica non la riceve). Le modifiche al programma si notificano da sole.</summary>
+    public void Notify(Guid recipient, NotificationKind kind, string? subject = null, decimal? amount = null, string? currency = null, TripRole? role = null) =>
+        Notifications.Add(new PendingNotification(recipient, kind, subject, amount, currency, role));
 
     private void Add(string entity, Guid entityId, string op, string? data) => Changes.Add(new TripChange
     {
@@ -50,7 +58,7 @@ public class TripMutation(Guid tripId, long version, Guid userId, TripRole role,
 /// (il lock sulla riga mette in fila le modifiche concorrenti) e scrive il registro nella stessa transazione.
 /// Dopo il salvataggio avvisa in tempo reale gli altri partecipanti.
 /// </summary>
-public class TripMutator(IAppDbContext db, TimeProvider clock, ITripNotifier notifier, ILogger<TripMutator> logger)
+public class TripMutator(IAppDbContext db, TimeProvider clock, ITripNotifier notifier, NotificationWriter notifications, ILogger<TripMutator> logger)
 {
     public async Task<ServiceResult<T>> RunAsync<T>(
         Guid tripId,
@@ -82,12 +90,15 @@ public class TripMutator(IAppDbContext db, TimeProvider clock, ITripNotifier not
         }
 
         db.TripChanges.AddRange(mutation.Changes);
+        var recipients = await notifications.WriteAsync(mutation, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
 
         try
         {
             await notifier.TripChangedAsync(new TripChangedEvent(tripId, version, userId, mutation.Changes.Select(c => c.Entity).Distinct().ToList()), ct);
+            if (recipients.Count > 0)
+                await notifier.NotificationsChangedAsync(recipients, ct);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
