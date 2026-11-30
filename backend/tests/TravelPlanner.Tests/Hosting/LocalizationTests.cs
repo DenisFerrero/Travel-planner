@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using TravelPlanner.Api.Localization;
@@ -84,6 +85,24 @@ public class LocalizationTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
         Assert.Contains("The name is required (at most 120 characters).", problem!.Errors.Values.SelectMany(e => e));
+    }
+
+    [Theory]
+    [InlineData("it", "Richiesta non valida: controlla i dati inviati.")]
+    [InlineData("en", "Invalid request: check the data you sent.")]
+    public async Task MalformedBody_IsBadRequestNotServerError(string language, string title)
+    {
+        // C-80: una categoria inesistente nel JSON faceva rispondere 500.
+        var client = await factory.CreateUserClientAsync();
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(language);
+        var trip = await (await client.PostAsJsonAsync("/api/trips", new { name = "Prova", startDate = "2027-04-10", endDate = "2027-04-10" }))
+            .Content.ReadFromJsonAsync<JsonElement>();
+
+        var response = await client.PostAsJsonAsync($"/api/trips/{trip.GetProperty("id")}/expenses",
+            new { description = "Museo", category = "Activities", amount = 30 });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(title, (await response.Content.ReadFromJsonAsync<ProblemDetails>())!.Title);
     }
 
     [Theory]

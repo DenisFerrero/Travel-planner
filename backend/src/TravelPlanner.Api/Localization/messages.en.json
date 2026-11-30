@@ -107,5 +107,6 @@
   "Il servizio delle foto non risponde. Riprova tra poco.": "The photo service is not responding. Try again shortly.",
   "Le foto non sono attive su questo server.": "Photos are not enabled on this server.",
   "La foto può pesare al massimo {0} MB.": "A photo can be at most {0} MB.",
-  "Si possono caricare solo foto e video.": "Only photos and videos can be uploaded."
+  "Si possono caricare solo foto e video.": "Only photos and videos can be uploaded.",
+  "Richiesta non valida: controlla i dati inviati.": "Invalid request: check the data you sent."
 }
