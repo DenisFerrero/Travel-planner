@@ -4300,6 +4300,12 @@ abstract class AppLocalizations {
   /// **'Copia il link'**
   String get memoryCopy;
 
+  /// No description provided for @memoryShare.
+  ///
+  /// In it, this message translates to:
+  /// **'Condividi'**
+  String get memoryShare;
+
   /// No description provided for @memoryCopied.
   ///
   /// In it, this message translates to:
