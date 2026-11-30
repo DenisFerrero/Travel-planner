@@ -72,6 +72,30 @@ class _Stop {
   String? openingHours;
 }
 
+/// Frecciarossa Milano → Roma: si arriva alle 9:20 del primo giorno, che comincia lì.
+final sampleTrain = TransferDraft(
+  kind: TransferKind.train,
+  number: 'FR 9515',
+  from: const TransferPoint(name: 'Milano Centrale', latitude: 45.4864, longitude: 9.2041),
+  to: const TransferPoint(name: 'Roma Termini', latitude: 41.9010, longitude: 12.5016, address: 'Piazza dei Cinquecento'),
+  departureDate: DateTime(2027, 4, 10),
+  departureTime: '06:20',
+  arrivalDate: DateTime(2027, 4, 10),
+  arrivalTime: '09:20',
+);
+
+/// Volo Roma → Lisbona l'ultimo giorno: 2 h 35 min anche se gli orari locali dicono 1 h 35 min.
+final sampleFlight = TransferDraft(
+  kind: TransferKind.flight,
+  number: 'TP 841',
+  from: const TransferPoint(name: 'Roma Fiumicino', latitude: 41.8003, longitude: 12.2389),
+  to: const TransferPoint(name: 'Lisbona Humberto Delgado', latitude: 38.7742, longitude: -9.1342),
+  departureDate: DateTime(2027, 4, 12),
+  departureTime: '18:00',
+  arrivalDate: DateTime(2027, 4, 12),
+  arrivalTime: '19:35',
+);
+
 class _Day {
   _Day(this.id, this.date, {this.title, this.startTime = '09:00', this.defaultMode = TravelMode.walk});
 
@@ -240,12 +264,18 @@ class FakeTripsRepository implements TripsRepository {
   /// Zone coperte dichiarate dal server finto (vuoto = nessuna, come in un'installazione senza REGIONS).
   final List<CoverageRegion> coverage;
 
-  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false, bool withBudget = false, bool withChecklist = false, bool withProposals = false, this.expensesUrl, this.budget, this.basemapConfig, this.coverage = const [], this.forecast = const TripWeather(available: false), this.album = const TripPhotos(available: false)}) {
+  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false, bool withBudget = false, bool withChecklist = false, bool withProposals = false, bool withTransfers = false, this.expensesUrl, this.budget, this.basemapConfig, this.coverage = const [], this.forecast = const TripWeather(available: false), this.album = const TripPhotos(available: false)}) {
     if (empty) return;
     if (withBudget) _sampleBudget();
     if (withChecklist) _sampleChecklist();
     if (withProposals) _sampleProposals();
     if (withHotel) _lodgings.add(_Lodging('l-1', sampleHotel, DateTime(2027, 4, 10), 3, notes: 'Check-in dalle 14'));
+    if (withTransfers) {
+      transfers.addAll([
+        _transfer('tr-1', sampleTrain, carrier: 'Trenitalia', bookingCode: 'PNR4X2', seats: 'Carrozza 7, posti 12A–12B'),
+        _transfer('tr-2', sampleFlight, carrier: 'TAP Air Portugal', bookingCode: 'X7K2PQ', passengerIds: ['u-admin', 'u-2']),
+      ]);
+    }
     final place = {for (final p in samplePlaces) p.id: p};
     final d1 = _Day('d-1', DateTime(2027, 4, 10), title: 'Roma antica');
     d1.stops.addAll([
@@ -323,13 +353,72 @@ class FakeTripsRepository implements TripsRepository {
 
   (Place, String?, bool)? _endOf(_Day d) => _anchor(d.endSetting, () => _night(d.date));
 
+  /// Spostamenti (come sul server): orari locali, fuso semplificato dalla longitudine (Lisbona a ovest di 6° O).
+  final transfers = <Transfer>[];
+
+  static int _offsetHours(String zone) => zone == 'Europe/Lisbon' ? 1 : 2;
+
+  static String _zoneAt(TransferPoint p) => p.longitude < -6 ? 'Europe/Lisbon' : 'Europe/Rome';
+
+  Transfer _transfer(String id, TransferDraft d, {String? carrier, String? bookingCode, String? seats, List<String>? passengerIds}) {
+    DateTime at(DateTime date, String time, String zone) {
+      final [h, m] = time.split(':').map(int.parse).toList();
+      return DateTime.utc(date.year, date.month, date.day, h, m).subtract(Duration(hours: _offsetHours(zone)));
+    }
+
+    final (fromZone, toZone) = (_zoneAt(d.from), _zoneAt(d.to));
+    final departure = at(d.departureDate, d.departureTime, fromZone), arrival = at(d.arrivalDate, d.arrivalTime, toZone);
+    if (!arrival.isAfter(departure)) throw ApiException("L'arrivo deve essere dopo la partenza (gli orari sono quelli locali di ciascun luogo).", statusCode: 400);
+    final passengers = passengerIds ?? d.passengerIds;
+    return Transfer(
+      id: id, kind: d.kind, from: d.from, to: d.to,
+      departureDate: d.departureDate, departureTime: d.departureTime, departureTimeZone: fromZone,
+      arrivalDate: d.arrivalDate, arrivalTime: d.arrivalTime, arrivalTimeZone: toZone,
+      departureAt: departure, arrivalAt: arrival, durationMinutes: arrival.difference(departure).inMinutes,
+      checkInMinutes: switch (d.kind) { TransferKind.flight => 120, TransferKind.ferry => 45, TransferKind.train || TransferKind.bus => 10, _ => 0 },
+      exitMinutes: switch (d.kind) { TransferKind.flight => 30, TransferKind.ferry => 20, _ => 0 },
+      carrier: carrier ?? d.carrier, number: d.number, bookingCode: bookingCode ?? d.bookingCode, seats: seats ?? d.seats, notes: d.notes,
+      passengerIds: members.every((m) => passengers.contains(m.userId)) ? const [] : passengers,
+    );
+  }
+
+  /// Spostamenti della giornata, quello da cui si parte e quello a cui si arriva.
+  ({List<DayTransfer> list, Transfer? inbound, Transfer? outbound}) _transfersOf(_Day d) {
+    int minute(DateTime date, String time) => DateTime.utc(date.year, date.month, date.day).difference(DateTime.utc(d.date.year, d.date.month, d.date.day)).inMinutes + _minutes(time);
+    final list = <DayTransfer>[];
+    for (final t in transfers..sort((a, b) => a.departureAt.compareTo(b.departureAt))) {
+      final departsToday = t.departureDate == d.date, arrivesToday = t.arrivalDate == d.date;
+      if (!departsToday && !arrivesToday) continue;
+      final departure = minute(t.departureDate, t.departureTime);
+      list.add(DayTransfer(
+        transferId: t.id,
+        arrival: arrivesToday && (!departsToday || departure < _minutes(d.startTime)),
+        departureMinute: departure,
+        arrivalMinute: minute(t.arrivalDate, t.arrivalTime),
+      ));
+    }
+    Transfer? of(DayTransfer? t) => t == null ? null : transfers.firstWhere((x) => x.id == t.transferId);
+    final arrivals = list.where((t) => t.arrival).toList()..sort((a, b) => b.arrivalMinute.compareTo(a.arrivalMinute));
+    final departures = list.where((t) => !t.arrival).toList()..sort((a, b) => a.departureMinute.compareTo(b.departureMinute));
+    return (list: list, inbound: of(arrivals.firstOrNull), outbound: of(departures.firstOrNull));
+  }
+
   Trip _trip() {
     final days = [
       for (final d in _days)
         () {
-          var clock = _minutes(d.startTime);
+          final dayTransfers = _transfersOf(d);
+          final inbound = d.startSetting.kind == AnchorKind.auto ? dayTransfers.inbound : null;
+          final outbound = d.endSetting.kind == AnchorKind.auto ? dayTransfers.outbound : null;
+          final inboundDay = dayTransfers.list.where((t) => t.transferId == inbound?.id).firstOrNull;
+          final outboundDay = dayTransfers.list.where((t) => t.transferId == outbound?.id).firstOrNull;
+          final earliest = inbound == null ? null : inboundDay!.arrivalMinute + inbound.exitMinutes;
+          final latest = outbound == null ? null : outboundDay!.departureMinute - outbound.checkInMinutes;
+          final startMinute = earliest != null && earliest > _minutes(d.startTime) ? earliest.clamp(0, 1439) : _minutes(d.startTime);
+          var clock = startMinute;
           final stops = <TripStop>[];
-          final start = _startOf(d), end = _endOf(d);
+          (Place, String?, bool)? point(TransferPoint p) => (Place(id: 'transfer', name: p.name, latitude: p.latitude, longitude: p.longitude, category: PlaceCategory.other), null, true);
+          final start = inbound != null ? point(inbound.to) : _startOf(d), end = outbound != null ? point(outbound.from) : _endOf(d);
           for (final (i, s) in d.stops.indexed) {
             Leg? leg;
             final from = i > 0 ? d.stops[i - 1].place : start?.$1;
@@ -360,12 +449,13 @@ class FakeTripsRepository implements TripsRepository {
           }
           final lastPlace = d.stops.isEmpty ? start?.$1 : d.stops.last.place;
           final endLeg = end == null || lastPlace == null ? null : _leg(lastPlace, end.$1, d.defaultMode, true, 0, 1, estimateReason, clock);
-          DayAnchor? anchor((Place, String?, bool)? a, int minute, Leg? leg) => a == null
+          DayAnchor? anchor((Place, String?, bool)? a, int minute, Leg? leg, String? transferId) => a == null
               ? null
-              : DayAnchor(name: a.$1.name, latitude: a.$1.latitude, longitude: a.$1.longitude, lodgingId: a.$2, suggested: a.$3, minute: minute, leg: leg);
+              : DayAnchor(name: a.$1.name, latitude: a.$1.latitude, longitude: a.$1.longitude, lodgingId: a.$2, suggested: a.$3, minute: minute, leg: leg, transferId: transferId);
           return TripDay(
             id: d.id, date: d.date, title: d.title, notes: d.notes, startTime: d.startTime, defaultMode: d.defaultMode, stops: stops,
-            start: anchor(start, _minutes(d.startTime), null), end: anchor(end, clock + (endLeg?.durationMinutes ?? 0), endLeg),
+            start: anchor(start, startMinute, null, inbound?.id), end: anchor(end, clock + (endLeg?.durationMinutes ?? 0), endLeg, outbound?.id),
+            transfers: dayTransfers.list, earliestStartMinute: earliest, latestEndMinute: latest,
             startSetting: d.startSetting, endSetting: d.endSetting,
             delay: d.delayFrom == null || d.delayMinutes == 0 || !d.stops.any((s) => s.id == d.delayFrom)
                 ? null
@@ -381,6 +471,7 @@ class FakeTripsRepository implements TripsRepository {
       checklist: [for (final i in checklist) i.toModel(_person)],
       budget: budget,
       proposals: [for (final p in proposals) Proposal.fromJson(p)],
+      transfers: [...transfers..sort((a, b) => a.departureAt.compareTo(b.departureAt))],
     );
   }
 
@@ -508,6 +599,29 @@ class FakeTripsRepository implements TripsRepository {
       if (d.startSetting.lodgingId == lodgingId) d.startSetting = AnchorSetting.auto;
       if (d.endSetting.lodgingId == lodgingId) d.endSetting = AnchorSetting.auto;
     }
+    return _changed();
+  }
+
+  /// Modifiche agli spostamenti ricevute: (id, bozza, versione di partenza).
+  final transferUpdates = <(String, TransferDraft, int?)>[];
+
+  @override
+  Future<Trip> createTransfer(String tripId, TransferDraft draft) async {
+    transfers.add(_transfer('tr-${transfers.length + 1}', draft));
+    return _changed();
+  }
+
+  @override
+  Future<Trip> updateTransfer(String tripId, String transferId, TransferDraft draft, {int? baseVersion}) async {
+    transferUpdates.add((transferId, draft, baseVersion));
+    final index = transfers.indexWhere((t) => t.id == transferId);
+    transfers[index] = _transfer(transferId, draft);
+    return _changed();
+  }
+
+  @override
+  Future<Trip> deleteTransfer(String tripId, String transferId) async {
+    transfers.removeWhere((t) => t.id == transferId);
     return _changed();
   }
 

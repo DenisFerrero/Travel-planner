@@ -129,6 +129,7 @@ String? attachmentLinkLabel(Trip trip, Attachment a) {
     final l = trip.lodgings.where((l) => l.id == a.lodgingId).firstOrNull;
     if (l != null) return l10n.docLinkLodging(l.name);
   }
+  if (trip.transfer(a.transferId) case final t?) return l10n.docLinkTransfer(t.title);
   for (final (i, d) in trip.days.indexed) {
     if (a.stopId != null) {
       final s = d.stops.where((s) => s.id == a.stopId).firstOrNull;
@@ -278,6 +279,8 @@ class _AttachmentDialogState extends ConsumerState<_AttachmentDialog> {
           ? 'e:${a.expenseId}'
           : a.lodgingId != null
               ? 'l:${a.lodgingId}'
+              : a.transferId != null
+              ? 't:${a.transferId}'
               : a.stopId != null
                   ? 's:${a.stopId}'
                   : a.dayId != null
@@ -290,6 +293,7 @@ class _AttachmentDialogState extends ConsumerState<_AttachmentDialog> {
     return switch (kind) {
       'e' => AttachmentLinks(expenseId: id),
       'l' => AttachmentLinks(lodgingId: id),
+      't' => AttachmentLinks(transferId: id),
       's' => AttachmentLinks(dayId: day, stopId: id),
       'd' => AttachmentLinks(dayId: id),
       _ => AttachmentLinks.none,
@@ -331,6 +335,8 @@ class _AttachmentDialogState extends ConsumerState<_AttachmentDialog> {
           DropdownMenuItem(value: 's:${s.id}', child: Padding(padding: const EdgeInsets.only(left: 16), child: Text(s.name, overflow: TextOverflow.ellipsis))),
       ],
       for (final l in trip.lodgings) DropdownMenuItem(value: 'l:${l.id}', child: Text(l10n.docLinkLodging(l.name), overflow: TextOverflow.ellipsis)),
+      for (final t in trip.transfers)
+        DropdownMenuItem(value: 't:${t.id}', child: Text('${l10n.docLinkTransfer(t.title)} (${l10n.transferRoute(t.from.name, t.to.name)})', overflow: TextOverflow.ellipsis)),
       for (final e in trip.expenses) DropdownMenuItem(value: 'e:${e.id}', child: Text(l10n.docLinkExpense(e.description), overflow: TextOverflow.ellipsis)),
     ];
     if (!options.any((o) => o.value == _link)) _link = '';

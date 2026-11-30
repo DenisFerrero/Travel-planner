@@ -5,10 +5,12 @@ import '../../places/data/place_models.dart';
 import 'budget_models.dart';
 import 'checklist_models.dart';
 import 'proposal_models.dart';
+import 'transfer_models.dart';
 
 export 'budget_models.dart';
 export 'checklist_models.dart';
 export 'proposal_models.dart';
+export 'transfer_models.dart';
 
 /// Mezzo di una tratta, allineato all'enum TravelMode dell'API.
 enum TravelMode {
@@ -118,6 +120,7 @@ class Trip {
     this.checklist = const [],
     this.budget,
     this.proposals = const [],
+    this.transfers = const [],
     this.description,
   });
 
@@ -150,6 +153,11 @@ class Trip {
   /// Proposte da votare, dalla più vecchia.
   final List<Proposal> proposals;
 
+  /// Voli, treni, traghetti e bus, in ordine di partenza.
+  final List<Transfer> transfers;
+
+  Transfer? transfer(String? id) => id == null ? null : transfers.where((t) => t.id == id).firstOrNull;
+
   /// Voci di una lista, nell'ordine scelto.
   List<ChecklistItem> checklistOf(ChecklistKind kind) => [for (final i in checklist) if (i.kind == kind) i]..sort((a, b) => a.position.compareTo(b.position));
 
@@ -175,6 +183,7 @@ class Trip {
         checklist: [for (final i in json['checklist'] as List? ?? const []) ChecklistItem.fromJson(i as Map<String, dynamic>)],
         budget: json['budget'] == null ? null : TripBudget.fromJson(json['budget'] as Map<String, dynamic>),
         proposals: [for (final p in json['proposals'] as List? ?? const []) Proposal.fromJson(p as Map<String, dynamic>)],
+        transfers: [for (final t in json['transfers'] as List? ?? const []) Transfer.fromJson(t as Map<String, dynamic>)],
       );
 }
 
@@ -271,26 +280,40 @@ class AnchorSetting {
       };
 }
 
-/// Partenza o arrivo effettivo della giornata. [suggested] = scelto in automatico dai pernottamenti;
+/// Partenza o arrivo effettivo della giornata. [suggested] = scelto in automatico da pernottamenti e spostamenti;
 /// [minute] = ora di partenza oppure di arrivo; [leg] (solo per l'arrivo) = tratta dall'ultima tappa.
+/// [transferId]: è il luogo d'arrivo (o di partenza) di uno spostamento.
 class DayAnchor {
-  const DayAnchor({required this.name, required this.latitude, required this.longitude, required this.suggested, required this.minute, this.lodgingId, this.leg});
+  const DayAnchor({
+    required this.name,
+    required this.latitude,
+    required this.longitude,
+    required this.suggested,
+    required this.minute,
+    this.lodgingId,
+    this.transferId,
+    this.leg,
+  });
 
   final String name;
   final double latitude;
   final double longitude;
   final String? lodgingId;
+  final String? transferId;
   final bool suggested;
   final int minute;
   final Leg? leg;
 
   bool get isLodging => lodgingId != null;
 
+  bool get isTransfer => transferId != null;
+
   factory DayAnchor.fromJson(Map<String, dynamic> json) => DayAnchor(
         name: json['name'] as String,
         latitude: (json['latitude'] as num).toDouble(),
         longitude: (json['longitude'] as num).toDouble(),
         lodgingId: json['lodgingId'] as String?,
+        transferId: json['transferId'] as String?,
         suggested: json['suggested'] as bool? ?? false,
         minute: json['minute'] as int,
         leg: json['leg'] == null ? null : Leg.fromJson(json['leg'] as Map<String, dynamic>),
@@ -333,6 +356,9 @@ class TripDay {
     this.startSetting = AnchorSetting.auto,
     this.endSetting = AnchorSetting.auto,
     this.delay,
+    this.transfers = const [],
+    this.earliestStartMinute,
+    this.latestEndMinute,
   });
 
   final String id;
@@ -356,6 +382,34 @@ class TripDay {
   /// Ritardo del gruppo indicato durante il viaggio: gli orari delle tappe sono già spostati.
   final DayDelay? delay;
 
+  /// Spostamenti che arrivano (in cima) o partono (in fondo) in questa giornata.
+  final List<DayTransfer> transfers;
+
+  /// Si parte dall'arrivo di uno spostamento: gli orari non cominciano prima di questo minuto.
+  final int? earliestStartMinute;
+
+  /// Si finisce alla partenza di uno spostamento: bisogna essere lì entro questo minuto.
+  final int? latestEndMinute;
+
+  /// Ora d'inizio scelta, in minuti.
+  int get startMinuteChosen {
+    final parts = startTime.split(':').map(int.parse).toList();
+    return parts[0] * 60 + parts[1];
+  }
+
+  /// Ora da cui partono gli orari: quella scelta, o più tardi se prima non si è ancora arrivati.
+  int get startMinute {
+    final earliest = earliestStartMinute;
+    return earliest != null && earliest > startMinuteChosen ? earliest.clamp(0, 23 * 60 + 59) : startMinuteChosen;
+  }
+
+  /// Minuti di ritardo all'appuntamento con lo spostamento in partenza (0 = in tempo).
+  int get lateForTransfer {
+    final latest = latestEndMinute;
+    final arrival = end?.minute;
+    return latest == null || arrival == null || arrival <= latest ? 0 : arrival - latest;
+  }
+
   /// Posizione della tappa da cui vale il ritardo; null senza ritardo.
   int? get delayIndex {
     final from = delay?.fromStopId;
@@ -368,11 +422,7 @@ class TripDay {
   List<Leg> get legs => [for (final s in stops) ?s.leg, ?end?.leg];
 
   /// Minuti totali dalla partenza alla fine dell'ultima tappa.
-  int get plannedMinutes {
-    if (stops.isEmpty) return 0;
-    final parts = startTime.split(':').map(int.parse).toList();
-    return stops.last.departureMinute - (parts[0] * 60 + parts[1]);
-  }
+  int get plannedMinutes => stops.isEmpty ? 0 : stops.last.departureMinute - startMinute;
 
   factory TripDay.fromJson(Map<String, dynamic> json) => TripDay(
         id: json['id'] as String,
@@ -387,6 +437,9 @@ class TripDay {
         startSetting: AnchorSetting.fromJson(json['startSetting'] as Map<String, dynamic>?),
         endSetting: AnchorSetting.fromJson(json['endSetting'] as Map<String, dynamic>?),
         delay: json['delay'] == null ? null : DayDelay.fromJson(json['delay'] as Map<String, dynamic>),
+        transfers: [for (final t in json['transfers'] as List? ?? const []) DayTransfer.fromJson(t as Map<String, dynamic>)],
+        earliestStartMinute: json['earliestStartMinute'] as int?,
+        latestEndMinute: json['latestEndMinute'] as int?,
       );
 }
 

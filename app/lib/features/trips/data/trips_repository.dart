@@ -124,6 +124,16 @@ class TripsRepository {
   Future<Trip> deleteLodging(String tripId, String lodgingId) async =>
       _trip(await callApi(() => _dio.delete('/api/trips/$tripId/lodgings/$lodgingId')));
 
+  /// Nuovo spostamento; [id] generato dall'app, così la coda offline non crea doppioni.
+  Future<Trip> createTransfer(String tripId, TransferDraft draft) async =>
+      _trip(await callApi(() => _dio.post('/api/trips/$tripId/transfers', data: {'id': newId(), ...draft.toJson()})));
+
+  Future<Trip> updateTransfer(String tripId, String transferId, TransferDraft draft, {int? baseVersion}) async =>
+      _trip(await callApi(() => _dio.put('/api/trips/$tripId/transfers/$transferId', data: {...draft.toJson(), 'baseVersion': ?baseVersion})));
+
+  Future<Trip> deleteTransfer(String tripId, String transferId) async =>
+      _trip(await callApi(() => _dio.delete('/api/trips/$tripId/transfers/$transferId')));
+
   /// Collega il gestore di spese esterno (es. il tricount del gruppo); null lo scollega.
   Future<Trip> setExpensesLink(String tripId, String? url) async =>
       _trip(await callApi(() => _dio.put('/api/trips/$tripId/expenses-link', data: {'url': url})));

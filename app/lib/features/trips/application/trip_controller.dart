@@ -71,6 +71,10 @@ class TripController extends AsyncNotifier<Trip> {
         end: day.end,
         startSetting: day.startSetting,
         endSetting: day.endSetting,
+        delay: day.delay,
+        transfers: day.transfers,
+        earliestStartMinute: day.earliestStartMinute,
+        latestEndMinute: day.latestEndMinute,
       ),
     ));
 
@@ -122,6 +126,7 @@ class TripController extends AsyncNotifier<Trip> {
         checklist: checklist ?? trip.checklist,
         budget: trip.budget,
         proposals: trip.proposals,
+        transfers: trip.transfers,
         days: days ?? trip.days,
       );
 }
