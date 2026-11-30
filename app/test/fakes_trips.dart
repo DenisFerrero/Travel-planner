@@ -237,10 +237,11 @@ class FakeTripsRepository implements TripsRepository {
   /// Zone coperte dichiarate dal server finto (vuoto = nessuna, come in un'installazione senza REGIONS).
   final List<CoverageRegion> coverage;
 
-  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false, bool withBudget = false, bool withChecklist = false, this.expensesUrl, this.budget, this.basemapConfig, this.coverage = const [], this.forecast = const TripWeather(available: false), this.album = const TripPhotos(available: false)}) {
+  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false, bool withBudget = false, bool withChecklist = false, bool withProposals = false, this.expensesUrl, this.budget, this.basemapConfig, this.coverage = const [], this.forecast = const TripWeather(available: false), this.album = const TripPhotos(available: false)}) {
     if (empty) return;
     if (withBudget) _sampleBudget();
     if (withChecklist) _sampleChecklist();
+    if (withProposals) _sampleProposals();
     if (withHotel) _lodgings.add(_Lodging('l-1', sampleHotel, DateTime(2027, 4, 10), 3, notes: 'Check-in dalle 14'));
     final place = {for (final p in samplePlaces) p.id: p};
     final d1 = _Day('d-1', DateTime(2027, 4, 10), title: 'Roma antica');
@@ -372,6 +373,7 @@ class FakeTripsRepository implements TripsRepository {
       expenses: List.of(expenses), attachments: List.of(attachments),
       checklist: [for (final i in checklist) i.toModel(_person)],
       budget: budget,
+      proposals: [for (final p in proposals) Proposal.fromJson(p)],
     );
   }
 
@@ -588,6 +590,163 @@ class FakeTripsRepository implements TripsRepository {
     return _changed();
   }
   var _nextId = 1;
+
+  /// Proposte come le restituisce il server (JSON), dalla più vecchia.
+  final proposals = <Map<String, dynamic>>[];
+
+  Map<String, dynamic> _personJson(String userId) {
+    final p = _person(userId);
+    return {'userId': p.userId, 'displayName': p.displayName, 'isMember': p.isMember};
+  }
+
+  Map<String, dynamic> _option(String id, String text, String by, {List<String> votes = const [], (double, double, String)? place, String? note, String category = 'Restaurant'}) => {
+        'id': id,
+        'text': text,
+        'latitude': place?.$1,
+        'longitude': place?.$2,
+        'address': place?.$3,
+        'category': place == null ? null : category,
+        'note': note,
+        'createdBy': _personJson(by),
+        'votes': [for (final v in votes) _personJson(v)],
+      };
+
+  Map<String, dynamic> _proposal(String id, String question, String by, List<Map<String, dynamic>> options,
+          {String? dayId, String? deadline, bool multiple = false, DateTime? createdAt}) =>
+      {
+        'id': id,
+        'question': question,
+        'dayId': dayId,
+        'deadline': deadline,
+        'multipleChoice': multiple,
+        'createdBy': _personJson(by),
+        'createdAt': (createdAt ?? DateTime.utc(2027, 3, 20, 18)).toIso8601String(),
+        'closedAt': null,
+        'closedBy': null,
+        'winner': null,
+        'stopId': null,
+        'options': options,
+      };
+
+  void _sampleProposals() {
+    proposals.addAll([
+      _proposal('pr-1', 'Dove ceniamo sabato sera?', 'u-2', dayId: 'd-1', deadline: '2027-04-08', [
+        _option('o-1', 'Da Enzo al 29', 'u-2', votes: ['u-2', 'u-3'], place: (41.8888, 12.4772, 'Via dei Vascellari 29')),
+        _option('o-2', 'Roscioli', 'u-admin', votes: ['u-admin'], place: (41.8941, 12.4730, 'Via dei Giubbonari 21'), note: 'Prenotare con una settimana di anticipo'),
+        _option('o-3', 'Pizza al taglio in hotel', 'u-3'),
+      ]),
+      _proposal('pr-2', 'Cosa vediamo domenica pomeriggio?', 'u-admin', dayId: 'd-2', multiple: true, createdAt: DateTime.utc(2027, 3, 22, 9), [
+        _option('o-4', 'Villa Borghese in bici', 'u-admin', votes: ['u-admin', 'u-2'], place: (41.9142, 12.4923, 'Piazzale Napoleone I'), category: 'Park'),
+        _option('o-5', 'Galleria Borghese', 'u-admin', votes: ['u-3', 'u-2'], place: (41.9142, 12.4921, 'Piazzale Scipione Borghese 5'), category: 'Museum', note: 'Prenotazione obbligatoria'),
+        _option('o-6', 'Trastevere a piedi', 'u-2', votes: ['u-admin']),
+      ]),
+      _proposal('pr-3', 'A che ora partiamo lunedì?', 'u-3', createdAt: DateTime.utc(2027, 3, 18, 21), [
+        _option('o-7', 'Alle 9, per evitare il traffico', 'u-3', votes: ['u-3']),
+        _option('o-8', 'Alle 10:30, colazione con calma', 'u-admin', votes: ['u-admin', 'u-2']),
+      ])
+        ..['closedAt'] = DateTime.utc(2027, 3, 25, 20).toIso8601String()
+        ..['closedBy'] = _personJson('u-admin')
+        ..['winner'] = 'o-8',
+    ]);
+  }
+
+  Map<String, dynamic> _proposalById(String id) => proposals.firstWhere((p) => p['id'] == id);
+
+  List<Map<String, dynamic>> _optionsOf(Map<String, dynamic> p) => [for (final o in p['options'] as List) o as Map<String, dynamic>];
+
+  /// Opzione dalla bozza dell'app, come la salverebbe il server.
+  Map<String, dynamic> _optionFromDraft(ProposalOptionDraft d) {
+    final json = d.toJson();
+    return {...json, 'createdBy': _personJson(d.author ?? 'u-admin'), 'votes': const <dynamic>[]}..remove('createdByUserId');
+  }
+
+  @override
+  Future<Trip> createProposal(String tripId, ProposalDraft draft, {String? id}) async {
+    final json = draft.toJson();
+    proposals.add(_proposal(id ?? 'pr-new-${_nextId++}', draft.question.trim(), draft.author ?? 'u-admin', [for (final o in draft.options) _optionFromDraft(o)],
+        dayId: draft.dayId, deadline: json['deadline'] as String?, multiple: draft.multipleChoice, createdAt: DateTime.now().toUtc()));
+    return _changed();
+  }
+
+  @override
+  Future<Trip> updateProposal(String tripId, String proposalId, ProposalDraft draft, {int? baseVersion}) async {
+    final json = draft.toJson();
+    _proposalById(proposalId)
+      ..['question'] = json['question']
+      ..['dayId'] = json['dayId']
+      ..['deadline'] = json['deadline']
+      ..['multipleChoice'] = json['multipleChoice'];
+    return _changed();
+  }
+
+  @override
+  Future<Trip> deleteProposal(String tripId, String proposalId) async {
+    proposals.removeWhere((p) => p['id'] == proposalId);
+    return _changed();
+  }
+
+  @override
+  Future<Trip> addProposalOption(String tripId, String proposalId, ProposalOptionDraft option) async {
+    final p = _proposalById(proposalId);
+    p['options'] = [..._optionsOf(p), _optionFromDraft(option)];
+    return _changed();
+  }
+
+  @override
+  Future<Trip> deleteProposalOption(String tripId, String proposalId, String optionId) async {
+    final p = _proposalById(proposalId);
+    p['options'] = [for (final o in _optionsOf(p)) if (o['id'] != optionId) o];
+    return _changed();
+  }
+
+  @override
+  Future<Trip> voteProposal(String tripId, String proposalId, String userId, List<String> optionIds) async {
+    final p = _proposalById(proposalId);
+    if (p['closedAt'] != null) throw ApiException('La proposta è chiusa.', statusCode: 409);
+    for (final o in _optionsOf(p)) {
+      o['votes'] = [
+        for (final v in o['votes'] as List) if ((v as Map)['userId'] != userId) v,
+        if (optionIds.contains(o['id'])) _personJson(userId),
+      ];
+    }
+    return _changed();
+  }
+
+  @override
+  Future<Trip> closeProposal(String tripId, String proposalId, String optionId) async {
+    _proposalById(proposalId)
+      ..['closedAt'] = DateTime.now().toUtc().toIso8601String()
+      ..['closedBy'] = _personJson('u-admin')
+      ..['winner'] = optionId;
+    return _changed();
+  }
+
+  @override
+  Future<Trip> reopenProposal(String tripId, String proposalId) async {
+    _proposalById(proposalId)
+      ..['closedAt'] = null
+      ..['closedBy'] = null
+      ..['winner'] = null
+      ..['stopId'] = null;
+    return _changed();
+  }
+
+  @override
+  Future<Trip> addProposalStop(String tripId, String proposalId, {String? dayId}) async {
+    final p = _proposalById(proposalId);
+    final o = _optionsOf(p).firstWhere((o) => o['id'] == p['winner']);
+    final day = _days.firstWhere((d) => d.id == (dayId ?? p['dayId']));
+    final stopId = 's-${_nextId++}';
+    final place = Place(
+      id: 'p-$stopId', name: o['text'] as String, latitude: o['latitude'] as double, longitude: o['longitude'] as double,
+      category: PlaceCategory.fromApi(o['category'] as String?), address: o['address'] as String?,
+    );
+    day.stops.add(_Stop(stopId, place, 60));
+    p
+      ..['stopId'] = stopId
+      ..['dayId'] = day.id;
+    return _changed();
+  }
 
   /// File caricati (per i test): nome → byte.
   final uploads = <String, List<int>>{};

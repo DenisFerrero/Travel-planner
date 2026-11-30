@@ -37,8 +37,9 @@ public class TripMutation(Guid tripId, long version, Guid userId, TripRole role,
     public void Delete(string entity, Guid entityId) => Add(entity, entityId, "delete", null);
 
     /// <summary>Notifica per un partecipante (chi fa la modifica non la riceve). Le modifiche al programma si notificano da sole.</summary>
-    public void Notify(Guid recipient, NotificationKind kind, string? subject = null, decimal? amount = null, string? currency = null, TripRole? role = null) =>
-        Notifications.Add(new PendingNotification(recipient, kind, subject, amount, currency, role));
+    public void Notify(Guid recipient, NotificationKind kind, string? subject = null, decimal? amount = null, string? currency = null, TripRole? role = null,
+        string? detail = null) =>
+        Notifications.Add(new PendingNotification(recipient, kind, subject, amount, currency, role, detail));
 
     private void Add(string entity, Guid entityId, string op, string? data) => Changes.Add(new TripChange
     {

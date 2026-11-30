@@ -58,9 +58,9 @@ final sampleAlbum = TripPhotos(available: true, albumUrl: 'https://foto.example.
   samplePhoto('f-5', dayId: 'd-2', stopId: 's-6', takenAt: DateTime(2027, 4, 11, 14, 31), isVideo: true, lat: 41.9110, lon: 12.4790),
 ]);
 
-Future<FakeTripsRepository> openPhotos(WidgetTester tester, {TripPhotos? album, FakePhotosPlatform? platform, FakeDocumentsPlatform? documents}) async {
+Future<FakeTripsRepository> openPhotos(WidgetTester tester, {Size size = desktopSize, TripPhotos? album, FakePhotosPlatform? platform, FakeDocumentsPlatform? documents}) async {
   final trips = FakeTripsRepository(album: album ?? sampleAlbum);
-  await pumpApp(tester, size: desktopSize, storage: FakeTokenStorage('refresh'), trips: trips, overrides: [
+  await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: trips, overrides: [
     photosPlatformProvider.overrideWithValue(platform ?? FakePhotosPlatform()),
     if (documents != null) documentsPlatformProvider.overrideWithValue(documents),
   ]);
@@ -100,7 +100,7 @@ void main() {
   });
 
   testWidgets('le foto si raggruppano per giornata e tappa', (tester) async {
-    await openPhotos(tester);
+    await openPhotos(tester, size: tallDesktopSize);
 
     expect(find.text('6 foto'), findsOneWidget);
     expect(find.text('Giorno 1, sabato 10 aprile'), findsOneWidget);

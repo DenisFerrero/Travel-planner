@@ -88,10 +88,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   Future<void> _open(AppNotification notification) async {
     await _markRead([notification]);
     if (!notification.opensTrip || !mounted) return;
-    // Una voce assegnata si apre direttamente nelle liste, un avviso del budget nelle spese.
+    // Una voce assegnata si apre direttamente nelle liste, un avviso del budget nelle spese, una proposta nelle proposte.
     final section = switch (notification.kind) {
       NotificationKind.checklistAssigned => '?section=${TripSection.lists.name}',
       NotificationKind.budgetAlmostReached || NotificationKind.budgetExceeded => '?section=${TripSection.budget.name}',
+      NotificationKind.proposalAdded || NotificationKind.proposalClosed => '?section=${TripSection.proposals.name}',
       _ => '',
     };
     context.go('/trips/${notification.tripId}$section');
@@ -172,6 +173,7 @@ class _NotificationTile extends StatelessWidget {
         NotificationKind.tripDeleted => Icons.delete_outline,
         NotificationKind.checklistAssigned => Icons.checklist,
         NotificationKind.budgetAlmostReached || NotificationKind.budgetExceeded => Icons.savings_outlined,
+        NotificationKind.proposalAdded || NotificationKind.proposalClosed => Icons.how_to_vote_outlined,
       };
 
   /// Testo della notifica nella lingua dell'app.
@@ -193,6 +195,8 @@ class _NotificationTile extends StatelessWidget {
       NotificationKind.checklistAssigned => l10n.notifChecklistAssigned(actor, subject),
       NotificationKind.budgetAlmostReached => l10n.notifBudgetAlmostReached(amount),
       NotificationKind.budgetExceeded => l10n.notifBudgetExceeded(amount),
+      NotificationKind.proposalAdded => l10n.notifProposalAdded(actor, subject),
+      NotificationKind.proposalClosed => l10n.notifProposalClosed(actor, subject, n.detail ?? ''),
     };
   }
 

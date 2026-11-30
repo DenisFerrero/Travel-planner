@@ -2476,4 +2476,229 @@ class AppLocalizationsEs extends AppLocalizations {
   String notifBudgetExceeded(String amount) {
     return 'Los gastos han superado el presupuesto ($amount)';
   }
+
+  @override
+  String get tripSectionProposals => 'Propuestas';
+
+  @override
+  String get proposalsIntro =>
+      'Preguntad al grupo y decidid juntos: cada uno vota y la elección puede convertirse en una parada.';
+
+  @override
+  String get proposalsNew => 'Nueva propuesta';
+
+  @override
+  String get proposalsEmptyTitle => 'Ninguna propuesta';
+
+  @override
+  String get proposalsEmptyBody =>
+      'Propón dónde cenar, qué visitar o cómo moveros: los demás votan y la elección puede convertirse en una parada.';
+
+  @override
+  String get proposalsOpen => 'Por votar';
+
+  @override
+  String get proposalsClosed => 'Decididas';
+
+  @override
+  String proposalBy(String name) {
+    return 'Propuesta de $name';
+  }
+
+  @override
+  String proposalDeadline(String date) {
+    return 'Se vota hasta el $date';
+  }
+
+  @override
+  String get proposalExpired => 'Caducada: por cerrar';
+
+  @override
+  String get proposalMultiple => 'Varias opciones';
+
+  @override
+  String proposalVotes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count votos',
+      one: '1 voto',
+      zero: 'ningún voto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String proposalVoters(int voters, int members) {
+    return 'Han votado $voters de $members';
+  }
+
+  @override
+  String get proposalAddOption => 'Añadir una opción';
+
+  @override
+  String get proposalClose => 'Cerrar';
+
+  @override
+  String get proposalCloseTitle => 'Cerrar la propuesta';
+
+  @override
+  String get proposalCloseHint =>
+      'Elige la opción decidida: los demás reciben una notificación.';
+
+  @override
+  String get proposalTie => 'Empate: elige tú entre las más votadas.';
+
+  @override
+  String get proposalReopen => 'Reabrir';
+
+  @override
+  String get proposalEdit => 'Modificar';
+
+  @override
+  String get proposalDelete => 'Eliminar';
+
+  @override
+  String get proposalMoreActions => 'Más acciones';
+
+  @override
+  String proposalDeleted(String question) {
+    return 'Propuesta eliminada: “$question”';
+  }
+
+  @override
+  String proposalDecidedBy(String name) {
+    return 'Decidida por $name';
+  }
+
+  @override
+  String get proposalDecided => 'Decidida';
+
+  @override
+  String get proposalAddStop => 'Añadir como parada';
+
+  @override
+  String get proposalStopInPlan => 'En el itinerario';
+
+  @override
+  String proposalStopAdded(String name, String day) {
+    return '“$name” añadida al $day';
+  }
+
+  @override
+  String get proposalPickDay => '¿En qué día?';
+
+  @override
+  String get proposalRemoveOption => 'Quitar la opción';
+
+  @override
+  String get proposalEditTitle => 'Modificar la propuesta';
+
+  @override
+  String get proposalQuestion => 'Pregunta';
+
+  @override
+  String get proposalQuestionHint => 'P. ej. ¿Dónde cenamos el sábado?';
+
+  @override
+  String get proposalDay => 'Día';
+
+  @override
+  String get proposalNoDay => 'Ninguno en concreto';
+
+  @override
+  String get proposalDeadlineLabel => 'Se vota hasta el';
+
+  @override
+  String get proposalNoDeadline => 'Sin fecha límite';
+
+  @override
+  String get proposalMultipleLabel => 'Se pueden votar varias opciones';
+
+  @override
+  String get proposalOptions => 'Opciones';
+
+  @override
+  String proposalOptionHint(int n) {
+    return 'Opción $n';
+  }
+
+  @override
+  String get proposalPickPlace => 'Elegir un lugar';
+
+  @override
+  String get proposalErrQuestion => 'Escribe la pregunta.';
+
+  @override
+  String get proposalErrOptions => 'Se necesitan al menos dos opciones.';
+
+  @override
+  String get proposalOptionText => 'Opción';
+
+  @override
+  String get proposalOptionNote => 'Nota (opcional)';
+
+  @override
+  String proposalsBanner(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count propuestas por votar para este día',
+      one: '1 propuesta por votar para este día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get proposalsBannerAction => 'Votar';
+
+  @override
+  String notifProposalAdded(String actor, String subject) {
+    return '$actor propone: “$subject”';
+  }
+
+  @override
+  String notifProposalClosed(String actor, String subject, String detail) {
+    return '$actor ha cerrado “$subject”: $detail';
+  }
+
+  @override
+  String offlineNewProposal(String question) {
+    return 'Nueva propuesta “$question”';
+  }
+
+  @override
+  String offlineEditProposal(String question) {
+    return 'Modificación de la propuesta “$question”';
+  }
+
+  @override
+  String offlineDeleteProposal(String question) {
+    return 'Eliminación de la propuesta “$question”';
+  }
+
+  @override
+  String offlineAddOption(String name) {
+    return 'Nueva opción “$name”';
+  }
+
+  @override
+  String offlineDeleteOption(String name) {
+    return 'Eliminación de la opción “$name”';
+  }
+
+  @override
+  String offlineVote(String question) {
+    return 'Voto en “$question”';
+  }
+
+  @override
+  String offlineCloseProposal(String question) {
+    return 'Cierre de la propuesta “$question”';
+  }
+
+  @override
+  String offlineReopenProposal(String question) {
+    return 'Reapertura de la propuesta “$question”';
+  }
 }
