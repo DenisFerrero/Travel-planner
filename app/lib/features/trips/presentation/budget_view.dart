@@ -502,7 +502,12 @@ class _Balances extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
-                        l10n.budgetPaidShare(Fmt.money(b.paidCents, trip.currency), Fmt.money(b.shareCents, trip.currency)),
+                        [
+                          l10n.budgetPaidShare(Fmt.money(b.paidCents, trip.currency), Fmt.money(b.shareCents, trip.currency)),
+                          if (b.givenCents > 0) l10n.budgetGave(Fmt.money(b.givenCents, trip.currency)),
+                          if (b.receivedCents > 0) l10n.budgetReceived(Fmt.money(b.receivedCents, trip.currency)),
+                        // Spazi indivisibili dentro ogni pezzo: si va a capo solo dopo le virgole, mai prima di "€".
+                        ].map((part) => part.replaceAll(' ', ' ')).join(', '),
                         style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
                       ),
                     ],

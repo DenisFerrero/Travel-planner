@@ -2900,6 +2900,18 @@ abstract class AppLocalizations {
   /// **'Ha pagato {paid}, quota {share}'**
   String budgetPaidShare(String paid, String share);
 
+  /// No description provided for @budgetGave.
+  ///
+  /// In it, this message translates to:
+  /// **'ha dato {amount}'**
+  String budgetGave(String amount);
+
+  /// No description provided for @budgetReceived.
+  ///
+  /// In it, this message translates to:
+  /// **'ha ricevuto {amount}'**
+  String budgetReceived(String amount);
+
   /// No description provided for @budgetEven.
   ///
   /// In it, this message translates to:

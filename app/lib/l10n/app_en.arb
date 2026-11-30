@@ -467,6 +467,8 @@
   "budgetBalances": "Balances",
   "budgetFormerMember": "{name} (no longer on the trip)",
   "budgetPaidShare": "Paid {paid}, share {share}",
+  "budgetGave": "gave {amount}",
+  "budgetReceived": "received {amount}",
   "budgetEven": "settled",
   "budgetSettled": "All settled up",
   "budgetToSettle": "To settle up",
