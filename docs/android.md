@@ -30,6 +30,42 @@ cercare i modelli per gli altri alfabeti, che non si usano.
 Con `flutter build apk --release --split-per-abi` si ottiene un APK per architettura (circa 22 MB per arm64,
 quello dei telefoni recenti) invece di uno unico per tutte.
 
+## Notifiche sul telefono
+
+Le notifiche del gruppo e i promemoria delle tappe sono notifiche locali
+([flutter_local_notifications](https://pub.dev/packages/flutter_local_notifications)): nessun Firebase né altro
+servizio push. Con l'app chiusa un lavoro periodico di Android
+([workmanager](https://pub.dev/packages/workmanager), ogni 15 minuti, solo con la rete) chiede al server le
+notifiche non lette.
+
+| Permesso | A cosa serve |
+|---|---|
+| `POST_NOTIFICATIONS` | mostrare le notifiche (da Android 13 lo chiede l'app quando le accendi) |
+| `SCHEDULE_EXACT_ALARM` | promemoria all'ora esatta; da Android 14 lo concede l'utente in **Sveglie e promemoria**, l'app ci porta con un tocco. Senza, promemoria con qualche minuto di tolleranza |
+| `RECEIVE_BOOT_COMPLETED` | riprogrammare i promemoria dopo il riavvio |
+
+Non si usa `USE_EXACT_ALARM`, che il Play Store concede solo alle app di sveglie e calendari.
+
+Cose da sapere:
+
+- **Ogni quanto**: 15 minuti è il minimo di Android per i lavori periodici. Con il telefono fermo (Doze), in
+  risparmio energetico o con l'app usata di rado il controllo si allunga anche di ore. Alcuni produttori
+  (Xiaomi, Huawei, Samsung…) fermano le app in background: se le notifiche non arrivano con l'app chiusa,
+  togliere l'ottimizzazione della batteria per Travel Planner.
+- **Arresto forzato**: "Forza interruzione" nelle impostazioni di Android cancella il controllo periodico e i
+  promemoria finché l'app non si riapre. Chiudere l'app scorrendo via non li tocca.
+- **Sessione propria**: il controllo in background usa una sessione separata (`POST /api/auth/background`),
+  conservata nell'archivio sicuro di Android e registrata sul server come `android-background`; si ritira
+  spegnendo le notifiche o uscendo dall'account.
+- L'icona delle notifiche è `res/drawable/ic_notification.xml` (bianca su trasparente); `res/raw/keep.xml`
+  impedisce allo shrinker di toglierla. Il plugin chiede `compileSdk` 37 e il *desugaring* di Java
+  (`build.gradle.kts`).
+
+Per provare sull'emulatore: `adb shell dumpsys alarm | grep travel` mostra i promemoria programmati,
+`adb shell dumpsys notification` quelli mostrati, e
+`adb shell cmd jobscheduler run -f it.travelplanner.travel_planner <id>` forza il controllo periodico (l'id è
+in `adb shell dumpsys jobscheduler`).
+
 ## Strumenti
 
 Serve l'Android SDK. Senza Android Studio bastano gli strumenti da riga di comando:

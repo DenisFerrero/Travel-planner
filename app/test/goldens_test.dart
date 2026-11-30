@@ -7,6 +7,8 @@ import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:travel_planner/features/notifications/application/device_notifications.dart';
+import 'package:travel_planner/features/notifications/device/device_state.dart';
 import 'package:travel_planner/features/trips/data/trip_models.dart';
 import 'package:travel_planner/features/trips/data/memory_models.dart';
 import 'package:travel_planner/features/trips/application/budget.dart';
@@ -29,6 +31,7 @@ import 'weather_test.dart' show sampleForecast;
 import 'photos_test.dart' show FakePhotosPlatform, sampleAlbum;
 import 'trip_budget_test.dart' show sampleBudget;
 import 'package:travel_planner/features/trips/presentation/photos_view.dart';
+import 'device_notifications_test.dart' show FakeBackgroundSession, FakeLocalNotifications, FakeScheduler;
 
 /// flutter_test disegna le ombre come bordi pieni: nei riferimenti grafici le vogliamo come le vede l'utente.
 void goldenTest(String description, Future<void> Function(WidgetTester tester) body) => testWidgets(description, (tester) async {
@@ -701,6 +704,22 @@ void main() {
       await tester.tap(find.text('Account'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/account_$name.png'));
+    });
+
+    // Sull'app Android: le notifiche del telefono, con i promemoria accesi e senza il permesso per gli orari precisi.
+    goldenTest('account con le notifiche del telefono - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), overrides: [
+        deviceNotificationsSupportedProvider.overrideWithValue(true),
+        localNotificationsProvider.overrideWithValue(FakeLocalNotifications(exact: false)),
+        deviceNotificationsStoreProvider.overrideWithValue(
+          MemoryDeviceNotificationsStore(const DeviceNotificationsState(groupEnabled: true, remindersEnabled: true)),
+        ),
+        backgroundSchedulerProvider.overrideWithValue(FakeScheduler()),
+        backgroundSessionProvider.overrideWithValue(FakeBackgroundSession()..token = 'refresh-background'),
+      ]);
+      await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/account_device_$name.png'));
     });
     // In inglese: dispositivo in inglese, stessi dati.
     goldenTest('login email inglese - $name', (tester) async {

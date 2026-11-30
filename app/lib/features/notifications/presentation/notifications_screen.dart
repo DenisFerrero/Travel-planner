@@ -8,7 +8,7 @@ import '../../../core/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_shell.dart';
 import '../../../core/widgets/feedback.dart';
-import '../../trips/presentation/trip_screen.dart' show TripSection;
+import '../application/notification_texts.dart';
 import '../application/unread_notifications.dart';
 import '../data/notifications_repository.dart';
 
@@ -88,14 +88,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   Future<void> _open(AppNotification notification) async {
     await _markRead([notification]);
     if (!notification.opensTrip || !mounted) return;
-    // Una voce assegnata si apre direttamente nelle liste, un avviso del budget nelle spese, una proposta nelle proposte.
-    final section = switch (notification.kind) {
-      NotificationKind.checklistAssigned => '?section=${TripSection.lists.name}',
-      NotificationKind.budgetAlmostReached || NotificationKind.budgetExceeded => '?section=${TripSection.budget.name}',
-      NotificationKind.proposalAdded || NotificationKind.proposalClosed => '?section=${TripSection.proposals.name}',
-      _ => '',
-    };
-    context.go('/trips/${notification.tripId}$section');
+    context.go(notificationRoute(notification));
   }
 
   @override
@@ -176,30 +169,6 @@ class _NotificationTile extends StatelessWidget {
         NotificationKind.proposalAdded || NotificationKind.proposalClosed => Icons.how_to_vote_outlined,
       };
 
-  /// Testo della notifica nella lingua dell'app.
-  static String text(AppNotification n) {
-    final actor = n.actorName;
-    final subject = n.subject ?? '';
-    final amount = n.amountCents == null || n.currency == null ? '' : Fmt.money(n.amountCents!, n.currency!);
-    return switch (n.kind) {
-      NotificationKind.tripChanged => l10n.notifTripChanged(actor, n.count),
-      NotificationKind.memberAdded => l10n.notifMemberAdded(actor, n.role?.label ?? ''),
-      NotificationKind.roleChanged => l10n.notifRoleChanged(actor, n.role?.label ?? ''),
-      NotificationKind.memberRemoved => l10n.notifMemberRemoved(actor),
-      NotificationKind.expenseAdded => l10n.notifExpenseAdded(actor, subject, amount),
-      NotificationKind.expenseChanged => l10n.notifExpenseChanged(actor, subject, amount),
-      NotificationKind.expenseDeleted => l10n.notifExpenseDeleted(actor, subject),
-      NotificationKind.settlementAdded => l10n.notifSettlementAdded(actor, subject, amount),
-      NotificationKind.attachmentAdded => l10n.notifAttachmentAdded(actor, subject),
-      NotificationKind.tripDeleted => l10n.notifTripDeleted(actor),
-      NotificationKind.checklistAssigned => l10n.notifChecklistAssigned(actor, subject),
-      NotificationKind.budgetAlmostReached => l10n.notifBudgetAlmostReached(amount),
-      NotificationKind.budgetExceeded => l10n.notifBudgetExceeded(amount),
-      NotificationKind.proposalAdded => l10n.notifProposalAdded(actor, subject),
-      NotificationKind.proposalClosed => l10n.notifProposalClosed(actor, subject, n.detail ?? ''),
-    };
-  }
-
   /// "adesso", "12 min fa", "3 h fa", "ieri, 18:40", "sab 28 nov, 18:40".
   static String when(DateTime at, DateTime now) {
     final minutes = now.difference(at).inMinutes;
@@ -232,7 +201,7 @@ class _NotificationTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(text(notification), style: textTheme.bodyLarge?.copyWith(fontWeight: unread ? FontWeight.w600 : FontWeight.w400)),
+                  Text(notificationText(notification), style: textTheme.bodyLarge?.copyWith(fontWeight: unread ? FontWeight.w600 : FontWeight.w400)),
                   const SizedBox(height: 4),
                   Text(
                     '${notification.tripName} · ${when(notification.createdAt, now)}',

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/l10n.dart';
 import 'core/router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/notifications/application/device_notifications.dart';
 
 void main() {
   runApp(const ProviderScope(child: TravelPlannerApp()));
@@ -15,6 +16,8 @@ class TravelPlannerApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final chosen = ref.watch(appLanguageProvider).locale;
+    // Notifiche di Android (solo sul telefono): resta attivo per tutta la vita dell'app, senza ricostruirla.
+    ref.listen(deviceNotificationsProvider, (_, _) {});
     return MaterialApp.router(
       onGenerateTitle: (_) => l10n.appTitle,
       debugShowCheckedModeBanner: false,

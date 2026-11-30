@@ -2182,5 +2182,85 @@
   "memoryRevokeConfirm": "Ritirare il link? Chi lo ha ricevuto non vedrà più la pagina.",
   "memoryRevoked": "Link ritirato.",
   "memoryOffline": "Per gestire la pagina ricordo serve la connessione.",
-  "memoryLoadFailed": "Non è stato possibile leggere la pagina ricordo."
+  "memoryLoadFailed": "Non è stato possibile leggere la pagina ricordo.",
+  "reminderDayTitle": "Tra {minutes} min si parte",
+  "@reminderDayTitle": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderDayBody": "{day}: partenza alle {time}",
+  "@reminderDayBody": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderDayBodyFrom": "{day}: partenza alle {time} da {place}",
+  "@reminderDayBodyFrom": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderStopTitle": "Tra {minutes} min si parte per {stop}",
+  "@reminderStopTitle": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "stop": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderStopBody": "Arrivo alle {time}, {duration} {mode}",
+  "@reminderStopBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "channelGroupName": "Notifiche del gruppo",
+  "channelGroupDescription": "Modifiche, spese e proposte dei compagni di viaggio",
+  "channelRemindersName": "Promemoria delle tappe",
+  "channelRemindersDescription": "Prima della partenza delle giornate e delle tappe a orario fisso",
+  "deviceSection": "Notifiche sul telefono",
+  "deviceGroupTitle": "Notifiche del gruppo",
+  "deviceGroupBody": "Modifiche, spese e proposte dei compagni di viaggio, anche con l'app chiusa (in quel caso con qualche minuto di ritardo).",
+  "deviceRemindersTitle": "Promemoria delle tappe",
+  "deviceRemindersBody": "Prima della partenza di ogni giornata e prima di mettersi in strada verso le tappe a orario fisso, nei prossimi 7 giorni.",
+  "deviceLead": "Anticipo",
+  "deviceLeadMinutes": "{minutes} min",
+  "@deviceLeadMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "devicePermissionDenied": "Android non permette all'app di mostrare notifiche.",
+  "devicePermissionAllow": "Consenti",
+  "deviceExactDenied": "Senza il permesso per gli orari precisi i promemoria possono arrivare con qualche minuto di ritardo.",
+  "deviceExactAllow": "Orari precisi"
 }

@@ -2,6 +2,13 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Posizione dello scatto nelle foto scelte dalla galleria (MainActivity, canale travel_planner/media). -->
     <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION"/>
+    <!-- Notifiche del gruppo e promemoria delle tappe (M27): notifiche locali, nessun servizio push. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Promemoria riprogrammati dopo il riavvio del telefono. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Promemoria all'ora esatta: da Android 14 lo concede l'utente; senza, arrivano con qualche minuto di tolleranza.
+         Non USE_EXACT_ALARM, riservato alle app di sveglie e calendari. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <application
         android:label="Travel Planner"
         android:name="${applicationName}"
@@ -28,6 +35,16 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Promemoria programmati (flutter_local_notifications) e loro ripristino al riavvio. -->
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

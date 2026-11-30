@@ -1,0 +1,103 @@
+import 'package:timezone/timezone.dart' as tz;
+
+import '../../../core/formatting.dart';
+import '../../../core/l10n.dart';
+import '../../trips/data/trip_models.dart';
+import 'device_state.dart';
+
+/// Promemoria da programmare sul telefono.
+class Reminder {
+  const Reminder({required this.id, required this.at, required this.title, required this.body, required this.payload, required this.tripId});
+
+  final int id;
+
+  /// Quando suonare, nel fuso del viaggio.
+  final tz.TZDateTime at;
+  final String title;
+  final String body;
+
+  /// Dove porta il tocco (rotta dell'app).
+  final String payload;
+  final String tripId;
+}
+
+/// Promemoria dei prossimi giorni: [leadMinutes] prima della partenza di ogni giornata con tappe e prima di
+/// mettersi in strada verso le tappe a orario fisso (orario fisso meno la durata della tratta). Gli orari sono
+/// quelli del fuso del viaggio, così un viaggio a Lisbona suona all'ora giusta anche con il telefono ancora
+/// sull'ora italiana. Solo nel futuro, entro [horizon], al massimo [max] (Android limita gli allarmi per app).
+List<Reminder> computeReminders(
+  List<Trip> trips, {
+  required DateTime now,
+  required int leadMinutes,
+  Duration horizon = const Duration(days: 7),
+  int max = 60,
+}) {
+  final until = now.add(horizon);
+  final reminders = <Reminder>[];
+  for (final trip in trips) {
+    final location = _location(trip.timeZone);
+    final payload = '/trips/${trip.id}';
+    for (final day in trip.days) {
+      if (day.stops.isEmpty) continue;
+      tz.TZDateTime at(int minuteOfDay) => tz.TZDateTime(location, day.date.year, day.date.month, day.date.day).add(Duration(minutes: minuteOfDay));
+
+      final start = _minutes(day.startTime);
+      final place = day.start?.name;
+      reminders.add(
+        Reminder(
+          id: notificationIdOf('reminder:day:${day.id}'),
+          at: at(start - leadMinutes),
+          title: l10n.reminderDayTitle(leadMinutes),
+          body: place == null
+              ? l10n.reminderDayBody(day.title ?? trip.name, Fmt.clock(start))
+              : l10n.reminderDayBodyFrom(day.title ?? trip.name, Fmt.clock(start), place),
+          payload: payload,
+          tripId: trip.id,
+        ),
+      );
+
+      for (final stop in day.stops) {
+        final fixed = stop.fixedTime;
+        // La prima tappa (senza tratta) è coperta dal promemoria della partenza.
+        if (fixed == null || stop.leg == null) continue;
+        final leg = stop.leg!;
+        final arrival = _minutes(fixed);
+        reminders.add(
+          Reminder(
+            id: notificationIdOf('reminder:stop:${stop.id}'),
+            at: at(arrival - leg.durationMinutes - leadMinutes),
+            title: l10n.reminderStopTitle(leadMinutes, stop.name),
+            body: l10n.reminderStopBody(Fmt.clock(arrival), Fmt.duration(leg.durationMinutes), leg.mode.phrase),
+            payload: payload,
+            tripId: trip.id,
+          ),
+        );
+      }
+    }
+  }
+  final upcoming = [
+    for (final r in reminders)
+      if (r.at.isAfter(now) && r.at.isBefore(until)) r,
+  ]..sort((a, b) => a.at.compareTo(b.at));
+  return upcoming.take(max).toList();
+}
+
+/// Viaggi che possono avere promemoria nei prossimi giorni.
+bool isUpcoming(TripSummary trip, DateTime now, {Duration horizon = const Duration(days: 7)}) {
+  final today = DateTime(now.year, now.month, now.day);
+  // Un giorno di margine per i fusi orari lontani.
+  return !trip.endDate.isBefore(today.subtract(const Duration(days: 1))) && !trip.startDate.isAfter(today.add(horizon));
+}
+
+tz.Location _location(String name) {
+  try {
+    return tz.getLocation(name);
+  } catch (_) {
+    return tz.UTC;
+  }
+}
+
+int _minutes(String hhmm) {
+  final parts = hhmm.split(':').map(int.parse).toList();
+  return parts[0] * 60 + parts[1];
+}

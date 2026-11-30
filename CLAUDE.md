@@ -9,9 +9,9 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 
 ## Stato
 
-- Milestone M0–M26 completate e unite in `main` (ultime, 2026-11-30: M14 esportazione, M15 notifiche, M16 saldi,
+- Milestone M0–M27 completate e unite in `main` (ultime, 2026-11-30: M14 esportazione, M15 notifiche, M16 saldi,
   M17 meteo, M18 copia di viaggi e giornate, M19 foto con Immich, M20 spese divise per quote o importi, M21 spagnolo, M22 foto complete, M23 liste da fare e bagagli, M24
-  budget previsto, M25 proposte e voti, M26 pagina ricordo condivisibile).
+  budget previsto, M25 proposte e voti, M26 pagina ricordo condivisibile, M27 notifiche Android).
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
@@ -40,6 +40,9 @@ Scelte da rispettare:
 - Scontrini letti **solo sul telefono** (ML Kit via Google Play services, nessun servizio esterno). Il
   riconoscimento del testo del plugin è sostituito in `app/android/app/build.gradle.kts` con la versione Play
   services (quella inclusa pesa ~11 MB per architettura).
+- Notifiche Android **locali + controllo periodico** (WorkManager, 15 min), **niente FCM** né servizi push esterni.
+  Il controllo in background usa una sessione propria (`POST /api/auth/background`), mai il refresh token dell'app
+  (la rotazione chiuderebbe tutte le sessioni); app e background condividono `device_notifications.json`.
 
 ## Comandi
 

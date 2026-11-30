@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sembast/sembast_memory.dart';
+import 'package:travel_planner/features/notifications/application/device_notifications.dart';
 import 'package:travel_planner/features/notifications/application/unread_notifications.dart';
 import 'package:travel_planner/features/notifications/data/notifications_repository.dart';
 import 'package:travel_planner/features/notifications/presentation/notifications_screen.dart';
@@ -180,6 +181,7 @@ Future<void> pumpApp(
       tripRealtimeProvider.overrideWithValue(realtime ?? FakeTripRealtime()),
       notificationsRepositoryProvider.overrideWithValue(notifications ?? FakeNotificationsRepository()),
       notificationsPollIntervalProvider.overrideWithValue(null),
+      deviceNotificationsTimersProvider.overrideWithValue(false),
       notificationsClockProvider.overrideWithValue(() => notificationsNow),
       offlineStoreProvider.overrideWithValue(offline ?? memoryOfflineStore()),
       serverProbeProvider.overrideWithValue(serverProbe ?? () async => true),

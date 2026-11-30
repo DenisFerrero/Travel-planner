@@ -7,6 +7,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_shell.dart';
 import '../../core/widgets/language.dart';
 import '../auth/application/auth_controller.dart';
+import '../notifications/application/device_notifications.dart';
+import '../notifications/presentation/device_notifications_section.dart';
 
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
@@ -43,65 +45,71 @@ class AccountScreen extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
 
     Widget row(String label, String value) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(width: 110, child: Text(label, style: textTheme.bodyLarge?.copyWith(color: AppColors.muted))),
-              Expanded(child: Text(value, style: textTheme.bodyLarge)),
-            ],
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 110,
+            child: Text(label, style: textTheme.bodyLarge?.copyWith(color: AppColors.muted)),
           ),
-        );
+          Expanded(child: Text(value, style: textTheme.bodyLarge)),
+        ],
+      ),
+    );
 
     return PageScaffold(
       title: l10n.navAccount,
-      child: Align(
-        alignment: Alignment.topLeft,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              row(l10n.fieldName, user.displayName),
-              const Divider(),
-              row(l10n.fieldEmail, user.email),
-              const Divider(),
-              row(l10n.fieldRole, user.isAdmin ? l10n.roleAdmin : l10n.roleUser),
-              const Divider(),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                child: Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 16,
-                  runSpacing: 8,
-                  children: [
-                    SizedBox(width: 110, child: Text(l10n.accountLanguage, style: textTheme.bodyLarge?.copyWith(color: AppColors.muted))),
-                    SegmentedButton<AppLanguage>(
-                      showSelectedIcon: false,
-                      // Quattro scelte: segmenti stretti, perché stiano in una riga anche sul telefono.
-                      style: const ButtonStyle(
-                        visualDensity: VisualDensity.compact,
-                        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6)),
+      // Con le notifiche del telefono la pagina può superare l'altezza dello schermo.
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: 32),
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                row(l10n.fieldName, user.displayName),
+                const Divider(),
+                row(l10n.fieldEmail, user.email),
+                const Divider(),
+                row(l10n.fieldRole, user.isAdmin ? l10n.roleAdmin : l10n.roleUser),
+                const Divider(),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 16,
+                    runSpacing: 8,
+                    children: [
+                      SizedBox(
+                        width: 110,
+                        child: Text(l10n.accountLanguage, style: textTheme.bodyLarge?.copyWith(color: AppColors.muted)),
                       ),
-                      segments: [
-                        ButtonSegment(value: AppLanguage.system, label: Text(l10n.languageSystem)),
-                        // Ogni lingua è scritta in quella lingua, per ritrovarla anche se non si capisce l'altra.
-                        for (final language in AppLanguage.values.skip(1))
-                          ButtonSegment(value: language, label: Text(language.nativeName)),
-                      ],
-                      selected: {ref.watch(appLanguageProvider)},
-                      onSelectionChanged: (s) => changeLanguage(ref, s.single),
-                    ),
-                  ],
+                      SegmentedButton<AppLanguage>(
+                        showSelectedIcon: false,
+                        // Quattro scelte: segmenti stretti, perché stiano in una riga anche sul telefono.
+                        style: const ButtonStyle(
+                          visualDensity: VisualDensity.compact,
+                          padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6)),
+                        ),
+                        segments: [
+                          ButtonSegment(value: AppLanguage.system, label: Text(l10n.languageSystem)),
+                          // Ogni lingua è scritta in quella lingua, per ritrovarla anche se non si capisce l'altra.
+                          for (final language in AppLanguage.values.skip(1)) ButtonSegment(value: language, label: Text(language.nativeName)),
+                        ],
+                        selected: {ref.watch(appLanguageProvider)},
+                        onSelectionChanged: (s) => changeLanguage(ref, s.single),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 32),
-              OutlinedButton.icon(
-                onPressed: () => _logout(context, ref),
-                icon: const Icon(Icons.logout),
-                label: Text(l10n.accountLogout),
-              ),
-            ],
+                if (ref.watch(deviceNotificationsSupportedProvider)) ...[const Divider(), const DeviceNotificationsSection()],
+                const SizedBox(height: 32),
+                OutlinedButton.icon(onPressed: () => _logout(context, ref), icon: const Icon(Icons.logout), label: Text(l10n.accountLogout)),
+              ],
+            ),
           ),
         ),
       ),
