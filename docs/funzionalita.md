@@ -57,6 +57,54 @@ scegliere un altro punto o nessuno.
 </figure>
 </div>
 
+## Spostamenti tra città
+
+Voli, treni, traghetti e bus da una città all'altra si aggiungono dal menu del viaggio, **Spostamenti**: tipo,
+luogo di partenza e di arrivo (dai luoghi salvati o cercandoli), giorno e ora di partenza e di arrivo, e se
+servono compagnia, numero, codice di prenotazione, posti, chi viaggia (nessuno indicato = tutti) e note. I
+documenti (biglietti, carte d'imbarco) si collegano allo spostamento dalla scheda Documenti.
+
+**Orari locali.** Gli orari sono quelli del biglietto, ciascuno nell'ora del suo luogo: il server ricava il fuso
+dalla posizione. Un volo Roma 18:00 → Lisbona 19:35 dura quindi 2 h 35 min, e l'app segnala "orari locali"
+quando i fusi sono diversi. L'arrivo può essere il giorno dopo (treno notte), fino a 72 ore dalla partenza.
+
+Nel programma lo spostamento è un blocco a orario fisso:
+
+- **il giorno della partenza** finisce al luogo di partenza: l'app indica entro che ora esserci (2 ore prima
+  per un volo, 45 minuti per un traghetto, 10 per treno e bus) e avvisa se le tappe finiscono troppo tardi;
+- **il giorno dell'arrivo** comincia dal luogo d'arrivo, non prima dell'arrivo (più 30 minuti per uscire
+  dall'aeroporto, 20 dal porto): l'ora d'inizio scelta per la giornata resta, ma se è troppo presto gli orari
+  partono dopo l'arrivo.
+
+Questo vale quando partenza e arrivo della giornata sono automatici; se si è scelto un altro punto, comanda la
+scelta. Uno spostamento che parte e arriva lo stesso giorno prima dell'ora d'inizio apre la giornata, altrimenti
+la chiude.
+
+Gli spostamenti compaiono anche in **Oggi** (con l'ora in cui essere alla partenza, la prenotazione e le
+indicazioni per arrivarci), nei **promemoria** sul telefono (per essere alla partenza in tempo, a tutti i
+partecipanti), nel **PDF** e nel **calendario**. Cambiando le date del viaggio si spostano con lui; uno che
+finirebbe dopo la fine del viaggio viene tolto. Senza rete si cambiano solo i dettagli (compagnia, numero,
+prenotazione, posti, chi viaggia, note); luoghi, orari, aggiunte ed eliminazioni richiedono la connessione.
+
+<div class="phones" markdown>
+<figure markdown>
+![Arrivo in treno](screens/trip_day_transfer_arrival_mobile.png){ .screen }
+<figcaption>La giornata comincia alla stazione</figcaption>
+</figure>
+<figure markdown>
+![Partenza in aereo](screens/trip_day_transfer_departure_mobile.png){ .screen }
+<figcaption>Il volo chiude la giornata</figcaption>
+</figure>
+<figure markdown>
+![Spostamenti](screens/transfers_mobile.png){ .screen }
+<figcaption>Spostamenti del viaggio</figcaption>
+</figure>
+<figure markdown>
+![Oggi con un volo](screens/today_transfer_mobile.png){ .screen }
+<figcaption>Il volo di oggi</figcaption>
+</figure>
+</div>
+
 ## In viaggio
 
 Nei giorni del viaggio (secondo il fuso del viaggio, non quello del telefono) la schermata del viaggio si apre
@@ -115,8 +163,9 @@ all'album.
 
 ## Viaggi e giornate come modello
 
-Dal menu del viaggio, **Duplica** crea un nuovo viaggio con le stesse giornate, tappe, tratte scelte e
-pernottamenti, a partire da un'altra data: serve per rifare un viaggio riuscito o per prepararne uno simile.
+Dal menu del viaggio, **Duplica** crea un nuovo viaggio con le stesse giornate, tappe, tratte scelte,
+pernottamenti e spostamenti (senza prenotazioni, posti e chi viaggia, che sono di quel viaggio), a partire da
+un'altra data: serve per rifare un viaggio riuscito o per prepararne uno simile.
 La copia è tua e ha solo te come partecipante; spese, documenti e proposte non vengono copiati. Chiunque partecipi al
 viaggio, anche in sola lettura, può duplicarlo.
 
@@ -212,7 +261,8 @@ suo:
   fermo da tempo). Ogni notifica arriva una volta sola; quelle del programma che si aggiornano sostituiscono la
   precedente. Riaprendo l'app spariscono dalla tendina e restano nella voce Notifiche.
 - **Promemoria delle tappe**: un avviso prima della partenza di ogni giornata con tappe e prima di partire per
-  ogni tappa a orario fisso (contando la tratta), con 15, 30 o 60 minuti di anticipo. Gli orari sono quelli
+  ogni tappa a orario fisso (contando la tratta), e prima dell'ora in cui essere alla partenza di uno
+  [spostamento](#spostamenti-tra-citta), con 15, 30 o 60 minuti di anticipo. Gli orari sono quelli
   del fuso del viaggio. Si preparano per i 7 giorni successivi e si aggiornano quando il programma cambia (anche
   per il ritardo indicato prima della partenza), a ogni apertura dell'app e dopo il riavvio del telefono.
 
@@ -400,12 +450,14 @@ spesa (si può anche non allegarla).
 Dal menu del viaggio, **Esporta** prepara tre file con il viaggio com'è in quel momento:
 
 - **Programma in PDF**: giornate con orari, tratte (mezzo, durata, distanza, linee), avvisi sugli orari, note,
-  pernottamenti, le liste da fare e dei bagagli (con una casella per voce, da spuntare anche su carta) e il budget
+  spostamenti (con prenotazioni e posti), pernottamenti, le liste da fare e dei bagagli (con una casella per voce, da spuntare anche su carta) e il budget
   previsto confrontato con le spese fin qui; da stampare o tenere sul telefono.
-- **Calendario (.ics)**: un evento per tappa, dall'arrivo alla partenza, e uno per ogni pernottamento; si importa
-  in Google Calendar, Outlook o Apple Calendar. Gli orari sono nel fuso del viaggio.
+- **Calendario (.ics)**: un evento per tappa, dall'arrivo alla partenza, uno per ogni pernottamento e uno per
+  ogni spostamento; si importa in Google Calendar, Outlook o Apple Calendar. Gli orari sono nel fuso del viaggio,
+  quelli degli spostamenti nell'ora esatta di partenza e arrivo.
 - **Tracce GPX**: tappe e pernottamenti come punti, una traccia per giornata con i percorsi delle tratte; si apre in
-  OsmAnd, Organic Maps, Komoot e simili.
+  OsmAnd, Organic Maps, Komoot e simili. Gli spostamenti tra città non ci sono (una linea dritta Roma–Lisbona
+  non serve a nessun navigatore).
 
 Il file si apre con un link temporaneo (pochi minuti), come i documenti, ed è nella lingua dell'app. Esportare
 richiede la connessione; dopo una modifica al viaggio va esportato di nuovo.
@@ -427,7 +479,8 @@ La gestisce chi può modificare il viaggio, e si sceglie:
 - **cosa mostrare** oltre al programma: mappa, foto (se il server ha [Immich](foto.md)), nomi dei partecipanti
   (solo il nome), totale speso con le categorie e la spesa a testa, note delle tappe e descrizione del viaggio.
 
-Pernottamenti e loro indirizzi, documenti, scontrini, email e conti tra le persone non compaiono mai, qualunque
+Gli spostamenti compaiono con tipo, numero e orari. Pernottamenti e loro indirizzi, codici di prenotazione e posti
+degli spostamenti, documenti, scontrini, email e conti tra le persone non compaiono mai, qualunque
 scelta si faccia. La pagina non finisce sui motori di ricerca.
 
 C'è un solo link per viaggio: **Nuovo link** lo sostituisce (quello di prima smette di funzionare, utile se è

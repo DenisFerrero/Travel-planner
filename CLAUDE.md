@@ -14,6 +14,8 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   budget previsto, M25 proposte e voti, M26 pagina ricordo condivisibile, M27 notifiche Android).
 - Sul ramo `feature/m28-in-viaggio` (da unire): M28 modalità In viaggio (scheda Oggi, Naviga, ritardo del gruppo),
   sopra `fix/rifiniture-m23-m27` (liste e budget nel PDF, Condividi della pagina ricordo, contatore delle notifiche).
+- M29 spostamenti lunghi (voli, treni, traghetti, bus tra città, con orari locali e fusi ricavati dalla
+  posizione) sul ramo `feature/m29-spostamenti`, da unire.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
