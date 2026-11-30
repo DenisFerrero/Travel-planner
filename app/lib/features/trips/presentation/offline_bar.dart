@@ -34,7 +34,7 @@ class OfflineBar extends ConsumerWidget {
         ? (compact ? l10n.offlineBarShort : l10n.offlineBar)
         : (compact ? l10n.offlineSendingShort : l10n.offlineSending);
     return Material(
-      color: AppColors.ink,
+      color: AppColors.inkFill,
       child: Padding(
         padding: EdgeInsets.fromLTRB(compact ? 16 : 24, 8, compact ? 8 : 16, 8),
         child: Row(

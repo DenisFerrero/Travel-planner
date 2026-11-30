@@ -102,6 +102,9 @@ abstract final class AppColors {
   static const trail = Color(0xFFF2B134);
   static const onTrail = Color(0xFF12343B);
 
+  /// Acqua come fondo pieno (avatar, segnaposto degli alloggi) con testo o icone bianche, uguale nei due temi.
+  static const waterFill = Color(0xFF2F7F8A);
+
   /// Fondo pieno degli avvisi distruttivi (es. "Esci comunque"), con testo bianco in entrambi i temi.
   static const errorFill = Color(0xFFB3261E);
 

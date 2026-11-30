@@ -144,7 +144,7 @@ class _DateStub extends StatelessWidget {
     return Container(
       width: 76,
       decoration: BoxDecoration(
-        color: AppColors.ink,
+        color: AppColors.inkFill,
         border: Border(right: BorderSide(color: AppColors.trail, width: 4)),
       ),
       padding: const EdgeInsets.symmetric(vertical: 14),

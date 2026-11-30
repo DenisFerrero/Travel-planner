@@ -183,7 +183,7 @@ class _PlaceRow extends StatelessWidget {
           Container(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(color: const Color(0xFFDDE8E4), borderRadius: BorderRadius.circular(6)),
+            decoration: BoxDecoration(color: AppColors.tint, borderRadius: BorderRadius.circular(6)),
             child: Icon(place.category.icon, color: AppColors.ink, size: 22),
           ),
           const SizedBox(width: 14),
