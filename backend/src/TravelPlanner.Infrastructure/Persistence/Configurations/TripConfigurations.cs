@@ -96,6 +96,33 @@ public class StopConfiguration : IEntityTypeConfiguration<Stop>
         builder.Property(s => s.Notes).HasMaxLength(4000);
         // Il luogo d'origine può sparire: la tappa conserva la sua copia dei dati.
         builder.HasOne<Place>().WithMany().HasForeignKey(s => s.PlaceId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<User>().WithMany().HasForeignKey(s => s.VisitedByUserId).OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+public class StopReviewConfiguration : IEntityTypeConfiguration<StopReview>
+{
+    public void Configure(EntityTypeBuilder<StopReview> builder)
+    {
+        builder.HasKey(r => new { r.StopId, r.UserId });
+        builder.HasIndex(r => r.TripId);
+        builder.Property(r => r.Comment).HasMaxLength(StopReview.MaxCommentLength);
+        builder.HasOne<Trip>().WithMany(t => t.Reviews).HasForeignKey(r => r.TripId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Stop>().WithMany().HasForeignKey(r => r.StopId).OnDelete(DeleteBehavior.Cascade);
+        // Il voto resta anche se l'autore non partecipa più (si vede come ex partecipante).
+        builder.HasOne<User>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class DiaryEntryConfiguration : IEntityTypeConfiguration<DiaryEntry>
+{
+    public void Configure(EntityTypeBuilder<DiaryEntry> builder)
+    {
+        builder.HasIndex(e => new { e.TripId, e.DayId, e.CreatedAt });
+        builder.Property(e => e.Text).HasMaxLength(DiaryEntry.MaxTextLength);
+        builder.HasOne<Trip>().WithMany(t => t.Diary).HasForeignKey(e => e.TripId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<TripDay>().WithMany().HasForeignKey(e => e.DayId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<User>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 

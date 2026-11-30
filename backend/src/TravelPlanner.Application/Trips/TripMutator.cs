@@ -20,6 +20,9 @@ public class TripMutation(Guid tripId, long version, Guid userId, TripRole role,
 
     internal List<PendingNotification> Notifications { get; } = [];
 
+    /// <summary>Notifiche per tutti gli altri partecipanti, raggruppate per autore come le modifiche al programma.</summary>
+    internal HashSet<NotificationKind> GroupedNotifications { get; } = [];
+
     public Guid TripId => tripId;
 
     public long Version => version;
@@ -40,6 +43,9 @@ public class TripMutation(Guid tripId, long version, Guid userId, TripRole role,
     public void Notify(Guid recipient, NotificationKind kind, string? subject = null, decimal? amount = null, string? currency = null, TripRole? role = null,
         string? detail = null) =>
         Notifications.Add(new PendingNotification(recipient, kind, subject, amount, currency, role, detail));
+
+    /// <summary>Avvisa tutti gli altri partecipanti con una notifica che conta le volte finché non viene letta.</summary>
+    public void NotifyAll(NotificationKind kind) => GroupedNotifications.Add(kind);
 
     private void Add(string entity, Guid entityId, string op, string? data) => Changes.Add(new TripChange
     {

@@ -176,5 +176,10 @@
   "Scegli i luoghi da importare.": "Choose the places to import.",
   "Puoi importare al massimo {0} luoghi alla volta.": "You can import at most {0} places at a time.",
   "Ogni luogo deve avere un nome e una posizione valida.": "Every place needs a name and a valid position.",
-  "Scegli una collezione esistente oppure il nome di una nuova, non entrambi.": "Choose an existing collection or the name of a new one, not both."
+  "Scegli una collezione esistente oppure il nome di una nuova, non entrambi.": "Choose an existing collection or the name of a new one, not both.",
+  "Il voto va da 1 a 5 stelle.": "The rating goes from 1 to 5 stars.",
+  "Il commento può avere al massimo 280 caratteri.": "The comment can be at most 280 characters long.",
+  "Scegli una giornata del viaggio.": "Choose a day of the trip.",
+  "Scrivi la voce del diario (massimo 2000 caratteri).": "Write the diary entry (at most 2000 characters).",
+  "Il diario di una giornata può avere al massimo {0} voci.": "A day's diary can have at most {0} entries."
 }

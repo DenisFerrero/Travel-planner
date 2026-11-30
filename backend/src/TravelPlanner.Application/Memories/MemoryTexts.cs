@@ -37,6 +37,7 @@ public sealed class MemoryTexts
         NotFoundBody = "Il link non esiste o è stato ritirato da chi l'aveva creato.",
         ExpiredTitle = "Il link è scaduto",
         ExpiredBody = "Chiedi a chi te l'ha mandato di crearne uno nuovo.",
+        Diary = "Diario",
     };
 
     public static readonly MemoryTexts English = new(ExportTexts.For("en"))
@@ -69,6 +70,7 @@ public sealed class MemoryTexts
         NotFoundBody = "The link doesn't exist or was withdrawn by whoever created it.",
         ExpiredTitle = "The link has expired",
         ExpiredBody = "Ask whoever sent it to you for a new one.",
+        Diary = "Diary",
     };
 
     public static readonly MemoryTexts Spanish = new(ExportTexts.For("es"))
@@ -101,6 +103,7 @@ public sealed class MemoryTexts
         NotFoundBody = "El enlace no existe o lo ha retirado quien lo creó.",
         ExpiredTitle = "El enlace ha caducado",
         ExpiredBody = "Pide a quien te lo envió que cree uno nuevo.",
+        Diary = "Diario",
     };
 
     private static readonly Dictionary<string, string> Symbols = new() { ["EUR"] = "€", ["GBP"] = "£", ["USD"] = "$", ["JPY"] = "¥" };
@@ -141,6 +144,7 @@ public sealed class MemoryTexts
     public required string NotFoundBody { get; init; }
     public required string ExpiredTitle { get; init; }
     public required string ExpiredBody { get; init; }
+    public required string Diary { get; init; }
 
     /// <summary>"Anna, Marco e Giulia".</summary>
     public string List(IReadOnlyList<string> names) =>

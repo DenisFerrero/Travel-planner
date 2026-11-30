@@ -38,6 +38,9 @@ public class TripMemory
     /// <summary>Note di giornate e tappe, che a volte contengono codici di prenotazione o dettagli privati.</summary>
     public bool IncludeNotes { get; set; }
 
+    /// <summary>"Ci siamo stati", voti con le frasi (nome di battesimo) e diario delle giornate.</summary>
+    public bool IncludeDiary { get; set; }
+
     public Guid CreatedByUserId { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
