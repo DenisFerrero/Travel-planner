@@ -1388,6 +1388,10 @@
       }
     }
   },
+  "budgetGave": "ha dato {amount}",
+  "@budgetGave": {"placeholders": {"amount": {"type": "String"}}},
+  "budgetReceived": "ha ricevuto {amount}",
+  "@budgetReceived": {"placeholders": {"amount": {"type": "String"}}},
   "budgetEven": "in pari",
   "budgetSettled": "I conti sono in pari",
   "budgetToSettle": "Per pareggiare",

@@ -1,14 +1,25 @@
 import '../data/trip_models.dart';
 
-/// Quanto ha pagato una persona, quanto le spetta e la differenza (positiva = deve ricevere).
+/// Conti di una persona: spese anticipate, sua parte delle spese e rimborsi dati o ricevuti.
+/// Il saldo positivo vuol dire che deve ricevere.
 class PersonBalance {
   PersonBalance(this.person);
 
   final PersonRef person;
+
+  /// Spese vere che ha pagato (i rimborsi no).
   int paidCents = 0;
+
+  /// Sua parte delle spese vere: la somma delle quote è il totale speso.
   int shareCents = 0;
 
-  int get balanceCents => paidCents - shareCents;
+  /// Rimborsi che ha dato ad altri.
+  int givenCents = 0;
+
+  /// Rimborsi che ha ricevuto.
+  int receivedCents = 0;
+
+  int get balanceCents => paidCents - shareCents + givenCents - receivedCents;
 }
 
 /// Pagamento che pareggia i conti: [from] dà [cents] a [to].
@@ -55,10 +66,16 @@ class BudgetSummary {
     var total = 0;
     final categories = <ExpenseCategory, int>{};
     for (final e in trip.expenses) {
-      if (!e.category.isSettlement) {
-        total += e.tripAmountCents;
-        categories.update(e.category, (v) => v + e.tripAmountCents, ifAbsent: () => e.tripAmountCents);
+      // Un rimborso sposta soldi tra due persone: non è una spesa anticipata né una quota.
+      if (e.category.isSettlement) {
+        of(e.paidBy).givenCents += e.tripAmountCents;
+        for (final (person, cents) in splitEvenly(e.tripAmountCents, e.splitBetween)) {
+          of(person).receivedCents += cents;
+        }
+        continue;
       }
+      total += e.tripAmountCents;
+      categories.update(e.category, (v) => v + e.tripAmountCents, ifAbsent: () => e.tripAmountCents);
       of(e.paidBy).paidCents += e.tripAmountCents;
       for (final (person, cents) in splitEvenly(e.tripAmountCents, e.splitBetween)) {
         of(person).shareCents += cents;
