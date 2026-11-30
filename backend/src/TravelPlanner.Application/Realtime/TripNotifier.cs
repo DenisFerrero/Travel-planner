@@ -15,6 +15,9 @@ public interface ITripNotifier
 
     /// <summary>L'utente non partecipa più al viaggio: smette di ricevere gli aggiornamenti.</summary>
     Task AccessRevokedAsync(Guid tripId, Guid userId, CancellationToken ct = default);
+
+    /// <summary>Nuove notifiche per questi utenti: le app collegate aggiornano il numero delle non lette.</summary>
+    Task NotificationsChangedAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct = default);
 }
 
 /// <summary>Senza tempo reale (es. strumenti a riga di comando): non avvisa nessuno.</summary>
@@ -25,4 +28,6 @@ public class NullTripNotifier : ITripNotifier
     public Task TripDeletedAsync(Guid tripId, Guid byUserId, CancellationToken ct = default) => Task.CompletedTask;
 
     public Task AccessRevokedAsync(Guid tripId, Guid userId, CancellationToken ct = default) => Task.CompletedTask;
+
+    public Task NotificationsChangedAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct = default) => Task.CompletedTask;
 }

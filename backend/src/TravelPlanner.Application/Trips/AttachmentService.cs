@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Common;
+using TravelPlanner.Domain.Notifications;
 using TravelPlanner.Domain.Trips;
 
 namespace TravelPlanner.Application.Trips;
@@ -84,6 +85,8 @@ public class AttachmentService(
             attachment.CreatedAt = m.Now;
             db.Attachments.Add(attachment);
             Record(m, attachment);
+            foreach (var member in await db.TripMembers.Where(x => x.TripId == tripId).Select(x => x.UserId).ToListAsync(ct))
+                m.Notify(member, NotificationKind.AttachmentAdded, attachment.FileName);
             return ServiceResult<bool>.Ok(true);
         }, ct);
         if (result.Error is not null)

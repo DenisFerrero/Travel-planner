@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Common;
+using TravelPlanner.Application.Notifications;
 using TravelPlanner.Application.Realtime;
 using TravelPlanner.Application.Places;
 using TravelPlanner.Domain.Trips;
@@ -10,7 +11,7 @@ using TravelPlanner.Domain.Trips;
 namespace TravelPlanner.Application.Trips;
 
 /// <summary>Viaggi dell'utente: creazione, dati generali, date e registro modifiche.</summary>
-public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoBuilder dtos, TimeProvider clock, ITripNotifier notifier, IFileStorage storage)
+public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoBuilder dtos, TimeProvider clock, ITripNotifier notifier, IFileStorage storage, NotificationWriter notifications)
 {
     public const int MaxChangesPerPage = 500;
 
@@ -147,9 +148,18 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             return ServiceResult<bool>.NotFound();
         if (role < TripRole.Owner)
             return ServiceResult<bool>.Forbidden();
-        await db.Trips.Where(t => t.Id == tripId).ExecuteDeleteAsync(ct);
+        List<Guid> recipients;
+        await using (var transaction = await db.Database.BeginTransactionAsync(ct))
+        {
+            recipients = await notifications.TripDeletedAsync(tripId, userId, clock.GetUtcNow(), ct);
+            await db.SaveChangesAsync(ct);
+            await db.Trips.Where(t => t.Id == tripId).ExecuteDeleteAsync(ct);
+            await transaction.CommitAsync(ct);
+        }
         await storage.DeletePrefixAsync($"trips/{tripId}/", ct);
         await notifier.TripDeletedAsync(tripId, userId, ct);
+        if (recipients.Count > 0)
+            await notifier.NotificationsChangedAsync(recipients, ct);
         return ServiceResult<bool>.Ok(true);
     }
 

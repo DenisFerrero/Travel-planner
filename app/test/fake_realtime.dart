@@ -25,6 +25,13 @@ class FakeTripRealtime implements TripRealtime {
   @override
   Stream<RealtimeStatus> get statusChanges => _status.stream;
 
+  final _notifications = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get notificationsChanged => _notifications.stream;
+
+  void emitNotificationsChanged() => _notifications.add(null);
+
   @override
   Future<List<Viewer>> join(String tripId, String dayId) async {
     joinedTrip = tripId;

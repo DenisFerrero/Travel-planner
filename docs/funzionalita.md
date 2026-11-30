@@ -89,6 +89,22 @@ la stessa tappa, la seconda viene avvisata e vede i dati aggiornati prima di sal
 
 ![Altri partecipanti collegati](screens/trip_live_desktop.png){ .screen }
 
+## Notifiche
+
+La voce **Notifiche** della navigazione, con il numero delle non lette, raccoglie quello che fanno gli altri:
+
+- modifiche al programma di un viaggio a cui partecipi (una sola notifica per persona, che conta le modifiche
+  finché non la leggi);
+- spese nuove, modificate o eliminate che ti riguardano (le hai pagate o le dividi);
+- documenti caricati;
+- quando ti aggiungono a un viaggio, cambiano il tuo ruolo o ti tolgono, e quando un viaggio viene eliminato.
+
+Toccando una notifica si apre il viaggio; aprendo un viaggio le sue notifiche diventano lette. Le notifiche
+restano 90 giorni. Sono solo nell'app: niente email né notifiche push sul telefono. Il numero si aggiorna subito
+mentre hai un viaggio aperto, altrimenti entro un minuto.
+
+![Notifiche](screens/notifications_mobile.png){ .screen }
+
 ## Senza rete
 
 L'app conserva sul dispositivo i viaggi aperti e quelli in programma. Senza rete:

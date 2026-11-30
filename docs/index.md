@@ -36,6 +36,7 @@ pubblici. Il viaggio si modifica insieme in tempo reale e resta consultabile anc
 - **Offline** su Android: viaggi, modifiche in coda e mappe scaricate.
 - **Spese e documenti** del viaggio, con i conti già pareggiati.
 - **Esportazione** in PDF, calendario (.ics) e tracce GPX.
+- **Notifiche** nell'app sulle modifiche degli altri e sulle spese che ti riguardano.
 - **Italiano e inglese**, scelti dalla lingua del dispositivo o dall'account.
 - **Accesso su invito**, senza password: un codice via email.
 

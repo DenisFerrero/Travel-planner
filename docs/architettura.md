@@ -55,6 +55,11 @@ calcoli degli orari) e vanno in una coda inviata al ritorno della rete, con la l
 **Servizi esterni facoltativi.** Valhalla, OpenTripPlanner e Photon possono mancare o non rispondere: l'API
 passa a stime dichiarate come tali e riprova da sola; la ricerca dei luoghi ripiega su un'istanza di riserva.
 
+**Notifiche.** Le scrive `TripMutator` nella stessa transazione della modifica: i servizi chiedono quelle mirate
+(`TripMutation.Notify`: partecipanti, spese, documenti), le modifiche al programma diventano una notifica per
+autore che si aggiorna finché non è letta. Dopo il salvataggio l'hub avvisa le connessioni dell'utente
+(`NotificationsChanged`, gruppo `user:{id}`); l'app controlla comunque le non lette ogni minuto.
+
 **Esportazione.** PDF (QuestPDF, licenza Community, con il font Overpass incluso nell'assembly), calendario
 iCalendar e GPX si generano sul server dal viaggio già calcolato. L'app chiede un link firmato
 (`POST /api/trips/{id}/export/{ics|gpx|pdf}/link`), valido pochi minuti e legato a formato e lingua, e lo apre nel

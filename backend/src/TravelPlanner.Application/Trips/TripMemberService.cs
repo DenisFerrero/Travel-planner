@@ -3,6 +3,7 @@ using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Auth;
 using TravelPlanner.Application.Common;
 using TravelPlanner.Application.Realtime;
+using TravelPlanner.Domain.Notifications;
 using TravelPlanner.Domain.Trips;
 
 namespace TravelPlanner.Application.Trips;
@@ -28,6 +29,7 @@ public class TripMemberService(IAppDbContext db, TripService trips, ITripNotifie
             var member = new TripMember { TripId = tripId, UserId = user.Id, User = user, Role = input.Role ?? TripRole.Editor, AddedAt = m.Now };
             db.TripMembers.Add(member);
             m.Upsert("member", user.Id, member.ToDto());
+            m.Notify(user.Id, NotificationKind.MemberAdded, role: member.Role);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -43,8 +45,11 @@ public class TripMemberService(IAppDbContext db, TripService trips, ITripNotifie
             if (member.Role == TripRole.Owner && role != TripRole.Owner && await IsLastOwnerAsync(tripId, ct))
                 return ServiceResult<bool>.Conflict("Il viaggio deve avere almeno un proprietario.");
 
+            var changed = member.Role != role;
             member.Role = role;
             m.Upsert("member", member.UserId, member.ToDto());
+            if (changed)
+                m.Notify(member.UserId, NotificationKind.RoleChanged, role: role);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -64,6 +69,7 @@ public class TripMemberService(IAppDbContext db, TripService trips, ITripNotifie
 
             db.TripMembers.Remove(member);
             m.Delete("member", memberId);
+            m.Notify(memberId, NotificationKind.MemberRemoved);
             return ServiceResult<bool>.Ok(true);
         }, ct);
         if (result.Error is not null)

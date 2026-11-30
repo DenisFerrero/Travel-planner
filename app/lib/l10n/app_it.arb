@@ -10,6 +10,136 @@
   "navPlaces": "Luoghi",
   "navUsers": "Utenti",
   "navAccount": "Account",
+  "navNotifications": "Notifiche",
+  "notificationsTitle": "Notifiche",
+  "notificationsMarkAllRead": "Segna tutte come lette",
+  "notificationsEmptyTitle": "Nessuna notifica",
+  "notificationsEmptyBody": "Qui trovi le modifiche degli altri ai viaggi a cui partecipi e le spese che ti riguardano.",
+  "notificationsLoadMore": "Mostra le precedenti",
+  "notifTripChanged": "{actor} {count, plural, =1{ha modificato il programma} other{ha fatto {count} modifiche al programma}}",
+  "@notifTripChanged": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifMemberAdded": "{actor} ti ha aggiunto al viaggio ({role})",
+  "@notifMemberAdded": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "notifRoleChanged": "{actor} ha cambiato il tuo ruolo: {role}",
+  "@notifRoleChanged": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "notifMemberRemoved": "{actor} ti ha tolto dal viaggio",
+  "@notifMemberRemoved": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      }
+    }
+  },
+  "notifExpenseAdded": "{actor} ha aggiunto la spesa “{subject}” ({amount})",
+  "@notifExpenseAdded": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "subject": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "notifExpenseChanged": "{actor} ha modificato la spesa “{subject}” ({amount})",
+  "@notifExpenseChanged": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "subject": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "notifExpenseDeleted": "{actor} ha eliminato la spesa “{subject}”",
+  "@notifExpenseDeleted": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "notifAttachmentAdded": "{actor} ha caricato “{subject}”",
+  "@notifAttachmentAdded": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "notifTripDeleted": "{actor} ha eliminato il viaggio",
+  "@notifTripDeleted": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      }
+    }
+  },
+  "notifJustNow": "adesso",
+  "notifMinutesAgo": "{minutes} min fa",
+  "@notifMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "notifHoursAgo": "{hours} h fa",
+  "@notifHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "notifYesterday": "ieri, {time}",
+  "@notifYesterday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "errorNoServer": "Impossibile contattare il server. Controlla la connessione e riprova.",
   "errorGeneric": "Si è verificato un errore (codice {code}). Riprova.",
   "@errorGeneric": {

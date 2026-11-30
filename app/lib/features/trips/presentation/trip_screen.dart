@@ -24,6 +24,7 @@ import 'coverage_notice.dart';
 import 'live_widgets.dart';
 import 'lodgings_sheet.dart';
 import 'members_dialog.dart';
+import '../../notifications/application/unread_notifications.dart';
 import 'export_dialog.dart';
 import 'offline_map_dialog.dart';
 import 'trip_form_dialog.dart';
@@ -66,6 +67,7 @@ class _TripScreenState extends ConsumerState<TripScreen> {
       if (_joined || trip == null) return;
       _joined = true;
       ref.read(tripLiveProvider(widget.tripId).notifier).join(_selectedDay(trip).id);
+      ref.read(unreadNotificationsProvider.notifier).markTripRead(widget.tripId);
     }, fireImmediately: true);
   }
 
