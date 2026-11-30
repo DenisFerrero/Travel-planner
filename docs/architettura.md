@@ -17,6 +17,7 @@ flowchart TB
     services --> routing[Percorsi: Valhalla, OTP, stime]
     services --> solver[OR-Tools]
     services --> mail[MailKit]
+    services --> pdf[QuestPDF]
     services --> files[Allegati su disco]
   end
   ef --> pg[(PostgreSQL + PostGIS)]
@@ -53,6 +54,11 @@ calcoli degli orari) e vanno in una coda inviata al ritorno della rete, con la l
 
 **Servizi esterni facoltativi.** Valhalla, OpenTripPlanner e Photon possono mancare o non rispondere: l'API
 passa a stime dichiarate come tali e riprova da sola; la ricerca dei luoghi ripiega su un'istanza di riserva.
+
+**Esportazione.** PDF (QuestPDF, licenza Community, con il font Overpass incluso nell'assembly), calendario
+iCalendar e GPX si generano sul server dal viaggio già calcolato. L'app chiede un link firmato
+(`POST /api/trips/{id}/export/{ics|gpx|pdf}/link`), valido pochi minuti e legato a formato e lingua, e lo apre nel
+browser o nell'app di sistema.
 
 **Zone coperte.** Le regioni di `infra/regions` indicate in `REGIONS` sono lette dall'API (montate in `/regions`)
 e pubblicate in `GET /api/regions`; l'app confronta tappe e alloggi con i loro riquadri, anche offline.

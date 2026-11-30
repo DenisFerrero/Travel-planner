@@ -179,6 +179,18 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 - [ ] **C-141 Sito.** <https://denisferrero.github.io/Travel-planner/> aggiornato dopo un push su `main`;
   screenshot presenti.
 
+## 17. Esportazione
+
+- [ ] **C-150 PDF.** Dal menu del viaggio, Esporta → Programma in PDF, dal web e dal telefono. Atteso: si apre o si
+  scarica `nome-viaggio.pdf`; giornate, orari, tratte e pernottamenti come nell'app; accenti e simboli corretti.
+- [ ] **C-151 Calendario.** Importare il `.ics` in Google Calendar (e, se c'è, in Outlook o sul calendario del
+  telefono). Atteso: eventi negli orari giusti del fuso del viaggio, pernottamenti come eventi di più giorni,
+  luogo e note presenti.
+- [ ] **C-152 GPX.** Aprire il `.gpx` in OsmAnd o Organic Maps. Atteso: punti delle tappe e tracce per giornata
+  che seguono le strade (o in linea retta dove la tratta è stimata).
+- [ ] **C-153 Inglese.** Con l'app in inglese esportare il PDF. Atteso: testi e date in inglese.
+- [ ] **C-154 Link scaduto.** Copiare il link aperto e riaprirlo dopo 15 minuti. Atteso: accesso negato.
+
 ---
 
 ## Esiti

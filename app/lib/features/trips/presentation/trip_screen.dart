@@ -24,6 +24,7 @@ import 'coverage_notice.dart';
 import 'live_widgets.dart';
 import 'lodgings_sheet.dart';
 import 'members_dialog.dart';
+import 'export_dialog.dart';
 import 'offline_map_dialog.dart';
 import 'trip_form_dialog.dart';
 
@@ -333,6 +334,7 @@ class _TripHeader extends ConsumerWidget {
         'lodgings' => onLodgings(),
         'delete' => onDelete(),
         'offline-map' => showOfflineMapDialog(context, trip),
+        'export' => showExportDialog(context, trip),
         _ => null,
       },
       itemBuilder: (_) => [
@@ -340,6 +342,7 @@ class _TripHeader extends ConsumerWidget {
         if (compact) PopupMenuItem(value: 'members', child: Text(l10n.membersTitle)),
         if (compact) PopupMenuItem(value: 'lodgings', child: Text(l10n.tripMenuLodgings)),
         if (offlineMaps) PopupMenuItem(value: 'offline-map', child: Text(l10n.tripMenuOfflineMap)),
+        PopupMenuItem(value: 'export', child: Text(l10n.tripMenuExport)),
         if (trip.role.isOwner) PopupMenuItem(value: 'delete', child: Text(l10n.tripDelete)),
       ],
     );

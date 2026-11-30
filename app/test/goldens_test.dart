@@ -390,6 +390,17 @@ void main() {
       });
     }
 
+    goldenTest('esporta - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Altre azioni'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Esporta'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/export_$name.png'));
+    });
+
     goldenTest('partecipanti - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
       await tester.tap(find.text('Roma in primavera'));

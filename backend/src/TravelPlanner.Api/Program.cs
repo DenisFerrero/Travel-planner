@@ -120,6 +120,7 @@ app.MapAdminUserEndpoints();
 app.MapPlaceEndpoints();
 app.MapTripEndpoints();
 app.MapBudgetEndpoints();
+app.MapExportEndpoints();
 app.MapMapEndpoints();
 app.MapRegionEndpoints();
 app.MapHub<TripHub>("/hubs/trips");

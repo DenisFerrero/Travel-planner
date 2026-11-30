@@ -12,6 +12,7 @@
     <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.15" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL.NetTopologySuite" Version="10.0.4" />
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -19,6 +20,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Font del PDF esportato (Overpass, licenza OFL), gli stessi dell'app. -->
+    <EmbeddedResource Include="Exports\Fonts\*.ttf" />
+  </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="TravelPlanner.Tests" />
