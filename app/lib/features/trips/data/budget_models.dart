@@ -260,3 +260,47 @@ class AttachmentLinks {
 
   Map<String, dynamic> toJson() => {'dayId': dayId, 'stopId': stopId, 'lodgingId': lodgingId, 'expenseId': expenseId};
 }
+
+/// Budget previsto per una categoria di spese.
+class CategoryBudget {
+  const CategoryBudget(this.category, this.cents);
+
+  final ExpenseCategory category;
+  final int cents;
+}
+
+/// Budget previsto del viaggio, nella valuta del viaggio: un totale e/o un importo per categoria.
+/// Con [perPerson] gli importi sono a persona e per il gruppo si moltiplicano per i partecipanti.
+class TripBudget {
+  const TripBudget({this.totalCents, this.perPerson = false, this.categories = const []});
+
+  final int? totalCents;
+  final bool perPerson;
+  final List<CategoryBudget> categories;
+
+  bool get isEmpty => totalCents == null && categories.isEmpty;
+
+  /// Importo indicato per una categoria, se c'è.
+  int? categoryCents(ExpenseCategory category) => categories.where((c) => c.category == category).firstOrNull?.cents;
+
+  /// Totale previsto per il gruppo: il totale indicato o, se manca, la somma delle categorie.
+  int groupTotalCents(int people) => groupCents(totalCents ?? categories.fold(0, (a, c) => a + c.cents), people);
+
+  /// Un importo del budget riportato al gruppo.
+  int groupCents(int cents, int people) => perPerson ? cents * (people < 1 ? 1 : people) : cents;
+
+  factory TripBudget.fromJson(Map<String, dynamic> json) => TripBudget(
+        totalCents: json['total'] == null ? null : ((json['total'] as num) * 100).round(),
+        perPerson: json['perPerson'] as bool? ?? false,
+        categories: [
+          for (final c in (json['categories'] as List?) ?? const [])
+            CategoryBudget(ExpenseCategory.fromApi((c as Map)['category'] as String?), ((c['amount'] as num) * 100).round()),
+        ],
+      );
+
+  Map<String, dynamic> toJson() => {
+        'total': totalCents == null ? null : totalCents! / 100,
+        'perPerson': perPerson,
+        'categories': [for (final c in categories) {'category': c.category.apiName, 'amount': c.cents / 100}],
+      };
+}

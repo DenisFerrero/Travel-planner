@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -12,6 +13,8 @@ namespace TravelPlanner.Infrastructure.Persistence.Configurations;
 
 public class TripConfiguration : IEntityTypeConfiguration<Trip>
 {
+    private static readonly JsonSerializerOptions BudgetJson = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+
     public void Configure(EntityTypeBuilder<Trip> builder)
     {
         builder.Property(t => t.Name).HasMaxLength(120);
@@ -20,6 +23,15 @@ public class TripConfiguration : IEntityTypeConfiguration<Trip>
         builder.Property(t => t.Currency).HasMaxLength(3);
         builder.Property(t => t.ExpensesUrl).HasMaxLength(Trip.MaxUrlLength);
         builder.Property(t => t.PhotoAlbumId).HasMaxLength(64);
+        builder.Property(t => t.Budget)
+            .HasColumnType("jsonb")
+            .HasConversion(
+                v => JsonSerializer.Serialize(v, BudgetJson),
+                v => JsonSerializer.Deserialize<TripBudget>(v, BudgetJson),
+                new ValueComparer<TripBudget?>(
+                    (a, b) => JsonSerializer.Serialize(a, BudgetJson) == JsonSerializer.Serialize(b, BudgetJson),
+                    v => JsonSerializer.Serialize(v, BudgetJson).GetHashCode(),
+                    v => v == null ? null : JsonSerializer.Deserialize<TripBudget>(JsonSerializer.Serialize(v, BudgetJson), BudgetJson)));
         builder.HasMany(t => t.Members).WithOne().HasForeignKey(m => m.TripId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(t => t.Days).WithOne().HasForeignKey(d => d.TripId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(t => t.Lodgings).WithOne().HasForeignKey(l => l.TripId).OnDelete(DeleteBehavior.Cascade);

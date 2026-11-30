@@ -18,6 +18,7 @@ import '../application/trip_controller.dart';
 import '../data/trip_models.dart';
 import '../receipts/receipt_parser.dart';
 import '../receipts/receipt_scanner.dart';
+import 'budget_plan_view.dart';
 import 'documents_view.dart';
 
 /// Spese del viaggio: totale, ripartizione per categoria, saldi tra i partecipanti ed elenco.
@@ -57,6 +58,11 @@ class BudgetView extends ConsumerWidget {
             ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: ExternalExpensesLink(trip: trip)),
             const SizedBox(height: 16),
           ],
+          // Il budget si decide prima di partire, quando le spese ancora non ci sono.
+          if (trip.budget != null || trip.role.canEdit) ...[
+            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: BudgetPlanCard(trip: trip, summary: summary)),
+            const SizedBox(height: 16),
+          ],
           EmptyState(
             icon: Icons.account_balance_wallet_outlined,
             title: l10n.expenseEmptyTitle,
@@ -80,6 +86,10 @@ class BudgetView extends ConsumerWidget {
                 ? add
                 : Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [add, const SizedBox(height: 8), scan]),
       ),
+      if (trip.budget != null || trip.role.canEdit) ...[
+        const SizedBox(height: 20),
+        BudgetPlanCard(trip: trip, summary: summary),
+      ],
       if (summary.byCategory.isNotEmpty) ...[
         const SizedBox(height: 24),
         _Categories(trip: trip, summary: summary),
@@ -317,7 +327,7 @@ class _ExpensesLinkDialogState extends ConsumerState<_ExpensesLinkDialog> {
       ),
       actions: [
         TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: Text(l10n.commonCancel)),
-        FilledButton(key: const Key('save-expenses-url'), onPressed: _busy ? null : _save, child: const Text('Collega')),
+        FilledButton(key: const Key('save-expenses-url'), onPressed: _busy ? null : _save, child: Text(l10n.linkConnect)),
       ],
     );
   }
@@ -934,7 +944,8 @@ double? _parseRate(String text) {
 String _formatShare(double share) =>
     (share == share.roundToDouble() ? share.toInt().toString() : share.toString()).replaceAll('.', currentLanguage != 'en' ? ',' : '.');
 
-String _formatCents(int cents) => '${cents ~/ 100}${currentLanguage != 'en' ? ',' : '.'}${(cents % 100).toString().padLeft(2, '0')}';
+/// Importo per un campo di testo: "12,50" / "12.50".
+String formatCentsInput(int cents) => '${cents ~/ 100}${currentLanguage != 'en' ? ',' : '.'}${(cents % 100).toString().padLeft(2, '0')}';
 
 class _ExpenseDialog extends ConsumerStatefulWidget {
   const _ExpenseDialog({required this.trip, this.expense, this.receipt});
@@ -956,8 +967,8 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
   late final _description = TextEditingController(text: widget.expense?.description ?? _read?.merchant);
   late final _amount = TextEditingController(
     text: widget.expense != null
-        ? _formatCents(widget.expense!.amountCents)
-        : (_read?.totalCents == null ? null : _formatCents(_read!.totalCents!)),
+        ? formatCentsInput(widget.expense!.amountCents)
+        : (_read?.totalCents == null ? null : formatCentsInput(_read!.totalCents!)),
   );
   late final _rate = TextEditingController(
     text: widget.expense == null || widget.expense!.currency == widget.trip.currency ? null : widget.expense!.exchangeRate.toString().replaceAll('.', currentLanguage != 'en' ? ',' : '.'),
@@ -973,7 +984,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
   late final Map<String, TextEditingController> _weights = {
     if (widget.expense case final e? when e.splitWeights.length == e.splitBetween.length)
       for (final (i, p) in e.splitBetween.indexed)
-        p.userId: TextEditingController(text: e.splitMode == SplitMode.amounts ? _formatCents((e.splitWeights[i] * 100).round()) : _formatShare(e.splitWeights[i])),
+        p.userId: TextEditingController(text: e.splitMode == SplitMode.amounts ? formatCentsInput((e.splitWeights[i] * 100).round()) : _formatShare(e.splitWeights[i])),
   };
 
   TextEditingController _weightOf(String userId) => _weights.putIfAbsent(userId, TextEditingController.new);
@@ -1001,7 +1012,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
       for (final (p, part) in BudgetSummary.splitEvenly(cents ?? 0, _chosen)) {
         final field = _weightOf(p.userId);
         if (mode == SplitMode.shares && double.tryParse(field.text.replaceAll(',', '.')) == null) field.text = '1';
-        if (mode == SplitMode.amounts) field.text = cents == null ? '' : _formatCents(part);
+        if (mode == SplitMode.amounts) field.text = cents == null ? '' : formatCentsInput(part);
       }
     });
   }

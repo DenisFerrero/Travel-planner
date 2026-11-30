@@ -1835,5 +1835,101 @@
         "type": "String"
       }
     }
+  },
+  "linkConnect": "Collega",
+  "budgetPlanTitle": "Budget previsto",
+  "budgetPlanSet": "Fissa un budget",
+  "budgetPlanEdit": "Modifica il budget",
+  "budgetPlanHelp": "Quanto pensate di spendere, deciso insieme prima di partire. Si confronta con le spese man mano che arrivano.",
+  "budgetPlanForGroup": "Per il gruppo",
+  "budgetPlanForPerson": "A persona",
+  "budgetPlanTotal": "Totale",
+  "budgetPlanByCategory": "Per categoria",
+  "budgetPlanByCategoryHelp": "Facoltativo. Senza totale, il budget è la somma delle categorie.",
+  "budgetPlanRemove": "Togli il budget",
+  "budgetPlanErrAmount": "Gli importi devono essere maggiori di zero, con al massimo due decimali.",
+  "budgetPlanErrEmpty": "Indica il totale o almeno una categoria.",
+  "budgetPlanGroupNote": "Per il gruppo",
+  "budgetPlanPerPersonNote": "{amount} a persona, {count, plural, =1{1 persona} other{{count} persone}}",
+  "@budgetPlanPerPersonNote": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetPlanGroupEquivalent": "{amount} per il gruppo ({count} persone)",
+  "@budgetPlanGroupEquivalent": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetPlanPersonEquivalent": "{amount} a persona",
+  "@budgetPlanPersonEquivalent": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetPlanSpentOf": "Speso {spent} di {planned}",
+  "@budgetPlanSpentOf": {
+    "placeholders": {
+      "spent": {
+        "type": "String"
+      },
+      "planned": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetPlanLeft": "Restano {amount}",
+  "@budgetPlanLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetPlanOver": "Sforato di {amount}",
+  "@budgetPlanOver": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetPlanForecast": "A questo ritmo, {amount} a fine viaggio",
+  "@budgetPlanForecast": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditBudget": "Modifica del budget",
+  "notifBudgetAlmostReached": "Le spese hanno superato il 90% del budget ({amount})",
+  "@notifBudgetAlmostReached": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "notifBudgetExceeded": "Le spese hanno superato il budget ({amount})",
+  "@notifBudgetExceeded": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   }
 }

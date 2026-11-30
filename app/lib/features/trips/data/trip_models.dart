@@ -114,6 +114,7 @@ class Trip {
     this.expenses = const [],
     this.attachments = const [],
     this.checklist = const [],
+    this.budget,
     this.description,
   });
 
@@ -140,6 +141,9 @@ class Trip {
   /// Voci delle liste, già in ordine.
   final List<ChecklistItem> checklist;
 
+  /// Budget previsto; null se il gruppo non l'ha fissato.
+  final TripBudget? budget;
+
   /// Voci di una lista, nell'ordine scelto.
   List<ChecklistItem> checklistOf(ChecklistKind kind) => [for (final i in checklist) if (i.kind == kind) i]..sort((a, b) => a.position.compareTo(b.position));
 
@@ -163,6 +167,7 @@ class Trip {
         expenses: [for (final e in json['expenses'] as List? ?? const []) Expense.fromJson(e as Map<String, dynamic>)],
         attachments: [for (final a in json['attachments'] as List? ?? const []) Attachment.fromJson(a as Map<String, dynamic>)],
         checklist: [for (final i in json['checklist'] as List? ?? const []) ChecklistItem.fromJson(i as Map<String, dynamic>)],
+        budget: json['budget'] == null ? null : TripBudget.fromJson(json['budget'] as Map<String, dynamic>),
       );
 }
 

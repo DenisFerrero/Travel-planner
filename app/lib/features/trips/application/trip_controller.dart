@@ -120,6 +120,7 @@ class TripController extends AsyncNotifier<Trip> {
         expenses: trip.expenses,
         attachments: trip.attachments,
         checklist: checklist ?? trip.checklist,
+        budget: trip.budget,
         days: days ?? trip.days,
       );
 }

@@ -33,7 +33,8 @@ public record TripDto(
     List<LodgingDto> Lodgings,
     List<ExpenseDto> Expenses,
     List<AttachmentDto> Attachments,
-    List<ChecklistItemDto> Checklist);
+    List<ChecklistItemDto> Checklist,
+    TripBudget? Budget);
 
 /// <summary>
 /// Voce delle liste. <see cref="DoneBy"/>: chi ha fatto una voce del gruppo; <see cref="CheckedBy"/>: chi ha già
@@ -128,6 +129,12 @@ public record TripInput(string? Name, string? Description, DateOnly? StartDate, 
 
 /// <summary>Link al gestore di spese esterno; null o vuoto lo toglie.</summary>
 public record ExpensesLinkInput(string? Url);
+
+/// <summary>
+/// Budget previsto: <see cref="Total"/> e/o <see cref="Categories"/>, nella valuta del viaggio, a persona se
+/// <see cref="PerPerson"/>. Senza totale né categorie il budget si toglie.
+/// </summary>
+public record BudgetInput(decimal? Total, bool? PerPerson, List<CategoryBudget>? Categories, long? BaseVersion = null);
 
 public record MemberInput(string? Email, TripRole? Role);
 

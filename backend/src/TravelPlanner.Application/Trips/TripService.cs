@@ -240,6 +240,34 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
+    /// <summary>Imposta (o toglie) il budget previsto del viaggio.</summary>
+    public Task<ServiceResult<TripDto>> SetBudgetAsync(Guid userId, Guid tripId, BudgetInput input, CancellationToken ct = default) =>
+        MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>
+        {
+            if (await mutator.ConflictAsync(m, input.BaseVersion, "budget", tripId, "il budget", ct) is { } conflict)
+                return ServiceResult<bool>.Conflict(conflict);
+
+            static bool Valid(decimal amount) => amount is > 0 and <= Expense.MaxAmount && decimal.Round(amount, 2) == amount;
+            var categories = input.Categories ?? [];
+            var errors = new ValidationErrors();
+            errors.Require(input.Total is null || Valid(input.Total.Value), "total", "Il budget deve essere maggiore di zero, con al massimo due decimali.");
+            errors.Require(categories.All(c => c.Category != ExpenseCategory.Settlement) && categories.Select(c => c.Category).Distinct().Count() == categories.Count,
+                "categories", "Indica al massimo un budget per ogni categoria di spesa (i rimborsi non ne hanno).");
+            errors.Require(categories.All(c => Valid(c.Amount)), "categories", "Il budget deve essere maggiore di zero, con al massimo due decimali.");
+            if (errors.Any)
+                return ServiceResult<bool>.Invalid(errors.ToDictionary());
+
+            var trip = await db.Trips.FirstAsync(t => t.Id == tripId, ct);
+            trip.Budget = input.Total is null && categories.Count == 0
+                ? null
+                : new TripBudget(input.Total, input.PerPerson ?? false, [.. categories.OrderBy(c => c.Category)]);
+            if (trip.Budget is null)
+                m.Delete("budget", tripId);
+            else
+                m.Upsert("budget", tripId, trip.Budget);
+            return ServiceResult<bool>.Ok(true);
+        }, ct);
+
     private static ValidationErrors Validate(TripInput input)
     {
         var errors = new ValidationErrors();

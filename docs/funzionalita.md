@@ -164,6 +164,7 @@ La voce **Notifiche** della navigazione, con il numero delle non lette, raccogli
 - spese nuove, modificate o eliminate che ti riguardano (le hai pagate o le dividi);
 - documenti caricati;
 - voci delle liste che ti affidano (la notifica apre le Liste);
+- spese che superano il 90% del budget previsto o il budget intero (una volta per soglia, apre le Spese);
 - quando ti aggiungono a un viaggio, cambiano il tuo ruolo o ti tolgono, e quando un viaggio viene eliminato.
 
 Toccando una notifica si apre il viaggio; aprendo un viaggio le sue notifiche diventano lette. Le notifiche
@@ -229,6 +230,22 @@ Una spesa si divide in tre modi, scelti sotto *Divisa tra*:
 
 I centesimi che avanzano dalla divisione vanno sempre alle stesse persone, così i conti non cambiano da un
 dispositivo all'altro; le spese in un'altra valuta si convertono in proporzione.
+
+### Budget previsto
+
+Prima di partire il gruppo può fissare quanto pensa di spendere (*Fissa un budget*, nelle Spese): un **totale**,
+un importo **per categoria** (alloggio, cibo…) o entrambi, nella valuta del viaggio. Gli importi si scrivono **per
+il gruppo** oppure **a persona**: a persona il budget del gruppo cresce con i partecipanti. Senza totale vale la
+somma delle categorie.
+
+Nelle Spese una barra confronta lo speso con il previsto e dice quanto resta o di quanto si è sforato; le categorie
+con un budget hanno la loro barra. La barra cambia colore oltre il 90% e oltre il budget. A viaggio in corso
+compare anche una stima: *a questo ritmo*, quanto si spenderà a fine viaggio (speso finora diviso i giorni
+trascorsi, per i giorni del viaggio). I rimborsi non contano. Il budget lo fissa chi può modificare il viaggio,
+anche offline; quando le spese superano il 90% o il budget intero gli altri ricevono una notifica. Copiando il
+viaggio il budget resta.
+
+![Budget previsto](screens/budget_plan_mobile.png){ .screen }
 
 Quando qualcuno restituisce i soldi, il pagamento si **segna come pagato** (uno alla volta o *Segna tutti*): diventa
 un rimborso che conta nei saldi ma non nel totale speso, compare tra i *Rimborsi segnati* e si può annullare.
