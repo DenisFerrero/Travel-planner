@@ -223,7 +223,8 @@ class DeviceNotificationsController extends Notifier<DeviceNotificationsView> {
     try {
       final settings = await _store.load();
       final trips = settings.remindersEnabled ? await loadUpcomingTrips(ref.read(tripsRepositoryProvider), DateTime.now()) : const <Never>[];
-      await _notifier.syncReminders(trips);
+      final auth = ref.read(authControllerProvider);
+      await _notifier.syncReminders(trips, userId: auth is Authenticated ? auth.user.id : null);
     } catch (_) {
       // Senza dati dei viaggi restano i promemoria già programmati.
     }

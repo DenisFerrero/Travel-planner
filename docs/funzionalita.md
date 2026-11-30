@@ -81,8 +81,8 @@ scelta. Uno spostamento che parte e arriva lo stesso giorno prima dell'ora d'ini
 la chiude.
 
 Gli spostamenti compaiono anche in **Oggi** (con l'ora in cui essere alla partenza, la prenotazione e le
-indicazioni per arrivarci), nei **promemoria** sul telefono (per essere alla partenza in tempo, a tutti i
-partecipanti), nel **PDF** e nel **calendario**. Cambiando le date del viaggio si spostano con lui; uno che
+indicazioni per arrivarci), nei **promemoria** sul telefono (per essere alla partenza in tempo, solo a chi
+viaggia), nel **PDF** e nel **calendario**. Cambiando le date del viaggio si spostano con lui; uno che
 finirebbe dopo la fine del viaggio viene tolto. Senza rete si cambiano solo i dettagli (compagnia, numero,
 prenotazione, posti, chi viaggia, note); luoghi, orari, aggiunte ed eliminazioni richiedono la connessione.
 
@@ -262,7 +262,7 @@ suo:
   precedente. Riaprendo l'app spariscono dalla tendina e restano nella voce Notifiche.
 - **Promemoria delle tappe**: un avviso prima della partenza di ogni giornata con tappe e prima di partire per
   ogni tappa a orario fisso (contando la tratta), e prima dell'ora in cui essere alla partenza di uno
-  [spostamento](#spostamenti-tra-citta), con 15, 30 o 60 minuti di anticipo. Gli orari sono quelli
+  [spostamento](#spostamenti-tra-citta) in cui si viaggia, con 15, 30 o 60 minuti di anticipo. Gli orari sono quelli
   del fuso del viaggio. Si preparano per i 7 giorni successivi e si aggiornano quando il programma cambia (anche
   per il ritardo indicato prima della partenza), a ogni apertura dell'app e dopo il riavvio del telefono.
 
