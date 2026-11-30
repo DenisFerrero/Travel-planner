@@ -1174,7 +1174,15 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get nextDaySuffix => ' (giorno dopo)';
+  String nextDaySuffix(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: ' (dopo $days giorni)',
+      one: ' (giorno dopo)',
+    );
+    return '$_temp0';
+  }
 
   @override
   String dayTravelTime(String duration) {
