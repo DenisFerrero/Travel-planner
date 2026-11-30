@@ -41,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<ExpenseService>();
         services.AddScoped<AttachmentService>();
         services.AddScoped<TripExportService>();
+        services.AddScoped<TripCopyService>();
         services.Configure<WeatherOptions>(configuration.GetSection(WeatherOptions.SectionName));
         services.AddMemoryCache();
         services.AddScoped<WeatherService>();

@@ -1148,6 +1148,126 @@ abstract class AppLocalizations {
   /// **'Esporta'**
   String get tripMenuExport;
 
+  /// No description provided for @tripMenuCopy.
+  ///
+  /// In it, this message translates to:
+  /// **'Duplica'**
+  String get tripMenuCopy;
+
+  /// No description provided for @copyTripTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Duplica il viaggio'**
+  String get copyTripTitle;
+
+  /// No description provided for @copyTripIntro.
+  ///
+  /// In it, this message translates to:
+  /// **'Un nuovo viaggio con le stesse giornate, tappe e pernottamenti, a partire da un’altra data. Partecipanti, spese e documenti non vengono copiati.'**
+  String get copyTripIntro;
+
+  /// No description provided for @copyTripDefaultName.
+  ///
+  /// In it, this message translates to:
+  /// **'Copia di {name}'**
+  String copyTripDefaultName(String name);
+
+  /// No description provided for @copyTripStart.
+  ///
+  /// In it, this message translates to:
+  /// **'Data di inizio'**
+  String get copyTripStart;
+
+  /// No description provided for @copyTripStartRequired.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli da quando inizia la copia.'**
+  String get copyTripStartRequired;
+
+  /// No description provided for @copyTripSubmit.
+  ///
+  /// In it, this message translates to:
+  /// **'Duplica'**
+  String get copyTripSubmit;
+
+  /// No description provided for @copyTripDone.
+  ///
+  /// In it, this message translates to:
+  /// **'Creato «{name}»'**
+  String copyTripDone(String name);
+
+  /// No description provided for @dayCopy.
+  ///
+  /// In it, this message translates to:
+  /// **'Copia la giornata'**
+  String get dayCopy;
+
+  /// No description provided for @dayNumber.
+  ///
+  /// In it, this message translates to:
+  /// **'Giorno {day}'**
+  String dayNumber(int day);
+
+  /// No description provided for @copyDayTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Copia la giornata'**
+  String get copyDayTitle;
+
+  /// No description provided for @copyDayIntro.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{La tappa viene aggiunta} other{Le {count} tappe vengono aggiunte}} in fondo alla giornata scelta, con le tratte e gli orari fissati.'**
+  String copyDayIntro(int count);
+
+  /// No description provided for @copyDayTrip.
+  ///
+  /// In it, this message translates to:
+  /// **'Viaggio'**
+  String get copyDayTrip;
+
+  /// No description provided for @copyDayDay.
+  ///
+  /// In it, this message translates to:
+  /// **'Giornata'**
+  String get copyDayDay;
+
+  /// No description provided for @copyDayAppendHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Se la giornata è vuota prende anche titolo, note, ora di partenza e mezzo.'**
+  String get copyDayAppendHint;
+
+  /// No description provided for @copyDayNoTrips.
+  ///
+  /// In it, this message translates to:
+  /// **'Non hai viaggi che puoi modificare: duplica il viaggio per averne uno tuo.'**
+  String get copyDayNoTrips;
+
+  /// No description provided for @copyDayLoadFailed.
+  ///
+  /// In it, this message translates to:
+  /// **'Non riesco a caricare le giornate di questo viaggio.'**
+  String get copyDayLoadFailed;
+
+  /// No description provided for @copyDaySubmit.
+  ///
+  /// In it, this message translates to:
+  /// **'Copia'**
+  String get copyDaySubmit;
+
+  /// No description provided for @copyDayDone.
+  ///
+  /// In it, this message translates to:
+  /// **'Tappe copiate nel giorno {day}'**
+  String copyDayDone(int day);
+
+  /// No description provided for @copyDayDoneOther.
+  ///
+  /// In it, this message translates to:
+  /// **'Tappe copiate nel giorno {day} di «{name}»'**
+  String copyDayDoneOther(int day, String name);
+
   /// No description provided for @exportTitle.
   ///
   /// In it, this message translates to:
