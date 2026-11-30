@@ -11,12 +11,22 @@ import 'fake_server.dart';
 import 'fakes_trips.dart';
 import 'helpers.dart';
 
-/// Scelta file e apertura link finte.
+/// Scelta file, apertura e condivisione di link finte.
 class FakeDocumentsPlatform extends DocumentsPlatform {
-  FakeDocumentsPlatform(this.file);
+  FakeDocumentsPlatform(this.file, {this.canShare = false});
 
   final PickedFile? file;
   final opened = <Uri>[];
+  final shared = <(String, String?)>[];
+
+  @override
+  final bool canShare;
+
+  @override
+  Future<bool> share(String text, {String? subject}) async {
+    shared.add((text, subject));
+    return true;
+  }
 
   @override
   Future<PickedFile?> pick() async => file;

@@ -11,6 +11,7 @@ import 'package:travel_planner/features/notifications/application/device_notific
 import 'package:travel_planner/features/notifications/device/device_state.dart';
 import 'package:travel_planner/features/trips/data/trip_models.dart';
 import 'package:travel_planner/features/trips/data/memory_models.dart';
+import 'package:travel_planner/features/trips/presentation/documents_view.dart';
 import 'package:travel_planner/features/trips/application/budget.dart';
 import 'package:travel_planner/core/map/regions.dart';
 import 'package:travel_planner/core/offline/connectivity.dart';
@@ -29,6 +30,7 @@ import 'helpers.dart';
 import 'receipt_scan_test.dart' show FakeReceiptScanner, trattoriaReceipt;
 import 'weather_test.dart' show sampleForecast;
 import 'photos_test.dart' show FakePhotosPlatform, sampleAlbum;
+import 'budget_test.dart' show FakeDocumentsPlatform;
 import 'trip_budget_test.dart' show sampleBudget;
 import 'package:travel_planner/features/trips/presentation/photos_view.dart';
 import 'device_notifications_test.dart' show FakeBackgroundSession, FakeLocalNotifications, FakeScheduler;
@@ -653,7 +655,9 @@ void main() {
     goldenTest('pagina ricordo - $name', (tester) async {
       final trips = FakeTripsRepository();
       await trips.saveMemory('t-roma', days: 30, options: const MemoryOptions(includeExpenses: true));
-      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: trips);
+      // Sul telefono c'è anche "Condividi" (menu di sistema di Android), sul web no.
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: trips,
+          overrides: [documentsPlatformProvider.overrideWithValue(FakeDocumentsPlatform(null, canShare: size == mobileSize))]);
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Altre azioni'));

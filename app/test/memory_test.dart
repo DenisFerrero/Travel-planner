@@ -39,6 +39,8 @@ void main() {
     expect(link.options.includeNotes, isFalse);
     expect(link.expiresAt, DateTime(2027, 11, 30));
     expect(find.text('Salva le modifiche'), findsOneWidget);
+    // Senza il menu di sistema (web) non c'è "Condividi".
+    expect(find.byTooltip('Condividi'), findsNothing);
 
     await tester.scrollUntilVisible(find.byTooltip('Apri'), -100, scrollable: find.byType(Scrollable).last);
     await tester.tap(find.byTooltip('Apri'));
@@ -51,6 +53,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(trips.memoryLink, isNull);
     expect(find.text('Crea il link'), findsOneWidget);
+  });
+
+  testWidgets('su Android il link si condivide con il menu di sistema', (tester) async {
+    final trips = FakeTripsRepository();
+    await trips.saveMemory('t-roma', days: 30);
+    final platform = FakeDocumentsPlatform(null, canShare: true);
+    await pumpApp(tester, size: mobileSize, storage: FakeTokenStorage('refresh'), trips: trips,
+        overrides: [documentsPlatformProvider.overrideWithValue(platform)]);
+    await openMemory(tester);
+
+    await tester.tap(find.byTooltip('Condividi'));
+    await tester.pumpAndSettle();
+    expect(platform.shared.single, (trips.memoryLink!.url, 'Roma in primavera'));
   });
 
   testWidgets('un nuovo link sostituisce il precedente senza cambiare le opzioni', (tester) async {

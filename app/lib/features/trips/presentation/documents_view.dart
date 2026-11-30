@@ -1,11 +1,13 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/l10n.dart';
 import '../../../core/api/api_exception.dart';
+import '../../../core/device_platform.dart';
 import '../../../core/formatting.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
@@ -29,6 +31,14 @@ class DocumentsPlatform {
   }
 
   Future<bool> open(Uri url) => launchUrl(url, mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication, webOnlyWindowName: '_blank');
+
+  static const _share = MethodChannel('travel_planner/share');
+
+  /// Menu "Condividi" di sistema: solo su Android (MainActivity, canale travel_planner/share).
+  bool get canShare => isAndroidDevice;
+
+  Future<bool> share(String text, {String? subject}) async =>
+      await _share.invokeMethod<bool>('text', {'text': text, 'subject': subject}) ?? false;
 }
 
 final documentsPlatformProvider = Provider<DocumentsPlatform>((ref) => const DocumentsPlatform());
