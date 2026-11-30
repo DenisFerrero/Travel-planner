@@ -471,6 +471,71 @@
   "tripMenuLodgings": "Pernottamenti",
   "tripMenuOfflineMap": "Mappa offline",
   "tripMenuExport": "Esporta",
+  "tripMenuCopy": "Duplica",
+  "copyTripTitle": "Duplica il viaggio",
+  "copyTripIntro": "Un nuovo viaggio con le stesse giornate, tappe e pernottamenti, a partire da un’altra data. Partecipanti, spese e documenti non vengono copiati.",
+  "copyTripDefaultName": "Copia di {name}",
+  "@copyTripDefaultName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "copyTripStart": "Data di inizio",
+  "copyTripStartRequired": "Scegli da quando inizia la copia.",
+  "copyTripSubmit": "Duplica",
+  "copyTripDone": "Creato «{name}»",
+  "@copyTripDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dayCopy": "Copia la giornata",
+  "dayNumber": "Giorno {day}",
+  "@dayNumber": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "copyDayTitle": "Copia la giornata",
+  "copyDayIntro": "{count, plural, =1{La tappa viene aggiunta} other{Le {count} tappe vengono aggiunte}} in fondo alla giornata scelta, con le tratte e gli orari fissati.",
+  "@copyDayIntro": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "copyDayTrip": "Viaggio",
+  "copyDayDay": "Giornata",
+  "copyDayAppendHint": "Se la giornata è vuota prende anche titolo, note, ora di partenza e mezzo.",
+  "copyDayNoTrips": "Non hai viaggi che puoi modificare: duplica il viaggio per averne uno tuo.",
+  "copyDayLoadFailed": "Non riesco a caricare le giornate di questo viaggio.",
+  "copyDaySubmit": "Copia",
+  "copyDayDone": "Tappe copiate nel giorno {day}",
+  "@copyDayDone": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "copyDayDoneOther": "Tappe copiate nel giorno {day} di «{name}»",
+  "@copyDayDoneOther": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "exportTitle": "Esporta il viaggio",
   "exportPdf": "Programma in PDF",
   "exportPdfHint": "Giornate, orari, tratte e pernottamenti, da stampare o tenere sul telefono",

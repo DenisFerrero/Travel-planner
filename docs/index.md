@@ -35,6 +35,7 @@ pubblici. Il viaggio si modifica insieme in tempo reale e resta consultabile anc
 - **Collaborazione** in tempo reale, con ruoli e gestione dei conflitti.
 - **Offline** su Android: viaggi, modifiche in coda e mappe scaricate.
 - **Spese e documenti** del viaggio, con i conti già pareggiati.
+- **Duplica** un viaggio o copia una giornata per usarli come modello.
 - **Meteo** delle giornate dei prossimi 16 giorni, con l'avviso per le tappe all'aperto.
 - **Esportazione** in PDF, calendario (.ics) e tracce GPX.
 - **Notifiche** nell'app sulle modifiche degli altri e sulle spese che ti riguardano.

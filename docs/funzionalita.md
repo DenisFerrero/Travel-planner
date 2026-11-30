@@ -57,6 +57,31 @@ scegliere un altro punto o nessuno.
 </figure>
 </div>
 
+## Viaggi e giornate come modello
+
+Dal menu del viaggio, **Duplica** crea un nuovo viaggio con le stesse giornate, tappe, tratte scelte e
+pernottamenti, a partire da un'altra data: serve per rifare un viaggio riuscito o per prepararne uno simile.
+La copia è tua e ha solo te come partecipante; spese e documenti non vengono copiati. Chiunque partecipi al
+viaggio, anche in sola lettura, può duplicarlo.
+
+Il pulsante **Copia la giornata** accanto al titolo aggiunge le tappe della giornata in fondo a un'altra, dello
+stesso viaggio o di un altro che puoi modificare. Se la giornata di destinazione è vuota prende anche titolo,
+note, ora di partenza e mezzo.
+
+<div class="phones" markdown>
+<figure markdown>
+![Duplica il viaggio](screens/copy_trip_mobile.png){ .screen }
+<figcaption>Duplica il viaggio</figcaption>
+</figure>
+<figure markdown>
+![Copia la giornata](screens/copy_day_mobile.png){ .screen }
+<figcaption>Copia la giornata</figcaption>
+</figure>
+</div>
+
+I luoghi salvati restano personali: nelle tappe copiate da chi non ha salvato quel luogo, nome e posizione ci
+sono ma il legame con il luogo salvato no.
+
 ## Meteo
 
 Per le giornate dei prossimi 16 giorni l'intestazione mostra la previsione nel punto in cui la giornata inizia

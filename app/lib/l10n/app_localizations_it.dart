@@ -657,6 +657,88 @@ class AppLocalizationsIt extends AppLocalizations {
   String get tripMenuExport => 'Esporta';
 
   @override
+  String get tripMenuCopy => 'Duplica';
+
+  @override
+  String get copyTripTitle => 'Duplica il viaggio';
+
+  @override
+  String get copyTripIntro =>
+      'Un nuovo viaggio con le stesse giornate, tappe e pernottamenti, a partire da un’altra data. Partecipanti, spese e documenti non vengono copiati.';
+
+  @override
+  String copyTripDefaultName(String name) {
+    return 'Copia di $name';
+  }
+
+  @override
+  String get copyTripStart => 'Data di inizio';
+
+  @override
+  String get copyTripStartRequired => 'Scegli da quando inizia la copia.';
+
+  @override
+  String get copyTripSubmit => 'Duplica';
+
+  @override
+  String copyTripDone(String name) {
+    return 'Creato «$name»';
+  }
+
+  @override
+  String get dayCopy => 'Copia la giornata';
+
+  @override
+  String dayNumber(int day) {
+    return 'Giorno $day';
+  }
+
+  @override
+  String get copyDayTitle => 'Copia la giornata';
+
+  @override
+  String copyDayIntro(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Le $count tappe vengono aggiunte',
+      one: 'La tappa viene aggiunta',
+    );
+    return '$_temp0 in fondo alla giornata scelta, con le tratte e gli orari fissati.';
+  }
+
+  @override
+  String get copyDayTrip => 'Viaggio';
+
+  @override
+  String get copyDayDay => 'Giornata';
+
+  @override
+  String get copyDayAppendHint =>
+      'Se la giornata è vuota prende anche titolo, note, ora di partenza e mezzo.';
+
+  @override
+  String get copyDayNoTrips =>
+      'Non hai viaggi che puoi modificare: duplica il viaggio per averne uno tuo.';
+
+  @override
+  String get copyDayLoadFailed =>
+      'Non riesco a caricare le giornate di questo viaggio.';
+
+  @override
+  String get copyDaySubmit => 'Copia';
+
+  @override
+  String copyDayDone(int day) {
+    return 'Tappe copiate nel giorno $day';
+  }
+
+  @override
+  String copyDayDoneOther(int day, String name) {
+    return 'Tappe copiate nel giorno $day di «$name»';
+  }
+
+  @override
   String get exportTitle => 'Esporta il viaggio';
 
   @override

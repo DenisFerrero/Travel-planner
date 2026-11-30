@@ -192,6 +192,26 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/weather_$name.png'));
     });
 
+    goldenTest('duplica viaggio - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Altre azioni'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Duplica'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/copy_trip_$name.png'));
+    });
+
+    goldenTest('copia giornata - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Copia la giornata'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/copy_day_$name.png'));
+    });
+
     goldenTest('spese - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'),
           trips: FakeTripsRepository(withHotel: true, withBudget: true, expensesUrl: 'https://tricount.com/tRomaPrimavera2027'));
