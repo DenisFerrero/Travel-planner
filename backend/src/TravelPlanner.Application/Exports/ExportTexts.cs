@@ -1,4 +1,5 @@
 using System.Globalization;
+using TravelPlanner.Application.Memories;
 using TravelPlanner.Application.Routing;
 using TravelPlanner.Domain.Trips;
 
@@ -26,6 +27,17 @@ public sealed class ExportTexts
         GeneratedOn = d => $"Creato il {d}",
         Page = "Pagina",
         Of = "di",
+        Todo = "Da fare",
+        Packing = "Bagagli",
+        ForEveryone = "per ognuno",
+        Assignee = n => $"se ne occupa {n}",
+        DoneBy = n => $"fatto da {n}",
+        Due = d => $"entro {d}",
+        Budget = "Budget previsto",
+        PlannedPerPerson = (a, n) => $"{a} a persona, {n} persone",
+        SpentOf = (s, p) => $"Speso {s} di {p}",
+        Left = a => $"restano {a}",
+        Over = a => $"sforato di {a}",
     };
 
     public static readonly ExportTexts English = new("en", new CultureInfo("en-GB"))
@@ -47,6 +59,17 @@ public sealed class ExportTexts
         GeneratedOn = d => $"Created on {d}",
         Page = "Page",
         Of = "of",
+        Todo = "To do",
+        Packing = "Packing",
+        ForEveryone = "for everyone",
+        Assignee = n => $"{n} is on it",
+        DoneBy = n => $"done by {n}",
+        Due = d => $"by {d}",
+        Budget = "Planned budget",
+        PlannedPerPerson = (a, n) => $"{a} per person, {n} people",
+        SpentOf = (s, p) => $"Spent {s} of {p}",
+        Left = a => $"{a} left",
+        Over = a => $"over by {a}",
     };
 
     public static readonly ExportTexts Spanish = new("es", new CultureInfo("es-ES"))
@@ -68,6 +91,17 @@ public sealed class ExportTexts
         GeneratedOn = d => $"Creado el {d}",
         Page = "Página",
         Of = "de",
+        Todo = "Por hacer",
+        Packing = "Equipaje",
+        ForEveryone = "para cada uno",
+        Assignee = n => $"se encarga {n}",
+        DoneBy = n => $"hecho por {n}",
+        Due = d => $"antes del {d}",
+        Budget = "Presupuesto previsto",
+        PlannedPerPerson = (a, n) => $"{a} por persona, {n} personas",
+        SpentOf = (s, p) => $"Gastado {s} de {p}",
+        Left = a => $"quedan {a}",
+        Over = a => $"excedido en {a}",
     };
 
     private ExportTexts(string language, CultureInfo culture) => (Language, Culture) = (language, culture);
@@ -100,6 +134,22 @@ public sealed class ExportTexts
     public required Func<string, string> GeneratedOn { get; init; }
     public required string Page { get; init; }
     public required string Of { get; init; }
+    public required string Todo { get; init; }
+    public required string Packing { get; init; }
+    public required string ForEveryone { get; init; }
+    public required Func<string, string> Assignee { get; init; }
+    public required Func<string, string> DoneBy { get; init; }
+    public required Func<string, string> Due { get; init; }
+    public required string Budget { get; init; }
+    public required Func<string, int, string> PlannedPerPerson { get; init; }
+    public required Func<string, string, string> SpentOf { get; init; }
+    public required Func<string, string> Left { get; init; }
+    public required Func<string, string> Over { get; init; }
+
+    /// <summary>Importi e categorie come nella pagina ricordo, per avere un solo formato.</summary>
+    public string Money(decimal amount, string currency) => MemoryTexts.For(Language).Money(amount, currency);
+
+    public string Category(ExpenseCategory category) => MemoryTexts.For(Language).Category(category);
 
     public string Mode(TravelMode mode) => (Language, mode) switch
     {
