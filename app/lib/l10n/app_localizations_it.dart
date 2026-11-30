@@ -627,6 +627,93 @@ class AppLocalizationsIt extends AppLocalizations {
   String get tripSectionDocuments => 'Documenti';
 
   @override
+  String get tripSectionPhotos => 'Foto';
+
+  @override
+  String get photosOffTitle => 'Foto non attive';
+
+  @override
+  String get photosOffBody =>
+      'Questo server non è collegato a Immich: chi lo gestisce può attivarlo seguendo la guida.';
+
+  @override
+  String get photosLoadFailed => 'Non riesco a caricare le foto.';
+
+  @override
+  String get photosEmptyTitle => 'Ancora nessuna foto';
+
+  @override
+  String get photosEmptyBody =>
+      'Aggiungi le foto del viaggio: finiscono in un album Immich condiviso con i partecipanti e qui si ordinano per giornata e tappa.';
+
+  @override
+  String get photosAdd => 'Aggiungi foto';
+
+  @override
+  String photosUploading(int done, int total) {
+    return 'Caricamento $done di $total…';
+  }
+
+  @override
+  String photosUploaded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count foto caricate',
+      one: '1 foto caricata',
+      zero: 'Nessuna foto caricata',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String photosTooLarge(int count, int mb) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count file superano',
+      one: '1 file supera',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'sono stati caricati',
+      one: 'è stato caricato',
+    );
+    return '$_temp0 i $mb MB e non $_temp1.';
+  }
+
+  @override
+  String get photosOpenImmich => 'Apri in Immich';
+
+  @override
+  String photosCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count foto',
+      one: '1 foto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get photosHint =>
+      'Con l’app Immich puoi anche aggiungere le foto direttamente all’album condiviso: luogo e ora restano quelli dello scatto.';
+
+  @override
+  String get photosElsewhere => 'Durante la giornata';
+
+  @override
+  String get photosOutside => 'Fuori dalle date del viaggio';
+
+  @override
+  String get photosOpenOriginal => 'Apri l’originale';
+
+  @override
+  String get photosPlayVideo => 'Guarda il video';
+
+  @override
   String tripSectionDocumentsCount(int count) {
     return 'Documenti ($count)';
   }

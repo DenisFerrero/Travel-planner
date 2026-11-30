@@ -1100,6 +1100,108 @@ abstract class AppLocalizations {
   /// **'Documenti'**
   String get tripSectionDocuments;
 
+  /// No description provided for @tripSectionPhotos.
+  ///
+  /// In it, this message translates to:
+  /// **'Foto'**
+  String get tripSectionPhotos;
+
+  /// No description provided for @photosOffTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Foto non attive'**
+  String get photosOffTitle;
+
+  /// No description provided for @photosOffBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Questo server non è collegato a Immich: chi lo gestisce può attivarlo seguendo la guida.'**
+  String get photosOffBody;
+
+  /// No description provided for @photosLoadFailed.
+  ///
+  /// In it, this message translates to:
+  /// **'Non riesco a caricare le foto.'**
+  String get photosLoadFailed;
+
+  /// No description provided for @photosEmptyTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Ancora nessuna foto'**
+  String get photosEmptyTitle;
+
+  /// No description provided for @photosEmptyBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi le foto del viaggio: finiscono in un album Immich condiviso con i partecipanti e qui si ordinano per giornata e tappa.'**
+  String get photosEmptyBody;
+
+  /// No description provided for @photosAdd.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi foto'**
+  String get photosAdd;
+
+  /// No description provided for @photosUploading.
+  ///
+  /// In it, this message translates to:
+  /// **'Caricamento {done} di {total}…'**
+  String photosUploading(int done, int total);
+
+  /// No description provided for @photosUploaded.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =0{Nessuna foto caricata} =1{1 foto caricata} other{{count} foto caricate}}'**
+  String photosUploaded(int count);
+
+  /// No description provided for @photosTooLarge.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 file supera} other{{count} file superano}} i {mb} MB e non {count, plural, =1{è stato caricato} other{sono stati caricati}}.'**
+  String photosTooLarge(int count, int mb);
+
+  /// No description provided for @photosOpenImmich.
+  ///
+  /// In it, this message translates to:
+  /// **'Apri in Immich'**
+  String get photosOpenImmich;
+
+  /// No description provided for @photosCount.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 foto} other{{count} foto}}'**
+  String photosCount(int count);
+
+  /// No description provided for @photosHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Con l’app Immich puoi anche aggiungere le foto direttamente all’album condiviso: luogo e ora restano quelli dello scatto.'**
+  String get photosHint;
+
+  /// No description provided for @photosElsewhere.
+  ///
+  /// In it, this message translates to:
+  /// **'Durante la giornata'**
+  String get photosElsewhere;
+
+  /// No description provided for @photosOutside.
+  ///
+  /// In it, this message translates to:
+  /// **'Fuori dalle date del viaggio'**
+  String get photosOutside;
+
+  /// No description provided for @photosOpenOriginal.
+  ///
+  /// In it, this message translates to:
+  /// **'Apri l’originale'**
+  String get photosOpenOriginal;
+
+  /// No description provided for @photosPlayVideo.
+  ///
+  /// In it, this message translates to:
+  /// **'Guarda il video'**
+  String get photosPlayVideo;
+
   /// No description provided for @tripSectionDocumentsCount.
   ///
   /// In it, this message translates to:

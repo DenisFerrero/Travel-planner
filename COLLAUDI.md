@@ -240,6 +240,22 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
   Atteso: tappe aggiunte in fondo; titolo e orario della destinazione invariati.
 - [ ] **C-194 Senza rete.** Provare a duplicare offline. Atteso: messaggio che serve la connessione.
 
+## 22. Foto con Immich 👥
+
+- [ ] **C-200 Primo caricamento.** Da Android aggiungere 3 foto a un viaggio. Atteso: in Immich nasce l'album con il
+  nome del viaggio, condiviso con i partecipanti che hanno un account Immich; nell'app le foto compaiono nella
+  giornata dello scatto.
+- [ ] **C-201 Tappa.** Foto scattate davanti a una tappa, aggiunte all'album dall'app Immich (backup). Atteso: in
+  Travel Planner compaiono sotto quella tappa.
+- [ ] **C-202 Nuovo partecipante.** Aggiungere al viaggio qualcuno con account Immich. Atteso: entro 10 minuti,
+  aperte le foto, l'album compare anche nel suo Immich.
+- [ ] **C-203 Galleria.** Aprire una foto, scorrere, aprire l'originale e un video. Atteso: tutto si apre; da web
+  le miniature si caricano velocemente anche riaprendo la scheda.
+- [ ] **C-204 Riservatezza.** Copiare l'indirizzo di una miniatura, cambiare l'id del viaggio e aprirlo. Atteso:
+  non trovato. Un non partecipante non vede la scheda del viaggio.
+- [ ] **C-205 Immich fermo.** Fermare Immich e aprire le foto. Atteso: messaggio che il servizio non risponde;
+  programma e spese funzionano.
+
 ---
 
 ## Esiti

@@ -19,6 +19,7 @@ public class TripConfiguration : IEntityTypeConfiguration<Trip>
         builder.Property(t => t.TimeZone).HasMaxLength(64);
         builder.Property(t => t.Currency).HasMaxLength(3);
         builder.Property(t => t.ExpensesUrl).HasMaxLength(Trip.MaxUrlLength);
+        builder.Property(t => t.PhotoAlbumId).HasMaxLength(64);
         builder.HasMany(t => t.Members).WithOne().HasForeignKey(m => m.TripId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(t => t.Days).WithOne().HasForeignKey(d => d.TripId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(t => t.Lodgings).WithOne().HasForeignKey(l => l.TripId).OnDelete(DeleteBehavior.Cascade);

@@ -1,6 +1,7 @@
 @Tags(['golden'])
 library;
 
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +25,8 @@ import 'fakes_trips.dart';
 import 'helpers.dart';
 import 'receipt_scan_test.dart' show FakeReceiptScanner, trattoriaReceipt;
 import 'weather_test.dart' show sampleForecast;
+import 'photos_test.dart' show FakePhotosPlatform, sampleAlbum;
+import 'package:travel_planner/features/trips/presentation/photos_view.dart';
 
 /// flutter_test disegna le ombre come bordi pieni: nei riferimenti grafici le vogliamo come le vede l'utente.
 void goldenTest(String description, Future<void> Function(WidgetTester tester) body) => testWidgets(description, (tester) async {
@@ -54,6 +57,33 @@ Future<ScannedReceipt> receiptWithPhoto(WidgetTester tester) async {
   final receipt = trattoriaReceipt(bytes);
   await tester.runAsync(() => precacheImage(MemoryImage(bytes), tester.element(find.byType(TravelPlannerApp))));
   return receipt;
+}
+
+/// Miniature delle foto di prova: cielo, prato e pietra in tinte diverse, così la galleria si legge.
+Future<Map<String, Uint8List>> photoTiles(WidgetTester tester) async {
+  const palette = [
+    (Color(0xFFF2B134), Color(0xFF8C5E14)),
+    (Color(0xFF9CC3D5), Color(0xFFC9A27E)),
+    (Color(0xFF7FB2C9), Color(0xFFB98B5E)),
+    (Color(0xFFA9C7DA), Color(0xFF6E8F5A)),
+    (Color(0xFFE7B07A), Color(0xFF4F6E52)),
+    (Color(0xFF8FB6CF), Color(0xFF2F7F8A)),
+  ];
+  final result = <String, Uint8List>{};
+  for (final (i, photo) in sampleAlbum.photos.indexed) {
+    final bytes = (await tester.runAsync(() async {
+      final recorder = ui.PictureRecorder();
+      final (sky, ground) = palette[i % palette.length];
+      final canvas = Canvas(recorder)..drawColor(sky, BlendMode.src);
+      canvas.drawRect(Rect.fromLTWH(0, 70.0 + i * 6, 160, 120), Paint()..color = ground);
+      canvas.drawCircle(Offset(40.0 + i * 15, 40), 14, Paint()..color = const Color(0xFFFBFAF6).withValues(alpha: 0.85));
+      final image = await recorder.endRecording().toImage(160, 160);
+      return (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
+    }))!;
+    result[photo.thumbnailUrl] = bytes;
+    await tester.runAsync(() => precacheImage(MemoryImage(bytes), tester.element(find.byType(TravelPlannerApp))));
+  }
+  return result;
 }
 
 /// Riferimenti grafici per desktop e mobile. Rigenerarli con `flutter test --update-goldens test/goldens_test.dart`.
@@ -210,6 +240,18 @@ void main() {
       await tester.tap(find.byTooltip('Copia la giornata'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/copy_day_$name.png'));
+    });
+
+    goldenTest('foto - $name', (tester) async {
+      final platform = FakePhotosPlatform();
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(album: sampleAlbum),
+          overrides: [photosPlatformProvider.overrideWithValue(platform)]);
+      platform.images.addAll(await photoTiles(tester));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Foto').evaluate().isEmpty ? find.text('Foto') : find.byTooltip('Foto'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/photos_$name.png'));
     });
 
     goldenTest('spese - $name', (tester) async {
