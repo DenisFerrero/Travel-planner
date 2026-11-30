@@ -3237,4 +3237,110 @@ class AppLocalizationsEs extends AppLocalizations {
   String todayTransferDirections(String place) {
     return 'Indicaciones a $place';
   }
+
+  @override
+  String get placesImport => 'Importar lugares';
+
+  @override
+  String get placesImportFromFile => 'Importar desde un archivo';
+
+  @override
+  String get placesImportOffline => 'Necesitas conexión para importar lugares.';
+
+  @override
+  String get placesImportReading => 'Leyendo el archivo…';
+
+  @override
+  String placesImportFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lugares en el archivo',
+      one: '1 lugar en el archivo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String placesImportSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count elementos ignorados: sin nombre o no son puntos.',
+      one: '1 elemento ignorado: sin nombre o no es un punto.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get placesImportGeocodingUnavailable =>
+      'La búsqueda de lugares no responde: los lugares sin posición no se pueden importar ahora.';
+
+  @override
+  String get placesImportGeocodingLimit =>
+      'Solo se han buscado por nombre los primeros 50 lugares sin posición.';
+
+  @override
+  String get placesImportToCheckHint =>
+      '\"Por revisar\": posición encontrada buscando el nombre, compruébala después de importar.';
+
+  @override
+  String get placesImportStatusNew => 'Nuevo';
+
+  @override
+  String get placesImportStatusSaved => 'Ya guardado';
+
+  @override
+  String get placesImportStatusRepeated => 'Repetido en el archivo';
+
+  @override
+  String get placesImportStatusToCheck => 'Por revisar';
+
+  @override
+  String get placesImportStatusNoLocation => 'Sin posición';
+
+  @override
+  String get placesImportCollection => 'Colección';
+
+  @override
+  String get placesImportNewCollection => 'Nueva colección';
+
+  @override
+  String get placesImportCollectionName => 'Nombre de la nueva colección';
+
+  @override
+  String get placesImportTags => 'Etiquetas para añadir (separadas por comas)';
+
+  @override
+  String get placesImportGroupsHint =>
+      'Las carpetas del archivo se convierten en etiquetas.';
+
+  @override
+  String get placesImportAll => 'Todos';
+
+  @override
+  String get placesImportNone => 'Ninguno';
+
+  @override
+  String placesImportButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Importar $count lugares',
+      one: 'Importar 1 lugar',
+      zero: 'Importar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String placesImportDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lugares importados.',
+      one: '1 lugar importado.',
+    );
+    return '$_temp0';
+  }
 }

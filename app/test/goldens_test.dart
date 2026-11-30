@@ -32,6 +32,7 @@ import 'receipt_scan_test.dart' show FakeReceiptScanner, trattoriaReceipt;
 import 'weather_test.dart' show sampleForecast;
 import 'photos_test.dart' show FakePhotosPlatform, sampleAlbum;
 import 'budget_test.dart' show FakeDocumentsPlatform;
+import 'places_import_test.dart' show openImport;
 import 'trip_budget_test.dart' show sampleBudget;
 import 'package:travel_planner/features/trips/presentation/photos_view.dart';
 import 'device_notifications_test.dart' show FakeBackgroundSession, FakeLocalNotifications, FakeScheduler;
@@ -758,6 +759,11 @@ void main() {
       await tester.tap(find.text('Luoghi'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/places_$name.png'));
+    });
+
+    goldenTest('importa luoghi - $name', (tester) async {
+      await openImport(tester, size: size);
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/places_import_$name.png'));
     });
 
     goldenTest('utenti - $name', (tester) async {
