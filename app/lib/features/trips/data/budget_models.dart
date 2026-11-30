@@ -61,6 +61,25 @@ class PersonRef {
       PersonRef(userId: json['userId'] as String, displayName: json['displayName'] as String, isMember: json['isMember'] as bool? ?? true);
 }
 
+/// Come si divide una spesa: parti uguali, quote (es. 2 per una coppia) o importi per persona.
+enum SplitMode {
+  equal('Equal'),
+  shares('Shares'),
+  amounts('Amounts');
+
+  const SplitMode(this.apiName);
+
+  final String apiName;
+
+  String get label => switch (this) {
+        equal => l10n.splitModeEqual,
+        shares => l10n.splitModeShares,
+        amounts => l10n.splitModeAmounts,
+      };
+
+  static SplitMode fromApi(String? value) => values.firstWhere((m) => m.apiName == value, orElse: () => equal);
+}
+
 class Expense {
   const Expense({
     required this.id,
@@ -72,6 +91,8 @@ class Expense {
     required this.tripAmountCents,
     required this.paidBy,
     required this.splitBetween,
+    this.splitMode = SplitMode.equal,
+    this.splitWeights = const [],
     this.date,
     this.dayId,
     this.stopId,
@@ -92,6 +113,10 @@ class Expense {
   final int tripAmountCents;
   final PersonRef paidBy;
   final List<PersonRef> splitBetween;
+  final SplitMode splitMode;
+
+  /// Quote o importi (nella valuta della spesa) nello stesso ordine di [splitBetween]; vuoto con le parti uguali.
+  final List<double> splitWeights;
   final DateTime? date;
   final String? dayId;
   final String? stopId;
@@ -108,6 +133,8 @@ class Expense {
         tripAmountCents: toCents(json['amountInTripCurrency']),
         paidBy: PersonRef.fromJson(json['paidBy'] as Map<String, dynamic>),
         splitBetween: [for (final p in json['splitBetween'] as List) PersonRef.fromJson(p as Map<String, dynamic>)],
+        splitMode: SplitMode.fromApi(json['splitMode'] as String?),
+        splitWeights: [for (final w in (json['splitWeights'] as List?) ?? const []) (w as num).toDouble()],
         date: _date(json['date']),
         dayId: json['dayId'] as String?,
         stopId: json['stopId'] as String?,
@@ -125,6 +152,8 @@ class ExpenseDraft {
     required this.currency,
     required this.paidByUserId,
     required this.splitBetween,
+    this.splitMode = SplitMode.equal,
+    this.splitWeights = const [],
     this.exchangeRate,
     this.dayId,
     this.stopId,
@@ -138,6 +167,10 @@ class ExpenseDraft {
   final double? exchangeRate;
   final String paidByUserId;
   final List<String> splitBetween;
+  final SplitMode splitMode;
+
+  /// Quote, o importi in euro (non centesimi) come il campo amount, nello stesso ordine di [splitBetween].
+  final List<double> splitWeights;
   final String? dayId;
   final String? stopId;
   final String? notes;
@@ -150,6 +183,8 @@ class ExpenseDraft {
         'exchangeRate': ?exchangeRate,
         'paidByUserId': paidByUserId,
         'splitBetween': splitBetween,
+        'splitMode': splitMode.apiName,
+        'splitWeights': splitMode == SplitMode.equal ? const <double>[] : splitWeights,
         'dayId': dayId,
         'stopId': stopId,
         'notes': notes,

@@ -110,6 +110,20 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
         if (input.Category == ExpenseCategory.Settlement)
             errors.Require(split.Count == 1 && split[0] != paidBy, "splitBetween", "Un rimborso va da una persona a un'altra.");
 
+        var mode = input.SplitMode ?? SplitMode.Equal;
+        var weights = input.SplitWeights ?? [];
+        if (mode != SplitMode.Equal)
+        {
+            errors.Require(input.Category != ExpenseCategory.Settlement, "splitMode", "Un rimborso non si divide.");
+            errors.Require(input.SplitBetween is { Count: > 0 } chosenPeople && chosenPeople.Distinct().Count() == chosenPeople.Count && weights.Count == chosenPeople.Count,
+                "splitWeights", "Indica una quota o un importo per ogni persona tra cui si divide la spesa.");
+            errors.Require(weights.All(w => decimal.Round(w, 2) == w), "splitWeights", "Quote e importi possono avere al massimo due decimali.");
+            if (mode == SplitMode.Shares)
+                errors.Require(weights.All(w => w is > 0 and <= 1000), "splitWeights", "Le quote devono essere maggiori di zero (es. 1, 2 o 0,5).");
+            else
+                errors.Require(weights.All(w => w >= 0) && weights.Sum() == input.Amount, "splitWeights", "Gli importi delle persone devono sommare il totale della spesa.");
+        }
+
         if (input.DayId is { } dayId)
             errors.Require(await db.TripDays.AnyAsync(d => d.Id == dayId && d.TripId == tripId, ct), "dayId", "La giornata non appartiene al viaggio.");
         if (input.StopId is { } stopId)
@@ -128,6 +142,8 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
         expense.ExchangeRate = rate!.Value;
         expense.PaidByUserId = paidBy;
         expense.SplitBetween = split;
+        expense.SplitMode = mode;
+        expense.SplitWeights = mode == SplitMode.Equal ? [] : weights;
         expense.Date = input.Date;
         expense.DayId = input.DayId;
         expense.StopId = input.StopId;

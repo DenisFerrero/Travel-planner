@@ -542,5 +542,16 @@
   "receiptCopied": "Recognized text copied",
   "receiptRead": "Read from the receipt",
   "receiptCheck": "Read from the receipt, please check",
-  "receiptUploadLabel": "Receipt photo “{name}”"
+  "receiptUploadLabel": "Receipt photo “{name}”",
+  "splitModeEqual": "Equally",
+  "splitModeShares": "Shares",
+  "splitModeAmounts": "Amounts",
+  "expenseSplitByShares": "{split}, by shares",
+  "expenseSplitByAmounts": "{split}, by amounts",
+  "expenseSharesSuffix": "{count, plural, =1{share} other{shares}}",
+  "expenseErrShares": "Give each person a share greater than zero (e.g. 1, 2 or 0.5).",
+  "expenseErrAmounts": "The amounts for each person must add up to the expense total.",
+  "expenseAmountsOk": "The amounts add up to the total.",
+  "expenseAmountsLeft": "{amount} left to reach the total.",
+  "expenseAmountsOver": "The amounts exceed the total by {amount}."
 }
