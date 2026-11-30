@@ -788,6 +788,18 @@ abstract class AppLocalizations {
   /// **'A piedi'**
   String get transitWalk;
 
+  /// No description provided for @transitCableCar.
+  ///
+  /// In it, this message translates to:
+  /// **'Funivia'**
+  String get transitCableCar;
+
+  /// No description provided for @transitThen.
+  ///
+  /// In it, this message translates to:
+  /// **'{first}, poi {next}'**
+  String transitThen(Object first, Object next);
+
   /// No description provided for @expenseLodging.
   ///
   /// In it, this message translates to:

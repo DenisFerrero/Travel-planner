@@ -36,6 +36,9 @@ abstract final class Fmt {
   /// "apr" / "Apr"
   static String monthShort(int month) => _months[month - 1];
 
+  /// "sab" / "Sat"
+  static String weekdayShort(DateTime d) => _weekdays[d.weekday - 1];
+
   /// "sab 10 apr" / "Sat 10 Apr"
   static String shortDate(DateTime d) => '${_weekdays[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}';
 

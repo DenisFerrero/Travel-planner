@@ -534,7 +534,6 @@ class _DayStrip extends StatelessWidget {
   final TripDay selected;
   final ValueChanged<TripDay> onSelect;
 
-  static const _weekdays = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
 
   @override
   Widget build(BuildContext context) {
@@ -564,7 +563,7 @@ class _DayStrip extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(_weekdays[day.date.weekday - 1], style: TextStyle(fontSize: 12, color: isSelected ? AppColors.trail : AppColors.muted, fontWeight: FontWeight.w600)),
+                    Text(Fmt.weekdayShort(day.date), style: TextStyle(fontSize: 12, color: isSelected ? AppColors.trail : AppColors.muted, fontWeight: FontWeight.w600)),
                     Text('${day.date.day}', style: TextStyle(fontSize: 20, height: 1.2, color: foreground, fontWeight: FontWeight.w800)),
                     if (day.stops.isNotEmpty)
                       Container(width: 5, height: 5, decoration: BoxDecoration(color: AppColors.trail, borderRadius: BorderRadius.circular(3)))
