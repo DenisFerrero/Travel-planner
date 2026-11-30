@@ -40,6 +40,7 @@ public static class DependencyInjection
         services.AddScoped<TripMemberService>();
         services.AddScoped<TripPlanService>();
         services.AddScoped<LodgingService>();
+        services.AddScoped<TransferService>();
         services.AddScoped<ExpenseService>();
         services.AddScoped<ChecklistService>();
         services.AddScoped<ProposalService>();

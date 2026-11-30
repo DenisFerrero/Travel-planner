@@ -57,6 +57,7 @@ public class LegPlanner(
     /// <param name="callProviders">False dentro le modifiche al viaggio: niente chiamate esterne mentre la riga è bloccata.</param>
     /// <param name="start">Punto di partenza della giornata (es. l'hotel), se c'è.</param>
     /// <param name="end">Punto di arrivo della giornata, se c'è.</param>
+    /// <param name="startTime">Ora da cui partono gli orari, se diversa da quella della giornata (es. dopo l'arrivo di un volo).</param>
     public async Task<DayLegs> PlanDayAsync(
         TripDay day,
         IReadOnlyList<Stop> stops,
@@ -64,11 +65,13 @@ public class LegPlanner(
         GeoPoint? end,
         string timeZone,
         bool callProviders,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        TimeOnly? startTime = null)
     {
         var legs = new LegDto?[stops.Count];
         var travel = new List<int>();
-        var startMinute = day.StartTime.Hour * 60 + day.StartTime.Minute;
+        var dayStart = startTime ?? day.StartTime;
+        var startMinute = dayStart.Hour * 60 + dayStart.Minute;
         var startTravel = 0;
         // Con il ritardo del gruppo le tratte successive partono più tardi (conta per gli orari dei mezzi pubblici).
         var delay = day.DelayFor(stops);
@@ -80,7 +83,7 @@ public class LegPlanner(
         }
         for (var i = 1; i < stops.Count; i++)
         {
-            var schedule = DaySchedule.Compute(day.StartTime, stops.Take(i).Select(s => (s.DurationMinutes, s.FixedTime)).ToList(), travel, startTravel, delay);
+            var schedule = DaySchedule.Compute(dayStart, stops.Take(i).Select(s => (s.DurationMinutes, s.FixedTime)).ToList(), travel, startTravel, delay);
             var departure = schedule[i - 1].DepartureMinute;
             var to = stops[i];
             var leg = await PlanLegAsync(day, Point(stops[i - 1]), Point(to), to.ArrivalMode, to.RouteOption, to.Via, departure, timeZone, callProviders, ct);
@@ -90,7 +93,7 @@ public class LegPlanner(
 
         var lastDeparture = stops.Count == 0
             ? startMinute
-            : DaySchedule.Compute(day.StartTime, stops.Select(s => (s.DurationMinutes, s.FixedTime)).ToList(), travel, startTravel, delay)[^1].DepartureMinute;
+            : DaySchedule.Compute(dayStart, stops.Select(s => (s.DurationMinutes, s.FixedTime)).ToList(), travel, startTravel, delay)[^1].DepartureMinute;
         GeoPoint? from = stops.Count > 0 ? Point(stops[^1]) : start;
         if (end is not { } destination || from is null)
             return new DayLegs(legs, null, lastDeparture);

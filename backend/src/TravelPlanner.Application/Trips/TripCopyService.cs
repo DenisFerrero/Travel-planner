@@ -27,6 +27,7 @@ public class TripCopyService(IAppDbContext db, TripService trips, TripMutator mu
         var source = await db.Trips.AsNoTracking()
             .Include(t => t.Days).ThenInclude(d => d.Stops)
             .Include(t => t.Lodgings)
+            .Include(t => t.Transfers)
             .Include(t => t.Checklist)
             .FirstAsync(t => t.Id == tripId, ct);
 
@@ -70,6 +71,28 @@ public class TripCopyService(IAppDbContext db, TripService trips, TripMutator mu
             lodgings[l.Id] = copy.Id;
             trip.Lodgings.Add(copy);
         }
+
+        // Gli spostamenti restano agli stessi orari locali; codice di prenotazione, posti e passeggeri sono di quel viaggio.
+        foreach (var t in source.Transfers.OrderBy(t => t.DepartureAt))
+            trip.Transfers.Add(new Transfer
+            {
+                Kind = t.Kind,
+                FromName = t.FromName,
+                FromLocation = (Point)t.FromLocation.Copy(),
+                FromAddress = t.FromAddress,
+                ToName = t.ToName,
+                ToLocation = (Point)t.ToLocation.Copy(),
+                ToAddress = t.ToAddress,
+                DepartureDate = t.DepartureDate.AddDays(offset),
+                DepartureTime = t.DepartureTime,
+                DepartureTimeZone = t.DepartureTimeZone,
+                ArrivalDate = t.ArrivalDate.AddDays(offset),
+                ArrivalTime = t.ArrivalTime,
+                ArrivalTimeZone = t.ArrivalTimeZone,
+                Carrier = t.Carrier,
+                Number = t.Number,
+                Notes = t.Notes,
+            });
 
         foreach (var d in source.Days.OrderBy(d => d.Date))
         {
@@ -159,7 +182,8 @@ public class TripCopyService(IAppDbContext db, TripService trips, TripMutator mu
             TripPlanService.Renumber(ordered, before);
 
             var lodgings = await db.Lodgings.AsNoTracking().Where(l => l.TripId == targetTripId).ToListAsync(ct);
-            m.Upsert("day", target.Id, await dtos.DayAsync(target, lodgings, m.TimeZone, callProviders: false, ct));
+            var transfers = await db.Transfers.AsNoTracking().Where(t => t.TripId == targetTripId).ToListAsync(ct);
+            m.Upsert("day", target.Id, await dtos.DayAsync(target, lodgings, transfers, m.TimeZone, callProviders: false, ct));
             return ServiceResult<bool>.Ok(true);
         }, ct);
     }

@@ -29,12 +29,13 @@ public static class BudgetEndpoints
         trips.MapDelete("/expenses/{expenseId:guid}", async (Guid id, Guid expenseId, ClaimsPrincipal user, ExpenseService service, CancellationToken ct) =>
             (await service.DeleteAsync(user.GetUserId(), id, expenseId, ct)).ToHttpResult());
 
-        // Caricamento multipart: campo "file" più collegamenti facoltativi (dayId, stopId, lodgingId, expenseId).
+        // Caricamento multipart: campo "file" più collegamenti facoltativi (dayId, stopId, lodgingId, expenseId, transferId).
         trips.MapPost("/attachments", async (Guid id, IFormFile file, [FromForm] Guid? dayId, [FromForm] Guid? stopId, [FromForm] Guid? lodgingId,
-                [FromForm] Guid? expenseId, ClaimsPrincipal user, AttachmentService service, CancellationToken ct) =>
+                [FromForm] Guid? expenseId, [FromForm] Guid? transferId, ClaimsPrincipal user, AttachmentService service, CancellationToken ct) =>
             {
                 await using var content = file.OpenReadStream();
-                return (await service.UploadAsync(user.GetUserId(), id, content, file.FileName, file.Length, new AttachmentLinks(dayId, stopId, lodgingId, expenseId), ct))
+                var links = new AttachmentLinks(dayId, stopId, lodgingId, expenseId, transferId);
+                return (await service.UploadAsync(user.GetUserId(), id, content, file.FileName, file.Length, links, ct))
                     .ToHttpResult();
             })
             .DisableAntiforgery();

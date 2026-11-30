@@ -1,6 +1,7 @@
 using System.Globalization;
 using TravelPlanner.Application.Memories;
 using TravelPlanner.Application.Routing;
+using TravelPlanner.Application.Trips;
 using TravelPlanner.Domain.Trips;
 
 namespace TravelPlanner.Application.Exports;
@@ -38,6 +39,12 @@ public sealed class ExportTexts
         SpentOf = (s, p) => $"Speso {s} di {p}",
         Left = a => $"restano {a}",
         Over = a => $"sforato di {a}",
+        Transfers = "Spostamenti",
+        BeThereBy = c => $"essere lì entro le {c}",
+        LateForTransfer = m => $"si arriva {m} min dopo l'ora consigliata",
+        Booking = "Prenotazione",
+        Seats = "Posti",
+        Passengers = "Viaggiano",
     };
 
     public static readonly ExportTexts English = new("en", new CultureInfo("en-GB"))
@@ -70,6 +77,12 @@ public sealed class ExportTexts
         SpentOf = (s, p) => $"Spent {s} of {p}",
         Left = a => $"{a} left",
         Over = a => $"over by {a}",
+        Transfers = "Journeys",
+        BeThereBy = c => $"be there by {c}",
+        LateForTransfer = m => $"arriving {m} min after the recommended time",
+        Booking = "Booking",
+        Seats = "Seats",
+        Passengers = "Travelling",
     };
 
     public static readonly ExportTexts Spanish = new("es", new CultureInfo("es-ES"))
@@ -102,6 +115,12 @@ public sealed class ExportTexts
         SpentOf = (s, p) => $"Gastado {s} de {p}",
         Left = a => $"quedan {a}",
         Over = a => $"excedido en {a}",
+        Transfers = "Desplazamientos",
+        BeThereBy = c => $"estar allí antes de las {c}",
+        LateForTransfer = m => $"se llega {m} min después de la hora aconsejada",
+        Booking = "Reserva",
+        Seats = "Asientos",
+        Passengers = "Viajan",
     };
 
     private ExportTexts(string language, CultureInfo culture) => (Language, Culture) = (language, culture);
@@ -145,6 +164,51 @@ public sealed class ExportTexts
     public required Func<string, string, string> SpentOf { get; init; }
     public required Func<string, string> Left { get; init; }
     public required Func<string, string> Over { get; init; }
+    public required string Transfers { get; init; }
+    public required Func<string, string> BeThereBy { get; init; }
+    public required Func<int, string> LateForTransfer { get; init; }
+    public required string Booking { get; init; }
+    public required string Seats { get; init; }
+    public required string Passengers { get; init; }
+
+    public string Kind(TransferKind kind) => (Language, kind) switch
+    {
+        ("en", TransferKind.Flight) => "Flight",
+        ("en", TransferKind.Train) => "Train",
+        ("en", TransferKind.Ferry) => "Ferry",
+        ("en", TransferKind.Bus) => "Bus",
+        ("en", _) => "Journey",
+        ("es", TransferKind.Flight) => "Vuelo",
+        ("es", TransferKind.Train) => "Tren",
+        ("es", TransferKind.Ferry) => "Ferry",
+        ("es", TransferKind.Bus) => "Autobús",
+        ("es", _) => "Desplazamiento",
+        (_, TransferKind.Flight) => "Volo",
+        (_, TransferKind.Train) => "Treno",
+        (_, TransferKind.Ferry) => "Traghetto",
+        (_, TransferKind.Bus) => "Bus",
+        _ => "Spostamento",
+    };
+
+    /// <summary>Spostamento in una riga, es. "Volo AZ 1234 · Roma Fiumicino → Lisbona".</summary>
+    public string Route(TransferDto transfer) =>
+        $"{Kind(transfer.Kind)}{(transfer.Number is { } n ? " " + n : "")} · {transfer.From.Name} → {transfer.To.Name}";
+
+    /// <summary>
+    /// Orari locali, es. "18:00 → 19:35 (+1)"; con fusi diversi anche la differenza dall'UTC di ciascun luogo:
+    /// "18:00 (UTC+1) → 19:35 (UTC+0)".
+    /// </summary>
+    public string Schedule(TransferDto transfer)
+    {
+        var days = transfer.ArrivalDate.DayNumber - transfer.DepartureDate.DayNumber;
+        var arrival = days > 0 ? $"{transfer.ArrivalTime} (+{days})" : transfer.ArrivalTime;
+        if (transfer.DepartureAt.Offset == transfer.ArrivalAt.Offset)
+            return $"{transfer.DepartureTime} → {arrival}";
+        return $"{transfer.DepartureTime} ({Offset(transfer.DepartureAt.Offset)}) → {arrival} ({Offset(transfer.ArrivalAt.Offset)})";
+    }
+
+    private static string Offset(TimeSpan offset) =>
+        "UTC" + (offset < TimeSpan.Zero ? "−" : "+") + (offset.Minutes == 0 ? $"{Math.Abs(offset.Hours)}" : $"{Math.Abs(offset.Hours)}:{Math.Abs(offset.Minutes):00}");
 
     /// <summary>Importi e categorie come nella pagina ricordo, per avere un solo formato.</summary>
     public string Money(decimal amount, string currency) => MemoryTexts.For(Language).Money(amount, currency);
