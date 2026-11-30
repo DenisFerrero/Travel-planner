@@ -2033,6 +2033,21 @@ class AppLocalizationsEs extends AppLocalizations {
   String get expenseRateHelp => 'El valor del cambio el día del gasto';
 
   @override
+  String expenseRateEcb(String date) {
+    return 'Cambio del BCE del $date';
+  }
+
+  @override
+  String expenseRateEcbOffline(String date) {
+    return 'Último cambio del BCE conocido, del $date (sin conexión)';
+  }
+
+  @override
+  String expenseRateEcbEquals(String source, String amount) {
+    return '$source: equivale a $amount';
+  }
+
+  @override
   String expenseRateEquals(String amount) {
     return 'Equivale a $amount';
   }

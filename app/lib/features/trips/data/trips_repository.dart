@@ -7,6 +7,7 @@ import '../../../core/formatting.dart';
 import '../../../core/ids.dart';
 import '../../../core/map/basemap.dart';
 import '../../../core/map/regions.dart';
+import 'exchange_rate_models.dart';
 import 'memory_models.dart';
 import 'photo_models.dart';
 import 'trip_models.dart';
@@ -292,6 +293,13 @@ class TripsRepository {
   Future<TripWeather> weather(String tripId) async {
     final response = await callApi(() => _dio.get<Map<String, dynamic>>('/api/trips/$tripId/weather'));
     return TripWeather.fromJson(response.data!);
+  }
+
+  /// Cambio suggerito (BCE) da [from] a [to] alla data della spesa; null se il server non ne ha uno.
+  Future<ExchangeRateSuggestion?> exchangeRate(String from, String to, DateTime date) async {
+    final response = await callApi(() => _dio.get<Map<String, dynamic>>('/api/exchange-rates',
+        queryParameters: {'from': from, 'to': to, 'date': Fmt.isoDate(date)}));
+    return ExchangeRateSuggestion.fromJson(response.data!);
   }
 
   Future<RoutingStatus> routingStatus() async {

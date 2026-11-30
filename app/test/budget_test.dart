@@ -246,6 +246,59 @@ void main() {
       expect(find.text('Anna dà a Giulia'), findsOneWidget);
     });
 
+    testWidgets('M30: in un’altra valuta il cambio BCE si propone da solo, anche senza rete', (tester) async {
+      final trips = FakeTripsRepository();
+      await pumpApp(tester, size: mobileSize, storage: FakeTokenStorage('refresh'), trips: trips);
+      await openSection(tester, 'Spese');
+
+      Future<void> chooseCurrency(String currency) async {
+        await tester.tap(find.byKey(const Key('expense-currency')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(currency).last);
+        await tester.pumpAndSettle();
+      }
+
+      String rate() => tester.widget<TextField>(find.byKey(const Key('expense-rate'))).controller!.text;
+      String day(DateTime d) => '${d.day} ${Fmt.monthShort(d.month)}';
+
+      await tester.tap(find.byKey(const Key('add-expense')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('expense-description')), 'Fondue');
+      await tester.enterText(find.byKey(const Key('expense-amount')), '100');
+      await chooseCurrency('CHF');
+      // Cambio del giorno lavorativo prima (il finto risponde con il giorno prima della data chiesta).
+      final asked = trips.exchangeRateRequests.single.$3;
+      expect(rate(), '1,06383');
+      expect(find.text('Cambio BCE del ${day(asked.subtract(const Duration(days: 1)))}: pari a 106,38 €'), findsOneWidget);
+
+      // Con la giornata scelta il cambio è di quel giorno.
+      await tester.scrollUntilVisible(find.byKey(const Key('expense-day')), 200, scrollable: find.ancestor(of: find.byKey(const Key('expense-amount')), matching: find.byType(Scrollable)).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('expense-day')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Giorno 2').last);
+      await tester.pumpAndSettle();
+      final trip = await trips.get('t-roma');
+      expect(trips.exchangeRateRequests.last.$3, trip.days[1].date);
+
+      await tester.tap(find.byKey(const Key('save-expense')));
+      await tester.pumpAndSettle();
+      expect((trips.expenses.single.currency, trips.expenses.single.exchangeRate), ('CHF', 1.06383));
+
+      // Senza rete: l'ultimo cambio noto per la coppia, segnalato; uno scritto a mano non si tocca.
+      trips.exchangeRateFails = true;
+      await tester.tap(find.byKey(const Key('add-expense')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('expense-amount')), '10');
+      await chooseCurrency('CHF');
+      expect(rate(), '1,06383');
+      expect(find.textContaining('Ultimo cambio BCE noto'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('expense-rate')), '1,1');
+      await chooseCurrency('USD');
+      expect(rate(), '1,1');
+      expect(find.text('Pari a 11,00 €'), findsOneWidget);
+    });
+
     testWidgets('M20: spesa divisa per quote e poi per importi', (tester) async {
       final trips = FakeTripsRepository();
       await pumpApp(tester, size: mobileSize, storage: FakeTokenStorage('refresh'), trips: trips);

@@ -3184,6 +3184,24 @@ abstract class AppLocalizations {
   /// **'Il valore del cambio il giorno della spesa'**
   String get expenseRateHelp;
 
+  /// No description provided for @expenseRateEcb.
+  ///
+  /// In it, this message translates to:
+  /// **'Cambio BCE del {date}'**
+  String expenseRateEcb(String date);
+
+  /// No description provided for @expenseRateEcbOffline.
+  ///
+  /// In it, this message translates to:
+  /// **'Ultimo cambio BCE noto, del {date} (senza rete)'**
+  String expenseRateEcbOffline(String date);
+
+  /// No description provided for @expenseRateEcbEquals.
+  ///
+  /// In it, this message translates to:
+  /// **'{source}: pari a {amount}'**
+  String expenseRateEcbEquals(String source, String amount);
+
   /// No description provided for @expenseRateEquals.
   ///
   /// In it, this message translates to:
