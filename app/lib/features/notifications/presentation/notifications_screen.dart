@@ -159,6 +159,7 @@ class _NotificationTile extends StatelessWidget {
         NotificationKind.memberAdded || NotificationKind.roleChanged => Icons.group_add_outlined,
         NotificationKind.memberRemoved => Icons.group_remove_outlined,
         NotificationKind.expenseAdded || NotificationKind.expenseChanged || NotificationKind.expenseDeleted => Icons.receipt_long_outlined,
+        NotificationKind.settlementAdded => Icons.handshake_outlined,
         NotificationKind.attachmentAdded => Icons.description_outlined,
         NotificationKind.tripDeleted => Icons.delete_outline,
       };
@@ -176,6 +177,7 @@ class _NotificationTile extends StatelessWidget {
       NotificationKind.expenseAdded => l10n.notifExpenseAdded(actor, subject, amount),
       NotificationKind.expenseChanged => l10n.notifExpenseChanged(actor, subject, amount),
       NotificationKind.expenseDeleted => l10n.notifExpenseDeleted(actor, subject),
+      NotificationKind.settlementAdded => l10n.notifSettlementAdded(actor, subject, amount),
       NotificationKind.attachmentAdded => l10n.notifAttachmentAdded(actor, subject),
       NotificationKind.tripDeleted => l10n.notifTripDeleted(actor),
     };

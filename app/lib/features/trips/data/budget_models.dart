@@ -17,7 +17,10 @@ enum ExpenseCategory {
   food('Food', Icons.restaurant_outlined, Color(0xFFC0792A)),
   tickets('Tickets', Icons.confirmation_number_outlined, Color(0xFF8C5E14)),
   shopping('Shopping', Icons.shopping_bag_outlined, Color(0xFF7A5C8E)),
-  other('Other', Icons.more_horiz, Color(0xFF55696D));
+  other('Other', Icons.more_horiz, Color(0xFF55696D)),
+
+  /// Rimborso tra partecipanti: conta nei saldi, non nel totale speso. Non si sceglie nel modulo della spesa.
+  settlement('Settlement', Icons.handshake_outlined, Color(0xFF2F7F8A));
 
   const ExpenseCategory(this.apiName, this.icon, this.color);
 
@@ -30,7 +33,13 @@ enum ExpenseCategory {
         tickets => l10n.expenseTickets,
         shopping => l10n.expenseShopping,
         other => l10n.expenseOther,
+        settlement => l10n.expenseSettlement,
       };
+
+  bool get isSettlement => this == settlement;
+
+  /// Categorie da scegliere per una spesa.
+  static List<ExpenseCategory> get spending => [for (final c in values) if (!c.isSettlement) c];
   final IconData icon;
   final Color color;
 

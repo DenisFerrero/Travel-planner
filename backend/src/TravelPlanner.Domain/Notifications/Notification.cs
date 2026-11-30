@@ -21,6 +21,9 @@ public enum NotificationKind
     ExpenseChanged,
     ExpenseDeleted,
 
+    /// <summary>Rimborso segnato come pagato, da te o a te.</summary>
+    SettlementAdded,
+
     /// <summary>Nuovo documento nel viaggio.</summary>
     AttachmentAdded,
 

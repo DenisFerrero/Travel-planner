@@ -1644,6 +1644,70 @@ class AppLocalizationsIt extends AppLocalizations {
   String get budgetGivesTo => ' dà a ';
 
   @override
+  String get expenseSettlement => 'Rimborso';
+
+  @override
+  String get budgetClosed => 'Conti chiusi';
+
+  @override
+  String get budgetClosedHint =>
+      'Tutti i rimborsi sono stati segnati come pagati.';
+
+  @override
+  String get budgetReimbursements => 'Rimborsi segnati';
+
+  @override
+  String get settleOne => 'Segna come pagato';
+
+  @override
+  String get settleAll => 'Segna tutti';
+
+  @override
+  String get settleOneTitle => 'Segnare come pagato?';
+
+  @override
+  String get settleAllTitle => 'Segnare tutti come pagati?';
+
+  @override
+  String settleLine(String from, String amount, String to) {
+    return '$from ha dato $amount a $to';
+  }
+
+  @override
+  String get settleHint =>
+      'Il rimborso entra nei saldi (non nel totale speso) e si può annullare.';
+
+  @override
+  String get settleConfirm => 'Segna come pagato';
+
+  @override
+  String settleDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rimborsi segnati',
+      one: 'Rimborso segnato',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settlementDescription(String from, String to) {
+    return 'Rimborso da $from a $to';
+  }
+
+  @override
+  String get settleUndo => 'Annulla il rimborso';
+
+  @override
+  String get settleUndoTitle => 'Annullare il rimborso?';
+
+  @override
+  String notifSettlementAdded(String actor, String subject, String amount) {
+    return '$actor ha segnato come pagato: $subject ($amount)';
+  }
+
+  @override
   String get docWholeTripGroup => 'Tutto il viaggio';
 
   @override

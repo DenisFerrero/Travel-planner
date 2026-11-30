@@ -48,6 +48,22 @@ void main() {
       expect([for (final s in summary.settlements) (s.from.userId, s.to.userId, s.cents)], [('u-3', 'u-admin', 14696), ('u-2', 'u-admin', 14628)]);
     });
 
+    test('i rimborsi pareggiano i saldi ma non cambiano il totale speso', () async {
+      final trips = FakeTripsRepository(withBudget: true);
+      for (final s in BudgetSummary.of(await trips.get('t-roma')).settlements) {
+        await trips.createExpense('t-roma', ExpenseDraft(
+          description: 'Rimborso', category: ExpenseCategory.settlement, amountCents: s.cents, currency: 'EUR',
+          paidByUserId: s.from.userId, splitBetween: [s.to.userId],
+        ));
+      }
+      final summary = BudgetSummary.of(await trips.get('t-roma'));
+      expect(summary.totalCents, 87705);
+      expect(summary.byCategory.any((c) => c.$1 == ExpenseCategory.settlement), isFalse);
+      expect(summary.settlements, isEmpty);
+      expect(summary.people.every((p) => p.balanceCents == 0), isTrue);
+      expect((summary.reimbursements.length, summary.closed), (2, true));
+    });
+
     test('nessun pagamento se i conti sono in pari; chi non partecipa più resta nei conti', () {
       final a = PersonBalance(_p('a'))..paidCents = 500..shareCents = 500;
       expect(BudgetSummary.settle([a]), isEmpty);
@@ -111,6 +127,36 @@ void main() {
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
     }
+
+    testWidgets('segnare tutti i rimborsi chiude i conti e si possono annullare', (tester) async {
+      final trips = FakeTripsRepository(withBudget: true);
+      await pumpApp(tester, size: desktopSize, storage: FakeTokenStorage('refresh'), trips: trips);
+      await openSection(tester, 'Spese');
+      expect(tester.widget<Text>(find.byKey(const Key('budget-total'))).data, '877,05 €');
+
+      await tester.ensureVisible(find.byKey(const Key('settle-all')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('settle-all')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('ha dato 146,96'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('confirm-settle')));
+      await tester.pumpAndSettle();
+
+      expect(trips.expenses.where((e) => e.category == ExpenseCategory.settlement).length, 2);
+      expect(find.text('Conti chiusi'), findsOneWidget);
+      expect(find.text('Rimborsi segnati'), findsOneWidget);
+      expect(BudgetSummary.of(await trips.get('t-roma')).totalCents, 87705);
+
+      final first = trips.expenses.firstWhere((e) => e.category == ExpenseCategory.settlement);
+      await tester.ensureVisible(find.byKey(Key('undo-settle-${first.id}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key('undo-settle-${first.id}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirm-undo-settle')));
+      await tester.pumpAndSettle();
+      expect(find.text('Per pareggiare'), findsOneWidget);
+      expect(find.byKey(Key('settle-${first.paidBy.userId}-${first.splitBetween.single.userId}')), findsOneWidget);
+    });
 
     testWidgets('aggiungere una spesa aggiorna totale e conti', (tester) async {
       final trips = FakeTripsRepository();

@@ -60,6 +60,26 @@ public class BudgetTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Settlement_GoesFromOnePersonToAnother_AndNotifiesThem()
+    {
+        var (owner, editor, editorId, trip) = await SharedTripAsync();
+        var ownerId = OwnerId(trip);
+        var url = $"/api/trips/{trip.Id}/expenses";
+
+        var toSelf = await editor.PostAsJsonAsync(url, new { description = "Rimborso", category = "Settlement", amount = 42m, paidByUserId = editorId, splitBetween = new[] { editorId } });
+        Assert.Equal(HttpStatusCode.BadRequest, toSelf.StatusCode);
+        var toAll = await editor.PostAsJsonAsync(url, new { description = "Rimborso", category = "Settlement", amount = 42m, paidByUserId = editorId });
+        Assert.Equal(HttpStatusCode.BadRequest, toAll.StatusCode);
+
+        trip = await Read(await editor.PostAsJsonAsync(url, new { description = "Rimborso", category = "Settlement", amount = 42m, paidByUserId = editorId, splitBetween = new[] { ownerId } }));
+        var settlement = Assert.Single(trip.Expenses);
+        Assert.Equal((ExpenseCategory.Settlement, editorId, ownerId), (settlement.Category, settlement.PaidBy.UserId, settlement.SplitBetween.Single().UserId));
+
+        var page = await owner.GetFromJsonAsync<TravelPlanner.Application.Notifications.NotificationsPageDto>("/api/notifications", ApiJson.Options);
+        Assert.Equal(TravelPlanner.Domain.Notifications.NotificationKind.SettlementAdded, page!.Items[0].Kind);
+    }
+
+    [Fact]
     public async Task Expense_Validation_AndPermissions()
     {
         var (owner, viewer, viewerId, trip) = await SharedTripAsync("Viewer");
