@@ -129,3 +129,7 @@ per tenere quella locale usare un tag che non esiste su GHCR (es. `IMAGE_TAG=loc
 | `BACKUP_HOUR`, `BACKUP_KEEP_DAYS`, `BACKUP_DIR`, `TZ` | backup ([Backup e ripristino](backup.md)) |
 
 Le impostazioni della mappa arrivano all'app dall'API: si cambiano senza ricompilare l'app, né web né Android.
+
+La [pagina ricordo](funzionalita.md#pagina-ricordo) è servita dall'API su `/r/...`: il Caddyfile incluso la
+inoltra già, chi usa un altro proxy deve inoltrare anche `/r/*` oltre a `/api`, `/hubs` e `/health`. La sua mappa
+usa i tile raster di `MAP_TILE_URL` o, se c'è solo il basemap PMTiles, quelli di OpenStreetMap.

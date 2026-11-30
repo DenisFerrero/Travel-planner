@@ -7,7 +7,8 @@
 {$DOMAIN} {
 	encode zstd gzip
 
-	@api path /api/* /hubs/* /health /health/*
+	# /r/* sono le pagine ricordo dei viaggi, generate dall'API.
+	@api path /api/* /hubs/* /health /health/* /r/*
 	handle @api {
 		# SignalR usa WebSocket: Caddy li inoltra senza configurazione aggiuntiva.
 		reverse_proxy api:8080

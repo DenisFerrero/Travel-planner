@@ -6,6 +6,7 @@ import 'package:travel_planner/core/map/regions.dart';
 import 'package:travel_planner/core/api/api_exception.dart';
 import 'package:travel_planner/features/places/data/place_models.dart';
 import 'package:travel_planner/features/places/data/places_repository.dart';
+import 'package:travel_planner/features/trips/data/memory_models.dart';
 import 'package:travel_planner/features/trips/data/photo_models.dart';
 import 'package:travel_planner/features/trips/data/trip_models.dart';
 import 'package:travel_planner/features/trips/data/trips_repository.dart';
@@ -879,6 +880,36 @@ class FakeTripsRepository implements TripsRepository {
     tripCopies.add((tripId, name, startDate));
     // Il fake ha un solo viaggio: la "copia" è lo stesso.
     return _trip();
+  }
+
+  /// Pagina ricordo del viaggio: nulla finché non si crea il link.
+  MemoryLink? memoryLink;
+  bool memoryPhotos = true;
+  int _memorySeed = 0;
+
+  MemorySettings _memorySettings() => MemorySettings(photosAvailable: memoryPhotos, link: memoryLink);
+
+  @override
+  Future<MemorySettings> memory(String tripId) async => _memorySettings();
+
+  @override
+  Future<MemorySettings> saveMemory(String tripId, {int? days, String? language, MemoryOptions? options, bool regenerate = false}) async {
+    final old = memoryLink;
+    if (old == null || regenerate) _memorySeed++;
+    memoryLink = MemoryLink(
+      url: 'https://viaggi.example.com/r/${'$_memorySeed'.padLeft(32, '0')}',
+      language: language ?? old?.language ?? 'it',
+      expiresAt: days == null && old != null ? old.expiresAt : DateTime(2026, 11, 30).add(Duration(days: days ?? 30)),
+      options: options ?? old?.options ?? const MemoryOptions(),
+      createdBy: const PersonRef(userId: 'u-admin', displayName: 'Giulia Bianchi'),
+    );
+    return _memorySettings();
+  }
+
+  @override
+  Future<MemorySettings> deleteMemory(String tripId) async {
+    memoryLink = null;
+    return _memorySettings();
   }
 
   @override

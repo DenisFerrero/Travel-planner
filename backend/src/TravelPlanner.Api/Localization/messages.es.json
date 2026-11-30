@@ -144,5 +144,6 @@
   "La tappa è già stata aggiunta.": "La parada ya se ha añadido.",
   "Una proposta deve conservare almeno due opzioni.": "Una propuesta debe conservar al menos dos opciones.",
   "Esiste già una proposta con questo identificativo.": "Ya existe una propuesta con este identificador.",
-  "questa proposta": "esta propuesta"
+  "questa proposta": "esta propuesta",
+  "Scegli per quanti giorni vale il link: {0}.": "Elige cuántos días vale el enlace: {0}."
 }

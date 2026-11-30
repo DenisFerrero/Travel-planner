@@ -2700,4 +2700,113 @@ class AppLocalizationsEn extends AppLocalizations {
   String offlineReopenProposal(String question) {
     return 'Reopening of proposal “$question”';
   }
+
+  @override
+  String get tripMenuMemory => 'Memory page';
+
+  @override
+  String get memoryTitle => 'Memory page';
+
+  @override
+  String get memoryIntro =>
+      'A read-only web page with the trip plan, to send to people who don’t use the app. It opens only with the link, which expires and can be revoked.';
+
+  @override
+  String get memoryLasts => 'The link lasts';
+
+  @override
+  String memoryDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get memoryYear => '1 year';
+
+  @override
+  String get memoryLanguage => 'Page language';
+
+  @override
+  String get memoryInclude => 'What to show besides the plan';
+
+  @override
+  String get memoryMap => 'Map';
+
+  @override
+  String get memoryPhotos => 'Photos';
+
+  @override
+  String get memoryExpenses => 'Total spent';
+
+  @override
+  String get memoryExpensesHint => 'By category; never who owes whom';
+
+  @override
+  String get memoryParticipants => 'Participants’ names';
+
+  @override
+  String get memoryParticipantsHint => 'First name only, no email';
+
+  @override
+  String get memoryNotes => 'Notes';
+
+  @override
+  String get memoryNotesHint => 'Stop notes and trip description';
+
+  @override
+  String get memoryPrivacy =>
+      'Lodgings, documents, receipts and emails never appear.';
+
+  @override
+  String get memoryCreate => 'Create link';
+
+  @override
+  String get memorySave => 'Save changes';
+
+  @override
+  String memoryExpires(String date) {
+    return 'Expires $date';
+  }
+
+  @override
+  String get memoryRenew => 'Renew expiry';
+
+  @override
+  String get memoryKeepExpiry => 'Unchanged';
+
+  @override
+  String get memoryCopy => 'Copy link';
+
+  @override
+  String get memoryCopied => 'Link copied.';
+
+  @override
+  String get memoryOpen => 'Open';
+
+  @override
+  String get memoryRegenerate => 'New link';
+
+  @override
+  String get memoryRegenerateHint => 'The previous link will stop working.';
+
+  @override
+  String get memoryRevoke => 'Revoke link';
+
+  @override
+  String get memoryRevokeConfirm =>
+      'Revoke the link? Whoever received it will no longer see the page.';
+
+  @override
+  String get memoryRevoked => 'Link revoked.';
+
+  @override
+  String get memoryOffline => 'Managing the memory page needs a connection.';
+
+  @override
+  String get memoryLoadFailed => 'Couldn’t load the memory page.';
 }
