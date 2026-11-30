@@ -70,6 +70,8 @@ public class LegPlanner(
         var travel = new List<int>();
         var startMinute = day.StartTime.Hour * 60 + day.StartTime.Minute;
         var startTravel = 0;
+        // Con il ritardo del gruppo le tratte successive partono più tardi (conta per gli orari dei mezzi pubblici).
+        var delay = day.DelayFor(stops);
         if (start is { } origin && stops.Count > 0)
         {
             var first = stops[0];
@@ -78,7 +80,7 @@ public class LegPlanner(
         }
         for (var i = 1; i < stops.Count; i++)
         {
-            var schedule = DaySchedule.Compute(day.StartTime, stops.Take(i).Select(s => (s.DurationMinutes, s.FixedTime)).ToList(), travel, startTravel);
+            var schedule = DaySchedule.Compute(day.StartTime, stops.Take(i).Select(s => (s.DurationMinutes, s.FixedTime)).ToList(), travel, startTravel, delay);
             var departure = schedule[i - 1].DepartureMinute;
             var to = stops[i];
             var leg = await PlanLegAsync(day, Point(stops[i - 1]), Point(to), to.ArrivalMode, to.RouteOption, to.Via, departure, timeZone, callProviders, ct);
@@ -88,7 +90,7 @@ public class LegPlanner(
 
         var lastDeparture = stops.Count == 0
             ? startMinute
-            : DaySchedule.Compute(day.StartTime, stops.Select(s => (s.DurationMinutes, s.FixedTime)).ToList(), travel, startTravel)[^1].DepartureMinute;
+            : DaySchedule.Compute(day.StartTime, stops.Select(s => (s.DurationMinutes, s.FixedTime)).ToList(), travel, startTravel, delay)[^1].DepartureMinute;
         GeoPoint? from = stops.Count > 0 ? Point(stops[^1]) : start;
         if (end is not { } destination || from is null)
             return new DayLegs(legs, null, lastDeparture);
