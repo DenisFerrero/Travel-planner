@@ -1221,5 +1221,24 @@
       }
     }
   },
-  "coverageHide": "Nascondi"
+  "coverageHide": "Nascondi",
+  "receiptScan": "Da scontrino",
+  "receiptScanFab": "Scontrino",
+  "receiptScanFailed": "Lo scontrino non si è potuto leggere: inserisci la spesa a mano.",
+  "receiptPhoto": "Foto dello scontrino",
+  "receiptFound": "Dati letti dallo scontrino: controllali prima di salvare.",
+  "receiptNoTotal": "Importo non trovato sullo scontrino: inseriscilo a mano.",
+  "receiptAttach": "Allega la foto alla spesa",
+  "receiptCopyText": "Copia il testo letto",
+  "receiptCopied": "Testo letto copiato",
+  "receiptRead": "Letto dallo scontrino",
+  "receiptCheck": "Letto dallo scontrino, da controllare",
+  "receiptUploadLabel": "Foto dello scontrino “{name}”",
+  "@receiptUploadLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -96,7 +96,8 @@ L'app conserva sul dispositivo i viaggi aperti e quelli in programma. Senza rete
 - viaggi, luoghi e tratte già calcolate restano consultabili;
 - i dettagli di tappe e giornate e le spese si modificano e partono al ritorno della rete; i conflitti con le
   modifiche degli altri vengono elencati;
-- su Android la **mappa offline** del viaggio (vie intorno a tappe e alloggi) si scarica dal menu del viaggio.
+- su Android la **mappa offline** del viaggio (vie intorno a tappe e alloggi) si scarica dal menu del viaggio;
+- la foto di uno scontrino resta sul telefono e si allega alla spesa al ritorno della rete.
 
 <div class="phones" markdown>
 <figure markdown>
@@ -116,6 +117,28 @@ pagamenti che pareggiano i conti, anche offline. Chi usa Tricount può collegare
 Biglietti e prenotazioni (PDF, immagini, testo, fino a 20 MB) si caricano e si collegano a giornate, tappe,
 pernottamenti o spese.
 
+### Spese dagli scontrini
+
+Nell'app Android il pulsante **Scontrino** (in Spese) fotografa uno scontrino e apre la nuova spesa già
+compilata: nome dell'esercizio, importo totale, valuta, giornata del viaggio (dalla data) e categoria; chi paga è
+chi scatta, divisa tra tutti. Si controlla, si cambia la divisione se serve e si salva; la foto resta allegata alla
+spesa (si può anche non allegarla).
+
+- **Tutto sul telefono.** Lo scanner di documenti e il riconoscimento del testo sono quelli di Google ML Kit e
+  lavorano senza rete: lo scontrino non viene inviato a nessun servizio. Al server arriva solo la foto, come
+  allegato della spesa.
+- **Da controllare.** Sotto i campi letti c'è la nota *Letto dallo scontrino*; se il valore è stato indovinato
+  (es. senza la voce del totale, o con la ragione sociale al posto dell'insegna) diventa *da controllare*.
+  La spesa non si salva mai da sola.
+- **Scontrini italiani.** Le regole seguono il documento commerciale dei registratori telematici (TOTALE
+  COMPLESSIVO, DI CUI IVA, pagamento contante o elettronico, resto) e controllano che i conti tornino; per gli
+  scontrini esteri si riconoscono le voci più comuni (TOTAL, SUMME, TOTAL TTC…) e le valute (CHF, GBP, USD…).
+- **Quando sbaglia.** L'icona *Copia il testo letto* copia il testo e le posizioni lette (non la foto):
+  incollato in una segnalazione diventa un caso di test (vedi [Sviluppo](sviluppo.md#scontrini)).
+- Scanner e lettura del testo arrivano da Google Play services. Sui telefoni senza (es. Huawei recenti) si
+  scatta con la fotocamera normale e la foto si allega, ma importo e nome vanno scritti a mano. Sul web la
+  spesa si inserisce a mano come sempre.
+
 <div class="phones" markdown>
 <figure markdown>
 ![Spese](screens/budget_mobile.png){ .screen }
@@ -124,6 +147,10 @@ pernottamenti o spese.
 <figure markdown>
 ![Nuova spesa](screens/expense_dialog_mobile.png){ .screen }
 <figcaption>Nuova spesa</figcaption>
+</figure>
+<figure markdown>
+![Spesa da scontrino](screens/expense_receipt_mobile.png){ .screen }
+<figcaption>Spesa compilata dallo scontrino</figcaption>
 </figure>
 <figure markdown>
 ![Documenti](screens/documents_mobile.png){ .screen }
