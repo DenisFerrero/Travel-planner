@@ -2205,4 +2205,51 @@ class AppLocalizationsIt extends AppLocalizations {
   String expenseAmountsOver(String amount) {
     return 'Gli importi superano il totale di $amount.';
   }
+
+  @override
+  String photosQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count foto in coda: partiranno appena torna la rete.',
+      one: '1 foto in coda: partirà appena torna la rete.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String photosPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count foto in attesa di invio',
+      one: '1 foto in attesa di invio',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get photosSendNow => 'Invia ora';
+
+  @override
+  String photoUploadLabel(String name) {
+    return 'Foto “$name”';
+  }
+
+  @override
+  String get photosGrid => 'Elenco';
+
+  @override
+  String get photosMap => 'Mappa';
+
+  @override
+  String photosWithoutPosition(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count foto senza posizione non sono sulla mappa.',
+      one: '1 foto senza posizione non è sulla mappa.',
+    );
+    return '$_temp0';
+  }
 }

@@ -82,6 +82,22 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task NewMember_GetsTheAlbum_AtTheNextListing()
+    {
+        // C-202: prima si aspettava fino a 10 minuti.
+        var (owner, _, _, trip) = await TripAsync();
+        await Read<TripPhotosDto>(await owner.PostAsync($"/api/trips/{trip.Id}/photos", Upload(Name())));
+        var (_, late) = await factory.CreateUserAsync();
+        lock (factory.Photos.Users)
+            factory.Photos.Users.Add(late.Email);
+
+        await Read<TripDto>(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/members", new { email = late.Email, role = "Editor" }));
+        var photos = await Read<TripPhotosDto>(await owner.GetAsync($"/api/trips/{trip.Id}/photos"));
+
+        Assert.Contains(late.Email, factory.Photos.Albums[photos.AlbumUrl!.Split('/')[^1]].SharedWith);
+    }
+
+    [Fact]
     public async Task SignedLinks_OpenThePhoto_OnlyWhenTheSignatureMatches()
     {
         var (owner, _, _, trip) = await TripAsync();

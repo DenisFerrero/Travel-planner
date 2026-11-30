@@ -37,14 +37,28 @@ class PendingChange {
   final DateTime createdAt;
 }
 
-/// File in attesa di essere caricato come allegato.
+/// File in attesa di essere caricato: un allegato (es. la foto di uno scontrino) o una foto dell'album del viaggio.
 class PendingUpload {
-  const PendingUpload({required this.id, required this.tripId, required this.fileName, required this.links});
+  const PendingUpload({
+    required this.id,
+    required this.tripId,
+    required this.fileName,
+    required this.links,
+    this.kind = attachment,
+    this.modifiedAt,
+  });
+
+  static const attachment = 'attachment';
+  static const photo = 'photo';
 
   final int id;
   final String tripId;
   final String fileName;
   final Map<String, String> links;
+  final String kind;
+
+  /// Data del file sul telefono (per le foto: Immich la usa se mancano i metadati dello scatto).
+  final DateTime? modifiedAt;
 }
 
 final offlineStoreProvider = Provider<OfflineStore>((ref) {
@@ -114,23 +128,46 @@ class OfflineStore {
 
   Future<void> dequeue(int id) async => _outbox.record(id).delete(await _db);
 
-  /// Mette in coda un file da caricare come allegato del viaggio, con i collegamenti (es. `expenseId`).
-  Future<int> enqueueUpload({required String tripId, required String fileName, required List<int> bytes, Map<String, String> links = const {}}) async {
+  /// Mette in coda un file da caricare: un allegato del viaggio con i collegamenti (es. `expenseId`) oppure,
+  /// con [kind] [PendingUpload.photo], una foto per l'album.
+  Future<int> enqueueUpload({
+    required String tripId,
+    required String fileName,
+    required List<int> bytes,
+    Map<String, String> links = const {},
+    String kind = PendingUpload.attachment,
+    DateTime? modifiedAt,
+  }) async {
     final db = await _db;
-    final id = await _uploads.add(db, {'tripId': tripId, 'fileName': fileName, 'links': links, 'createdAt': DateTime.now().toIso8601String()});
+    final id = await _uploads.add(db, {
+      'tripId': tripId,
+      'fileName': fileName,
+      'links': links,
+      'kind': kind,
+      'modifiedAt': modifiedAt?.toIso8601String(),
+      'createdAt': DateTime.now().toIso8601String(),
+    });
     await _files.write('upload-$id', bytes);
     return id;
   }
 
-  Future<List<PendingUpload>> pendingUploads() async => [
-        for (final r in await _uploads.find(await _db, finder: Finder(sortOrders: [SortOrder(Field.key)])))
-          PendingUpload(
-            id: r.key,
-            tripId: r['tripId']! as String,
-            fileName: r['fileName']! as String,
-            links: (r['links'] as Map? ?? const {}).cast<String, String>(),
-          ),
-      ];
+  Future<List<PendingUpload>> pendingUploads() async =>
+      [for (final r in await _uploads.find(await _db, finder: Finder(sortOrders: [SortOrder(Field.key)]))) _upload(r)];
+
+  /// File in coda, aggiornati a ogni cambiamento.
+  Stream<List<PendingUpload>> watchUploads() async* {
+    final db = await _db;
+    yield* _uploads.query(finder: Finder(sortOrders: [SortOrder(Field.key)])).onSnapshots(db).map((records) => [for (final r in records) _upload(r)]);
+  }
+
+  static PendingUpload _upload(RecordSnapshot<int, Map<String, Object?>> r) => PendingUpload(
+        id: r.key,
+        tripId: r['tripId']! as String,
+        fileName: r['fileName']! as String,
+        links: (r['links'] as Map? ?? const {}).cast<String, String>(),
+        kind: r['kind'] as String? ?? PendingUpload.attachment,
+        modifiedAt: r['modifiedAt'] == null ? null : DateTime.parse(r['modifiedAt']! as String),
+      );
 
   /// Contenuto del file in coda; null se è andato perso (es. cartella svuotata dal sistema).
   Future<List<int>?> uploadBytes(int id) => _files.read('upload-$id');

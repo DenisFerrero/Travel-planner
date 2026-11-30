@@ -24,6 +24,8 @@ cd app && flutter run -d chrome
   `Map__BasemapUrl=http://localhost:8088/basemap.pmtiles`.
 - Percorsi reali in sviluppo: `infra/scripts/fetch-torino.sh`, poi i profili `routing-build` e `routing` del
   compose di sviluppo (dettagli in `infra/README.md`).
+- Foto con Immich in sviluppo: profilo `photos` del compose di sviluppo, poi `infra/scripts/immich-dev.sh`, che
+  crea utenti e chiave API e attiva le foto nei segreti utente dell'API (dettagli in [Foto con Immich](foto.md)).
 - Esempi di chiamate all'API in `backend/src/TravelPlanner.Api/TravelPlanner.Api.http`.
 
 ## Test

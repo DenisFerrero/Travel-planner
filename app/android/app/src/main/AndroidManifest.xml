@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Posizione dello scatto nelle foto scelte dalla galleria (MainActivity, canale travel_planner/media). -->
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION"/>
     <application
         android:label="Travel Planner"
         android:name="${applicationName}"

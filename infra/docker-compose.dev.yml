@@ -88,5 +88,49 @@ services:
     volumes:
       - ./data/photon:/photon
 
+  # Foto con Immich (profilo "photos"), stessa release del compose ufficiale v3.4.2: UI e API su
+  # http://localhost:2283. Primo avvio e chiave API per l'API di sviluppo: infra/scripts/immich-dev.sh.
+  # Senza machine learning (ricerca per volti e oggetti), che in sviluppo non serve.
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:v3.4.2
+    profiles: ["photos"]
+    environment:
+      DB_HOSTNAME: immich-database
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_DATABASE_NAME: immich
+      REDIS_HOSTNAME: immich-redis
+      IMMICH_MACHINE_LEARNING_ENABLED: "false"
+    ports:
+      - "2283:2283"
+    volumes:
+      - ./data/immich/library:/data
+    depends_on:
+      immich-redis:
+        condition: service_healthy
+      immich-database:
+        condition: service_healthy
+    restart: unless-stopped
+
+  immich-redis:
+    image: docker.io/valkey/valkey:9@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd
+    profiles: ["photos"]
+    healthcheck:
+      test: redis-cli ping | grep -q PONG || exit 1
+
+  # Il database di Immich sta in un volume Docker: Postgres su una cartella di Windows non parte (permessi).
+  immich-database:
+    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    profiles: ["photos"]
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_DB: immich
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    volumes:
+      - immich-db:/var/lib/postgresql/data
+    shm_size: 128mb
+
 volumes:
   postgres-data:
+  immich-db:

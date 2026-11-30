@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:travel_planner/core/api/api_exception.dart';
 import 'package:travel_planner/features/trips/data/photo_models.dart';
 import 'package:travel_planner/features/trips/presentation/documents_view.dart';
 import 'package:travel_planner/features/trips/presentation/photos_view.dart';
@@ -33,26 +34,28 @@ class FakePhotosPlatform extends PhotosPlatform {
   ImageProvider image(String url) => MemoryImage(images[url] ?? transparentPng);
 }
 
-TripPhoto samplePhoto(String id, {String? dayId, String? stopId, DateTime? takenAt, bool isVideo = false}) => TripPhoto(
+TripPhoto samplePhoto(String id, {String? dayId, String? stopId, DateTime? takenAt, bool isVideo = false, double? lat, double? lon}) => TripPhoto(
       id: id,
       dayId: dayId,
       stopId: stopId,
       takenAt: takenAt,
       isVideo: isVideo,
+      latitude: lat,
+      longitude: lon,
       thumbnailUrl: 'https://example.com/api/photos/t-roma/$id/thumbnail',
       previewUrl: 'https://example.com/api/photos/t-roma/$id/preview',
       originalUrl: 'https://example.com/api/photos/t-roma/$id/original',
     );
 
 /// Album del viaggio di prova: due foto al Colosseo, una ai Fori senza tappa vicina, il Pincio e un video il giorno dopo,
-/// una foto della partenza in aeroporto il giorno prima.
+/// una foto della partenza in aeroporto il giorno prima (senza posizione).
 final sampleAlbum = TripPhotos(available: true, albumUrl: 'https://foto.example.com/albums/a-1', photos: [
   samplePhoto('f-0', takenAt: DateTime(2027, 4, 9, 18, 5)),
-  samplePhoto('f-1', dayId: 'd-1', stopId: 's-1', takenAt: DateTime(2027, 4, 10, 9, 40)),
-  samplePhoto('f-2', dayId: 'd-1', stopId: 's-1', takenAt: DateTime(2027, 4, 10, 10, 2)),
-  samplePhoto('f-3', dayId: 'd-1', takenAt: DateTime(2027, 4, 10, 11, 15)),
-  samplePhoto('f-4', dayId: 'd-2', stopId: 's-6', takenAt: DateTime(2027, 4, 11, 14, 20)),
-  samplePhoto('f-5', dayId: 'd-2', stopId: 's-6', takenAt: DateTime(2027, 4, 11, 14, 31), isVideo: true),
+  samplePhoto('f-1', dayId: 'd-1', stopId: 's-1', takenAt: DateTime(2027, 4, 10, 9, 40), lat: 41.8905, lon: 12.4917),
+  samplePhoto('f-2', dayId: 'd-1', stopId: 's-1', takenAt: DateTime(2027, 4, 10, 10, 2), lat: 41.8897, lon: 12.4930),
+  samplePhoto('f-3', dayId: 'd-1', takenAt: DateTime(2027, 4, 10, 11, 15), lat: 41.8936, lon: 12.4868),
+  samplePhoto('f-4', dayId: 'd-2', stopId: 's-6', takenAt: DateTime(2027, 4, 11, 14, 20), lat: 41.9113, lon: 12.4797),
+  samplePhoto('f-5', dayId: 'd-2', stopId: 's-6', takenAt: DateTime(2027, 4, 11, 14, 31), isVideo: true, lat: 41.9110, lon: 12.4790),
 ]);
 
 Future<FakeTripsRepository> openPhotos(WidgetTester tester, {TripPhotos? album, FakePhotosPlatform? platform, FakeDocumentsPlatform? documents}) async {
@@ -141,5 +144,56 @@ void main() {
 
     expect(trips.photoUploads, [('t-roma', 'IMG_1.jpg', 5), ('t-roma', 'IMG_3.jpg', 8)]);
     expect(find.text('1 file supera i 0 MB e non è stato caricato.'), findsOneWidget);
+  });
+
+  testWidgets('M22: senza rete le foto vanno in coda e partono con "Invia ora"', (tester) async {
+    final platform = FakePhotosPlatform(picked: [
+      (name: 'IMG_1.jpg', bytes: transparentPng, modifiedAt: DateTime(2027, 4, 10, 9)),
+      (name: 'VID_2.mp4', bytes: List.filled(8, 1), modifiedAt: null),
+    ]);
+    final trips = await openPhotos(tester, album: const TripPhotos(available: true), platform: platform);
+    trips.photoUploadError = ApiException('Nessuna connessione');
+
+    await tester.tap(find.byKey(const Key('upload-photos')));
+    await tester.pumpAndSettle();
+    expect(find.text('2 foto in coda: partiranno appena torna la rete.'), findsOneWidget);
+    expect(find.text('2 foto in attesa di invio'), findsOneWidget);
+    expect(find.byIcon(Icons.videocam_outlined), findsOneWidget);
+    expect(trips.photoUploads, isEmpty);
+
+    // Torna la rete (o Immich risponde di nuovo).
+    trips.photoUploadError = null;
+    await tester.tap(find.byKey(const Key('send-pending-photos')));
+    await tester.pumpAndSettle();
+    expect(trips.photoUploads, [('t-roma', 'IMG_1.jpg', transparentPng.length), ('t-roma', 'VID_2.mp4', 8)]);
+    expect(find.byKey(const Key('pending-photos')), findsNothing);
+  });
+
+  testWidgets('M22: una foto rifiutata dal server non blocca la coda', (tester) async {
+    final platform = FakePhotosPlatform(picked: [(name: 'IMG_1.jpg', bytes: List.filled(5, 1), modifiedAt: null)]);
+    final trips = await openPhotos(tester, album: const TripPhotos(available: true), platform: platform);
+    trips.photoUploadError = ApiException('Nessuna connessione');
+    await tester.tap(find.byKey(const Key('upload-photos')));
+    await tester.pumpAndSettle();
+    expect(find.text('1 foto in attesa di invio'), findsOneWidget);
+
+    trips.photoUploadError = ApiException('Si possono caricare solo foto e video.', statusCode: 400);
+    await tester.tap(find.byKey(const Key('send-pending-photos')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pending-photos')), findsNothing);
+    expect(find.textContaining('Si possono caricare solo foto e video.'), findsOneWidget);
+  });
+
+  testWidgets('M22: le foto con la posizione si vedono sulla mappa e si aprono', (tester) async {
+    await openPhotos(tester);
+
+    await tester.tap(find.text('Mappa'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PhotoMap), findsOneWidget);
+    expect(find.text('1 foto senza posizione non è sulla mappa.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('photo-map-f-3')));
+    await tester.pumpAndSettle();
+    expect(find.text('sab 10 apr, 11:15'), findsOneWidget);
   });
 }

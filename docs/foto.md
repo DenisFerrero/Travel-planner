@@ -14,15 +14,21 @@ Le foto sono facoltative: finché non si configurano, la scheda **Foto** non com
 - Dall'app si caricano foto e video (fino a 25 MB l'uno). Chi usa l'app Immich può anche aggiungere le foto
   direttamente all'album condiviso: compaiono comunque in Travel Planner.
 - Giornata e tappa si ricavano da data, ora e posizione dello scatto, che Immich legge dai metadati: una foto va
-  sulla tappa più vicina della giornata se è entro 300 m, altrimenti resta nella giornata.
+  sulla tappa più vicina della giornata se è entro 300 m, altrimenti resta nella giornata. Le foto con la
+  posizione si vedono anche sulla mappa.
+- Senza rete (o con Immich che non risponde) le foto scelte nell'app restano in coda sul telefono, nella cartella
+  privata dell'app, e partono al ritorno della rete.
 - Le miniature passano dall'API con link firmati: chi non partecipa al viaggio non le vede, e Immich non deve
   essere raggiungibile da internet (serve solo per aprire l'album nel browser o nell'app Immich).
-- Partecipanti senza account Immich vedono comunque le foto nell'app di Travel Planner.
+- Partecipanti senza account Immich vedono comunque le foto nell'app di Travel Planner. Chi viene aggiunto al
+  viaggio riceve l'album alla prima apertura successiva delle foto.
 
 !!! note "Posizione delle foto caricate da Android"
-    Quando l'app sceglie le foto dalla galleria, Android può togliere la posizione GPS dai metadati: quelle foto
-    finiscono nella giornata giusta ma non sulla tappa. Le foto salvate dal backup dell'app Immich e aggiunte
-    all'album la mantengono.
+    Android toglie la posizione GPS dalle foto lette da un'app che non ha il permesso *ACCESS_MEDIA_LOCATION*.
+    La prima volta che si aggiungono foto l'app lo chiede (Android lo presenta come accesso a foto e video): con
+    il permesso legge il file originale (`MediaStore.setRequireOriginal`) e la foto finisce sulla tappa; negato
+    il permesso, la foto si carica comunque ma resta nella giornata. Le foto salvate dal backup dell'app Immich
+    e aggiunte all'album mantengono sempre la posizione.
 
 ## Installazione
 
@@ -48,7 +54,26 @@ Le foto sono facoltative: finché non si configurano, la scheda **Foto** non com
 5. `infra/scripts/deploy.sh` per riavviare l'API.
 
 In sviluppo le stesse impostazioni sono `Photos__Enabled`, `Photos__BaseUrl`, `Photos__PublicUrl` e
-`Photos__ApiKey`.
+`Photos__ApiKey`; Immich di sviluppo si prepara in un passo solo (vedi sotto).
+
+## Immich in sviluppo
+
+Il compose di sviluppo ha Immich (v3.4.2, senza machine learning) nel profilo `photos`, su
+<http://localhost:2283>:
+
+```bash
+docker compose -f infra/docker-compose.dev.yml --env-file infra/.env --profile photos up -d
+infra/scripts/immich-dev.sh        # poi riavviare l'API
+```
+
+Lo script crea l'amministratore di Immich, che fa da utente di servizio (`viaggi@travelplanner.local`), un utente
+Immich per ogni email del database di sviluppo (o per quelle passate come argomenti), una chiave API, e salva
+`Photos:Enabled`, `Photos:BaseUrl` e `Photos:ApiKey` nei **segreti utente** dell'API (`dotnet user-secrets list
+--project backend/src/TravelPlanner.Api`), fuori dal repository. Si può rilanciare: la chiave viene sostituita.
+La password di tutti gli utenti Immich di sviluppo è `travelplanner-dev`. Le foto stanno in
+`infra/data/immich/library`, il database di Immich in un volume Docker (`immich-db`).
+
+Per tornare senza foto: `dotnet user-secrets remove Photos:Enabled --project backend/src/TravelPlanner.Api`.
 
 ## Backup
 

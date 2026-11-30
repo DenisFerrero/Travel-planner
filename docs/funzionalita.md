@@ -67,10 +67,22 @@ Le foto finiscono in un album Immich condiviso con i partecipanti che hanno un a
 email: da lì si vedono anche nelle app di Immich, e chi usa il backup di Immich può aggiungerle direttamente
 all'album.
 
+- **Mappa**: il pulsante accanto ad *Apri in Immich* mostra sulla mappa le foto con la posizione dello scatto;
+  toccandone una si apre a tutto schermo.
+- **Senza rete**: le foto scelte restano sul telefono, in attesa di invio (si vedono in cima alla scheda), e
+  partono da sole al ritorno della rete; *Invia ora* riprova subito, per esempio dopo che Immich è tornato
+  disponibile. Una foto rifiutata dal server (formato non ammesso, troppo grande) si scarta e viene segnalata.
+- **Posizione**: su Android l'app chiede il permesso di leggere la posizione delle foto, così quelle scelte dalla
+  galleria finiscono sulla tappa giusta. Senza permesso si caricano lo stesso, solo nella giornata.
+
 <div class="phones" markdown>
 <figure markdown>
 ![Foto del viaggio](screens/photos_mobile.png){ .screen }
 <figcaption>Foto per giornata e tappa</figcaption>
+</figure>
+<figure markdown>
+![Mappa delle foto](screens/photos_map_mobile.png){ .screen }
+<figcaption>Le foto sulla mappa</figcaption>
 </figure>
 </div>
 
