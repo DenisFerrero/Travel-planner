@@ -32,6 +32,12 @@ public enum NotificationKind
 
     /// <summary>Sei incaricato di una voce delle liste (da fare o bagagli).</summary>
     ChecklistAssigned,
+
+    /// <summary>Le spese hanno appena superato il 90% del budget previsto (importo: il budget del gruppo).</summary>
+    BudgetAlmostReached,
+
+    /// <summary>Le spese hanno appena superato il budget previsto (importo: il budget del gruppo).</summary>
+    BudgetExceeded,
 }
 
 /// <summary>

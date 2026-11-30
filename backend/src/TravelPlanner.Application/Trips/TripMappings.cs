@@ -29,7 +29,8 @@ public static class TripMappings
         trip.Lodgings.OrderBy(l => l.CheckIn).Select(ToDto).ToList(),
         expenses,
         attachments,
-        checklist);
+        checklist,
+        trip.Budget);
 
     public static LodgingDto ToDto(this Lodging l) =>
         new(l.Id, l.PlaceId, l.Name, l.Location.Y, l.Location.X, l.Address, l.CheckIn, l.Nights, l.CheckOut, l.Notes);

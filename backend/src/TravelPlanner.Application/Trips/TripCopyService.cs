@@ -48,6 +48,7 @@ public class TripCopyService(IAppDbContext db, TripService trips, TripMutator mu
             EndDate = source.EndDate.AddDays(offset),
             TimeZone = source.TimeZone,
             Currency = source.Currency,
+            Budget = source.Budget is { } budget ? budget with { Categories = [.. budget.Categories] } : null,
             CreatedAt = now,
             UpdatedAt = now,
         };

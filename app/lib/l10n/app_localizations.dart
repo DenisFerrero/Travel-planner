@@ -3675,6 +3675,150 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'{actor} ti ha affidato “{subject}”'**
   String notifChecklistAssigned(String actor, String subject);
+
+  /// No description provided for @linkConnect.
+  ///
+  /// In it, this message translates to:
+  /// **'Collega'**
+  String get linkConnect;
+
+  /// No description provided for @budgetPlanTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Budget previsto'**
+  String get budgetPlanTitle;
+
+  /// No description provided for @budgetPlanSet.
+  ///
+  /// In it, this message translates to:
+  /// **'Fissa un budget'**
+  String get budgetPlanSet;
+
+  /// No description provided for @budgetPlanEdit.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica il budget'**
+  String get budgetPlanEdit;
+
+  /// No description provided for @budgetPlanHelp.
+  ///
+  /// In it, this message translates to:
+  /// **'Quanto pensate di spendere, deciso insieme prima di partire. Si confronta con le spese man mano che arrivano.'**
+  String get budgetPlanHelp;
+
+  /// No description provided for @budgetPlanForGroup.
+  ///
+  /// In it, this message translates to:
+  /// **'Per il gruppo'**
+  String get budgetPlanForGroup;
+
+  /// No description provided for @budgetPlanForPerson.
+  ///
+  /// In it, this message translates to:
+  /// **'A persona'**
+  String get budgetPlanForPerson;
+
+  /// No description provided for @budgetPlanTotal.
+  ///
+  /// In it, this message translates to:
+  /// **'Totale'**
+  String get budgetPlanTotal;
+
+  /// No description provided for @budgetPlanByCategory.
+  ///
+  /// In it, this message translates to:
+  /// **'Per categoria'**
+  String get budgetPlanByCategory;
+
+  /// No description provided for @budgetPlanByCategoryHelp.
+  ///
+  /// In it, this message translates to:
+  /// **'Facoltativo. Senza totale, il budget è la somma delle categorie.'**
+  String get budgetPlanByCategoryHelp;
+
+  /// No description provided for @budgetPlanRemove.
+  ///
+  /// In it, this message translates to:
+  /// **'Togli il budget'**
+  String get budgetPlanRemove;
+
+  /// No description provided for @budgetPlanErrAmount.
+  ///
+  /// In it, this message translates to:
+  /// **'Gli importi devono essere maggiori di zero, con al massimo due decimali.'**
+  String get budgetPlanErrAmount;
+
+  /// No description provided for @budgetPlanErrEmpty.
+  ///
+  /// In it, this message translates to:
+  /// **'Indica il totale o almeno una categoria.'**
+  String get budgetPlanErrEmpty;
+
+  /// No description provided for @budgetPlanGroupNote.
+  ///
+  /// In it, this message translates to:
+  /// **'Per il gruppo'**
+  String get budgetPlanGroupNote;
+
+  /// No description provided for @budgetPlanPerPersonNote.
+  ///
+  /// In it, this message translates to:
+  /// **'{amount} a persona, {count, plural, =1{1 persona} other{{count} persone}}'**
+  String budgetPlanPerPersonNote(String amount, int count);
+
+  /// No description provided for @budgetPlanGroupEquivalent.
+  ///
+  /// In it, this message translates to:
+  /// **'{amount} per il gruppo ({count} persone)'**
+  String budgetPlanGroupEquivalent(String amount, int count);
+
+  /// No description provided for @budgetPlanPersonEquivalent.
+  ///
+  /// In it, this message translates to:
+  /// **'{amount} a persona'**
+  String budgetPlanPersonEquivalent(String amount);
+
+  /// No description provided for @budgetPlanSpentOf.
+  ///
+  /// In it, this message translates to:
+  /// **'Speso {spent} di {planned}'**
+  String budgetPlanSpentOf(String spent, String planned);
+
+  /// No description provided for @budgetPlanLeft.
+  ///
+  /// In it, this message translates to:
+  /// **'Restano {amount}'**
+  String budgetPlanLeft(String amount);
+
+  /// No description provided for @budgetPlanOver.
+  ///
+  /// In it, this message translates to:
+  /// **'Sforato di {amount}'**
+  String budgetPlanOver(String amount);
+
+  /// No description provided for @budgetPlanForecast.
+  ///
+  /// In it, this message translates to:
+  /// **'A questo ritmo, {amount} a fine viaggio'**
+  String budgetPlanForecast(String amount);
+
+  /// No description provided for @offlineEditBudget.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica del budget'**
+  String get offlineEditBudget;
+
+  /// No description provided for @notifBudgetAlmostReached.
+  ///
+  /// In it, this message translates to:
+  /// **'Le spese hanno superato il 90% del budget ({amount})'**
+  String notifBudgetAlmostReached(String amount);
+
+  /// No description provided for @notifBudgetExceeded.
+  ///
+  /// In it, this message translates to:
+  /// **'Le spese hanno superato il budget ({amount})'**
+  String notifBudgetExceeded(String amount);
 }
 
 class _AppLocalizationsDelegate
