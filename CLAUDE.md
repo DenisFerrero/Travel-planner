@@ -18,6 +18,8 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   posizione) sul ramo `feature/m29-spostamenti`, da unire.
 - M30 cambi delle valute proposti dalla BCE (e promemoria degli spostamenti solo a chi viaggia) sul ramo
   `feature/m30-cambi`, da unire.
+- M31 importare i luoghi (Google Takeout JSON/CSV, KML/KMZ, GPX, con anteprima e doppioni) sul ramo
+  `feature/m31-importa-luoghi`, da unire.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.

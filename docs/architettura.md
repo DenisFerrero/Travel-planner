@@ -59,6 +59,11 @@ passa a stime dichiarate come tali e riprova da sola; la ricerca dei luoghi ripi
 viaggio), raggruppa le giornate per zona e chiede a `IWeatherProvider` (Open-Meteo) un intervallo di date per
 zona, con cache in memoria. L'app tiene la risposta nella cache offline come le altre letture.
 
+**Importazione dei luoghi.** `PlaceFileReader` legge GeoJSON e CSV di Google Takeout, KML/KMZ e GPX (XML senza
+DTD, al massimo 10 MB e 2000 luoghi); `PlaceImportService` cerca con Photon i nomi senza coordinate (al massimo 50
+per file) e segna i doppioni. L'anteprima (`POST /api/places/import/preview`) non salva nulla e il server non tiene
+stato: l'app rimanda i luoghi scelti a `POST /api/places/import`.
+
 **Cambi.** `ExchangeRateService` risponde a `GET /api/exchange-rates?from=&to=&date=` con il cambio dai file XML
 ufficiali della BCE (`IEcbRatesSource`): scarica il file più piccolo che contiene la data (ultimo giorno, ultimi 90
 giorni o storico completo, di cui tiene solo la settimana intorno alla data), salva i giorni mancanti nella tabella
