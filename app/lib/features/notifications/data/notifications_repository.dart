@@ -14,6 +14,7 @@ enum NotificationKind {
   expenseAdded('ExpenseAdded'),
   expenseChanged('ExpenseChanged'),
   expenseDeleted('ExpenseDeleted'),
+  settlementAdded('SettlementAdded'),
   attachmentAdded('AttachmentAdded'),
   tripDeleted('TripDeleted');
 

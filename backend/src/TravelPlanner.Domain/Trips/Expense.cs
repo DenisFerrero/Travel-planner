@@ -10,6 +10,12 @@ public enum ExpenseCategory
     Tickets,
     Shopping,
     Other,
+
+    /// <summary>
+    /// Rimborso tra partecipanti: chi paga dà l'importo all'unica persona indicata in <see cref="Expense.SplitBetween"/>.
+    /// Conta nei saldi ma non nel totale speso.
+    /// </summary>
+    Settlement,
 }
 
 /// <summary>

@@ -1641,6 +1641,69 @@ class AppLocalizationsEn extends AppLocalizations {
   String get budgetGivesTo => ' pays ';
 
   @override
+  String get expenseSettlement => 'Reimbursement';
+
+  @override
+  String get budgetClosed => 'Accounts closed';
+
+  @override
+  String get budgetClosedHint => 'All reimbursements have been marked as paid.';
+
+  @override
+  String get budgetReimbursements => 'Recorded reimbursements';
+
+  @override
+  String get settleOne => 'Mark as paid';
+
+  @override
+  String get settleAll => 'Mark all';
+
+  @override
+  String get settleOneTitle => 'Mark as paid?';
+
+  @override
+  String get settleAllTitle => 'Mark all as paid?';
+
+  @override
+  String settleLine(String from, String amount, String to) {
+    return '$from gave $amount to $to';
+  }
+
+  @override
+  String get settleHint =>
+      'The reimbursement counts in the balances (not in the total spent) and can be undone.';
+
+  @override
+  String get settleConfirm => 'Mark as paid';
+
+  @override
+  String settleDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reimbursements recorded',
+      one: 'Reimbursement recorded',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settlementDescription(String from, String to) {
+    return 'Reimbursement from $from to $to';
+  }
+
+  @override
+  String get settleUndo => 'Undo reimbursement';
+
+  @override
+  String get settleUndoTitle => 'Undo the reimbursement?';
+
+  @override
+  String notifSettlementAdded(String actor, String subject, String amount) {
+    return '$actor marked as paid: $subject ($amount)';
+  }
+
+  @override
   String get docWholeTripGroup => 'Whole trip';
 
   @override

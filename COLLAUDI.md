@@ -203,6 +203,18 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
   altro viaggio condiviso. Atteso: B riceve le quattro notifiche; quelle del viaggio eliminato non aprono nulla.
 - [ ] **C-165 Offline.** B in modalità aereo. Atteso: nessun errore; al ritorno della rete il numero si aggiorna.
 
+## 19. Saldi e rimborsi 👥
+
+- [ ] **C-170 Segnare un rimborso.** Con conti da pareggiare, A segna "B dà X a A" come pagato.
+  Atteso: il pagamento sparisce da "Per pareggiare", compare in "Rimborsi segnati"; totale e categorie invariati;
+  B riceve la notifica.
+- [ ] **C-171 Segna tutti.** Atteso: tutti i saldi a zero e "Conti chiusi".
+- [ ] **C-172 Annullare.** Annullare un rimborso. Atteso: il pagamento torna da pareggiare.
+- [ ] **C-173 Offline.** Segnare un rimborso in modalità aereo e riattivare la rete. Atteso: parte con la coda e
+  gli altri lo vedono.
+- [ ] **C-174 Ex partecipante.** Con un debito di chi ha lasciato il viaggio. Atteso: il pagamento resta indicato
+  ma senza pulsante per segnarlo.
+
 ---
 
 ## Esiti

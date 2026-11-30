@@ -130,6 +130,10 @@ L'app conserva sul dispositivo i viaggi aperti e quelli in programma. Senza rete
 
 Spese con categoria, valuta (con il cambio), chi ha pagato e tra chi si divide; il riepilogo calcola i saldi e i
 pagamenti che pareggiano i conti, anche offline. Chi usa Tricount può collegare il tricount del gruppo.
+
+Quando qualcuno restituisce i soldi, il pagamento si **segna come pagato** (uno alla volta o *Segna tutti*): diventa
+un rimborso che conta nei saldi ma non nel totale speso, compare tra i *Rimborsi segnati* e si può annullare.
+Quando nessuno deve più niente il riepilogo mostra **Conti chiusi**. Chi riceve o fa il rimborso riceve una notifica.
 Biglietti e prenotazioni (PDF, immagini, testo, fino a 20 MB) si caricano e si collegano a giornate, tappe,
 pernottamenti o spese.
 
@@ -159,6 +163,10 @@ spesa (si può anche non allegarla).
 <figure markdown>
 ![Spese](screens/budget_mobile.png){ .screen }
 <figcaption>Riepilogo delle spese</figcaption>
+</figure>
+<figure markdown>
+![Conti chiusi](screens/budget_closed_mobile.png){ .screen }
+<figcaption>Rimborsi segnati e conti chiusi</figcaption>
 </figure>
 <figure markdown>
 ![Nuova spesa](screens/expense_dialog_mobile.png){ .screen }
