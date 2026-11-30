@@ -171,16 +171,19 @@ bool mayBeInProgress(TripSummary trip, DateTime now) {
 /// Contenuto del widget in [now]: la giornata del viaggio in corso (come la scheda "Oggi"), altrimenti il prossimo
 /// viaggio, altrimenti un invito ad aprire l'app.
 HomeWidgetEntry homeWidgetEntryAt(List<TripSummary> summaries, List<Trip> trips, DateTime now) {
+  final today = <HomeWidgetEntry>[];
   for (final trip in [...trips]..sort((a, b) => a.startDate.compareTo(b.startDate))) {
     final local = tripLocalNow(trip.timeZone, now);
     final day = trip.days.where((d) => d.date == local.date).firstOrNull;
-    if (day != null) return _todayEntry(trip, day, local.minute, now);
+    if (day != null) today.add(_todayEntry(trip, day, local.minute, now));
   }
+  // Con più viaggi in corso conta quello con qualcosa da fare (un orario), non una giornata libera o finita.
+  if (today.isNotEmpty) return today.where((e) => e.time != null).firstOrNull ?? today.first;
 
-  final today = DateTime(now.toLocal().year, now.toLocal().month, now.toLocal().day);
-  final next = (summaries.where((s) => s.startDate.isAfter(today)).toList()..sort((a, b) => a.startDate.compareTo(b.startDate))).firstOrNull;
+  final date = DateTime(now.toLocal().year, now.toLocal().month, now.toLocal().day);
+  final next = (summaries.where((s) => s.startDate.isAfter(date)).toList()..sort((a, b) => a.startDate.compareTo(b.startDate))).firstOrNull;
   if (next != null) {
-    final days = next.startDate.difference(today).inDays;
+    final days = next.startDate.difference(date).inDays;
     return HomeWidgetEntry(
       from: now,
       caption: l10n.widgetNextTrip,
@@ -268,7 +271,7 @@ HomeWidgetEntry _todayEntry(Trip trip, TripDay day, int minute, DateTime now) {
         // Senza tratta (prima tappa senza punto di partenza) l'ora è quella d'arrivo.
         timeLabel: leaving && leg != null ? l10n.widgetTimeLeave : l10n.widgetTimeArrive,
         route: route,
-        accent: leaving,
+        accent: leaving && leg != null,
       );
   }
 }

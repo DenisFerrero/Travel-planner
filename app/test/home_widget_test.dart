@@ -9,6 +9,7 @@ import 'package:travel_planner/features/home_widget/home_widget_data.dart';
 import 'package:travel_planner/features/home_widget/home_widget_store.dart';
 import 'package:travel_planner/features/notifications/application/device_notifications.dart';
 import 'package:travel_planner/features/notifications/device/device_state.dart';
+import 'package:travel_planner/features/trips/data/trip_models.dart';
 import 'package:travel_planner/features/trips/application/trip_today.dart';
 
 import 'device_notifications_test.dart' show FakeBackgroundSession, FakeScheduler;
@@ -68,6 +69,28 @@ void main() {
       expect(snapshot.entryAt(_rome(16, 0)).title, 'Tappe di oggi finite');
       // A mezzanotte la giornata dopo, con la sua prima tappa.
       expect(snapshot.entryAt(_rome(7, 0, day: 11)).title, 'Musei Vaticani');
+    });
+
+    test('con due viaggi in corso vince quello con tappe, non la giornata libera', () async {
+      final trips = FakeTripsRepository();
+      final roma = await trips.get('t-roma');
+      // Un viaggio iniziato prima, con oggi una giornata senza tappe: in testa all'elenco ma senza niente da fare.
+      final free = Trip(
+        id: 't-libero',
+        name: 'Weekend lungo',
+        startDate: DateTime(2027, 4, 9),
+        endDate: DateTime(2027, 4, 10),
+        timeZone: 'Europe/Rome',
+        currency: 'EUR',
+        role: TripRole.owner,
+        version: 1,
+        members: const [],
+        days: [TripDay(id: 'd-libero', date: DateTime(2027, 4, 10), startTime: '09:00', stops: const [])],
+      );
+      final entry = homeWidgetEntryAt(await trips.list(), [free, roma], _rome(9, 30));
+      expect((entry.caption, entry.title), ('Roma in primavera, Roma antica', 'Colosseo'));
+      // Senza tappe da nessuna parte resta la giornata libera del primo.
+      expect(homeWidgetEntryAt(const [], [free], _rome(9, 30)).caption, 'Weekend lungo');
     });
 
     test('le voci cambiano solo quando cambia qualcosa e il widget sceglie quella del momento', () async {
