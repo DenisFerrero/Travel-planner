@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/config.dart';
 import 'auth_models.dart';
 
 /// Chiamate agli endpoint di autenticazione (senza l'interceptor di refresh).
@@ -10,11 +11,15 @@ class AuthRepository {
 
   final Dio _dio;
 
-  Future<void> requestOtp(String email) => callApi(() => _dio.post('/api/auth/otp/request', data: {'email': email}));
+  /// Pagina che avvia l'accesso con Authelia: l'API rimanda il browser alla pagina di accesso.
+  Uri loginUrl({String? returnUrl}) => Uri.parse('$apiBaseUrl/api/auth/oidc/start').replace(queryParameters: {
+        'target': kIsWeb ? 'web' : 'android',
+        'returnUrl': ?returnUrl,
+      });
 
-  Future<AuthSession> verifyOtp(String email, String code) async {
-    final response = await callApi(() => _dio.post('/api/auth/otp/verify', data: {
-          'email': email,
+  /// Scambia il codice monouso ricevuto al ritorno da Authelia con i token dell'app.
+  Future<AuthSession> exchange(String code) async {
+    final response = await callApi(() => _dio.post('/api/auth/oidc/exchange', data: {
           'code': code,
           'device': _deviceName,
           'useCookie': kIsWeb,

@@ -5,6 +5,7 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/offline/offline_store.dart';
 import '../data/auth_models.dart';
 import '../data/auth_repository.dart';
+import '../data/login_browser.dart';
 import '../data/token_storage.dart';
 
 sealed class AuthState {
@@ -17,7 +18,10 @@ class AuthRestoring extends AuthState {
 }
 
 class Unauthenticated extends AuthState {
-  const Unauthenticated();
+  const Unauthenticated({this.error});
+
+  /// Motivo dell'ultimo accesso non riuscito, mostrato nella schermata di accesso.
+  final LoginError? error;
 }
 
 class Authenticated extends AuthState {
@@ -46,16 +50,39 @@ class AuthController extends Notifier<AuthState> {
   /// Utente dell'ultima sessione, per aprire l'app anche senza rete.
   static const _userKey = 'auth:user';
 
+  LoginBrowser get _browser => ref.read(loginBrowserProvider);
+
   @override
   AuthState build() {
-    Future.microtask(refreshSession);
+    Future.microtask(_start);
     return const AuthRestoring();
   }
 
-  Future<void> requestOtp(String email) => _repository.requestOtp(email);
+  /// All'avvio: ritorno da Authelia (web, stessa scheda) oppure ripresa della sessione salvata.
+  Future<void> _start() async {
+    final back = _browser.takePendingReturn();
+    if (back != null) return _completeLogin(back);
+    await refreshSession();
+  }
 
-  Future<void> verifyOtp(String email, String code) async {
-    await _apply(await _repository.verifyOtp(email, code));
+  /// Accesso con Authelia nel browser di sistema. Sul web la pagina passa ad Authelia e il seguito avviene al
+  /// ritorno ([_start]); nell'app Android si attende qui il ritorno.
+  Future<void> signIn() async {
+    final back = await _browser.open(_repository.loginUrl(returnUrl: _browser.returnUrl));
+    if (back != null) await _completeLogin(back);
+  }
+
+  Future<void> _completeLogin(Uri back) async {
+    final code = back.queryParameters['login_code'];
+    if (code == null) {
+      state = Unauthenticated(error: LoginError.fromQuery(back.queryParameters['login_error']));
+      return;
+    }
+    try {
+      await _apply(await _repository.exchange(code));
+    } on ApiException catch (e) {
+      state = Unauthenticated(error: e.statusCode == null ? LoginError.network : LoginError.expired);
+    }
   }
 
   /// Rinnova la sessione con il refresh token. Richieste concorrenti condividono lo stesso rinnovo,

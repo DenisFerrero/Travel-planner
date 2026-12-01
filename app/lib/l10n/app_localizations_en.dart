@@ -181,56 +181,51 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginTagline => 'Places, days and routes in a single plan.';
 
   @override
-  String get loginInvalidEmail =>
-      'Enter a valid email address, for example name@example.com.';
-
-  @override
-  String get loginCodeLength => 'The code has 6 digits.';
-
-  @override
   String get loginTitle => 'Sign in';
 
   @override
-  String get loginCheckMail => 'Check your email';
-
-  @override
-  String get loginEmailHint =>
-      'Enter your account email: we\'ll send you a sign-in code.';
-
-  @override
-  String loginCodeHint(String email) {
-    return 'If $email is registered, you\'ll get a 6-digit code. The code expires in 10 minutes.';
-  }
-
-  @override
-  String get fieldEmail => 'Email';
-
-  @override
-  String get loginCodeField => 'Code';
-
-  @override
-  String get loginSendCode => 'Send code';
+  String get loginHint =>
+      'Sign in with your Travel Planner account, the same one used for photos: the sign-in page opens and then you come back here.';
 
   @override
   String get loginInviteOnly =>
       'Accounts are created by the administrator. If you don\'t have one, ask for an invite.';
 
   @override
-  String loginResendIn(int seconds) {
-    return 'New code in $seconds s';
-  }
+  String get loginErrorUnauthorized =>
+      'Your account isn\'t enabled for Travel Planner. Ask the administrator to add you.';
 
   @override
-  String get loginResend => 'Send a new code';
+  String get loginErrorExpired => 'The sign-in expired. Try again.';
 
   @override
-  String get loginOtherEmail => 'Use another email';
+  String get loginErrorDisabled =>
+      'Your account has been blocked by the administrator.';
+
+  @override
+  String get loginErrorUnavailable =>
+      'The sign-in service isn\'t responding. Try again in a few minutes.';
+
+  @override
+  String get loginErrorFailed => 'Sign-in failed. Try again.';
+
+  @override
+  String get loginErrorNetwork =>
+      'Server unreachable. Check your connection and try again.';
+
+  @override
+  String get fieldEmail => 'Email';
 
   @override
   String get adminNever => 'Never';
 
   @override
-  String get adminAddUser => 'Add user';
+  String get adminManageUsers => 'Manage users';
+
+  @override
+  String adminUsersHint(String access, String admin) {
+    return 'Users and groups are managed on the users page: members of the “$access” group can sign in, members of “$admin” are administrators. An account appears here after its first sign-in. Blocking it here closes its sessions immediately.';
+  }
 
   @override
   String get fieldName => 'Name';
@@ -254,16 +249,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get roleAdmin => 'Administrator';
-
-  @override
-  String get adminAddUserHint =>
-      'They\'ll sign in with this email by receiving a code.';
-
-  @override
-  String get fieldNameOptional => 'Name (optional)';
-
-  @override
-  String get adminCanManage => 'Can add and deactivate users.';
 
   @override
   String get accountLogoutPendingTitle =>

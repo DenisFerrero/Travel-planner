@@ -346,59 +346,17 @@ abstract class AppLocalizations {
   /// **'Luoghi, giornate e percorsi in un unico piano.'**
   String get loginTagline;
 
-  /// No description provided for @loginInvalidEmail.
-  ///
-  /// In it, this message translates to:
-  /// **'Inserisci un indirizzo email valido, ad esempio nome@esempio.it.'**
-  String get loginInvalidEmail;
-
-  /// No description provided for @loginCodeLength.
-  ///
-  /// In it, this message translates to:
-  /// **'Il codice è composto da 6 cifre.'**
-  String get loginCodeLength;
-
   /// No description provided for @loginTitle.
   ///
   /// In it, this message translates to:
   /// **'Accedi'**
   String get loginTitle;
 
-  /// No description provided for @loginCheckMail.
+  /// No description provided for @loginHint.
   ///
   /// In it, this message translates to:
-  /// **'Controlla la posta'**
-  String get loginCheckMail;
-
-  /// No description provided for @loginEmailHint.
-  ///
-  /// In it, this message translates to:
-  /// **'Inserisci l\'email del tuo account: ti invieremo un codice di accesso.'**
-  String get loginEmailHint;
-
-  /// No description provided for @loginCodeHint.
-  ///
-  /// In it, this message translates to:
-  /// **'Se {email} è registrata, riceverai un codice di 6 cifre. Il codice scade tra 10 minuti.'**
-  String loginCodeHint(String email);
-
-  /// No description provided for @fieldEmail.
-  ///
-  /// In it, this message translates to:
-  /// **'Email'**
-  String get fieldEmail;
-
-  /// No description provided for @loginCodeField.
-  ///
-  /// In it, this message translates to:
-  /// **'Codice'**
-  String get loginCodeField;
-
-  /// No description provided for @loginSendCode.
-  ///
-  /// In it, this message translates to:
-  /// **'Invia codice'**
-  String get loginSendCode;
+  /// **'Entri con il tuo account di Travel Planner, lo stesso delle foto: si apre la pagina di accesso e poi torni qui.'**
+  String get loginHint;
 
   /// No description provided for @loginInviteOnly.
   ///
@@ -406,23 +364,47 @@ abstract class AppLocalizations {
   /// **'Gli account sono creati dall\'amministratore. Se non ne hai uno, chiedi un invito.'**
   String get loginInviteOnly;
 
-  /// No description provided for @loginResendIn.
+  /// No description provided for @loginErrorUnauthorized.
   ///
   /// In it, this message translates to:
-  /// **'Nuovo codice tra {seconds} s'**
-  String loginResendIn(int seconds);
+  /// **'Il tuo account non è abilitato a Travel Planner. Chiedi all\'amministratore di aggiungerti.'**
+  String get loginErrorUnauthorized;
 
-  /// No description provided for @loginResend.
+  /// No description provided for @loginErrorExpired.
   ///
   /// In it, this message translates to:
-  /// **'Invia un nuovo codice'**
-  String get loginResend;
+  /// **'L\'accesso è scaduto. Riprova.'**
+  String get loginErrorExpired;
 
-  /// No description provided for @loginOtherEmail.
+  /// No description provided for @loginErrorDisabled.
   ///
   /// In it, this message translates to:
-  /// **'Usa un\'altra email'**
-  String get loginOtherEmail;
+  /// **'Il tuo account è stato bloccato dall\'amministratore.'**
+  String get loginErrorDisabled;
+
+  /// No description provided for @loginErrorUnavailable.
+  ///
+  /// In it, this message translates to:
+  /// **'Il servizio di accesso non risponde. Riprova tra qualche minuto.'**
+  String get loginErrorUnavailable;
+
+  /// No description provided for @loginErrorFailed.
+  ///
+  /// In it, this message translates to:
+  /// **'Accesso non riuscito. Riprova.'**
+  String get loginErrorFailed;
+
+  /// No description provided for @loginErrorNetwork.
+  ///
+  /// In it, this message translates to:
+  /// **'Server non raggiungibile. Controlla la connessione e riprova.'**
+  String get loginErrorNetwork;
+
+  /// No description provided for @fieldEmail.
+  ///
+  /// In it, this message translates to:
+  /// **'Email'**
+  String get fieldEmail;
 
   /// No description provided for @adminNever.
   ///
@@ -430,11 +412,17 @@ abstract class AppLocalizations {
   /// **'Mai'**
   String get adminNever;
 
-  /// No description provided for @adminAddUser.
+  /// No description provided for @adminManageUsers.
   ///
   /// In it, this message translates to:
-  /// **'Aggiungi utente'**
-  String get adminAddUser;
+  /// **'Gestisci utenti'**
+  String get adminManageUsers;
+
+  /// No description provided for @adminUsersHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Utenti e gruppi si gestiscono nella pagina degli utenti: chi è nel gruppo «{access}» può entrare, chi è in «{admin}» è amministratore. Un account compare qui dopo il primo accesso. Bloccandolo qui le sue sessioni si chiudono subito.'**
+  String adminUsersHint(String access, String admin);
 
   /// No description provided for @fieldName.
   ///
@@ -477,24 +465,6 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Amministratore'**
   String get roleAdmin;
-
-  /// No description provided for @adminAddUserHint.
-  ///
-  /// In it, this message translates to:
-  /// **'La persona potrà accedere con questa email ricevendo un codice.'**
-  String get adminAddUserHint;
-
-  /// No description provided for @fieldNameOptional.
-  ///
-  /// In it, this message translates to:
-  /// **'Nome (facoltativo)'**
-  String get fieldNameOptional;
-
-  /// No description provided for @adminCanManage.
-  ///
-  /// In it, this message translates to:
-  /// **'Può aggiungere e disattivare utenti.'**
-  String get adminCanManage;
 
   /// No description provided for @accountLogoutPendingTitle.
   ///
