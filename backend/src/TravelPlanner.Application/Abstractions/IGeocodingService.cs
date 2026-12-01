@@ -30,4 +30,11 @@ public interface IGeocodingService
 
     /// <summary>Luogo o indirizzo più vicino alle coordinate (tocco sulla mappa).</summary>
     Task<GeocodingResult?> ReverseAsync(double latitude, double longitude, string? language = null, CancellationToken ct = default);
+
+    /// <summary>
+    /// Luoghi con almeno uno dei tag OSM indicati ("amenity:pharmacy") entro il raggio, dai più vicini. Photon conosce
+    /// solo gli oggetti con un nome.
+    /// </summary>
+    Task<IReadOnlyList<GeocodingResult>> NearbyAsync(double latitude, double longitude, int radiusMeters, IReadOnlyList<string> osmTags,
+        int limit, string? language = null, CancellationToken ct = default);
 }

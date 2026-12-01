@@ -229,6 +229,49 @@ public class PlaceTests(ApiFactory factory) : IClassFixture<ApiFactory>
         }
     }
 
+    [Fact]
+    public async Task Nearby_ReturnsPlacesByDistance_WithOpening()
+    {
+        var client = await factory.CreateUserClientAsync();
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await factory.CreateClient().GetAsync("/api/geocoding/nearby?lat=41.8902&lon=12.4922&category=cafes")).StatusCode);
+
+        // Il 10 aprile 2027 alle 21: il caffè (08-20) è chiuso; il bar a 2 km è fuori dal raggio predefinito.
+        var places = await client.GetFromJsonAsync<List<NearbyPlaceBody>>(
+            "/api/geocoding/nearby?lat=41.8902&lon=12.4922&category=Cafes&date=2027-04-10&minute=1260", ApiJson.Options);
+        var cafe = Assert.Single(places!);
+        Assert.Equal("Caffè del Colosseo", cafe.Name);
+        Assert.InRange(cafe.DistanceMeters, 50, 150);
+        Assert.Equal("afterClosing", cafe.Opening!.Status);
+        Assert.Equal(800, factory.Geocoding.LastNearby!.Value.Radius);
+        Assert.Contains("amenity:cafe", factory.Geocoding.LastNearby.Value.Tags);
+
+        // Categoria sconosciuta e raggio fuori misura, con i messaggi nella lingua della richiesta.
+        using var spanish = new HttpRequestMessage(HttpMethod.Get, "/api/geocoding/nearby?lat=41.89&lon=12.49&category=casinos");
+        spanish.Headers.AcceptLanguage.ParseAdd("es");
+        var unknown = await client.SendAsync(spanish);
+        Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
+        Assert.Contains("Categoría no prevista.", await unknown.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/geocoding/nearby?lat=41.89&lon=12.49&category=bars&radius=9000")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/geocoding/nearby?lat=41.89&lon=12.49&category=cafes&radius=9000")).StatusCode);
+
+        factory.Geocoding.Unavailable = true;
+        try
+        {
+            // Zona diversa da quella già in cache.
+            Assert.Equal(HttpStatusCode.ServiceUnavailable,
+                (await client.GetAsync("/api/geocoding/nearby?lat=45.07&lon=7.69&category=pharmacies")).StatusCode);
+        }
+        finally
+        {
+            factory.Geocoding.Unavailable = false;
+        }
+    }
+
+    private record NearbyPlaceBody(string? Name, double Latitude, double Longitude, int DistanceMeters, int WalkMinutes, OpeningBody? Opening);
+
+    private record OpeningBody(string Status);
+
     private record ValidationProblem(Dictionary<string, string[]> Errors);
 
     private record GeocodingResultBody(string Name, double Latitude, double Longitude, string? Address, string Category, string? OsmRef);

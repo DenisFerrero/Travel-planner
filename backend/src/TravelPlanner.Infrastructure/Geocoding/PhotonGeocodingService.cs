@@ -48,6 +48,15 @@ public class PhotonGeocodingService(HttpClient http, IOptions<GeocodingOptions> 
     public async Task<GeocodingResult?> ReverseAsync(double latitude, double longitude, string? language = null, CancellationToken ct = default) =>
         (await GetAsync($"reverse?lat={Format(latitude)}&lon={Format(longitude)}&limit=1", language, ct)).FirstOrDefault();
 
+    // "reverse" con raggio (in km) e più filtri osm_tag, che Photon combina in "o": risultati in ordine di distanza.
+    public async Task<IReadOnlyList<GeocodingResult>> NearbyAsync(double latitude, double longitude, int radiusMeters, IReadOnlyList<string> osmTags,
+        int limit, string? language = null, CancellationToken ct = default)
+    {
+        var url = $"reverse?lat={Format(latitude)}&lon={Format(longitude)}&radius={Format(radiusMeters / 1000.0)}&limit={limit}";
+        url += string.Concat(osmTags.Select(tag => $"&osm_tag={Uri.EscapeDataString(tag)}"));
+        return await GetAsync(url, language, ct);
+    }
+
     private async Task<IReadOnlyList<GeocodingResult>> GetAsync(string relativeUrl, string? language, CancellationToken ct)
     {
         var lang = string.IsNullOrEmpty(_options.Language) ? language : _options.Language;

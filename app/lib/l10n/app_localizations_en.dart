@@ -3546,4 +3546,149 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widgetTimeArrive => 'arrive';
+
+  @override
+  String get nearbyTitle => 'Nearby';
+
+  @override
+  String nearbyAround(String name) {
+    return 'Around $name';
+  }
+
+  @override
+  String nearbyAroundAt(String name, String date, String time) {
+    return 'Around $name, $date at $time';
+  }
+
+  @override
+  String get nearbyMyPosition => 'My location';
+
+  @override
+  String get nearbyMyPositionNow => 'Around you, right now';
+
+  @override
+  String get nearbyLocating => 'Finding your location…';
+
+  @override
+  String get nearbyLocationDenied =>
+      'Without location permission you can only search around stops and stays.';
+
+  @override
+  String get nearbyLocationOff => 'Location is turned off on this device.';
+
+  @override
+  String get nearbyLocationFailed => 'Couldn\'t find your location.';
+
+  @override
+  String get nearbyLocationNote =>
+      'Your location is read once for this search: it is never saved or shared.';
+
+  @override
+  String get nearbyOnlyOpen => 'Open only';
+
+  @override
+  String get nearbyOffline =>
+      'You\'re offline: searching for nearby places needs a connection.';
+
+  @override
+  String nearbyNone(String distance) {
+    return 'Nothing of this kind within $distance.';
+  }
+
+  @override
+  String get nearbyNoneOpen =>
+      'No place is known to be open: opening hours are known only for some places. Try without the filter.';
+
+  @override
+  String nearbyWalk(String distance, String minutes) {
+    return '$distance · $minutes min walk';
+  }
+
+  @override
+  String get nearbyOpen => 'Open';
+
+  @override
+  String nearbyOpenUntil(String time) {
+    return 'Open until $time';
+  }
+
+  @override
+  String nearbyOpensAt(String time) {
+    return 'Opens at $time';
+  }
+
+  @override
+  String get nearbyClosed => 'Closed';
+
+  @override
+  String get nearbyClosedToday => 'Closed all day';
+
+  @override
+  String get nearbyHoursUnknown => 'Hours unknown';
+
+  @override
+  String get nearbyAddStop => 'Add as stop';
+
+  @override
+  String nearbyAddStopAfter(String name) {
+    return 'Add after “$name”';
+  }
+
+  @override
+  String get nearbySave => 'Save to places';
+
+  @override
+  String nearbySaved(String name) {
+    return '“$name” saved to your places.';
+  }
+
+  @override
+  String nearbyStopAdded(String name) {
+    return '“$name” added to the day.';
+  }
+
+  @override
+  String get nearbyMore => 'More actions';
+
+  @override
+  String get nearbyCatRestaurants => 'Restaurants';
+
+  @override
+  String get nearbyCatCafes => 'Cafés and bars';
+
+  @override
+  String get nearbyCatIceCream => 'Ice cream';
+
+  @override
+  String get nearbyCatSupermarkets => 'Supermarkets';
+
+  @override
+  String get nearbyCatPharmacies => 'Pharmacies';
+
+  @override
+  String get nearbyCatToilets => 'Public toilets';
+
+  @override
+  String get nearbyCatAtms => 'Cash machines';
+
+  @override
+  String get nearbyCatTransit => 'Transit stops';
+
+  @override
+  String get nearbyCatParking => 'Parking';
+
+  @override
+  String get nearbyCatSights => 'Museums and sights';
+
+  @override
+  String get nearbyUnnamedToilet => 'Public toilet';
+
+  @override
+  String get nearbyUnnamedAtm => 'Cash machine';
+
+  @override
+  String get nearbyUnnamedParking => 'Car park';
+
+  @override
+  String get nearbyUnnamed => 'Unnamed';
 }

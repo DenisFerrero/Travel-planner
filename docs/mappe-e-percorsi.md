@@ -126,6 +126,29 @@ rispondere con i dati precedenti. Per tenerli aggiornati basta rilanciarlo, anch
 In sviluppo: `infra/scripts/build-geocoding.sh --compose infra/docker-compose.dev.yml torino` e l'API avviata con
 `Geocoding__PhotonBaseUrl=http://localhost:2322`.
 
+### Cosa c'è qui vicino
+
+La ricerca per categoria intorno a un punto ([Cosa c'è qui vicino](funzionalita.md#cosa-ce-qui-vicino)) usa lo
+stesso Photon (`reverse` con filtro sui tag OpenStreetMap, entro 800 m), chiamato dall'API; i risultati di una
+zona restano in memoria 15 minuti. Photon conosce però solo gli oggetti **con un nome**: va bene per ristoranti,
+bar, negozi, fermate e musei, ma trova pochi bagni pubblici, bancomat e parcheggi, che spesso non ne hanno. E
+l'istanza pubblica non ha gli orari di apertura (quella self-hosted sì).
+
+Per questo si può aggiungere l'[Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API), che interroga
+direttamente OpenStreetMap: con `NEARBY_OVERPASS_URL` impostata l'API la usa per bagni, bancomat e parcheggi
+(insieme a Photon) e al posto di Photon quando questo non risponde. Nel file `.env.production`:
+
+```bash
+NEARBY_OVERPASS_URL=https://overpass-api.de/api/interpreter   # vuota (predefinito) = solo Photon
+```
+
+L'istanza pubblica di Overpass è gratuita ma spesso satura (risposte 502/504 nelle ore di punta): l'API attende al
+massimo 12 secondi e, se non risponde, mostra comunque i risultati di Photon. Per un uso intenso conviene
+un'istanza propria ([immagine Docker](https://github.com/wiktorn/Overpass-API), importando lo stesso estratto
+della regione). A Overpass arrivano solo coordinate e tag cercati, mai nomi, utenti o viaggi.
+
+In sviluppo le impostazioni sono `Nearby__OverpassUrl`, `Nearby__Timeout` e `Nearby__CacheDuration`.
+
 ## Meteo
 
 Le previsioni delle giornate arrivano da [Open-Meteo](https://open-meteo.com), chiamato dall'API e non

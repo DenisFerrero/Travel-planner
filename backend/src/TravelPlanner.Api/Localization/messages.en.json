@@ -181,5 +181,8 @@
   "Il commento può avere al massimo 280 caratteri.": "The comment can be at most 280 characters long.",
   "Scegli una giornata del viaggio.": "Choose a day of the trip.",
   "Scrivi la voce del diario (massimo 2000 caratteri).": "Write the diary entry (at most 2000 characters).",
-  "Il diario di una giornata può avere al massimo {0} voci.": "A day's diary can have at most {0} entries."
+  "Il diario di una giornata può avere al massimo {0} voci.": "A day's diary can have at most {0} entries.",
+  "Categoria non prevista.": "Unknown category.",
+  "Il raggio deve essere tra 100 m e 3 km.": "The radius must be between 100 m and 3 km.",
+  "Indica giorno e ora insieme.": "Give the day and the time together."
 }
