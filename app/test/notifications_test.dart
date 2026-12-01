@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:travel_planner/features/notifications/application/notification_texts.dart';
 import 'package:travel_planner/features/notifications/data/notifications_repository.dart';
 
 import 'fake_realtime.dart';
@@ -43,6 +44,28 @@ void main() {
     expect(notifications.readRequests.single.tripId, 't-roma');
     expect(notifications.items.where((n) => !n.read), isEmpty);
     expect(find.byType(Badge), findsNothing);
+  });
+
+  testWidgets('l’avviso di pioggia dice quando e apre la giornata', (tester) async {
+    AppNotification rain(DateTime createdAt) => AppNotification(
+          id: 'n-rain', kind: NotificationKind.rainExpected, tripId: 't-roma', tripName: 'Roma in primavera', actorName: '',
+          subject: '2027-04-11', detail: '14:00', amountCents: 8500, count: 1, createdAt: createdAt, read: false,
+        );
+    final notifications = FakeNotificationsRepository()..items.add(rain(notificationsNow));
+    await pumpApp(tester, size: mobileSize, storage: FakeTokenStorage('refresh'), notifications: notifications);
+
+    // La sera prima è "domani", la mattina stessa "oggi".
+    expect(notificationText(rain(DateTime(2027, 4, 10, 19))), 'Pioggia prevista domani dalle 14:00: 1 tappa all’aperto');
+    expect(notificationText(rain(DateTime(2027, 4, 11, 7, 30))), 'Pioggia prevista oggi dalle 14:00: 1 tappa all’aperto');
+
+    await tester.tap(find.text('Notifiche'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pioggia prevista dom 11 apr dalle 14:00: 1 tappa all’aperto'), findsOneWidget);
+    expect(find.byIcon(Icons.umbrella_outlined), findsOneWidget);
+
+    await tester.tap(find.text('Pioggia prevista dom 11 apr dalle 14:00: 1 tappa all’aperto'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vaticano e Prati'), findsWidgets);
   });
 
   testWidgets('segna tutte come lette', (tester) async {

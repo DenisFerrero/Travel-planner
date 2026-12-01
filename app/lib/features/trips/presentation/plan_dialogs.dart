@@ -319,6 +319,7 @@ class _StopDialogState extends ConsumerState<_StopDialog> {
   late final _openingHours = TextEditingController(text: widget.stop.openingHours);
   late int _duration = widget.stop.durationMinutes;
   late String? _fixedTime = widget.stop.fixedTime;
+  late bool _outdoor = widget.stop.outdoor;
   var _busy = false;
   String? _error;
 
@@ -344,6 +345,7 @@ class _StopDialogState extends ConsumerState<_StopDialog> {
           fixedTime: _fixedTime,
           notes: _notes.text.trim(),
           openingHours: _openingHours.text.trim(),
+          outdoor: _outdoor,
           baseVersion: _baseVersion,
         ));
     if (!mounted) return;
@@ -402,7 +404,17 @@ class _StopDialogState extends ConsumerState<_StopDialog> {
             helperMaxLines: 4,
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
+        SwitchListTile(
+          key: const Key('stop-outdoor'),
+          contentPadding: EdgeInsets.zero,
+          secondary: const Icon(Icons.park_outlined),
+          title: Text(l10n.stopOutdoor),
+          subtitle: Text(l10n.stopOutdoorHint),
+          value: _outdoor,
+          onChanged: (value) => setState(() => _outdoor = value),
+        ),
+        const SizedBox(height: 8),
         TextField(controller: _notes, minLines: 2, maxLines: 5, decoration: InputDecoration(labelText: l10n.fieldNotes, hintText: l10n.stopNotesHint)),
       ],
     );

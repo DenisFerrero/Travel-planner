@@ -3676,4 +3676,97 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nearbyUnnamed => 'Unnamed';
+
+  @override
+  String weatherRainFrom(int count, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Rain from $time on $count outdoor stops',
+      one: 'Rain from $time on the outdoor stop',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String stopRain(int percent, String time) {
+    return 'Rain $percent% from $time';
+  }
+
+  @override
+  String get stopOutdoor => 'Outdoors';
+
+  @override
+  String get stopOutdoorHint =>
+      'Used for rain alerts. Parks and viewpoints already are.';
+
+  @override
+  String get rainSheetTitle => 'Rain expected';
+
+  @override
+  String get rainSheetStops => 'Outdoor stops in the rain';
+
+  @override
+  String get rainSheetDryDays => 'Nearby days without rain';
+
+  @override
+  String get rainSheetNoDryDays =>
+      'The forecast has no nearby days without rain. You can move single stops from their menu.';
+
+  @override
+  String rainSheetSource(String source) {
+    return 'Hourly forecast for the visiting hours, from $source';
+  }
+
+  @override
+  String get daySwap => 'Swap with another day';
+
+  @override
+  String get daySwapChoose => 'With which day?';
+
+  @override
+  String get daySwapTitle => 'Swap the days?';
+
+  @override
+  String daySwapBody(String from, String to) {
+    return 'The plan of $from moves to $to and vice versa: stops, title, notes and start time. Stays, transfers, diary and expenses keep their date.';
+  }
+
+  @override
+  String daySwapFixedTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count stops have a fixed time (bookings?): check that they also work on the other day.',
+      one: 'One stop has a fixed time (a booking?): check that it also works on the other day.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get daySwapConfirm => 'Swap';
+
+  @override
+  String get daySwapDone => 'Days swapped';
+
+  @override
+  String get daySwapEmpty => 'Free day';
+
+  @override
+  String get notifRainToday => 'today';
+
+  @override
+  String get notifRainTomorrow => 'tomorrow';
+
+  @override
+  String notifRainExpected(String when, String time, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count outdoor stops',
+      one: '1 outdoor stop',
+    );
+    return 'Rain expected $when from $time: $_temp0';
+  }
 }

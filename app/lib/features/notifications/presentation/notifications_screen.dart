@@ -168,6 +168,7 @@ class _NotificationTile extends StatelessWidget {
         NotificationKind.budgetAlmostReached || NotificationKind.budgetExceeded => Icons.savings_outlined,
         NotificationKind.proposalAdded || NotificationKind.proposalClosed => Icons.how_to_vote_outlined,
         NotificationKind.diaryAdded => Icons.auto_stories_outlined,
+        NotificationKind.rainExpected => Icons.umbrella_outlined,
       };
 
   /// "adesso", "12 min fa", "3 h fa", "ieri, 18:40", "sab 28 nov, 18:40".

@@ -275,6 +275,17 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/weather_$name.png'));
     });
 
+    goldenTest('pioggia e giornate vicine - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(forecast: sampleForecast));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(size == mobileSize ? '11' : 'dom 11 apr'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('day-rain-options')));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/rain_$name.png'));
+    });
+
     goldenTest('duplica viaggio - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
       await tester.tap(find.text('Roma in primavera'));
@@ -931,6 +942,15 @@ void main() {
       await tester.tap(find.text('Trattoria da Enzo'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_edit_stop_$name.png'));
+    });
+
+    goldenTest('pioggia scuro - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(forecast: sampleForecast), brightness: dark);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(size == mobileSize ? '11' : 'dom 11 apr'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_weather_$name.png'));
     });
 
     goldenTest('spese scuro - $name', (tester) async {

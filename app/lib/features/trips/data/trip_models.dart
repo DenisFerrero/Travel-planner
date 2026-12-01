@@ -494,6 +494,7 @@ class TripStop {
     this.leg,
     this.opening,
     this.visit,
+    this.outdoor = false,
   });
 
   final String id;
@@ -524,10 +525,14 @@ class TripStop {
   /// "Ci siamo stati", se il gruppo l'ha segnato.
   final StopVisit? visit;
 
+  /// All'aperto (la pioggia la rovina): scelto sulla tappa o ricavato dalla categoria (parchi e panorami).
+  final bool outdoor;
+
   TripStop withoutLeg() => TripStop(
         id: id, dayId: dayId, placeId: placeId, name: name, latitude: latitude, longitude: longitude, address: address, category: category,
         openingHours: openingHours, durationMinutes: durationMinutes, fixedTime: fixedTime, notes: notes, arrivalMinute: arrivalMinute,
         departureMinute: departureMinute, waitMinutes: waitMinutes, lateMinutes: lateMinutes, opening: opening, visit: visit,
+        outdoor: outdoor,
       );
 
   factory TripStop.fromJson(Map<String, dynamic> json) => TripStop(
@@ -550,6 +555,7 @@ class TripStop {
         leg: json['leg'] == null ? null : Leg.fromJson(json['leg'] as Map<String, dynamic>),
         opening: json['opening'] == null ? null : OpeningInfo.fromJson(json['opening'] as Map<String, dynamic>),
         visit: json['visit'] == null ? null : StopVisit.fromJson(json['visit'] as Map<String, dynamic>),
+        outdoor: json['outdoor'] as bool? ?? false,
       );
 }
 
