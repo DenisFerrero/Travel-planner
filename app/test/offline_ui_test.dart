@@ -110,6 +110,8 @@ void main() {
     await tester.tap(find.text('Account'));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Esci'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Esci'));
     await tester.pumpAndSettle();
     expect(find.text('Uscire senza inviare le modifiche?'), findsOneWidget);
