@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using TravelPlanner.Api.Auth;
 using TravelPlanner.Application.Photos;
+using TravelPlanner.Application.Trips;
 
 namespace TravelPlanner.Api.Endpoints;
 
@@ -25,6 +26,12 @@ public static class PhotoEndpoints
             .WithTags("Foto")
             .RequireAuthorization()
             .DisableAntiforgery();
+
+        // Galleria per persona o per giornata: impostazione del viaggio, la cambia chi può modificarlo.
+        app.MapPut("/api/trips/{id:guid}/photo-grouping", async (Guid id, PhotoGroupingInput body, ClaimsPrincipal user, TripService service, CancellationToken ct) =>
+                (await service.SetPhotoGroupingAsync(user.GetUserId(), id, body, ct)).ToHttpResult())
+            .WithTags("Foto")
+            .RequireAuthorization();
 
         // Link firmati restituiti dall'elenco: le immagini dell'app li aprono senza token.
         app.MapGet("/api/photos/{tripId:guid}/{photoId}/{size}", async (Guid tripId, string photoId, string size, long expires, string? signature,

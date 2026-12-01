@@ -10,6 +10,12 @@ public interface IFileStorage
 
     Task DeleteAsync(string key, CancellationToken ct = default);
 
+    /// <summary>
+    /// Sposta il file. Si può ripetere: se il file è già nella nuova posizione (spostamento interrotto prima di salvare
+    /// la nuova chiave) restituisce comunque true; false se non c'è né nella vecchia né nella nuova.
+    /// </summary>
+    Task<bool> MoveAsync(string fromKey, string toKey, CancellationToken ct = default);
+
     /// <summary>Elimina tutti i file con chiave che inizia con <paramref name="prefix"/> (es. tutti quelli di un viaggio).</summary>
     Task DeletePrefixAsync(string prefix, CancellationToken ct = default);
 }

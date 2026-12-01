@@ -43,8 +43,34 @@ public class LocalFileStorage(IOptions<StorageOptions> options) : IFileStorage
     {
         var path = PathOf(key);
         if (File.Exists(path))
+        {
             File.Delete(path);
+            RemoveEmptyFolders(Path.GetDirectoryName(path)!);
+        }
         return Task.CompletedTask;
+    }
+
+    public Task<bool> MoveAsync(string fromKey, string toKey, CancellationToken ct = default)
+    {
+        var from = PathOf(fromKey);
+        var to = PathOf(toKey);
+        if (!File.Exists(from))
+            return Task.FromResult(File.Exists(to));
+        Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+        File.Move(from, to, overwrite: true);
+        RemoveEmptyFolders(Path.GetDirectoryName(from)!);
+        return Task.FromResult(true);
+    }
+
+    /// <summary>Toglie le cartelle rimaste vuote risalendo fino alla radice (esclusa).</summary>
+    private void RemoveEmptyFolders(string folder)
+    {
+        while (folder.StartsWith(Root + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+            && Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any())
+        {
+            Directory.Delete(folder);
+            folder = Path.GetDirectoryName(folder)!;
+        }
     }
 
     public Task DeletePrefixAsync(string prefix, CancellationToken ct = default)

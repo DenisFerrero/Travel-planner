@@ -66,6 +66,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<IWeatherProvider>(Weather);
             services.RemoveAll<IPhotoLibrary>();
             services.AddSingleton<IPhotoLibrary>(Photos);
+            services.RemoveAll<IMediaMetadataReader>();
+            services.AddSingleton<IMediaMetadataReader>(Photos);
             services.RemoveAll<IEcbRatesSource>();
             services.AddSingleton<IEcbRatesSource>(ExchangeRates);
         });

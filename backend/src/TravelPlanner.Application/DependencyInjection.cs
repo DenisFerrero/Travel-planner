@@ -58,6 +58,8 @@ public static class DependencyInjection
         services.AddScoped<TripCopyService>();
         services.Configure<PhotosOptions>(configuration.GetSection(PhotosOptions.SectionName));
         services.AddScoped<PhotoService>();
+        services.AddSingleton<TripFolderQueue>();
+        services.AddScoped<TripFolderService>();
         services.AddScoped<MemoryService>();
         services.Configure<WeatherOptions>(configuration.GetSection(WeatherOptions.SectionName));
         services.AddMemoryCache();

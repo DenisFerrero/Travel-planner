@@ -34,7 +34,8 @@ public static class TripMappings
         proposals,
         trip.Transfers.OrderBy(t => t.DepartureAt).Select(t => t.ToDto()).ToList(),
         reviews,
-        diary);
+        diary,
+        trip.PhotosByPerson);
 
     public static LodgingDto ToDto(this Lodging l) =>
         new(l.Id, l.PlaceId, l.Name, l.Location.Y, l.Location.X, l.Address, l.CheckIn, l.Nights, l.CheckOut, l.Notes);
