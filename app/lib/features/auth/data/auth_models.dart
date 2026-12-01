@@ -41,3 +41,23 @@ class AuthSession {
         user: AppUser.fromJson(json['user'] as Map<String, dynamic>),
       );
 }
+
+/// Perché l'accesso con Authelia non è andato a buon fine (`login_error` restituito dall'API).
+enum LoginError {
+  /// Account senza il gruppo di Travel Planner in lldap.
+  unauthorized,
+  expired,
+
+  /// Account bloccato dall'amministratore in Travel Planner.
+  disabled,
+
+  /// Authelia non risponde.
+  unavailable,
+
+  /// Server di Travel Planner non raggiungibile.
+  network,
+  failed;
+
+  /// Null se la persona ha annullato: non è un errore da mostrare.
+  static LoginError? fromQuery(String? value) => value == 'cancelled' ? null : values.asNameMap()[value] ?? failed;
+}

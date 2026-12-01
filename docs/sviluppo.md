@@ -6,13 +6,18 @@ Servono Docker, .NET 10 SDK e Flutter 3.50.1.
 
 ```bash
 cp infra/.env.example infra/.env
-docker compose -f infra/docker-compose.dev.yml --env-file infra/.env up -d   # Postgres/PostGIS e Mailpit
+docker compose -f infra/docker-compose.dev.yml --env-file infra/.env up -d   # Postgres/PostGIS, Mailpit, lldap, Authelia
+infra/scripts/auth-dev.sh                                                   # configurazione di Authelia e utenti di prova
 dotnet run --project backend/src/TravelPlanner.Api                          # http://localhost:5147
 cd app && flutter run -d chrome
 ```
 
-- Il primo amministratore in sviluppo è `admin@travelplanner.local`; i codici di accesso arrivano su Mailpit,
-  <http://localhost:8025>.
+- Accesso: Authelia su <https://127.0.0.1:9091> (certificato autofirmato, da accettare una volta nel browser).
+  Utenti di prova `amministratore` e `bea` (e `ospite`, senza gruppo), password `travelplanner-dev`; lldap su
+  <http://localhost:17170>, email di Authelia su Mailpit, <http://localhost:8025>. Dettagli in
+  [Accesso con Authelia](accesso.md#in-sviluppo).
+- Nei test di integrazione Authelia è finto (`FakeOidcProvider`: discovery, chiavi, token firmati, PKCE); gli
+  helper di `ApiFactory` creano utenti e sessioni direttamente.
 - **Emulatore Android** (senza telefono): `infra/scripts/android-emulator.sh` installa al primo avvio
   emulatore e immagine Android 15 con Google Play (serve a ML Kit per gli scontrini), crea il dispositivo
   `Travel_Pixel`, lo accende e aspetta che sia pronto. Poi

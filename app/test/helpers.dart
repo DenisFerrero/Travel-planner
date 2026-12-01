@@ -19,6 +19,7 @@ import 'package:travel_planner/features/admin/admin_users_repository.dart';
 import 'package:travel_planner/features/auth/application/auth_controller.dart';
 import 'package:travel_planner/features/auth/data/auth_models.dart';
 import 'package:travel_planner/features/auth/data/auth_repository.dart';
+import 'package:travel_planner/features/auth/data/login_browser.dart';
 import 'package:travel_planner/features/auth/data/token_storage.dart';
 import 'package:travel_planner/features/places/data/places_repository.dart';
 import 'package:travel_planner/features/trips/data/trip_realtime.dart';
@@ -67,17 +68,21 @@ class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({this.user = adminUser, this.validCode = '424242'});
 
   final AppUser user;
+
+  /// Codice monouso che il server accetta nello scambio.
   final String validCode;
-  final requestedEmails = <String>[];
+  final exchangedCodes = <String>[];
 
   AuthSession get _session => AuthSession(accessToken: 'access', refreshToken: 'refresh', user: user);
 
   @override
-  Future<void> requestOtp(String email) async => requestedEmails.add(email);
+  Uri loginUrl({String? returnUrl}) =>
+      Uri.parse('https://viaggi.example/api/auth/oidc/start').replace(queryParameters: {'target': 'android', 'returnUrl': ?returnUrl});
 
   @override
-  Future<AuthSession> verifyOtp(String email, String code) async {
-    if (code != validCode) throw ApiException('Codice non valido o scaduto.', statusCode: 401);
+  Future<AuthSession> exchange(String code) async {
+    exchangedCodes.add(code);
+    if (code != validCode) throw ApiException('Accesso non valido o scaduto. Riprova.', statusCode: 401);
     return _session;
   }
 
@@ -91,6 +96,34 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> logout(String? refreshToken) async {}
 }
 
+/// Pagina di Authelia finta: restituisce l'indirizzo di ritorno scelto dal test (null = pagina chiusa).
+class FakeLoginBrowser implements LoginBrowser {
+  FakeLoginBrowser({this.back, this.pending});
+
+  /// Ritorno all'app dopo [open], es. `travelplanner://auth?login_code=424242`.
+  Uri? back;
+
+  /// Ritorno già nell'indirizzo della pagina all'avvio (web).
+  Uri? pending;
+  final opened = <Uri>[];
+
+  @override
+  String? get returnUrl => null;
+
+  @override
+  Future<Uri?> open(Uri url) async {
+    opened.add(url);
+    return back;
+  }
+
+  @override
+  Uri? takePendingReturn() {
+    final value = pending;
+    pending = null;
+    return value;
+  }
+}
+
 class FakeAdminUsersRepository implements AdminUsersRepository {
   final users = <AdminUser>[
     AdminUser(id: 'u-admin', email: 'giulia@example.com', displayName: 'Giulia Bianchi', isAdmin: true, isActive: true, lastLoginAt: DateTime(2026, 11, 28, 21, 40)),
@@ -100,17 +133,7 @@ class FakeAdminUsersRepository implements AdminUsersRepository {
   ];
 
   @override
-  Future<List<AdminUser>> list() async => List.of(users);
-
-  @override
-  Future<AdminUser> create({required String email, String? displayName, required bool isAdmin}) async {
-    if (users.any((u) => u.email == email)) {
-      throw ApiException('Esiste già un account con questa email.', statusCode: 409);
-    }
-    final user = AdminUser(id: 'u-${users.length + 1}', email: email, displayName: displayName ?? email, isAdmin: isAdmin, isActive: true);
-    users.add(user);
-    return user;
-  }
+  Future<AdminUsersPage> list() async => AdminUsersPage(users: List.of(users), manageUrl: 'https://utenti.example');
 
   @override
   Future<AdminUser> setActive(String id, bool isActive) async {
@@ -154,6 +177,7 @@ Future<void> pumpApp(
   required Size size,
   FakeAuthRepository? auth,
   FakeTokenStorage? storage,
+  FakeLoginBrowser? loginBrowser,
   FakeAdminUsersRepository? adminUsers,
   FakeTripsRepository? trips,
   FakePlacesRepository? places,
@@ -181,6 +205,7 @@ Future<void> pumpApp(
     overrides: [
       authRepositoryProvider.overrideWithValue(auth ?? FakeAuthRepository()),
       tokenStorageProvider.overrideWithValue(storage ?? FakeTokenStorage()),
+      loginBrowserProvider.overrideWithValue(loginBrowser ?? FakeLoginBrowser()),
       adminUsersRepositoryProvider.overrideWithValue(adminUsers ?? FakeAdminUsersRepository()),
       tripsRepositoryProvider.overrideWithValue(trips ?? FakeTripsRepository()),
       placesRepositoryProvider.overrideWithValue(places ?? FakePlacesRepository()),
@@ -201,7 +226,7 @@ Future<void> pumpApp(
   await tester.pumpAndSettle();
 }
 
-/// Smonta l'app per annullare timer ancora attivi (es. conto alla rovescia del nuovo codice).
+/// Smonta l'app per annullare timer ancora attivi.
 Future<void> unmountApp(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
 }

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/l10n.dart';
 import '../../core/api/api_exception.dart';
@@ -14,6 +15,8 @@ String formatLastLogin(DateTime? value) {
   return '${two(value.day)}/${two(value.month)}/${value.year} ${two(value.hour)}:${two(value.minute)}';
 }
 
+/// Account entrati almeno una volta con Authelia. Si creano e si abilitano in lldap (pulsante in alto); qui si
+/// possono solo bloccare, chiudendo subito le sessioni.
 class AdminUsersScreen extends ConsumerWidget {
   const AdminUsersScreen({super.key});
 
@@ -33,37 +36,48 @@ class AdminUsersScreen extends ConsumerWidget {
     final currentUserId = auth is Authenticated ? auth.user.id : null;
     final compact = MediaQuery.sizeOf(context).width < Breakpoints.medium;
 
+    final manageUrl = users.value?.manageUrl;
+    void manage() => launchUrl(Uri.parse(manageUrl!), webOnlyWindowName: '_blank');
+
     return PageScaffold(
       title: l10n.navUsers,
-      action: compact
-          ? IconButton.filled(
-              tooltip: l10n.adminAddUser,
-              onPressed: () => showAddUserDialog(context),
-              icon: const Icon(Icons.person_add_alt_1),
-            )
-          : FilledButton.icon(
-              onPressed: () => showAddUserDialog(context),
-              icon: const Icon(Icons.person_add_alt_1),
-              label: Text(l10n.adminAddUser),
-            ),
+      action: manageUrl == null
+          ? null
+          : compact
+              ? IconButton.filled(tooltip: l10n.adminManageUsers, onPressed: manage, icon: const Icon(Icons.manage_accounts))
+              : FilledButton.icon(onPressed: manage, icon: const Icon(Icons.open_in_new), label: Text(l10n.adminManageUsers)),
       child: users.when(
         loading: () => const Align(alignment: Alignment.topLeft, child: CircularProgressIndicator()),
         error: (error, _) => _LoadError(message: error.toString(), onRetry: () => ref.invalidate(adminUsersProvider)),
-        data: (list) => ListView.separated(
-          padding: const EdgeInsets.only(bottom: 32),
-          itemCount: list.length + (compact ? 0 : 1),
-          separatorBuilder: (_, _) => const Divider(),
-          itemBuilder: (context, index) {
-            if (!compact && index == 0) return const _TableHeader();
-            final user = list[compact ? index : index - 1];
-            final isSelf = user.id == currentUserId;
-            final toggle = Switch(
-              value: user.isActive,
-              onChanged: isSelf ? null : (value) => _setActive(context, ref, user, value),
-            );
-            return compact ? _UserTile(user: user, toggle: toggle) : _UserRow(user: user, toggle: toggle);
-          },
-        ),
+        data: (page) {
+          final list = page.users;
+          // Prima riga: la spiegazione; poi, su schermi larghi, l'intestazione della tabella.
+          final leading = compact ? 1 : 2;
+          return ListView.separated(
+            padding: const EdgeInsets.only(bottom: 32),
+            itemCount: list.length + leading,
+            separatorBuilder: (_, index) => index == 0 ? const SizedBox(height: 16) : const Divider(),
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: Text(
+                    l10n.adminUsersHint(page.accessGroup, page.adminGroup),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+                  ),
+                );
+              }
+              if (!compact && index == 1) return const _TableHeader();
+              final user = list[index - leading];
+              final isSelf = user.id == currentUserId;
+              final toggle = Switch(
+                value: user.isActive,
+                onChanged: isSelf ? null : (value) => _setActive(context, ref, user, value),
+              );
+              return compact ? _UserTile(user: user, toggle: toggle) : _UserRow(user: user, toggle: toggle);
+            },
+          );
+        },
       ),
     );
   }
@@ -189,88 +203,6 @@ class _LoadError extends StatelessWidget {
           TextButton(onPressed: onRetry, child: Text(l10n.commonRetry)),
         ],
       ),
-    );
-  }
-}
-
-Future<void> showAddUserDialog(BuildContext context) =>
-    showDialog<void>(context: context, builder: (_) => const AddUserDialog());
-
-class AddUserDialog extends ConsumerStatefulWidget {
-  const AddUserDialog({super.key});
-
-  @override
-  ConsumerState<AddUserDialog> createState() => _AddUserDialogState();
-}
-
-class _AddUserDialogState extends ConsumerState<AddUserDialog> {
-  final _email = TextEditingController();
-  final _name = TextEditingController();
-  var _isAdmin = false;
-  var _busy = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _email.dispose();
-    _name.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await ref.read(adminUsersRepositoryProvider).create(email: _email.text.trim(), displayName: _name.text.trim(), isAdmin: _isAdmin);
-      ref.invalidate(adminUsersProvider);
-      if (mounted) Navigator.of(context).pop();
-    } on ApiException catch (e) {
-      setState(() => _error = e.message);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(l10n.adminAddUser),
-      content: SizedBox(
-        width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.adminAddUserHint,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.muted),
-            ),
-            const SizedBox(height: 20),
-            TextField(
-              controller: _email,
-              autofocus: true,
-              keyboardType: TextInputType.emailAddress,
-              decoration: InputDecoration(labelText: l10n.fieldEmail, errorText: _error, errorMaxLines: 3),
-            ),
-            const SizedBox(height: 16),
-            TextField(controller: _name, decoration: InputDecoration(labelText: l10n.fieldNameOptional)),
-            const SizedBox(height: 8),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _isAdmin,
-              onChanged: _busy ? null : (value) => setState(() => _isAdmin = value),
-              title: Text(l10n.roleAdmin),
-              subtitle: Text(l10n.adminCanManage),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: Text(l10n.commonCancel)),
-        FilledButton(onPressed: _busy ? null : _submit, child: Text(l10n.adminAddUser)),
-      ],
     );
   }
 }

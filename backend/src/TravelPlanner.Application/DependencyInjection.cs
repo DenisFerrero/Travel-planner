@@ -22,6 +22,7 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<AuthOptions>(configuration.GetSection(AuthOptions.SectionName));
+        services.Configure<OidcOptions>(configuration.GetSection(OidcOptions.SectionName));
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<AuthService>();
         services.AddScoped<UserProfileService>();

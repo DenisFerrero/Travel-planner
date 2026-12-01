@@ -4,7 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Exports;
-using TravelPlanner.Infrastructure.Email;
 using TravelPlanner.Infrastructure.Exports;
 using TravelPlanner.Infrastructure.Geocoding;
 using TravelPlanner.Application.Routing;
@@ -42,9 +41,6 @@ public static class DependencyInjection
 
         services.Configure<SecurityOptions>(configuration.GetSection(SecurityOptions.SectionName));
         services.AddSingleton<ISecretHasher, HmacSecretHasher>();
-
-        services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.SectionName));
-        services.AddScoped<IEmailSender, SmtpEmailSender>();
 
         services.AddSingleton<ITourSolver, OrToolsTourSolver>();
 

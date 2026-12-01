@@ -14,12 +14,12 @@ public class MessageTranslatorTests
 
     [Fact]
     public void ExactMessage_IsTranslated() =>
-        Assert.Equal("Invalid or expired code.", Translator.Translate("Codice non valido o scaduto.", "en"));
+        Assert.Equal("Invalid or expired sign-in. Try again.", Translator.Translate("Accesso non valido o scaduto. Riprova.", "en"));
 
     [Fact]
     public void Spanish_IsTranslated()
     {
-        Assert.Equal("Código no válido o caducado.", Translator.Translate("Codice non valido o scaduto.", "es"));
+        Assert.Equal("Inicio de sesión no válido o caducado. Vuelve a intentarlo.", Translator.Translate("Accesso non valido o scaduto. Riprova.", "es"));
         Assert.Equal("Otro participante acaba de modificar esta parada: revisa los datos actualizados y vuelve a guardar.",
             Translator.Translate("Un altro partecipante ha appena modificato questa tappa: controlla i dati aggiornati e salva di nuovo.", "es"));
     }
@@ -37,7 +37,7 @@ public class MessageTranslatorTests
 
     [Fact]
     public void Italian_IsLeftAsIs() =>
-        Assert.Equal("Codice non valido o scaduto.", Translator.Translate("Codice non valido o scaduto.", "it"));
+        Assert.Equal("Accesso non valido o scaduto. Riprova.", Translator.Translate("Accesso non valido o scaduto. Riprova.", "it"));
 
     [Fact]
     public void Template_KeepsTheValues() =>
@@ -56,42 +56,40 @@ public class MessageTranslatorTests
 
 public class LocalizationTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    private static HttpRequestMessage OtpRequest(object body, string? language)
+    private static HttpRequestMessage Request(HttpMethod method, string url, string? language, object? body = null)
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/otp/request") { Content = JsonContent.Create(body) };
+        var request = new HttpRequestMessage(method, url);
+        if (body is not null)
+            request.Content = JsonContent.Create(body);
         if (language is not null)
             request.Headers.AcceptLanguage.ParseAdd(language);
         return request;
     }
 
     [Theory]
-    [InlineData(null, "Indirizzo email non valido.")]
-    [InlineData("it-IT", "Indirizzo email non valido.")]
-    [InlineData("en", "Invalid email address.")]
-    [InlineData("en-GB,en;q=0.9", "Invalid email address.")]
-    [InlineData("es-ES", "Dirección de correo no válida.")]
-    [InlineData("fr", "Indirizzo email non valido.")]
+    [InlineData(null, "Destinazione dell'accesso non valida.")]
+    [InlineData("it-IT", "Destinazione dell'accesso non valida.")]
+    [InlineData("en", "Invalid sign-in destination.")]
+    [InlineData("en-GB,en;q=0.9", "Invalid sign-in destination.")]
+    [InlineData("es-ES", "Destino del inicio de sesión no válido.")]
+    [InlineData("fr", "Destinazione dell'accesso non valida.")]
     public async Task ValidationErrors_FollowAcceptLanguage(string? language, string expected)
     {
-        var response = await factory.CreateClient().SendAsync(OtpRequest(new { email = "non-una-email" }, language));
+        var response = await factory.CreateClient().SendAsync(Request(HttpMethod.Get, "/api/auth/oidc/start?target=ios", language));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
-        Assert.Equal([expected], problem!.Errors["email"]);
+        Assert.Equal([expected], problem!.Errors["target"]);
     }
 
     [Fact]
     public async Task ProblemTitles_AreTranslated()
     {
-        var email = await factory.RegisterUserAsync();
-        var client = factory.CreateClient();
-        (await client.SendAsync(OtpRequest(new { email }, "en"))).EnsureSuccessStatusCode();
+        var response = await factory.CreateClient().SendAsync(Request(HttpMethod.Post, "/api/auth/oidc/exchange", "en", new { code = "inventato" }));
 
-        var second = await client.SendAsync(OtpRequest(new { email }, "en"));
-
-        Assert.Equal(HttpStatusCode.TooManyRequests, second.StatusCode);
-        var problem = await second.Content.ReadFromJsonAsync<ProblemDetails>();
-        Assert.Equal("Too many code requests. Wait before asking for another one.", problem!.Title);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.Equal("Invalid or expired sign-in. Try again.", problem!.Title);
     }
 
     [Fact]
@@ -124,23 +122,5 @@ public class LocalizationTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(title, (await response.Content.ReadFromJsonAsync<ProblemDetails>())!.Title);
-    }
-
-    [Theory]
-    [InlineData("en", "Your sign-in code", "It expires in")]
-    [InlineData("it", "Il tuo codice di accesso", "Scade tra")]
-    [InlineData("es", "Tu código de acceso", "Caduca en")]
-    public async Task OtpEmail_IsInTheRequestLanguage(string language, string subject, string body)
-    {
-        var email = await factory.RegisterUserAsync();
-
-        (await factory.CreateClient().SendAsync(OtpRequest(new { email }, language))).EnsureSuccessStatusCode();
-
-        var message = factory.Emails.Sent.Last(m => m.To == email);
-        Assert.StartsWith(subject, message.Subject);
-        Assert.Contains(body, message.TextBody);
-        Assert.Contains(body, message.HtmlBody);
-        Assert.Contains($"<html lang=\"{language}\">", message.HtmlBody);
-        Assert.Contains(factory.Emails.LastCodeFor(email), message.HtmlBody);
     }
 }

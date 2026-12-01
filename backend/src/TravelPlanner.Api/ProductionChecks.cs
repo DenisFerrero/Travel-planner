@@ -1,8 +1,10 @@
+using TravelPlanner.Application.Auth;
+
 namespace TravelPlanner.Api;
 
 /// <summary>
 /// Controlli all'avvio in produzione: meglio non partire che partire con segreti di sviluppo
-/// o senza un server di posta (senza email nessuno riceve il codice per entrare).
+/// o senza Authelia configurata (nessuno potrebbe entrare).
 /// </summary>
 public static class ProductionChecks
 {
@@ -21,12 +23,16 @@ public static class ProductionChecks
                 problems.Add($"{key} è ancora quella di sviluppo.");
         }
 
-        var smtp = configuration["Smtp:Host"];
-        if (string.IsNullOrWhiteSpace(smtp) || smtp is "localhost" or "127.0.0.1" or "mailpit")
-            problems.Add("Smtp:Host deve puntare a un server di posta reale: senza email nessuno riceve il codice di accesso.");
-
-        if (configuration.GetSection("Auth:BootstrapAdmins").Get<string[]>() is not { Length: > 0 })
-            problems.Add("Auth:BootstrapAdmins è vuoto: indica almeno l'email di un amministratore, che potrà invitare gli altri.");
+        var oidc = configuration.GetSection(OidcOptions.SectionName).Get<OidcOptions>() ?? new OidcOptions();
+        foreach (var (key, value) in new[] { ("Oidc:Authority", oidc.Authority), ("Oidc:RedirectUri", oidc.RedirectUri), ("Oidc:WebAppUrl", oidc.WebAppUrl) })
+        {
+            if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme != "https")
+                problems.Add($"{key} deve essere un indirizzo https (es. https://auth.viaggi.example.com per Authelia).");
+        }
+        if (oidc.ResolveClientSecret() is not { Length: >= 32 })
+            problems.Add("Segreto del client OIDC mancante o troppo corto: Oidc:ClientSecretFile (o Oidc:ClientSecret), generato da authelia-setup.sh.");
+        if (!string.IsNullOrWhiteSpace(oidc.BackchannelCertificatePath))
+            problems.Add("Oidc:BackchannelCertificatePath è solo per lo sviluppo: in produzione Authelia ha un certificato valido.");
         return problems;
     }
 

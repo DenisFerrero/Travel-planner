@@ -68,6 +68,7 @@ nav:
   - Installazione:
       - Requisiti del server: requisiti.md
       - Produzione e aggiornamenti: produzione.md
+      - Accesso con Authelia: accesso.md
       - Mappe e percorsi: mappe-e-percorsi.md
       - Foto con Immich: foto.md
       - Backup e ripristino: backup.md

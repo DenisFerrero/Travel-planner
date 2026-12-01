@@ -181,56 +181,50 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loginTagline => 'Lugares, días y rutas en un único plan.';
 
   @override
-  String get loginInvalidEmail =>
-      'Introduce una dirección de email válida, por ejemplo nombre@ejemplo.es.';
-
-  @override
-  String get loginCodeLength => 'El código tiene 6 cifras.';
-
-  @override
   String get loginTitle => 'Iniciar sesión';
 
   @override
-  String get loginCheckMail => 'Revisa tu correo';
-
-  @override
-  String get loginEmailHint =>
-      'Introduce el email de tu cuenta: te enviaremos un código de acceso.';
-
-  @override
-  String loginCodeHint(String email) {
-    return 'Si $email está registrado, recibirás un código de 6 cifras. El código caduca en 10 minutos.';
-  }
-
-  @override
-  String get fieldEmail => 'Email';
-
-  @override
-  String get loginCodeField => 'Código';
-
-  @override
-  String get loginSendCode => 'Enviar código';
+  String get loginHint =>
+      'Entras con tu cuenta de Travel Planner, la misma de las fotos: se abre la página de acceso y luego vuelves aquí.';
 
   @override
   String get loginInviteOnly =>
       'Las cuentas las crea el administrador. Si no tienes una, pide una invitación.';
 
   @override
-  String loginResendIn(int seconds) {
-    return 'Nuevo código en $seconds s';
-  }
+  String get loginErrorUnauthorized =>
+      'Tu cuenta no está habilitada en Travel Planner. Pide al administrador que te añada.';
 
   @override
-  String get loginResend => 'Enviar un nuevo código';
+  String get loginErrorExpired => 'El acceso ha caducado. Vuelve a intentarlo.';
 
   @override
-  String get loginOtherEmail => 'Usar otro email';
+  String get loginErrorDisabled => 'El administrador ha bloqueado tu cuenta.';
+
+  @override
+  String get loginErrorUnavailable =>
+      'El servicio de acceso no responde. Vuelve a intentarlo en unos minutos.';
+
+  @override
+  String get loginErrorFailed => 'No se ha podido entrar. Vuelve a intentarlo.';
+
+  @override
+  String get loginErrorNetwork =>
+      'Servidor no disponible. Comprueba la conexión y vuelve a intentarlo.';
+
+  @override
+  String get fieldEmail => 'Email';
 
   @override
   String get adminNever => 'Nunca';
 
   @override
-  String get adminAddUser => 'Añadir usuario';
+  String get adminManageUsers => 'Gestionar usuarios';
+
+  @override
+  String adminUsersHint(String access, String admin) {
+    return 'Los usuarios y los grupos se gestionan en la página de usuarios: quien está en el grupo «$access» puede entrar, quien está en «$admin» es administrador. Una cuenta aparece aquí después del primer acceso. Al bloquearla aquí, sus sesiones se cierran enseguida.';
+  }
 
   @override
   String get fieldName => 'Nombre';
@@ -254,16 +248,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get roleAdmin => 'Administrador';
-
-  @override
-  String get adminAddUserHint =>
-      'La persona podrá acceder con este email recibiendo un código.';
-
-  @override
-  String get fieldNameOptional => 'Nombre (opcional)';
-
-  @override
-  String get adminCanManage => 'Puede añadir y desactivar usuarios.';
 
   @override
   String get accountLogoutPendingTitle => '¿Salir sin enviar los cambios?';

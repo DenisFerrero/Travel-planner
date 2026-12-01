@@ -40,13 +40,12 @@ void main() {
 
   testWidgets('dispositivo in inglese: app in inglese', (tester) async {
     await pumpApp(tester, size: mobileSize, locale: const Locale('en'));
-    expect(find.text('Sign in'), findsOneWidget);
-    expect(find.text('Send code'), findsOneWidget);
+    expect(find.text('Sign in'), findsNWidgets(2));
   });
 
   testWidgets('lingua del dispositivo non supportata: inglese', (tester) async {
     await pumpApp(tester, size: mobileSize, locale: const Locale('fr'));
-    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('Sign in'), findsNWidgets(2));
   });
 
   testWidgets('la lingua scelta vince su quella del dispositivo', (tester) async {
@@ -56,7 +55,7 @@ void main() {
     // La preferenza si legge dal database in modo asincrono.
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
-    expect(find.text('Accedi'), findsOneWidget);
+    expect(find.text('Accedi'), findsNWidgets(2));
   });
 
   testWidgets('dalla schermata di accesso si passa all’inglese, senza toccare il profilo', (tester) async {
@@ -66,7 +65,7 @@ void main() {
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('Sign in'), findsNWidgets(2));
     expect(find.text('Italiano'), findsOneWidget);
     expect(saved, isEmpty);
     expect(await tester.runAsync(() => offline.setting('language')), 'en');

@@ -13,16 +13,25 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasIndex(u => u.Email).IsUnique();
         builder.Property(u => u.DisplayName).HasMaxLength(80);
         builder.Property(u => u.Locale).HasMaxLength(10);
+        builder.Property(u => u.ExternalSubject).HasMaxLength(255);
+        builder.HasIndex(u => u.ExternalSubject).IsUnique();
     }
 }
 
-public class OtpCodeConfiguration : IEntityTypeConfiguration<OtpCode>
+public class LoginRequestConfiguration : IEntityTypeConfiguration<LoginRequest>
 {
-    public void Configure(EntityTypeBuilder<OtpCode> builder)
+    public void Configure(EntityTypeBuilder<LoginRequest> builder)
     {
-        builder.Property(c => c.Email).HasMaxLength(254);
-        builder.Property(c => c.CodeHash).HasMaxLength(128);
-        builder.HasIndex(c => new { c.Email, c.CreatedAt });
+        builder.Property(r => r.StateHash).HasMaxLength(128);
+        builder.HasIndex(r => r.StateHash).IsUnique();
+        builder.Property(r => r.ExchangeCodeHash).HasMaxLength(128);
+        builder.HasIndex(r => r.ExchangeCodeHash).IsUnique();
+        builder.Property(r => r.Nonce).HasMaxLength(64);
+        builder.Property(r => r.CodeVerifier).HasMaxLength(128);
+        builder.Property(r => r.Target).HasConversion<string>().HasMaxLength(16);
+        builder.Property(r => r.ReturnUrl).HasMaxLength(2000);
+        builder.HasIndex(r => r.ExpiresAt);
+        builder.HasOne<User>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 
