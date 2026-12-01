@@ -181,5 +181,8 @@
   "Il commento può avere al massimo 280 caratteri.": "El comentario puede tener como máximo 280 caracteres.",
   "Scegli una giornata del viaggio.": "Elige un día del viaje.",
   "Scrivi la voce del diario (massimo 2000 caratteri).": "Escribe la entrada del diario (máximo 2000 caracteres).",
-  "Il diario di una giornata può avere al massimo {0} voci.": "El diario de un día puede tener como máximo {0} entradas."
+  "Il diario di una giornata può avere al massimo {0} voci.": "El diario de un día puede tener como máximo {0} entradas.",
+  "Categoria non prevista.": "Categoría no prevista.",
+  "Il raggio deve essere tra 100 m e 3 km.": "El radio debe estar entre 100 m y 3 km.",
+  "Indica giorno e ora insieme.": "Indica el día y la hora juntos."
 }

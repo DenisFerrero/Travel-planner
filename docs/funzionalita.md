@@ -165,6 +165,39 @@ modifica parte al ritorno della connessione. Solo chi può modificare il viaggio
 </figure>
 </div>
 
+### Cosa c'è qui vicino
+
+Ristoranti, bar e caffè, gelaterie, supermercati, farmacie, bagni pubblici, bancomat, fermate dei mezzi, parcheggi,
+musei e attrazioni intorno a un punto del viaggio, dal più vicino, con la distanza e i minuti a piedi stimati
+(linea d'aria × 1,3, come per le tratte senza servizi di percorso). Si apre da:
+
+- il menu di una **tappa** (*Qui vicino*): si cerca intorno alla tappa all'ora in cui la si lascia;
+- l'icona accanto alla **partenza** e all'**arrivo** della giornata, di solito il pernottamento;
+- il pulsante **Qui vicino** nella scheda *Oggi*: intorno alla tappa in cui siete (o all'ultima lasciata), adesso;
+- la pagina **Luoghi**: intorno a dove si trova il telefono o il computer, adesso.
+
+Ogni risultato dice se sarà **aperto** all'ora della ricerca ("Aperto fino alle 15:00", "Apre alle 18:30",
+"Chiuso"), e **Solo aperti** nasconde gli altri. Gli orari si conoscono solo con la [ricerca
+self-hosted](mappe-e-percorsi.md#ricerca-dei-luoghi) o con [Overpass](mappe-e-percorsi.md#cosa-ce-qui-vicino):
+con l'istanza pubblica di Photon i risultati dicono "Orari non noti". Per ogni risultato:
+
+- **Naviga** apre le indicazioni a piedi, come per le tappe;
+- **Aggiungi dopo …** lo mette nella giornata subito dopo la tappa da cui si è partiti (o come prima tappa, dalla
+  partenza della giornata), salvandolo anche tra i luoghi. C'è solo per chi può modificare il viaggio;
+- **Salva nei luoghi** lo aggiunge ai propri luoghi.
+
+**La mia posizione** cerca intorno a dove si è adesso. La posizione si legge una volta sola, quando la si sceglie,
+solo se il permesso è concesso: non viene seguita, salvata né mostrata agli altri partecipanti, e al server arriva
+solo per la ricerca. Senza permesso si cerca comunque intorno a tappe e pernottamenti. La ricerca passa sempre
+dal server, quindi da offline non funziona: il foglio lo dice chiaramente.
+
+<div class="phones" markdown>
+<figure markdown>
+![Qui vicino](screens/nearby_mobile.png){ .screen }
+<figcaption>Ristoranti intorno al Colosseo alle 9:30</figcaption>
+</figure>
+</div>
+
 ### Widget sulla schermata principale
 
 Su Android il widget **Travel Planner** mostra la stessa cosa della scheda Oggi senza aprire l'app: durante il

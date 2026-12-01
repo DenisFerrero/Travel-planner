@@ -184,7 +184,17 @@ public record StopDto(
 /// Confronto tra la visita e gli orari di apertura (presente solo se gli orari sono riconosciuti).
 /// <see cref="Status"/>: open, closed, beforeOpening, closesDuringVisit, afterClosing.
 /// </summary>
-public record OpeningDto(string Status, string? Hours, int? OpensAt, int? ClosesAt);
+public record OpeningDto(string Status, string? Hours, int? OpensAt, int? ClosesAt)
+{
+    public static OpeningDto From(OpeningCheck check) => new(check.Status switch
+    {
+        OpeningStatus.Open => "open",
+        OpeningStatus.Closed => "closed",
+        OpeningStatus.BeforeOpening => "beforeOpening",
+        OpeningStatus.ClosesDuringVisit => "closesDuringVisit",
+        _ => "afterClosing",
+    }, check.Hours, check.OpensAt, check.ClosesAt);
+}
 
 public record TripInput(string? Name, string? Description, DateOnly? StartDate, DateOnly? EndDate, string? TimeZone, string? Currency);
 

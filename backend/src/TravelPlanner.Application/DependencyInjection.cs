@@ -28,6 +28,8 @@ public static class DependencyInjection
         services.AddScoped<UserAdminService>();
         services.AddScoped<PlaceService>();
         services.AddScoped<PlaceImportService>();
+        services.AddScoped<NearbyService>();
+        services.Configure<NearbyOptions>(configuration.GetSection(NearbyOptions.SectionName));
         services.AddScoped<CollectionService>();
         services.Configure<RoutingOptions>(configuration.GetSection(RoutingOptions.SectionName));
         services.AddSingleton<RoutingAvailability>();

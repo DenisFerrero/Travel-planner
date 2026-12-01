@@ -341,8 +341,9 @@ class TripsRepository {
     return [for (final item in response.data!) CoverageRegion.fromJson(item as Map<String, dynamic>)];
   }
 
-  Future<Trip> addStopFromPlace(String tripId, String dayId, String placeId) async =>
-      _trip(await callApi(() => _dio.post('/api/trips/$tripId/days/$dayId/stops', data: {'placeId': placeId})));
+  /// [position] assente = in fondo alla giornata.
+  Future<Trip> addStopFromPlace(String tripId, String dayId, String placeId, {int? position}) async =>
+      _trip(await callApi(() => _dio.post('/api/trips/$tripId/days/$dayId/stops', data: {'placeId': placeId, 'position': ?position})));
 
   Future<Trip> updateStop(String tripId, String stopId,
           {required String name, required int durationMinutes, String? fixedTime, String? notes, String? openingHours, int? baseVersion}) async =>

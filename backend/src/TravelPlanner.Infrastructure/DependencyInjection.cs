@@ -20,6 +20,7 @@ using TravelPlanner.Application.Photos;
 using TravelPlanner.Infrastructure.Photos;
 using TravelPlanner.Application.ExchangeRates;
 using TravelPlanner.Infrastructure.ExchangeRates;
+using TravelPlanner.Application.Places;
 
 namespace TravelPlanner.Infrastructure;
 
@@ -72,6 +73,15 @@ public static class DependencyInjection
         {
             var options = sp.GetRequiredService<IOptions<GeocodingOptions>>().Value;
             http.BaseAddress = new Uri(options.PhotonBaseUrl.TrimEnd('/') + "/");
+            http.Timeout = options.Timeout;
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("TravelPlanner/1.0");
+        });
+
+        // Overpass (facoltativa, Nearby:OverpassUrl): luoghi vicini senza nome che Photon non conosce.
+        services.AddHttpClient<INearbyPlacesSource, OverpassNearbySource>((sp, http) =>
+        {
+            var options = sp.GetRequiredService<IOptions<NearbyOptions>>().Value;
+            http.BaseAddress = new Uri(string.IsNullOrWhiteSpace(options.OverpassUrl) ? "http://localhost/" : options.OverpassUrl);
             http.Timeout = options.Timeout;
             http.DefaultRequestHeaders.UserAgent.ParseAdd("TravelPlanner/1.0");
         });

@@ -242,6 +242,8 @@ void main() {
     expect(find.descendant(of: card, matching: find.textContaining('Prenotazione X7K2PQ')), findsOneWidget);
     expect(find.descendant(of: card, matching: find.text('Viaggiano: Giulia Bianchi, Marco Rossi')), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Indicazioni per Roma Fiumicino'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Indicazioni per Roma Fiumicino'));
     await tester.pumpAndSettle();
     expect(launcher.targets, ['Roma Fiumicino']);
