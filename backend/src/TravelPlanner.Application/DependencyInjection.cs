@@ -53,6 +53,7 @@ public static class DependencyInjection
         services.AddScoped<ProposalService>();
         services.AddScoped<AttachmentService>();
         services.AddScoped<TripExportService>();
+        services.AddScoped<CalendarFeedService>();
         services.AddScoped<TripCopyService>();
         services.Configure<PhotosOptions>(configuration.GetSection(PhotosOptions.SectionName));
         services.AddScoped<PhotoService>();

@@ -133,6 +133,7 @@ app.MapChecklistEndpoints();
 app.MapDiaryEndpoints();
 app.MapProposalEndpoints();
 app.MapExportEndpoints();
+app.MapCalendarFeedEndpoints();
 app.MapWeatherEndpoints();
 app.MapPhotoEndpoints();
 app.MapMemoryEndpoints();

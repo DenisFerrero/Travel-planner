@@ -11,6 +11,12 @@ public class AuthOptions
     /// gruppi in lldap vengono ricontrollati (chi è stato tolto dal gruppo resta fuori).
     /// </summary>
     public TimeSpan ReauthenticateAfter { get; set; } = TimeSpan.FromDays(30);
+
+    /// <summary>
+    /// Il calendario in abbonamento si apre senza accesso: smette di aggiornarsi se l'ultimo accesso con Authelia è più
+    /// vecchio di così (chi è stato tolto dal gruppo in lldap non lo tiene per sempre) e riparte al primo accesso.
+    /// </summary>
+    public TimeSpan CalendarFeedMaxIdle { get; set; } = TimeSpan.FromDays(90);
 }
 
 /// <summary>Accesso con OpenID Connect (Authelia): Travel Planner è un client confidenziale con PKCE.</summary>

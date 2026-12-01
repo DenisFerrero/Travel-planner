@@ -1574,6 +1574,14 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<bool>("CalendarFeedEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("calendar_feed_enabled");
+
+                    b.Property<int>("CalendarFeedVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("calendar_feed_version");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
