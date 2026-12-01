@@ -52,6 +52,51 @@ I controlli partono tutti insieme e ognuno aspetta al più 5 secondi; il risulta
 
 ![Stato del sistema: servizi e lavori periodici](screens/system_status_services_desktop.png){ .screen }
 
+### Esportare i dati ed eliminare l'account
+
+Nella pagina **Account**, sotto **I tuoi dati**:
+
+- **Esporta i miei dati** scarica un archivio ZIP, utile anche come copia personale: profilo, luoghi salvati e
+  raccolte, liste modello, notifiche e, per ogni viaggio a cui partecipi, un file `trip.json` con giornate, tappe,
+  pernottamenti, spostamenti, spese, liste, proposte e diario, in JSON leggibile. Ci sono anche i file che hai
+  caricato tu: scontrini e documenti (cartelle `Receipt/` e `Documents/` del viaggio, come nel [backup](backup.md))
+  e le foto originali (`Album/`), ognuna con il suo file `.xmp` (descrizione, tag, posizione). `LEGGIMI.txt` spiega
+  il contenuto, nella lingua dell'account. L'archivio si apre nel browser con un link personale che vale
+  30 minuti; con tante foto è grande e lo scaricamento dura qualche minuto. Se Immich non risponde l'archivio arriva
+  senza le foto e `LEGGIMI.txt` lo dice.
+- **Elimina l'account** mostra prima cosa succede e, per confermare, chiede di scrivere il proprio nome:
+    - i viaggi in cui sei l'unico partecipante si eliminano, con spese, documenti e foto;
+    - dai viaggi condivisi esci; se eri l'unico proprietario il viaggio passa a un altro partecipante, da scegliere
+      nell'elenco (proposto: chi può modificare, poi chi è entrato prima). Spese, documenti, liste e proposte
+      restano al gruppo con il nome "Account eliminato" al posto del tuo; diario e voti alle tappe si eliminano;
+    - i saldi ancora aperti sono elencati: dopo non si possono più segnare come pagati, conviene chiuderli prima;
+    - le foto caricate nei viaggi condivisi restano nell'album senza il tuo nome (il tag `Caricato da/...` sparisce);
+      con la casella **Elimina anche le foto** vanno invece nel cestino di Immich. In quel caso Immich deve
+      rispondere: se non risponde non si elimina niente e si riprova più tardi;
+    - luoghi, raccolte, liste modello e notifiche si eliminano; si chiudono subito tutte le sessioni, anche il
+      controllo in background di notifiche e widget su Android, e il [calendario in
+      abbonamento](#calendario-in-abbonamento) smette di funzionare.
+
+    Serve la connessione e non si può annullare.
+
+L'utente di Authelia (in lldap) **non** si elimina: è lo stesso di Immich e lo gestisce l'amministratore. Chi entra
+di nuovo trova un account **nuovo e vuoto**; per togliere anche l'accesso l'amministratore lo toglie dal gruppo.
+Dettagli in [Accesso con Authelia](accesso.md#eliminare-un-account).
+
+Gli amministratori eliminano l'account di un altro dalla pagina **Utenti** (icona del cestino), con la stessa
+anteprima e la scelta dei nuovi proprietari; il proprio si elimina solo dalla pagina **Account**.
+
+<div class="phones" markdown>
+<figure markdown>
+![Esporta i miei dati](screens/account_export_mobile.png){ .screen }
+<figcaption>Esporta i miei dati</figcaption>
+</figure>
+<figure markdown>
+![Elimina l'account](screens/account_delete_mobile.png){ .screen }
+<figcaption>Cosa succede eliminando l'account</figcaption>
+</figure>
+</div>
+
 ## Luoghi
 
 Ogni persona salva i propri luoghi (musei, ristoranti, panorami…), indipendenti dai viaggi, e li organizza in

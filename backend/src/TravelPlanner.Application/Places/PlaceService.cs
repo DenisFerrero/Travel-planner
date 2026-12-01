@@ -62,6 +62,11 @@ public class PlaceService(IAppDbContext db, TimeProvider clock)
         return ServiceResult<List<PlaceDto>>.Ok(result.Select(p => ToDto(p, near)).ToList());
     }
 
+    /// <summary>Tutti i luoghi della persona, senza limite (esportazione dei dati).</summary>
+    public async Task<List<PlaceDto>> AllAsync(Guid ownerId, CancellationToken ct = default) =>
+        (await db.Places.AsNoTracking().Where(p => p.OwnerId == ownerId).OrderBy(p => p.Name)
+            .Include(p => p.Tags).Include(p => p.Collections).ToListAsync(ct)).Select(p => ToDto(p)).ToList();
+
     public async Task<PlaceDto?> GetAsync(Guid ownerId, Guid id, CancellationToken ct = default) =>
         await LoadAsync(ownerId, id, ct) is { } place ? ToDto(place) : null;
 

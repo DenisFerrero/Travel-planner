@@ -508,7 +508,7 @@ class _Balances extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        b.person.isMember ? b.person.displayName : l10n.budgetFormerMember(b.person.displayName),
+                        b.person.isFormer ? l10n.budgetFormerMember(b.person.displayName) : b.person.displayName,
                         style: textTheme.bodyLarge,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -805,7 +805,7 @@ class _ExpenseTile extends StatelessWidget {
                   Text(expense.description, style: textTheme.bodyLarge, maxLines: 2, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 2),
                   Text(
-                    [l10n.expensePaidBy('${expense.paidBy.firstName}${expense.paidBy.isMember ? '' : l10n.formerSuffix}'), how].join(', '),
+                    [l10n.expensePaidBy('${expense.paidBy.firstName}${expense.paidBy.isFormer ? l10n.formerSuffix : ''}'), how].join(', '),
                     style: textTheme.bodySmall?.copyWith(color: AppColors.muted),
                   ),
                   if (stop != null)

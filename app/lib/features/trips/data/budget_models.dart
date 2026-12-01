@@ -50,19 +50,31 @@ enum ExpenseCategory {
   static ExpenseCategory fromApi(String? value) => values.firstWhere((c) => c.apiName == value, orElse: () => other);
 }
 
-/// Persona citata da una spesa o da un allegato; [isMember] = false se non partecipa più al viaggio.
+/// Persona citata da una spesa o da un allegato; [isMember] = false se non partecipa più al viaggio, [deleted] se ha
+/// eliminato l'account (il nome è allora "Account eliminato" nella lingua dell'app).
 class PersonRef {
-  const PersonRef({required this.userId, required this.displayName, this.isMember = true});
+  const PersonRef({required this.userId, required this.displayName, this.isMember = true, this.deleted = false});
 
   final String userId;
   final String displayName;
   final bool isMember;
+  final bool deleted;
+
+  /// Ex partecipante con il suo nome: le righe aggiungono "(ex)" o "non partecipa più".
+  bool get isFormer => !isMember && !deleted;
 
   /// Nome breve per le righe compatte: "Giulia" da "Giulia Bianchi".
-  String get firstName => displayName.trim().split(RegExp(r'\s+')).first;
+  String get firstName => deleted ? displayName : displayName.trim().split(RegExp(r'\s+')).first;
 
-  factory PersonRef.fromJson(Map<String, dynamic> json) =>
-      PersonRef(userId: json['userId'] as String, displayName: json['displayName'] as String, isMember: json['isMember'] as bool? ?? true);
+  factory PersonRef.fromJson(Map<String, dynamic> json) {
+    final deleted = json['deleted'] as bool? ?? false;
+    return PersonRef(
+      userId: json['userId'] as String,
+      displayName: deleted ? l10n.accountDeletedName : json['displayName'] as String,
+      isMember: json['isMember'] as bool? ?? true,
+      deleted: deleted,
+    );
+  }
 }
 
 /// Come si divide una spesa: parti uguali, quote (es. 2 per una coppia) o importi per persona.

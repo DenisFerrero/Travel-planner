@@ -221,6 +221,20 @@ public class FakePhotoLibrary : IPhotoLibrary, IMediaMetadataReader
         return Task.CompletedTask;
     }
 
+    /// <summary>Foto messe nel cestino.</summary>
+    public HashSet<string> Trashed { get; } = [];
+
+    public Task DeleteAsync(IReadOnlyCollection<string> photoIds, CancellationToken ct = default)
+    {
+        Check();
+        foreach (var album in Albums.Values)
+            lock (album.Photos)
+                album.Photos.RemoveAll(p => photoIds.Contains(p.Id));
+        lock (Trashed)
+            Trashed.UnionWith(photoIds);
+        return Task.CompletedTask;
+    }
+
     /// <summary>Id Immich degli utenti: "u-" e l'email.</summary>
     public Task<IReadOnlyDictionary<string, string>> UsersAsync(CancellationToken ct = default)
     {

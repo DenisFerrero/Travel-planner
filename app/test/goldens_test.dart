@@ -895,6 +895,34 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/calendar_feed_$name.png'));
     });
 
+    goldenTest('esporta i miei dati - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
+      await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('account-export')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('account-export')));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/account_export_$name.png'));
+    });
+
+    // Viaggi da eliminare, da passare e da lasciare, un saldo aperto e le foto nei viaggi condivisi.
+    goldenTest('eliminazione account - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
+      await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('account-delete')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('account-delete')));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/account_delete_$name.png'));
+      // In fondo: la conferma con il nome scritto e il pulsante attivo.
+      await tester.enterText(find.byKey(const Key('delete-confirmation')), 'Giulia Bianchi');
+      await tester.ensureVisible(find.byKey(const Key('delete-confirmation')));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/account_delete_confirm_$name.png'));
+    });
+
     // Sull'app Android: le notifiche del telefono, con i promemoria accesi e senza il permesso per gli orari precisi.
     goldenTest('account con le notifiche del telefono - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), overrides: [
@@ -1098,6 +1126,17 @@ void main() {
       await tester.tap(find.text('Account'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_account_$name.png'));
+    });
+
+    goldenTest('eliminazione account scuro - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), brightness: dark);
+      await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('account-delete')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('account-delete')));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_account_delete_$name.png'));
     });
 
     goldenTest('calendario in abbonamento scuro - $name', (tester) async {

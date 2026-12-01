@@ -11,6 +11,7 @@ using TravelPlanner.Api.Realtime;
 using TravelPlanner.Api.Status;
 using TravelPlanner.Application;
 using TravelPlanner.Application.Abstractions;
+using TravelPlanner.Application.Auth;
 using TravelPlanner.Application.Common;
 using TravelPlanner.Application.Realtime;
 using TravelPlanner.Infrastructure;
@@ -62,6 +63,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 var token = context.Request.Query["access_token"];
                 if (!string.IsNullOrEmpty(token) && context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
                     context.Token = token;
+                return Task.CompletedTask;
+            },
+            // Account bloccato o eliminato: il suo access token smette di valere subito, non alla scadenza.
+            OnTokenValidated = context =>
+            {
+                if (context.Principal is { } principal
+                    && context.HttpContext.RequestServices.GetRequiredService<RevokedUsers>().IsRevoked(principal.GetUserId()))
+                    context.Fail("Account bloccato o eliminato.");
                 return Task.CompletedTask;
             },
         };

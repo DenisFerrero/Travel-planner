@@ -33,18 +33,19 @@ public record AdminResult(AdminUserDto? User, AdminError? Error = null);
 /// Account di Travel Planner. Utenti e gruppi si gestiscono in lldap: un account nasce al primo accesso con Authelia e
 /// il ruolo segue i gruppi. Qui l'amministratore vede chi è entrato e può bloccare subito qualcuno.
 /// </summary>
-public class UserAdminService(IAppDbContext db, IOptions<OidcOptions> oidcOptions, TimeProvider clock)
+public class UserAdminService(IAppDbContext db, IOptions<OidcOptions> oidcOptions, RevokedUsers revoked, TimeProvider clock)
 {
     public async Task<AdminUserListDto> ListAsync(CancellationToken ct = default)
     {
-        var users = (await db.Users.OrderBy(u => u.Email).ToListAsync(ct)).Select(ToAdminDto).ToList();
+        // Gli account eliminati restano solo come nome nei viaggi condivisi.
+        var users = (await db.Users.Where(u => u.DeletedAt == null).OrderBy(u => u.Email).ToListAsync(ct)).Select(ToAdminDto).ToList();
         var oidc = oidcOptions.Value;
         return new AdminUserListDto(users, string.IsNullOrWhiteSpace(oidc.UsersAdminUrl) ? null : oidc.UsersAdminUrl, oidc.AccessGroup, oidc.AdminGroup);
     }
 
     public async Task<AdminResult> UpdateAsync(Guid adminId, Guid userId, UpdateUserRequest request, CancellationToken ct = default)
     {
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.DeletedAt == null, ct);
         if (user is null)
             return new AdminResult(null, AdminError.NotFound);
 
@@ -61,6 +62,11 @@ public class UserAdminService(IAppDbContext db, IOptions<OidcOptions> oidcOption
                 await db.RefreshTokens
                     .Where(t => t.UserId == userId && t.RevokedAt == null)
                     .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), ct);
+                revoked.Revoke(userId);
+            }
+            else
+            {
+                revoked.Restore(userId);
             }
         }
 

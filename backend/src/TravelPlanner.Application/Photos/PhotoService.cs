@@ -102,6 +102,9 @@ public interface IPhotoLibrary
     /// </summary>
     Task RefreshAsync(IReadOnlyCollection<string> photoIds, CancellationToken ct = default);
 
+    /// <summary>Sposta le foto nel cestino dell'utente di servizio (Immich lo svuota da sé dopo qualche giorno).</summary>
+    Task DeleteAsync(IReadOnlyCollection<string> photoIds, CancellationToken ct = default);
+
     /// <summary>Utenti Immich: id → email.</summary>
     Task<IReadOnlyDictionary<string, string>> UsersAsync(CancellationToken ct = default);
 
@@ -140,6 +143,9 @@ public record PhotoDto(
     bool LocationDerived = false);
 
 /// <summary><see cref="AlbumUrl"/>: l'album in Immich, nullo finché nessuno carica una foto.</summary>
+/// <summary>Foto da mettere nell'archivio dei dati personali, con il suo file XMP.</summary>
+public record ExportedPhoto(Guid TripId, string AssetId, string FileName, string Xmp);
+
 public record TripPhotosDto(bool Available, string? AlbumUrl, long MaxBytes, List<PhotoDto> Photos);
 
 /// <summary>
@@ -353,6 +359,39 @@ public class PhotoService(
         }
         return changed;
     }
+
+    /// <summary>
+    /// Foto caricate dalla persona nei suoi viaggi, per l'esportazione dei dati: nome del file in Immich e file XMP con i
+    /// metadati di Travel Planner. Null se Immich non è attivo; le foto tolte dall'album in Immich non ci sono.
+    /// </summary>
+    public async Task<List<ExportedPhoto>?> UploadedByAsync(Guid userId, CancellationToken ct = default)
+    {
+        if (!options.Value.Enabled)
+            return null;
+        var photos = await db.TripPhotos.AsNoTracking()
+            .Where(p => p.UploadedByUserId == userId && db.TripMembers.Any(m => m.TripId == p.TripId && m.UserId == userId))
+            .OrderBy(p => p.CreatedAt)
+            .ToListAsync(ct);
+        var result = new List<ExportedPhoto>();
+        foreach (var group in photos.GroupBy(p => p.TripId))
+        {
+            var trip = await TripForMetadataAsync(group.Key, ct);
+            if (trip.PhotoAlbumId is not { } albumId)
+                continue;
+            var inAlbum = (await library.ListAsync(albumId, ct)).ToDictionary(p => p.Id);
+            foreach (var photo in group)
+            {
+                if (!inAlbum.TryGetValue(photo.AssetId, out var current))
+                    continue;
+                var context = Context(trip, new Placement(photo.DayId, photo.StopId, photo.LocationDerived ? Derived.Marker : null), userId);
+                result.Add(new ExportedPhoto(trip.Id, photo.AssetId, current.FileName ?? photo.AssetId, PhotoMetadata.Xmp(context, PhotoMetadata.Details(context))));
+            }
+        }
+        return result;
+    }
+
+    /// <summary>Originale della foto per l'esportazione, null se non c'è più.</summary>
+    public Task<LibraryFile?> OpenOriginalAsync(string assetId, CancellationToken ct = default) => library.OpenAsync(assetId, PhotoSize.Original, ct);
 
     /// <summary>Miniatura, anteprima o originale con un link firmato (senza token: lo usano le immagini dell'app).</summary>
     public async Task<ServiceResult<LibraryFile>> OpenSignedAsync(Guid tripId, string photoId, PhotoSize size, long expires, string? signature, CancellationToken ct = default)

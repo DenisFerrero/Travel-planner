@@ -3,7 +3,8 @@ using TravelPlanner.Domain.Trips;
 namespace TravelPlanner.Application.Trips;
 
 /// <summary>Persona citata da spese o allegati; <see cref="IsMember"/> = false se non partecipa più al viaggio.</summary>
-public record PersonDto(Guid UserId, string DisplayName, bool IsMember);
+/// <param name="Deleted">Account eliminato: il nome è un segnaposto e l'app scrive il suo testo tradotto.</param>
+public record PersonDto(Guid UserId, string DisplayName, bool IsMember, bool Deleted = false);
 
 /// <summary>Spesa con l'importo già convertito nella valuta del viaggio.</summary>
 public record ExpenseDto(

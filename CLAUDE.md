@@ -37,6 +37,11 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 - M41 "Stato del sistema" sul ramo `feature/m41-stato-sistema` (nato da M37), da unire in `main`: pagina per
   l'amministratore (`GET /api/admin/status`), lavori periodici in `BackgroundJobMonitor`, `backup.sh` scrive
   `last-backup.json`.
+- M42 "Esporta i miei dati / elimina l'account" sul ramo `feature/m42-dati-account` (nato da M41), da unire in
+  `main`: archivio ZIP (`AccountExportService`, link firmato di 30 minuti) e `AccountDeletionService` (account
+  anonimizzato con `users.deleted_at`, viaggi passati a un altro proprietario, foto tenute o nel cestino di Immich,
+  `RevokedUsers` per gli access token). L'utente in lldap resta: un nuovo accesso crea un account vuoto, tranne se
+  era bloccato. Vedi `docs/accesso.md#eliminare-un-account`.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
