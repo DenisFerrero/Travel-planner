@@ -691,6 +691,33 @@ Thunderbird. Un viaggio con tappe, un pernottamento e uno spostamento; per C-394
   `If-None-Match` uguale all'`ETag` ricevuto. Atteso: `200` con `text/calendar`, poi `304`; dietro un proxy diverso
   da Caddy il link risponde lo stesso.
 
+## 41. Liste modello
+
+Un viaggio con liste da fare e bagagli (qualche voce con scadenza, incaricato e "per ognuno"), un secondo viaggio
+nuovo, il telefono Android; per C-405 una seconda persona.
+
+- [ ] **C-400 Salva come lista modello.** Liste del viaggio > *Liste modello* > *Salva come lista modello*, nome
+  "Montagna", tutte e due le liste. Atteso: messaggio di conferma; in *Account* > *Gestisci le liste modello* c'è
+  "Montagna" con il numero giusto di voci; una scadenza di una settimana prima della partenza è "Scadenza 7 giorni
+  prima della partenza"; niente incaricati.
+- [ ] **C-401 Usa nel viaggio nuovo.** Nel secondo viaggio, lista vuota > *Usa una lista modello* > "Montagna".
+  Atteso: le voci entrano in tutte e due le liste, nell'ordine di prima; le scadenze sono calcolate dalla partenza
+  del nuovo viaggio (anche a cavallo del cambio dell'ora legale, es. partenza a inizio aprile); "per ognuno" resta.
+- [ ] **C-402 Niente doppioni.** Usare di nuovo "Montagna", poi una lista con alcune voci uguali scritte con
+  maiuscole diverse. Atteso: la prima volta "già tutte nelle liste" e nessuna voce in più; la seconda entrano solo
+  quelle che mancano.
+- [ ] **C-403 Sostituisci.** Salvare di nuovo come "montagna" con solo i bagagli. Atteso: la finestra avvisa che la
+  lista sarà sostituita e il pulsante dice *Sostituisci*; dopo, "Montagna" ha solo i bagagli.
+- [ ] **C-404 Modifica ed elimina.** Da *Account*: nuova lista "Volo con bagaglio a mano" con una cosa da fare a 1
+  giorno prima e un bagaglio per ognuno; poi modificarla e infine eliminarla (con conferma). Atteso: i viaggi in
+  cui era stata usata non cambiano.
+- [ ] **C-405 Offline e tempo reale.** Con la seconda persona che guarda le Liste: telefono in modalità aereo, usare
+  una lista modello (già aperta una volta con la rete), poi riattivare la rete. Atteso: offline le voci compaiono
+  subito e la modifica è in coda; tornata la rete arrivano al server una volta sola e compaiono sull'altro
+  telefono. Le liste modello di una persona non si vedono nell'account dell'altra.
+- [ ] **C-406 Sola lettura.** Con il ruolo "può vedere". Atteso: nel menu manca *Usa una lista modello*, ma si
+  possono salvare le liste del viaggio come lista modello propria.
+
 ---
 
 ## Esiti

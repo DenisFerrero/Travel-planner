@@ -391,6 +391,54 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/checklist_packing_$name.png'));
     });
 
+    goldenTest('usa una lista modello - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withChecklist: true),
+          templates: FakeChecklistTemplatesRepository(sample: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(findSection('Liste'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('templates-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Usa una lista modello'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/template_use_$name.png'));
+    });
+
+    goldenTest('salva come lista modello - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withChecklist: true),
+          templates: FakeChecklistTemplatesRepository(sample: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(findSection('Liste'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('templates-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Salva come lista modello'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/template_save_$name.png'));
+    });
+
+    goldenTest('liste modello - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), templates: FakeChecklistTemplatesRepository(sample: true));
+      await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('account-templates')));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/templates_$name.png'));
+    });
+
+    goldenTest('modifica lista modello - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), templates: FakeChecklistTemplatesRepository(sample: true));
+      await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('account-templates')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Montagna'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/template_editor_$name.png'));
+    });
+
     goldenTest('proposte - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withProposals: true));
       await tester.tap(find.text('Roma in primavera'));
@@ -1035,6 +1083,17 @@ void main() {
       await tester.tap(find.text('Calendario in abbonamento'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_calendar_feed_$name.png'));
+    });
+
+    goldenTest('modifica lista modello scuro - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), templates: FakeChecklistTemplatesRepository(sample: true), brightness: dark);
+      await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('account-templates')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Montagna'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_template_editor_$name.png'));
     });
   }
 }

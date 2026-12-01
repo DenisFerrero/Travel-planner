@@ -184,5 +184,12 @@
   "Non puoi bloccare il tuo account.": "You can't block your own account.",
   "Nessun account attivo con questa email: la persona deve entrare almeno una volta in Travel Planner.": "No active account with this email: the person must sign in to Travel Planner at least once.",
   "Scegli un'altra giornata del viaggio.": "Choose another day of the trip.",
-  "La giornata da scambiare non appartiene a questo viaggio.": "The day to swap with doesn't belong to this trip."
+  "La giornata da scambiare non appartiene a questo viaggio.": "The day to swap with doesn't belong to this trip.",
+  "Indica da 1 a {0} voci da aggiungere.": "Give from 1 to {0} items to add.",
+  "Puoi avere al massimo {0} liste modello.": "You can have at most {0} template lists.",
+  "Hai già una lista modello con questo nome.": "You already have a template list with this name.",
+  "Il nome è obbligatorio (massimo 80 caratteri).": "The name is required (at most 80 characters).",
+  "Aggiungi almeno una voce al modello.": "Add at least one item to the template.",
+  "Una lista modello può avere al massimo {0} voci.": "A template list can have at most {0} items.",
+  "La scadenza si indica solo per le cose da fare, da un anno prima della partenza a 60 giorni dopo.": "A due date is only for to-dos, from one year before departure to 60 days after."
 }

@@ -43,6 +43,8 @@ public interface IAppDbContext
 
     DbSet<ChecklistItem> ChecklistItems { get; }
 
+    DbSet<ChecklistTemplate> ChecklistTemplates { get; }
+
     DbSet<StopReview> StopReviews { get; }
 
     DbSet<DiaryEntry> DiaryEntries { get; }

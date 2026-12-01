@@ -185,7 +185,8 @@ OfflineEdit? _expenseOffline(Map<String, dynamic> trip, String method, String? e
   return null;
 }
 
-/// Liste: voci nuove (con l'id generato dal client), modifiche, eliminazioni, ordine e spunte anche offline.
+/// Liste: voci nuove (con l'id generato dal client, anche più insieme da una lista modello), modifiche, eliminazioni,
+/// ordine e spunte anche offline.
 OfflineEdit? _checklistOffline(Map<String, dynamic> trip, String method, String? itemId, String? doneFor, Map<String, dynamic>? body) {
   final items = (trip['checklist'] as List?) ?? (trip['checklist'] = <dynamic>[]);
   final members = {for (final m in trip['members'] as List) (m as Map)['userId']: m['displayName']};
@@ -207,6 +208,47 @@ OfflineEdit? _checklistOffline(Map<String, dynamic> trip, String method, String?
     if (ids.length != ordered.length || !ordered.every((i) => ids.contains(i['id']))) return null;
     renumber([for (final id in ids) ordered.firstWhere((i) => i['id'] == id)]);
     return OfflineEdit(trip, l10n.offlineReorderChecklist);
+  }
+
+  /// Voce come la restituirebbe il server, nuova o al posto di [previous].
+  Map<String, dynamic> itemFrom(Map<String, dynamic> body, String text, Map<String, dynamic>? previous) {
+    final kind = body['kind'] ?? previous?['kind'];
+    final perPerson = body['perPerson'] == true;
+    final samePerPerson = previous != null && previous['perPerson'] == perPerson;
+    return {
+      'id': previous?['id'] ?? body['id'],
+      'kind': kind,
+      'text': text,
+      'notes': _clean(body['notes']),
+      'assignee': person(body['assigneeUserId'], previous?['assignee'] as Map?),
+      'dueDate': body['dueDate'],
+      'perPerson': perPerson,
+      'position': previous != null && previous['kind'] == kind ? previous['position'] : ofKind(kind).where((i) => i['id'] != previous?['id']).length,
+      // Cambiando il modo di spuntare si riparte da zero, come sul server.
+      'doneBy': samePerPerson ? previous['doneBy'] : null,
+      'doneAt': samePerPerson ? previous['doneAt'] : null,
+      'checkedBy': samePerPerson ? previous['checkedBy'] : const <dynamic>[],
+      'createdAt': previous?['createdAt'] ?? DateTime.now().toUtc().toIso8601String(),
+    };
+  }
+
+  if (itemId == 'batch') {
+    // Come sul server: si saltano le voci con un id già presente o con lo stesso testo nella stessa lista.
+    if (method != 'POST' || body == null) return null;
+    String sameText(Map item) => '${item['kind']}|${(item['text'] as String).trim().toLowerCase()}';
+    final ids = {for (final i in items) (i as Map)['id']};
+    final texts = {for (final i in items) sameText(i as Map)};
+    var added = 0;
+    for (final raw in body['items'] as List? ?? const []) {
+      final entry = (raw as Map).cast<String, dynamic>();
+      final text = (entry['text'] as String?)?.trim();
+      if (text == null || text.isEmpty || entry['id'] == null || entry['kind'] == null) return null;
+      if (ids.contains(entry['id']) || !texts.add(sameText({...entry, 'text': text}))) continue;
+      items.add(itemFrom(entry, text, null));
+      ids.add(entry['id']);
+      added++;
+    }
+    return OfflineEdit(trip, l10n.offlineAddChecklistItems(added));
   }
 
   final index = itemId == null ? -1 : items.indexWhere((i) => (i as Map)['id'] == itemId);
@@ -234,23 +276,7 @@ OfflineEdit? _checklistOffline(Map<String, dynamic> trip, String method, String?
   if (body == null || text == null || text.isEmpty) return null;
 
   final kind = body['kind'] ?? previous?['kind'];
-  final perPerson = body['perPerson'] == true;
-  final samePerPerson = previous != null && previous['perPerson'] == perPerson;
-  final item = <String, dynamic>{
-    'id': previous?['id'] ?? body['id'],
-    'kind': kind,
-    'text': text,
-    'notes': _clean(body['notes']),
-    'assignee': person(body['assigneeUserId'], previous?['assignee'] as Map?),
-    'dueDate': body['dueDate'],
-    'perPerson': perPerson,
-    'position': previous != null && previous['kind'] == kind ? previous['position'] : ofKind(kind).where((i) => i['id'] != previous?['id']).length,
-    // Cambiando il modo di spuntare si riparte da zero, come sul server.
-    'doneBy': samePerPerson ? previous['doneBy'] : null,
-    'doneAt': samePerPerson ? previous['doneAt'] : null,
-    'checkedBy': samePerPerson ? previous['checkedBy'] : const <dynamic>[],
-    'createdAt': previous?['createdAt'] ?? DateTime.now().toUtc().toIso8601String(),
-  };
+  final item = itemFrom(body, text, previous);
   if (method == 'POST' && itemId == null && item['id'] != null) {
     items.add(item);
     return OfflineEdit(trip, l10n.offlineNewChecklistItem(text));
