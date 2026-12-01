@@ -68,6 +68,26 @@ funzionare subito con il blocco, altrimenti quando l'ultimo passaggio da Autheli
 Per un'uscita definitiva conviene fare entrambe le cose: blocco nell'app e rimozione (o disattivazione) in lldap,
 che vale anche per Immich.
 
+### Eliminare un account
+
+Ognuno può eliminare il proprio account dalla pagina **Account** dell'app, l'amministratore anche quello di un altro
+dalla pagina **Utenti** ([cosa si elimina e cosa resta](funzionalita.md#esportare-i-dati-ed-eliminare-laccount)).
+L'eliminazione riguarda **solo Travel Planner**:
+
+- **L'utente in lldap resta**, con il suo accesso a Immich. Se è ancora nel gruppo `travel-planner`, al prossimo
+  accesso trova un account nuovo e vuoto (la riga dell'account eliminato resta anonima nel database, per le spese e
+  i documenti dei viaggi condivisi, e non si ricollega). Per un'uscita definitiva va tolto dal gruppo o eliminato
+  in lldap, ed eventualmente in Immich.
+- **Account bloccato**: se l'account era bloccato dalla pagina **Utenti**, resta bloccato anche dopo l'eliminazione:
+  con lo stesso utente di Authelia non si entra più, nemmeno con un account nuovo. Per riammettere la persona serve
+  un nuovo utente in lldap. L'anteprima dell'eliminazione lo ricorda.
+- **Unico amministratore**: può eliminare il proprio account, perché il ruolo viene dal gruppo
+  `travel-planner-admin` e non dall'account. Rientrando trova un account vuoto, di nuovo amministratore; la pagina di
+  lldap resta raggiungibile con l'utente `admin` di lldap.
+- Sessioni, sessioni in background del telefono e link del calendario smettono di valere subito; anche le richieste
+  già in corso con un token ancora valido vengono rifiutate.
+- I dati eliminati restano nei backup per `BACKUP_KEEP_DAYS` giorni (vedi [Backup](backup.md)).
+
 ### Account delle versioni precedenti
 
 Fino alla versione con l'accesso via email gli account li creava l'amministratore nell'app. Al primo accesso con

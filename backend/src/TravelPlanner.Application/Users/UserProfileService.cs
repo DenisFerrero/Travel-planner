@@ -12,7 +12,7 @@ public class UserProfileService(IAppDbContext db)
 
     public async Task<UserDto?> GetAsync(Guid userId, CancellationToken ct = default) =>
         await db.Users
-            .Where(u => u.Id == userId)
+            .Where(u => u.Id == userId && u.DeletedAt == null)
             .Select(u => new UserDto(u.Id, u.Email, u.DisplayName, u.Locale, u.Role.ToString()))
             .FirstOrDefaultAsync(ct);
 

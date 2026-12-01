@@ -795,6 +795,54 @@ normale, accesso SSH alla VPS per spegnere i servizi e riempire una cartella di 
 
 ---
 
+## 44. Esportare i dati ed eliminare l'account
+
+Installazione con Authelia, Immich attivo e tre persone (Anna, Bea, Carlo) nel gruppo `travel-planner`, più un
+amministratore. Anna ha un viaggio da sola e due viaggi con Bea e Carlo: "Lisbona" di cui è l'unica proprietaria e
+"Porto" di Bea, con spese divise non ancora saldate, documenti, scontrini, foto caricate da lei, diario e voti alle
+tappe. Ha il calendario in abbonamento in un calendario e il widget Android sul telefono.
+
+- [ ] **C-430 Esporta i miei dati.** Anna, pagina **Account** → **Esporta i miei dati** → **Scarica**, sul web e su
+  Android. Atteso: il browser scarica `travel-planner-anna-<data>.zip`; dentro `LEGGIMI.txt` nella lingua
+  dell'account, `account.json`, `places.json`, `checklist-templates.json`, `notifications.json` e una cartella
+  `<numero> - <nome>` per viaggio con `trip.json`, `Receipt/` e `Documents/` (solo i file caricati da Anna) e
+  `Album/` con gli originali e i `.xmp`. I JSON si leggono in un editor (accenti giusti, rientri).
+- [ ] **C-431 Link dell'archivio.** Copiare il link dell'esportazione e aprirlo da un'altra finestra in incognito:
+  funziona senza accesso; dopo 30 minuti, o cambiando un carattere della firma o della scadenza, risponde 404.
+  Con Immich spento l'archivio arriva senza `Album/` e `LEGGIMI.txt` lo dice.
+- [ ] **C-432 Anteprima dell'eliminazione.** Anna, **Elimina l'account**. Atteso: elenca il viaggio da sola tra
+  quelli eliminati, "Lisbona" tra quelli che passano a un altro proprietario (proposto chi può modificare), "Porto"
+  tra quelli da lasciare, il saldo aperto in rosso, il numero delle foto caricate, i luoghi; dice che l'utente di
+  Authelia non si elimina. Il pulsante resta spento finché il nome non è scritto giusto (maiuscole e spazi non
+  contano). Senza rete dice che serve la connessione.
+- [ ] **C-433 Eliminazione con le foto che restano.** Scegliere Carlo come nuovo proprietario di "Lisbona", casella
+  delle foto spenta, confermare. Atteso: l'app torna alla pagina di accesso; Carlo è proprietario di "Lisbona";
+  Bea e Carlo vedono le spese di Anna come "Account eliminato" e i saldi con quel nome, il diario e i voti di Anna
+  spariti, le sue notifiche passate con "Account eliminato"; le foto restano nell'album Immich senza il tag
+  `Caricato da/Anna`; il viaggio da sola è sparito (cartella degli allegati e album compresi).
+- [ ] **C-434 Sessioni chiuse.** Prima di confermare tenere Anna aperta anche su un secondo dispositivo e sul
+  telefono con il widget. Atteso: dopo l'eliminazione il secondo dispositivo torna alla pagina di accesso alla prima
+  richiesta; il controllo in background non scrive più notifiche né aggiorna il widget; il calendario in
+  abbonamento risponde 404 e al successivo aggiornamento i viaggi spariscono dal calendario.
+- [ ] **C-435 Nuovo accesso.** Anna entra di nuovo con lo stesso utente di Authelia. Atteso: account vuoto, nessun
+  viaggio né luogo; nella pagina **Utenti** l'amministratore vede un solo "Anna", senza l'account eliminato.
+- [ ] **C-436 Foto nel cestino.** Ripetere con un'altra persona e la casella **Elimina anche le foto** accesa.
+  Atteso: le foto spariscono dall'album e sono nel cestino di Immich (utente di servizio). Con Immich spento
+  l'eliminazione risponde che il servizio delle foto non risponde e non cambia niente (la persona è ancora nei
+  viaggi).
+- [ ] **C-437 L'amministratore elimina un account.** Pagina **Utenti**, icona del cestino su una persona. Atteso:
+  stessa anteprima con il nome nel titolo, l'email e il consiglio di toglierla dal gruppo `travel-planner`; dopo la
+  conferma il messaggio "Account di ... eliminato" e la persona sparisce dall'elenco. Sulla propria riga il cestino
+  non c'è.
+- [ ] **C-438 Account bloccato.** Bloccare una persona dalla pagina **Utenti**, poi eliminarla. Atteso: l'anteprima
+  dice che il blocco resta; dopo l'eliminazione, con lo stesso utente di Authelia (ancora nel gruppo) l'accesso
+  risponde "account bloccato" e non nasce un account nuovo.
+- [ ] **C-439 Lingue e tema scuro.** Le finestre di esportazione ed eliminazione in inglese e spagnolo (anche
+  `README.txt` / `LEEME.txt` nell'archivio) e in tema scuro sul telefono. Atteso: testi tradotti, niente testi
+  tagliati, il saldo leggibile sul fondo scuro.
+
+---
+
 ## Esiti
 
 | Data | Prove | Esito | Note |

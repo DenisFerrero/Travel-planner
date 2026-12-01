@@ -156,7 +156,7 @@ public class DiaryService(IAppDbContext db, TripService trips)
     private static void Record(TripMutation m, DiaryEntry e) => m.Upsert("diary", e.Id, new { e.DayId, e.UserId, e.Text });
 
     /// <summary>Chiave del registro per il voto di una persona a una tappa (il voto non ha un id proprio).</summary>
-    private static Guid ReviewKey(Guid stopId, Guid userId)
+    internal static Guid ReviewKey(Guid stopId, Guid userId)
     {
         var a = stopId.ToByteArray();
         var b = userId.ToByteArray();

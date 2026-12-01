@@ -6,7 +6,9 @@ import '../../core/l10n.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_shell.dart';
+import '../../core/widgets/feedback.dart';
 import '../auth/application/auth_controller.dart';
+import '../home/account_deletion_dialog.dart';
 import 'admin_users_repository.dart';
 import 'system_status_screen.dart';
 
@@ -17,7 +19,7 @@ String formatLastLogin(DateTime? value) {
 }
 
 /// Account entrati almeno una volta con Authelia. Si creano e si abilitano in lldap (pulsante in alto); qui si
-/// possono solo bloccare, chiudendo subito le sessioni.
+/// possono bloccare, chiudendo subito le sessioni, oppure eliminare (il proprio si elimina dalla pagina Account).
 class AdminUsersScreen extends ConsumerWidget {
   const AdminUsersScreen({super.key});
 
@@ -28,6 +30,12 @@ class AdminUsersScreen extends ConsumerWidget {
     } on ApiException catch (e) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
     }
+  }
+
+  Future<void> _delete(BuildContext context, WidgetRef ref, AdminUser user) async {
+    if (!await showAccountDeletionDialog(context, userId: user.id)) return;
+    ref.invalidate(adminUsersProvider);
+    if (context.mounted) showMessage(context, l10n.accountDeleted(user.displayName));
   }
 
   @override
@@ -82,7 +90,17 @@ class AdminUsersScreen extends ConsumerWidget {
                 value: user.isActive,
                 onChanged: isSelf ? null : (value) => _setActive(context, ref, user, value),
               );
-              return compact ? _UserTile(user: user, toggle: toggle) : _UserRow(user: user, toggle: toggle);
+              final delete = isSelf
+                  ? const SizedBox(width: 48)
+                  : IconButton(
+                      key: Key('delete-${user.id}'),
+                      tooltip: l10n.accountDeleteButton,
+                      onPressed: () => _delete(context, ref, user),
+                      icon: Icon(Icons.person_remove_outlined, color: AppColors.muted),
+                    );
+              return compact
+                  ? _UserTile(user: user, toggle: toggle, delete: delete)
+                  : _UserRow(user: user, toggle: toggle, delete: delete);
             },
           );
         },
@@ -106,6 +124,7 @@ class _TableHeader extends StatelessWidget {
           Expanded(flex: 2, child: Text(l10n.fieldRole, style: style)),
           Expanded(flex: 3, child: Text(l10n.adminLastLogin, style: style)),
           SizedBox(width: 72, child: Text(l10n.adminActive, style: style)),
+          const SizedBox(width: 48),
         ],
       ),
     );
@@ -113,10 +132,11 @@ class _TableHeader extends StatelessWidget {
 }
 
 class _UserRow extends StatelessWidget {
-  const _UserRow({required this.user, required this.toggle});
+  const _UserRow({required this.user, required this.toggle, required this.delete});
 
   final AdminUser user;
   final Widget toggle;
+  final Widget delete;
 
   @override
   Widget build(BuildContext context) {
@@ -131,6 +151,7 @@ class _UserRow extends StatelessWidget {
           Expanded(flex: 2, child: _RoleLabel(isAdmin: user.isAdmin)),
           Expanded(flex: 3, child: Text(formatLastLogin(user.lastLoginAt), style: textTheme.bodyMedium?.copyWith(color: AppColors.muted))),
           SizedBox(width: 72, child: Align(alignment: Alignment.centerLeft, child: toggle)),
+          delete,
         ],
       ),
     );
@@ -138,10 +159,11 @@ class _UserRow extends StatelessWidget {
 }
 
 class _UserTile extends StatelessWidget {
-  const _UserTile({required this.user, required this.toggle});
+  const _UserTile({required this.user, required this.toggle, required this.delete});
 
   final AdminUser user;
   final Widget toggle;
+  final Widget delete;
 
   @override
   Widget build(BuildContext context) {
@@ -166,6 +188,7 @@ class _UserTile extends StatelessWidget {
             ),
           ),
           toggle,
+          delete,
         ],
       ),
     );

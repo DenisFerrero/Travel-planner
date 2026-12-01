@@ -212,3 +212,26 @@ Content-Type: application/json
 # Senza refresh si riusa il controllo degli ultimi 30 secondi.
 GET {{host}}/api/admin/status?refresh=true
 Authorization: Bearer {{login.response.body.accessToken}}
+
+### ---------- Esporta i miei dati ed elimina l'account (M42) ----------
+# @name accountExport
+POST {{host}}/api/me/export/link
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### L'archivio ZIP: senza token, link firmato valido 30 minuti
+GET {{host}}{{accountExport.response.body.url}}
+
+### Cosa succede eliminando l'account: viaggi da eliminare, da passare ad altri, saldi aperti, foto
+GET {{host}}/api/me/deletion
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### Eliminazione: il nome dell'account scritto per conferma; nuovi proprietari facoltativi (altrimenti quelli proposti)
+POST {{host}}/api/me/delete
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{ "confirmation": "Anna Verdi", "deletePhotos": false }
+
+### L'amministratore elimina un altro account (lo stesso corpo)
+GET {{host}}/api/admin/users/00000000-0000-0000-0000-000000000000/deletion
+Authorization: Bearer {{login.response.body.accessToken}}

@@ -5,7 +5,8 @@ import '../data/notifications_repository.dart';
 
 /// Testo della notifica nella lingua dell'app: lo stesso nell'elenco dell'app e nelle notifiche di Android.
 String notificationText(AppNotification n) {
-  final actor = n.actorName;
+  // Nome vuoto: chi ha fatto la modifica ha poi eliminato l'account.
+  final actor = n.actorName.isEmpty ? l10n.accountDeletedName : n.actorName;
   final subject = n.subject ?? '';
   final amount = n.amountCents == null || n.currency == null ? '' : Fmt.money(n.amountCents!, n.currency!);
   return switch (n.kind) {

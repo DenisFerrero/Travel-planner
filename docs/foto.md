@@ -24,6 +24,9 @@ Le foto sono facoltative: finché non si configurano, la scheda **Foto** non com
   viaggio riceve l'album alla prima apertura successiva delle foto.
 - La galleria si divide **per giornata** o **per persona** (chi ha caricato la foto): è un'impostazione del
   viaggio, uguale per tutti, che cambia solo chi può modificare il viaggio.
+- Chi elimina il proprio account sceglie se le foto caricate nei viaggi condivisi restano nell'album (senza il tag
+  `Caricato da/<nome>`) o vanno nel cestino di Immich; le foto dei viaggi in cui era da solo si eliminano con il
+  viaggio. L'archivio di **Esporta i miei dati** contiene gli originali che ha caricato, con il file `.xmp`.
 
 ## Album, cartelle e metadati
 

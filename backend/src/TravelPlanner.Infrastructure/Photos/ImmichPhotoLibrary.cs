@@ -147,6 +147,9 @@ public class ImmichPhotoLibrary(HttpClient http) : IPhotoLibrary
     public Task RefreshAsync(IReadOnlyCollection<string> photoIds, CancellationToken ct = default) =>
         SendAsync<JsonElement>(HttpMethod.Post, "assets/jobs", new { assetIds = photoIds, name = "refresh-metadata" }, ct);
 
+    public Task DeleteAsync(IReadOnlyCollection<string> photoIds, CancellationToken ct = default) =>
+        SendAsync<JsonElement>(HttpMethod.Delete, "assets", new { ids = photoIds, force = false }, ct);
+
     public async Task<IReadOnlyDictionary<string, string>> UsersAsync(CancellationToken ct = default) =>
         (await SendAsync<List<User>>(HttpMethod.Get, "users", null, ct)).ToDictionary(u => u.Id, u => u.Email);
 

@@ -293,7 +293,7 @@ public class SystemStatusService(
     private async Task<StatusItemDto> UsersAsync(DateTimeOffset now, CancellationToken ct)
     {
         var since = now.AddDays(-30);
-        var counts = await db.Users.GroupBy(_ => 1).Select(g => new
+        var counts = await db.Users.Where(u => u.DeletedAt == null).GroupBy(_ => 1).Select(g => new
         {
             Total = g.Count(),
             Blocked = g.Count(u => !u.IsActive),

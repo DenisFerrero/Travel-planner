@@ -22,6 +22,7 @@ import 'package:travel_planner/features/auth/data/auth_models.dart';
 import 'package:travel_planner/features/auth/data/auth_repository.dart';
 import 'package:travel_planner/features/auth/data/login_browser.dart';
 import 'package:travel_planner/features/auth/data/token_storage.dart';
+import 'package:travel_planner/features/home/account_data_repository.dart';
 import 'package:travel_planner/features/home/calendar_feed_repository.dart';
 import 'package:travel_planner/features/places/data/places_repository.dart';
 import 'package:travel_planner/features/trips/data/checklist_templates.dart';
@@ -147,6 +148,49 @@ class FakeAdminUsersRepository implements AdminUsersRepository {
     users[index] = AdminUser(id: u.id, email: u.email, displayName: u.displayName, isAdmin: u.isAdmin, isActive: isActive, lastLoginAt: u.lastLoginAt);
     return users[index];
   }
+}
+
+/// Esportazione ed eliminazione dell'account in memoria: [sample] è l'anteprima di tutti gli account, [deleted] le
+/// eliminazioni ricevute (id dell'account, o "me").
+class FakeAccountDataRepository implements AccountDataRepository {
+  FakeAccountDataRepository({AccountDeletionPreview? preview}) : sample = preview ?? samplePreview;
+
+  static const samplePreview = AccountDeletionPreview(
+    displayName: 'Giulia Bianchi',
+    email: 'giulia@example.com',
+    tripsToDelete: [DeletionTrip(id: 't-solo', name: 'Weekend a Torino')],
+    tripsToHandOver: [
+      HandOverTrip(
+        id: 't-roma',
+        name: 'Roma in primavera',
+        candidates: [HandOverCandidate(userId: 'u-2', displayName: 'Marco Rossi'), HandOverCandidate(userId: 'u-3', displayName: 'Anna Verdi')],
+        suggestedOwnerId: 'u-2',
+      ),
+    ],
+    tripsToLeave: [DeletionTrip(id: 't-lisbona', name: 'Lisbona')],
+    openBalances: [OpenBalance(tripName: 'Roma in primavera', balanceCents: 4320, currency: 'EUR')],
+    sharedPhotos: 12,
+    photosEnabled: true,
+    places: 7,
+    manageUrl: 'https://utenti.example',
+  );
+
+  final AccountDeletionPreview sample;
+  final deleted = <({String user, String confirmation, Map<String, String> newOwners, bool deletePhotos})>[];
+  final exports = <String>[];
+
+  @override
+  Future<Uri> exportLink() async {
+    exports.add('link');
+    return Uri.parse('https://viaggi.example/api/me/export/u-admin?expires=1&signature=firma');
+  }
+
+  @override
+  Future<AccountDeletionPreview> preview({String? userId}) async => sample;
+
+  @override
+  Future<void> delete({String? userId, required String confirmation, required Map<String, String> newOwners, required bool deletePhotos}) async =>
+      deleted.add((user: userId ?? 'me', confirmation: confirmation, newOwners: Map.of(newOwners), deletePhotos: deletePhotos));
 }
 
 /// Liste modello in memoria; con [sample] due liste, "Montagna" e "Weekend in città".
@@ -275,6 +319,7 @@ Future<void> pumpApp(
   FakeAdminUsersRepository? adminUsers,
   FakeSystemStatusRepository? systemStatus,
   FakeCalendarFeedRepository? calendarFeed,
+  FakeAccountDataRepository? accountData,
   FakeChecklistTemplatesRepository? templates,
   FakeTripsRepository? trips,
   FakePlacesRepository? places,
@@ -306,6 +351,7 @@ Future<void> pumpApp(
       adminUsersRepositoryProvider.overrideWithValue(adminUsers ?? FakeAdminUsersRepository()),
       systemStatusRepositoryProvider.overrideWithValue(systemStatus ?? FakeSystemStatusRepository()),
       calendarFeedRepositoryProvider.overrideWithValue(calendarFeed ?? FakeCalendarFeedRepository()),
+      accountDataRepositoryProvider.overrideWithValue(accountData ?? FakeAccountDataRepository()),
       checklistTemplatesRepositoryProvider.overrideWithValue(templates ?? FakeChecklistTemplatesRepository()),
       tripsRepositoryProvider.overrideWithValue(trips ?? FakeTripsRepository()),
       placesRepositoryProvider.overrideWithValue(places ?? FakePlacesRepository()),
