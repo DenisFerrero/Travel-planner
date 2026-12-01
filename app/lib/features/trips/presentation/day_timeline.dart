@@ -5,6 +5,7 @@ import '../../../core/l10n.dart';
 import '../../../core/formatting.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
+import '../../places/presentation/nearby_sheet.dart';
 import '../application/trip_controller.dart';
 import '../data/trip_models.dart';
 import '../data/trips_repository.dart';
@@ -50,8 +51,29 @@ class DayTimeline extends ConsumerWidget {
         await navigateTo(context, ref, stop);
       case _StopAction.memories:
         await showStopMemoriesSheet(context, trip.id, stop.id);
+      case _StopAction.nearby:
+        // Intorno alla tappa quando la si lascia; ciò che si sceglie va subito dopo.
+        await showNearbySheet(
+          context,
+          reference: NearbyReference(name: stop.name, latitude: stop.latitude, longitude: stop.longitude, date: day.date, minute: stop.departureMinute),
+          target: trip.role.canEdit
+              ? NearbyStopTarget(tripId: trip.id, dayId: day.id, position: day.stops.indexOf(stop) + 1, afterName: stop.name)
+              : null,
+          timeZone: trip.timeZone,
+        );
     }
   }
+
+  /// Intorno alla partenza (o all'arrivo) della giornata, di solito il pernottamento: ciò che si sceglie diventa la
+  /// prima tappa (o l'ultima).
+  Future<void> _nearbyAnchor(BuildContext context, DayAnchor anchor, {required bool isStart}) => showNearbySheet(
+        context,
+        reference: NearbyReference(name: anchor.name, latitude: anchor.latitude, longitude: anchor.longitude, date: day.date, minute: anchor.minute),
+        target: trip.role.canEdit
+            ? NearbyStopTarget(tripId: trip.id, dayId: day.id, position: isStart ? 0 : day.stops.length, afterName: isStart ? anchor.name : day.stops.lastOrNull?.name)
+            : null,
+        timeZone: trip.timeZone,
+      );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -110,6 +132,7 @@ class DayTimeline extends ConsumerWidget {
             timeWidth: timeWidth,
             lineWidth: lineWidth,
             onTap: onAnchorTap,
+            onNearby: () => _nearbyAnchor(context, start, isStart: true),
           );
     final startRow = arrivals == null && anchorStart == null
         ? null
@@ -129,6 +152,7 @@ class DayTimeline extends ConsumerWidget {
                   timeWidth: timeWidth,
                   lineWidth: lineWidth,
                   onTap: onAnchorTap,
+                  onNearby: () => _nearbyAnchor(context, end, isStart: false),
                 ),
               ?departures,
             ],
@@ -366,6 +390,7 @@ class _AnchorRow extends StatelessWidget {
     required this.lineWidth,
     this.transfer,
     this.onTap,
+    this.onNearby,
   });
 
   final DayAnchor anchor;
@@ -379,6 +404,7 @@ class _AnchorRow extends StatelessWidget {
   final double timeWidth;
   final double lineWidth;
   final VoidCallback? onTap;
+  final VoidCallback? onNearby;
 
   @override
   Widget build(BuildContext context) {
@@ -435,6 +461,19 @@ class _AnchorRow extends StatelessWidget {
                   ),
                 ),
               ),
+              if (onNearby != null)
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: IconButton(
+                      key: ValueKey(isStart ? 'day-start-nearby' : 'day-end-nearby'),
+                      tooltip: l10n.nearbyTitle,
+                      onPressed: onNearby,
+                      icon: Icon(Icons.travel_explore, color: AppColors.muted),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -546,7 +585,7 @@ class _TransferRow extends StatelessWidget {
   }
 }
 
-enum _StopAction { navigate, memories, edit, move, remove }
+enum _StopAction { navigate, nearby, memories, edit, move, remove }
 
 class _StopRow extends StatelessWidget {
   const _StopRow({
@@ -691,6 +730,7 @@ class _StopRow extends StatelessWidget {
                     onSelected: onAction,
                     itemBuilder: (_) => [
                       PopupMenuItem(value: _StopAction.navigate, child: Text(l10n.todayNavigate)),
+                      PopupMenuItem(value: _StopAction.nearby, child: Text(l10n.nearbyTitle)),
                       PopupMenuItem(value: _StopAction.memories, child: Text(l10n.stopReviews)),
                       if (canEdit) ...[
                         PopupMenuItem(value: _StopAction.edit, child: Text(l10n.stopEdit)),

@@ -5481,6 +5481,252 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'arrivo'**
   String get widgetTimeArrive;
+
+  /// No description provided for @nearbyTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Qui vicino'**
+  String get nearbyTitle;
+
+  /// No description provided for @nearbyAround.
+  ///
+  /// In it, this message translates to:
+  /// **'Intorno a {name}'**
+  String nearbyAround(String name);
+
+  /// No description provided for @nearbyAroundAt.
+  ///
+  /// In it, this message translates to:
+  /// **'Intorno a {name}, {date} alle {time}'**
+  String nearbyAroundAt(String name, String date, String time);
+
+  /// No description provided for @nearbyMyPosition.
+  ///
+  /// In it, this message translates to:
+  /// **'La mia posizione'**
+  String get nearbyMyPosition;
+
+  /// No description provided for @nearbyMyPositionNow.
+  ///
+  /// In it, this message translates to:
+  /// **'Intorno a te, adesso'**
+  String get nearbyMyPositionNow;
+
+  /// No description provided for @nearbyLocating.
+  ///
+  /// In it, this message translates to:
+  /// **'Cerco la tua posizione…'**
+  String get nearbyLocating;
+
+  /// No description provided for @nearbyLocationDenied.
+  ///
+  /// In it, this message translates to:
+  /// **'Senza il permesso della posizione si può cercare solo intorno alle tappe e ai pernottamenti.'**
+  String get nearbyLocationDenied;
+
+  /// No description provided for @nearbyLocationOff.
+  ///
+  /// In it, this message translates to:
+  /// **'La posizione del dispositivo è spenta.'**
+  String get nearbyLocationOff;
+
+  /// No description provided for @nearbyLocationFailed.
+  ///
+  /// In it, this message translates to:
+  /// **'Non riesco a trovare la tua posizione.'**
+  String get nearbyLocationFailed;
+
+  /// No description provided for @nearbyLocationNote.
+  ///
+  /// In it, this message translates to:
+  /// **'La posizione si legge una volta sola per questa ricerca: non viene salvata né condivisa.'**
+  String get nearbyLocationNote;
+
+  /// No description provided for @nearbyOnlyOpen.
+  ///
+  /// In it, this message translates to:
+  /// **'Solo aperti'**
+  String get nearbyOnlyOpen;
+
+  /// No description provided for @nearbyOffline.
+  ///
+  /// In it, this message translates to:
+  /// **'Sei offline: la ricerca dei luoghi vicini richiede la connessione.'**
+  String get nearbyOffline;
+
+  /// No description provided for @nearbyNone.
+  ///
+  /// In it, this message translates to:
+  /// **'Niente di questo tipo entro {distance}.'**
+  String nearbyNone(String distance);
+
+  /// No description provided for @nearbyNoneOpen.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun luogo risulta aperto: gli orari si conoscono solo per alcuni luoghi. Prova senza il filtro.'**
+  String get nearbyNoneOpen;
+
+  /// No description provided for @nearbyWalk.
+  ///
+  /// In it, this message translates to:
+  /// **'{distance} · {minutes} min a piedi'**
+  String nearbyWalk(String distance, String minutes);
+
+  /// No description provided for @nearbyOpen.
+  ///
+  /// In it, this message translates to:
+  /// **'Aperto'**
+  String get nearbyOpen;
+
+  /// No description provided for @nearbyOpenUntil.
+  ///
+  /// In it, this message translates to:
+  /// **'Aperto fino alle {time}'**
+  String nearbyOpenUntil(String time);
+
+  /// No description provided for @nearbyOpensAt.
+  ///
+  /// In it, this message translates to:
+  /// **'Apre alle {time}'**
+  String nearbyOpensAt(String time);
+
+  /// No description provided for @nearbyClosed.
+  ///
+  /// In it, this message translates to:
+  /// **'Chiuso'**
+  String get nearbyClosed;
+
+  /// No description provided for @nearbyClosedToday.
+  ///
+  /// In it, this message translates to:
+  /// **'Chiuso tutto il giorno'**
+  String get nearbyClosedToday;
+
+  /// No description provided for @nearbyHoursUnknown.
+  ///
+  /// In it, this message translates to:
+  /// **'Orari non noti'**
+  String get nearbyHoursUnknown;
+
+  /// No description provided for @nearbyAddStop.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi come tappa'**
+  String get nearbyAddStop;
+
+  /// No description provided for @nearbyAddStopAfter.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi dopo “{name}”'**
+  String nearbyAddStopAfter(String name);
+
+  /// No description provided for @nearbySave.
+  ///
+  /// In it, this message translates to:
+  /// **'Salva nei luoghi'**
+  String get nearbySave;
+
+  /// No description provided for @nearbySaved.
+  ///
+  /// In it, this message translates to:
+  /// **'“{name}” salvato nei luoghi.'**
+  String nearbySaved(String name);
+
+  /// No description provided for @nearbyStopAdded.
+  ///
+  /// In it, this message translates to:
+  /// **'“{name}” aggiunto alla giornata.'**
+  String nearbyStopAdded(String name);
+
+  /// No description provided for @nearbyMore.
+  ///
+  /// In it, this message translates to:
+  /// **'Altre azioni'**
+  String get nearbyMore;
+
+  /// No description provided for @nearbyCatRestaurants.
+  ///
+  /// In it, this message translates to:
+  /// **'Ristoranti'**
+  String get nearbyCatRestaurants;
+
+  /// No description provided for @nearbyCatCafes.
+  ///
+  /// In it, this message translates to:
+  /// **'Bar e caffè'**
+  String get nearbyCatCafes;
+
+  /// No description provided for @nearbyCatIceCream.
+  ///
+  /// In it, this message translates to:
+  /// **'Gelaterie'**
+  String get nearbyCatIceCream;
+
+  /// No description provided for @nearbyCatSupermarkets.
+  ///
+  /// In it, this message translates to:
+  /// **'Supermercati'**
+  String get nearbyCatSupermarkets;
+
+  /// No description provided for @nearbyCatPharmacies.
+  ///
+  /// In it, this message translates to:
+  /// **'Farmacie'**
+  String get nearbyCatPharmacies;
+
+  /// No description provided for @nearbyCatToilets.
+  ///
+  /// In it, this message translates to:
+  /// **'Bagni pubblici'**
+  String get nearbyCatToilets;
+
+  /// No description provided for @nearbyCatAtms.
+  ///
+  /// In it, this message translates to:
+  /// **'Bancomat'**
+  String get nearbyCatAtms;
+
+  /// No description provided for @nearbyCatTransit.
+  ///
+  /// In it, this message translates to:
+  /// **'Fermate dei mezzi'**
+  String get nearbyCatTransit;
+
+  /// No description provided for @nearbyCatParking.
+  ///
+  /// In it, this message translates to:
+  /// **'Parcheggi'**
+  String get nearbyCatParking;
+
+  /// No description provided for @nearbyCatSights.
+  ///
+  /// In it, this message translates to:
+  /// **'Musei e attrazioni'**
+  String get nearbyCatSights;
+
+  /// No description provided for @nearbyUnnamedToilet.
+  ///
+  /// In it, this message translates to:
+  /// **'Bagno pubblico'**
+  String get nearbyUnnamedToilet;
+
+  /// No description provided for @nearbyUnnamedAtm.
+  ///
+  /// In it, this message translates to:
+  /// **'Bancomat'**
+  String get nearbyUnnamedAtm;
+
+  /// No description provided for @nearbyUnnamedParking.
+  ///
+  /// In it, this message translates to:
+  /// **'Parcheggio'**
+  String get nearbyUnnamedParking;
+
+  /// No description provided for @nearbyUnnamed.
+  ///
+  /// In it, this message translates to:
+  /// **'Senza nome'**
+  String get nearbyUnnamed;
 }
 
 class _AppLocalizationsDelegate

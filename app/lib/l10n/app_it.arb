@@ -2809,5 +2809,118 @@
   "widgetTimeDeparts": "parte",
   "widgetTimeUntil": "fino alle",
   "widgetTimeLeave": "partenza",
-  "widgetTimeArrive": "arrivo"
+  "widgetTimeArrive": "arrivo",
+  "nearbyTitle": "Qui vicino",
+  "nearbyAround": "Intorno a {name}",
+  "@nearbyAround": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nearbyAroundAt": "Intorno a {name}, {date} alle {time}",
+  "@nearbyAroundAt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nearbyMyPosition": "La mia posizione",
+  "nearbyMyPositionNow": "Intorno a te, adesso",
+  "nearbyLocating": "Cerco la tua posizione…",
+  "nearbyLocationDenied": "Senza il permesso della posizione si può cercare solo intorno alle tappe e ai pernottamenti.",
+  "nearbyLocationOff": "La posizione del dispositivo è spenta.",
+  "nearbyLocationFailed": "Non riesco a trovare la tua posizione.",
+  "nearbyLocationNote": "La posizione si legge una volta sola per questa ricerca: non viene salvata né condivisa.",
+  "nearbyOnlyOpen": "Solo aperti",
+  "nearbyOffline": "Sei offline: la ricerca dei luoghi vicini richiede la connessione.",
+  "nearbyNone": "Niente di questo tipo entro {distance}.",
+  "@nearbyNone": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "nearbyNoneOpen": "Nessun luogo risulta aperto: gli orari si conoscono solo per alcuni luoghi. Prova senza il filtro.",
+  "nearbyWalk": "{distance} · {minutes} min a piedi",
+  "@nearbyWalk": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "nearbyOpen": "Aperto",
+  "nearbyOpenUntil": "Aperto fino alle {time}",
+  "@nearbyOpenUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nearbyOpensAt": "Apre alle {time}",
+  "@nearbyOpensAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nearbyClosed": "Chiuso",
+  "nearbyClosedToday": "Chiuso tutto il giorno",
+  "nearbyHoursUnknown": "Orari non noti",
+  "nearbyAddStop": "Aggiungi come tappa",
+  "nearbyAddStopAfter": "Aggiungi dopo “{name}”",
+  "@nearbyAddStopAfter": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nearbySave": "Salva nei luoghi",
+  "nearbySaved": "“{name}” salvato nei luoghi.",
+  "@nearbySaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nearbyStopAdded": "“{name}” aggiunto alla giornata.",
+  "@nearbyStopAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nearbyMore": "Altre azioni",
+  "nearbyCatRestaurants": "Ristoranti",
+  "nearbyCatCafes": "Bar e caffè",
+  "nearbyCatIceCream": "Gelaterie",
+  "nearbyCatSupermarkets": "Supermercati",
+  "nearbyCatPharmacies": "Farmacie",
+  "nearbyCatToilets": "Bagni pubblici",
+  "nearbyCatAtms": "Bancomat",
+  "nearbyCatTransit": "Fermate dei mezzi",
+  "nearbyCatParking": "Parcheggi",
+  "nearbyCatSights": "Musei e attrazioni",
+  "nearbyUnnamedToilet": "Bagno pubblico",
+  "nearbyUnnamedAtm": "Bancomat",
+  "nearbyUnnamedParking": "Parcheggio",
+  "nearbyUnnamed": "Senza nome"
 }

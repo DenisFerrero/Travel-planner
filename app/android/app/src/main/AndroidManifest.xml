@@ -2,6 +2,10 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Posizione dello scatto nelle foto scelte dalla galleria (MainActivity, canale travel_planner/media). -->
     <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION"/>
+    <!-- "Cosa c'è qui vicino" intorno a sé (M35): una sola lettura quando la si chiede, nessun tracciamento.
+         Su Android 12+ l'utente può concedere solo la posizione approssimativa. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <!-- Notifiche del gruppo e promemoria delle tappe (M27): notifiche locali, nessun servizio push. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- Promemoria riprogrammati dopo il riavvio del telefono. -->

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:travel_planner/core/map/basemap.dart';
 import 'package:travel_planner/core/map/regions.dart';
 import 'package:travel_planner/core/api/api_exception.dart';
+import 'package:travel_planner/features/places/data/nearby_models.dart';
 import 'package:travel_planner/features/places/data/place_models.dart';
 import 'package:travel_planner/features/places/data/places_repository.dart';
 import 'package:travel_planner/features/trips/data/exchange_rate_models.dart';
@@ -49,8 +50,62 @@ final samplePlaceVisits = {
   'p-pantheon': PlaceVisits(placeId: 'p-pantheon', trips: [PlaceTripVisit(tripId: 't-roma', tripName: 'Roma in primavera', date: DateTime(2027, 4, 10))]),
 };
 
+/// Ristoranti intorno al Colosseo, uno per stato di apertura (all'ora chiesta) più uno senza orari.
+const sampleNearby = [
+  NearbyPlace(
+    name: 'Trattoria del Celio',
+    latitude: 41.8893,
+    longitude: 12.4935,
+    category: PlaceCategory.restaurant,
+    address: 'Via Capo d’Africa 12',
+    openingHours: 'Mo-Su 12:00-15:00,19:00-23:00',
+    distanceMeters: 140,
+    walkMinutes: 2,
+    opening: OpeningInfo(status: 'open', hours: '12:00–15:00, 19:00–23:00', opensAt: 720, closesAt: 900),
+  ),
+  NearbyPlace(
+    name: 'Pizzeria Colosseo',
+    latitude: 41.8915,
+    longitude: 12.4950,
+    category: PlaceCategory.restaurant,
+    openingHours: 'Mo-Su 18:30-23:30',
+    distanceMeters: 320,
+    walkMinutes: 5,
+    opening: OpeningInfo(status: 'beforeOpening', hours: '18:30–23:30', opensAt: 1110, closesAt: 1410),
+  ),
+  NearbyPlace(
+    name: 'Osteria della Suburra',
+    latitude: 41.8940,
+    longitude: 12.4900,
+    category: PlaceCategory.restaurant,
+    address: 'Via della Madonna dei Monti 40',
+    openingHours: 'Mo-Sa 12:00-14:30',
+    distanceMeters: 560,
+    walkMinutes: 8,
+    opening: OpeningInfo(status: 'afterClosing', hours: '12:00–14:30', opensAt: 720, closesAt: 870),
+  ),
+  NearbyPlace(name: 'Ristorante Monti', latitude: 41.8955, longitude: 12.4880, category: PlaceCategory.restaurant, distanceMeters: 710, walkMinutes: 10),
+];
+
+/// Bagno senza nome: l'app mostra il nome della categoria.
+const sampleNearbyToilets = [
+  NearbyPlace(name: null, latitude: 41.8899, longitude: 12.4915, category: PlaceCategory.other, osmRef: 'N:42', distanceMeters: 90, walkMinutes: 1),
+];
+
 class FakePlacesRepository implements PlacesRepository {
   FakePlacesRepository({this.placeVisits = const {}});
+
+  /// Ricerche "qui vicino" fatte: punto, categoria e ora.
+  final nearbyQueries = <({double lat, double lon, NearbyCategory category, DateTime? date, int? minute})>[];
+  List<NearbyPlace> nearbyPlaces = sampleNearby;
+  String? nearbyError;
+
+  @override
+  Future<List<NearbyPlace>> nearby(double lat, double lon, NearbyCategory category, {int? radius, DateTime? date, int? minute}) async {
+    nearbyQueries.add((lat: lat, lon: lon, category: category, date: date, minute: minute));
+    if (nearbyError != null) throw ApiException(nearbyError!, statusCode: 503);
+    return category == NearbyCategory.toilets ? sampleNearbyToilets : nearbyPlaces;
+  }
 
   final places = [...samplePlaces];
 
@@ -1310,9 +1365,10 @@ class FakeTripsRepository implements TripsRepository {
       );
 
   @override
-  Future<Trip> addStopFromPlace(String tripId, String dayId, String placeId) async {
+  Future<Trip> addStopFromPlace(String tripId, String dayId, String placeId, {int? position}) async {
     final place = samplePlaces.firstWhere((p) => p.id == placeId, orElse: () => Place(id: placeId, name: 'Nuovo luogo', latitude: 41.9, longitude: 12.48, category: PlaceCategory.sight));
-    _days.firstWhere((d) => d.id == dayId).stops.add(_Stop('s-${DateTime.now().microsecondsSinceEpoch}', place, place.defaultVisitMinutes ?? 60));
+    final stops = _days.firstWhere((d) => d.id == dayId).stops;
+    stops.insert((position ?? stops.length).clamp(0, stops.length), _Stop('s-${DateTime.now().microsecondsSinceEpoch}', place, place.defaultVisitMinutes ?? 60));
     return _changed();
   }
 

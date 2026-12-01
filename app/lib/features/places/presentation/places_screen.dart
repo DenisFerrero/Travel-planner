@@ -12,6 +12,7 @@ import '../../../core/widgets/feedback.dart';
 import '../data/place_models.dart';
 import '../data/places_repository.dart';
 import 'import_places_sheet.dart';
+import 'nearby_sheet.dart';
 
 /// Luoghi salvati, indipendenti dai viaggi: da qui si scelgono le tappe.
 class PlacesScreen extends ConsumerStatefulWidget {
@@ -76,6 +77,11 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
       action: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // Intorno alla posizione del dispositivo, all'ora del dispositivo.
+          compact
+              ? IconButton(tooltip: l10n.nearbyTitle, onPressed: () => showNearbySheet(context), icon: const Icon(Icons.travel_explore))
+              : OutlinedButton.icon(onPressed: () => showNearbySheet(context), icon: const Icon(Icons.travel_explore), label: Text(l10n.nearbyTitle)),
+          const SizedBox(width: 8),
           compact
               ? IconButton(tooltip: l10n.placesImport, onPressed: _import, icon: const Icon(Icons.file_upload_outlined))
               : OutlinedButton.icon(onPressed: _import, icon: const Icon(Icons.file_upload_outlined), label: Text(l10n.placesImport)),

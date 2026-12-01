@@ -27,6 +27,7 @@ import 'fake_realtime.dart';
 import 'fakes_maps.dart';
 import 'offline_map_test.dart' show basemap, offlineMapOverrides, openOfflineMap;
 import 'fakes_trips.dart';
+import 'nearby_test.dart' show openNearbyFromToday;
 import 'helpers.dart';
 import 'receipt_scan_test.dart' show FakeReceiptScanner, trattoriaReceipt;
 import 'weather_test.dart' show sampleForecast;
@@ -734,6 +735,12 @@ void main() {
       await unmountApp(tester);
     });
 
+    goldenTest('qui vicino - $name', (tester) async {
+      await openNearbyFromToday(tester, size);
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/nearby_$name.png'));
+      await unmountApp(tester);
+    });
+
     goldenTest('oggi con un volo - $name', (tester) async {
       // Le 13:00 a Roma dell'ultimo giorno: il volo per Lisbona parte alle 18.
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withTransfers: true),
@@ -966,6 +973,12 @@ void main() {
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_today_$name.png'));
+      await unmountApp(tester);
+    });
+
+    goldenTest('qui vicino scuro - $name', (tester) async {
+      await openNearbyFromToday(tester, size, brightness: dark);
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_nearby_$name.png'));
       await unmountApp(tester);
     });
 
