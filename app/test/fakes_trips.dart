@@ -451,6 +451,14 @@ class FakeTripsRepository implements TripsRepository {
     photoUploads.add((tripId, fileName, bytes.length));
   }
 
+  var photosByPerson = false;
+
+  @override
+  Future<Trip> setPhotoGrouping(String tripId, {required bool byPerson}) async {
+    photosByPerson = byPerson;
+    return _changed();
+  }
+
   /// Se impostato, le tratte sono stime con questo motivo (es. 'disabled': routing spento sul server).
   String? estimateReason;
   final _days = <_Day>[];
@@ -600,7 +608,7 @@ class FakeTripsRepository implements TripsRepository {
     ];
     return Trip(
       id: 't-roma', name: _name, startDate: _days.first.date, endDate: _days.last.date, timeZone: 'Europe/Rome', currency: 'EUR', expensesUrl: expensesUrl,
-      role: role, version: _version, members: List.of(members), days: days,
+      role: role, version: _version, members: List.of(members), days: days, photosByPerson: photosByPerson,
       lodgings: [for (final l in _lodgings..sort((a, b) => a.checkIn.compareTo(b.checkIn))) l.toModel()],
       expenses: List.of(expenses), attachments: List.of(attachments),
       checklist: [for (final i in checklist) i.toModel(_person)],

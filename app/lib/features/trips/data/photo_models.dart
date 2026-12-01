@@ -14,6 +14,8 @@ class TripPhoto {
     required this.thumbnailUrl,
     required this.previewUrl,
     required this.originalUrl,
+    this.uploadedBy,
+    this.locationDerived = false,
   });
 
   final String id;
@@ -31,6 +33,12 @@ class TripPhoto {
   final String previewUrl;
   final String originalUrl;
 
+  /// Chi l'ha caricata (id dell'utente); null se non si sa.
+  final String? uploadedBy;
+
+  /// La foto non aveva il GPS: la posizione è quella della tappa.
+  final bool locationDerived;
+
   factory TripPhoto.fromJson(Map<String, dynamic> json, String baseUrl) => TripPhoto(
         id: json['id'] as String,
         isVideo: json['isVideo'] as bool? ?? false,
@@ -44,6 +52,8 @@ class TripPhoto {
         thumbnailUrl: '$baseUrl${json['thumbnailUrl']}',
         previewUrl: '$baseUrl${json['previewUrl']}',
         originalUrl: '$baseUrl${json['originalUrl']}',
+        uploadedBy: json['uploadedByUserId'] as String?,
+        locationDerived: json['locationDerived'] as bool? ?? false,
       );
 }
 
