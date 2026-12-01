@@ -60,6 +60,7 @@ public static class DependencyInjection
         services.Configure<WeatherOptions>(configuration.GetSection(WeatherOptions.SectionName));
         services.AddMemoryCache();
         services.AddScoped<WeatherService>();
+        services.AddScoped<RainAlertService>();
         services.Configure<ExchangeRateOptions>(configuration.GetSection(ExchangeRateOptions.SectionName));
         services.AddScoped<ExchangeRateService>();
         services.Configure<AttachmentOptions>(configuration.GetSection(AttachmentOptions.SectionName));
