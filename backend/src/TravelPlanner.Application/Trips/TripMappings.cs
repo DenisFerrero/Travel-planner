@@ -80,16 +80,7 @@ public static class TripMappings
     {
         if (OpeningHours.Parse(stop.OpeningHours) is not { } hours)
             return null;
-        var check = hours.Check(date.DayOfWeek, time.ArrivalMinute, time.DepartureMinute);
-        var status = check.Status switch
-        {
-            OpeningStatus.Open => "open",
-            OpeningStatus.Closed => "closed",
-            OpeningStatus.BeforeOpening => "beforeOpening",
-            OpeningStatus.ClosesDuringVisit => "closesDuringVisit",
-            _ => "afterClosing",
-        };
-        return new OpeningDto(status, check.Hours, check.OpensAt, check.ClosesAt);
+        return OpeningDto.From(hours.Check(date.DayOfWeek, time.ArrivalMinute, time.DepartureMinute));
     }
 
     private static StopDto ToDto(this Stop stop, ScheduledStop time, LegDto? leg, OpeningDto? opening) => new(
