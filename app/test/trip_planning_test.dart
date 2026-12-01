@@ -145,7 +145,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('member-email-field')), 'sconosciuto@altrove.it');
     await tester.tap(find.text('Aggiungi'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Chiedi all\'amministratore'), findsOneWidget);
+    expect(find.textContaining('entrare almeno una volta'), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('member-email-field')), 'luca@example.com');
     await tester.tap(find.text('Aggiungi'));

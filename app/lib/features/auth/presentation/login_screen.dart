@@ -1,14 +1,11 @@
-import 'dart:async';
-
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n.dart';
-import '../../../core/api/api_exception.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/language.dart';
 import '../application/auth_controller.dart';
+import '../data/auth_models.dart';
 import 'contour_panel.dart';
 
 class LoginScreen extends StatelessWidget {
@@ -52,8 +49,7 @@ class LoginScreen extends StatelessWidget {
   }
 }
 
-enum _Step { email, code }
-
+/// Accesso unico con Authelia: un pulsante apre la pagina di accesso nel browser di sistema.
 class LoginForm extends ConsumerStatefulWidget {
   const LoginForm({super.key});
 
@@ -62,176 +58,68 @@ class LoginForm extends ConsumerStatefulWidget {
 }
 
 class _LoginFormState extends ConsumerState<LoginForm> {
-  static const _resendSeconds = 60;
-  static final _emailPattern = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
-
-  /// Link allineati al bordo del modulo, con area di tocco comunque di 48 px in altezza.
-  static final _inlineLink = TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 48));
-
-  final _emailController = TextEditingController();
-  final _codeController = TextEditingController();
-  var _step = _Step.email;
   var _busy = false;
-  String? _error;
-  var _resendIn = 0;
-  Timer? _resendTimer;
 
-  @override
-  void dispose() {
-    _resendTimer?.cancel();
-    _emailController.dispose();
-    _codeController.dispose();
-    super.dispose();
-  }
-
-  String get _email => _emailController.text.trim().toLowerCase();
-
-  Future<void> _sendCode() async {
-    if (!_emailPattern.hasMatch(_email)) {
-      setState(() => _error = l10n.loginInvalidEmail);
-      return;
-    }
-    await _run(() async {
-      await ref.read(authControllerProvider.notifier).requestOtp(_email);
-      _codeController.clear();
-      _step = _Step.code;
-      _startResendCountdown();
-    });
-  }
-
-  Future<void> _verify() async {
-    final code = _codeController.text.trim();
-    if (code.length != 6) {
-      setState(() => _error = l10n.loginCodeLength);
-      return;
-    }
-    await _run(() => ref.read(authControllerProvider.notifier).verifyOtp(_email, code));
-  }
-
-  Future<void> _resend() async {
-    await _run(() async {
-      await ref.read(authControllerProvider.notifier).requestOtp(_email);
-      _codeController.clear();
-      _startResendCountdown();
-    });
-  }
-
-  void _useAnotherEmail() {
-    _resendTimer?.cancel();
-    setState(() {
-      _step = _Step.email;
-      _error = null;
-      _resendIn = 0;
-    });
-  }
-
-  Future<void> _run(Future<void> Function() action) async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
+  Future<void> _signIn() async {
+    setState(() => _busy = true);
     try {
-      await action();
-    } on ApiException catch (e) {
-      _error = e.message;
+      await ref.read(authControllerProvider.notifier).signIn();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  void _startResendCountdown() {
-    _resendTimer?.cancel();
-    _resendIn = _resendSeconds;
-    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return timer.cancel();
-      setState(() => _resendIn--);
-      if (_resendIn <= 0) timer.cancel();
-    });
-  }
+  static String _message(LoginError error) => switch (error) {
+        LoginError.unauthorized => l10n.loginErrorUnauthorized,
+        LoginError.expired => l10n.loginErrorExpired,
+        LoginError.disabled => l10n.loginErrorDisabled,
+        LoginError.unavailable => l10n.loginErrorUnavailable,
+        LoginError.network => l10n.loginErrorNetwork,
+        LoginError.failed => l10n.loginErrorFailed,
+      };
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final isEmailStep = _step == _Step.email;
+    final auth = ref.watch(authControllerProvider);
+    final error = auth is Unauthenticated ? auth.error : null;
 
-    return AutofillGroup(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(isEmailStep ? l10n.loginTitle : l10n.loginCheckMail, style: textTheme.headlineMedium),
-          const SizedBox(height: 12),
-          Text(
-            isEmailStep
-                ? l10n.loginEmailHint
-                : l10n.loginCodeHint(_email),
-            style: textTheme.bodyLarge?.copyWith(color: AppColors.muted),
-          ),
-          const SizedBox(height: 32),
-          if (isEmailStep)
-            TextField(
-              key: const Key('email-field'),
-              controller: _emailController,
-              enabled: !_busy,
-              autofocus: true,
-              keyboardType: TextInputType.emailAddress,
-              autofillHints: const [AutofillHints.email],
-              textInputAction: TextInputAction.send,
-              onSubmitted: (_) => _sendCode(),
-              decoration: InputDecoration(labelText: l10n.fieldEmail, errorText: _error, errorMaxLines: 3),
-            )
-          else
-            TextField(
-              key: const Key('code-field'),
-              controller: _codeController,
-              enabled: !_busy,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              autofillHints: const [AutofillHints.oneTimeCode],
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-              textInputAction: TextInputAction.done,
-              onChanged: (value) {
-                if (value.length == 6) _verify();
-              },
-              onSubmitted: (_) => _verify(),
-              style: textTheme.headlineSmall?.copyWith(letterSpacing: 10),
-              decoration: InputDecoration(labelText: l10n.loginCodeField, errorText: _error, errorMaxLines: 3),
-            ),
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: _busy ? null : (isEmailStep ? _sendCode : _verify),
-              child: _busy
-                  ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                  : Text(isEmailStep ? l10n.loginSendCode : l10n.loginTitle),
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(l10n.loginTitle, style: textTheme.headlineMedium),
+        const SizedBox(height: 12),
+        Text(l10n.loginHint, style: textTheme.bodyLarge?.copyWith(color: AppColors.muted)),
+        const SizedBox(height: 32),
+        if (error != null) ...[
+          Row(
+            key: const Key('login-error'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.error_outline, size: 20, color: AppColors.error),
+              const SizedBox(width: 8),
+              Expanded(child: Text(_message(error), style: textTheme.bodyMedium?.copyWith(color: AppColors.error))),
+            ],
           ),
           const SizedBox(height: 16),
-          if (isEmailStep) ...[
-            Text(l10n.loginInviteOnly, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
-            const SizedBox(height: 16),
-            const LanguageToggle(),
-          ]
-          else
-            Wrap(
-              spacing: 28,
-              runSpacing: 4,
-              children: [
-                TextButton(
-                  style: _inlineLink,
-                  onPressed: _busy || _resendIn > 0 ? null : _resend,
-                  child: Text(_resendIn > 0 ? l10n.loginResendIn(_resendIn) : l10n.loginResend),
-                ),
-                TextButton(
-                  style: _inlineLink,
-                  onPressed: _busy ? null : _useAnotherEmail,
-                  child: Text(l10n.loginOtherEmail),
-                ),
-              ],
-            ),
         ],
-      ),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            key: const Key('login-button'),
+            onPressed: _busy ? null : _signIn,
+            icon: _busy
+                ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                : const Icon(Icons.login),
+            label: Text(l10n.loginTitle),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(l10n.loginInviteOnly, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
+        const SizedBox(height: 16),
+        const LanguageToggle(),
+      ],
     );
   }
 }

@@ -11,7 +11,7 @@ void main() {
     await pumpApp(tester, size: mobileSize);
 
     expect(find.byType(LoginScreen), findsOneWidget);
-    expect(find.text('Accedi'), findsOneWidget);
+    expect(find.text('Accedi'), findsNWidgets(2));
   });
 
   testWidgets('con refresh token salvato riprende la sessione', (tester) async {
@@ -20,41 +20,69 @@ void main() {
     expect(find.byType(TripsScreen), findsOneWidget);
   });
 
-  testWidgets('email non valida mostra un errore e non invia il codice', (tester) async {
+  testWidgets('accesso con Authelia: si apre il browser e al ritorno si entra', (tester) async {
     final auth = FakeAuthRepository();
-    await pumpApp(tester, size: mobileSize, auth: auth);
-
-    await tester.enterText(find.byKey(const Key('email-field')), 'mario');
-    await tester.tap(find.text('Invia codice'));
-    await tester.pump();
-
-    expect(find.textContaining('indirizzo email valido'), findsOneWidget);
-    expect(auth.requestedEmails, isEmpty);
-  });
-
-  testWidgets('login completo: email, codice errato, codice corretto', (tester) async {
-    final auth = FakeAuthRepository(validCode: '424242');
     final storage = FakeTokenStorage();
-    await pumpApp(tester, size: mobileSize, auth: auth, storage: storage);
+    final browser = FakeLoginBrowser(back: Uri.parse('travelplanner://auth?login_code=424242'));
+    await pumpApp(tester, size: mobileSize, auth: auth, storage: storage, loginBrowser: browser);
 
-    await tester.enterText(find.byKey(const Key('email-field')), '  Mario@Example.com ');
-    await tester.tap(find.text('Invia codice'));
+    await tester.tap(find.byKey(const Key('login-button')));
     await tester.pumpAndSettle();
 
-    expect(auth.requestedEmails, ['mario@example.com']);
-    expect(find.text('Controlla la posta'), findsOneWidget);
-    expect(find.text('Nuovo codice tra 60 s'), findsOneWidget);
-
-    await tester.enterText(find.byKey(const Key('code-field')), '111111');
-    await tester.pumpAndSettle();
-    expect(find.text('Codice non valido o scaduto.'), findsOneWidget);
-
-    await tester.enterText(find.byKey(const Key('code-field')), '424242');
-    await tester.pumpAndSettle();
+    expect(browser.opened.single.path, '/api/auth/oidc/start');
+    expect(auth.exchangedCodes, ['424242']);
     expect(find.byType(TripsScreen), findsOneWidget);
     expect(storage.token, 'refresh');
+  });
 
-    await unmountApp(tester);
+  testWidgets('pagina di accesso chiusa: si resta sul login senza errori', (tester) async {
+    final auth = FakeAuthRepository();
+    await pumpApp(tester, size: mobileSize, auth: auth, loginBrowser: FakeLoginBrowser());
+
+    await tester.tap(find.byKey(const Key('login-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.byKey(const Key('login-error')), findsNothing);
+    expect(auth.exchangedCodes, isEmpty);
+  });
+
+  testWidgets('account senza il gruppo: messaggio chiaro', (tester) async {
+    final browser = FakeLoginBrowser(back: Uri.parse('travelplanner://auth?login_error=unauthorized'));
+    await pumpApp(tester, size: mobileSize, loginBrowser: browser);
+
+    await tester.tap(find.byKey(const Key('login-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('non è abilitato a Travel Planner'), findsOneWidget);
+  });
+
+  testWidgets('codice scaduto allo scambio: si chiede di riprovare', (tester) async {
+    final browser = FakeLoginBrowser(back: Uri.parse('travelplanner://auth?login_code=vecchio'));
+    await pumpApp(tester, size: mobileSize, loginBrowser: browser);
+
+    await tester.tap(find.byKey(const Key('login-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text("L'accesso è scaduto. Riprova."), findsOneWidget);
+  });
+
+  testWidgets("web: il ritorno da Authelia nell'indirizzo completa l'accesso all'avvio", (tester) async {
+    final auth = FakeAuthRepository();
+    final browser = FakeLoginBrowser(pending: Uri.parse('https://viaggi.example/?login_code=424242'));
+    await pumpApp(tester, size: desktopSize, auth: auth, loginBrowser: browser);
+
+    expect(auth.exchangedCodes, ['424242']);
+    expect(browser.opened, isEmpty);
+    expect(find.byType(TripsScreen), findsOneWidget);
+  });
+
+  testWidgets('web: errore nel ritorno mostrato sulla pagina di accesso', (tester) async {
+    final browser = FakeLoginBrowser(pending: Uri.parse('https://viaggi.example/?login_error=disabled'));
+    await pumpApp(tester, size: desktopSize, loginBrowser: browser);
+
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.text("Il tuo account è stato bloccato dall'amministratore."), findsOneWidget);
   });
 
   testWidgets("l'utente non amministratore non vede la gestione utenti", (tester) async {
@@ -64,28 +92,21 @@ void main() {
     expect(find.text('Account'), findsOneWidget);
   });
 
-  testWidgets("l'amministratore aggiunge un utente e vede l'errore sui duplicati", (tester) async {
+  testWidgets("l'amministratore vede gli account, il link agli utenti e blocca qualcuno", (tester) async {
     final users = FakeAdminUsersRepository();
     await pumpApp(tester, size: desktopSize, storage: FakeTokenStorage('refresh'), adminUsers: users);
 
     await tester.tap(find.text('Utenti'));
     await tester.pumpAndSettle();
     expect(find.byType(AdminUsersScreen), findsOneWidget);
+    expect(find.text('Gestisci utenti'), findsOneWidget);
+    expect(find.textContaining('«travel-planner»'), findsOneWidget);
+    expect(find.text('Aggiungi utente'), findsNothing);
 
-    await tester.tap(find.text('Aggiungi utente').first);
+    // Il proprio interruttore è disattivato; quello di Marco blocca l'account.
+    await tester.tap(find.byType(Switch).at(1));
     await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextField, 'Email'), 'marco.rossi@example.com');
-    await tester.tap(find.widgetWithText(FilledButton, 'Aggiungi utente').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Esiste già un account con questa email.'), findsOneWidget);
-
-    await tester.enterText(find.widgetWithText(TextField, 'Email'), 'sara@example.com');
-    await tester.enterText(find.widgetWithText(TextField, 'Nome (facoltativo)'), 'Sara Galli');
-    await tester.tap(find.widgetWithText(FilledButton, 'Aggiungi utente').last);
-    await tester.pumpAndSettle();
-
-    expect(find.byType(AlertDialog), findsNothing);
-    expect(find.text('Sara Galli'), findsOneWidget);
+    expect(users.users.firstWhere((u) => u.id == 'u-2').isActive, isFalse);
   });
 
   testWidgets('logout riporta al login e cancella il token', (tester) async {

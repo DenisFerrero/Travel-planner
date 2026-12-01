@@ -1406,7 +1406,7 @@ class FakeTripsRepository implements TripsRepository {
   @override
   Future<Trip> addMember(String tripId, String email, TripRole role) async {
     if (!email.endsWith('@example.com')) {
-      throw ApiException('Nessun account attivo con questa email. Chiedi all\'amministratore di crearlo.', statusCode: 400);
+      throw ApiException('Nessun account attivo con questa email: la persona deve entrare almeno una volta in Travel Planner.', statusCode: 400);
     }
     members.add(TripMember(userId: 'u-${members.length + 1}', email: email, displayName: email.split('@').first, role: role));
     return _changed();
