@@ -4098,6 +4098,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'database': 'Base de datos',
       'storage': 'Espacio para archivos',
       'backup': 'Copia nocturna',
+      'accessBackup': 'Copia del acceso',
       'authelia': 'Authelia (acceso)',
       'lldap': 'lldap (usuarios y grupos)',
       'users': 'Cuentas',

@@ -107,6 +107,7 @@ public class SystemStatusService(
             probe["authelia"],
             probe["lldap"],
             users,
+            AccessBackup(now),
             probe["valhalla"],
             probe["otp"],
             probe["photon"],
@@ -210,22 +211,30 @@ public class SystemStatusService(
             : (StatusLevel.Ok, StatusStates.Working);
     }
 
-    private StatusItemDto Backup(DateTimeOffset now)
+    // Un backup = db-<data>.dump con attachments-<data>.tar.gz.
+    private StatusItemDto Backup(DateTimeOffset now) =>
+        BackupItem("backup", StatusGroup.Server, Options.BackupDirectory, "db-", ".dump", now);
+
+    // Accesso (Authelia e lldap) salvato dal backup del kit di homelab-edge: edge-<data>.tar.gz con lo stesso
+    // last-backup.json. Dietro homelab-edge è la sua cartella dei backup (ACCESS_BACKUP_DIR nel compose).
+    private StatusItemDto AccessBackup(DateTimeOffset now) =>
+        BackupItem("accessBackup", StatusGroup.Access, Options.AccessBackupDirectory, "edge-", ".tar.gz", now);
+
+    private StatusItemDto BackupItem(string key, StatusGroup group, string? directory, string prefix, string suffix, DateTimeOffset now)
     {
-        var directory = Options.BackupDirectory;
         if (string.IsNullOrWhiteSpace(directory))
-            return new StatusItemDto("backup", StatusGroup.Server, StatusLevel.Off, StatusStates.NotConfigured, []);
+            return new StatusItemDto(key, group, StatusLevel.Off, StatusStates.NotConfigured, []);
         if (!Directory.Exists(directory))
-            return new StatusItemDto("backup", StatusGroup.Server, StatusLevel.Error, StatusStates.BackupMissing, [], Error: directory);
+            return new StatusItemDto(key, group, StatusLevel.Error, StatusStates.BackupMissing, [], Error: directory);
 
         var facts = new List<StatusFactDto>();
-        var dumps = new DirectoryInfo(directory).GetFiles("db-*.dump").OrderByDescending(f => f.LastWriteTimeUtc).ToList();
+        var dumps = new DirectoryInfo(directory).GetFiles($"{prefix}*{suffix}").OrderByDescending(f => f.LastWriteTimeUtc).ToList();
         var newest = dumps.FirstOrDefault();
         if (newest is not null)
         {
             facts.Add(new("lastBackup", Iso(newest.LastWriteTimeUtc), StatusFactKind.DateTime));
-            // Un backup = db-<data>.dump con attachments-<data>.tar.gz e authelia-<data>.tar.gz.
-            var stamp = newest.Name["db-".Length..^".dump".Length];
+            // Dimensione di tutti i file con la stessa data (per Travel Planner database e allegati).
+            var stamp = newest.Name[prefix.Length..^suffix.Length];
             var size = new DirectoryInfo(directory).GetFiles($"*-{stamp}.*").Where(f => !f.Name.EndsWith(".part", StringComparison.Ordinal)).Sum(f => f.Length);
             facts.Add(new("backupSize", size.ToString(CultureInfo.InvariantCulture), StatusFactKind.Bytes));
         }
@@ -235,14 +244,14 @@ public class SystemStatusService(
 
         var last = ReadBackupStatus(directory);
         if (last is { Ok: false } failed && (newest is null || failed.Time > newest.LastWriteTimeUtc))
-            return new StatusItemDto("backup", StatusGroup.Server, StatusLevel.Error, StatusStates.BackupFailed, facts, Error: failed.Error);
+            return new StatusItemDto(key, group, StatusLevel.Error, StatusStates.BackupFailed, facts, Error: failed.Error);
         if (newest is null)
-            return new StatusItemDto("backup", StatusGroup.Server, StatusLevel.Error, StatusStates.BackupMissing, facts);
+            return new StatusItemDto(key, group, StatusLevel.Error, StatusStates.BackupMissing, facts);
         var age = now - new DateTimeOffset(newest.LastWriteTimeUtc, TimeSpan.Zero);
         var (level, state) = age > Options.BackupMaxAge * 2 ? (StatusLevel.Error, StatusStates.BackupOld)
             : age > Options.BackupMaxAge ? (StatusLevel.Warning, StatusStates.BackupOld)
             : (StatusLevel.Ok, StatusStates.Working);
-        return new StatusItemDto("backup", StatusGroup.Server, level, state, facts);
+        return new StatusItemDto(key, group, level, state, facts);
     }
 
     private sealed record BackupStatus(DateTimeOffset Time, bool Ok, string? Error);
