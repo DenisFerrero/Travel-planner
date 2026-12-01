@@ -109,6 +109,7 @@ public static class DependencyInjection
             if (!string.IsNullOrEmpty(options.ApiKey))
                 http.DefaultRequestHeaders.Add("x-api-key", options.ApiKey);
         });
+        services.AddSingleton<IMediaMetadataReader, MediaMetadataReader>();
 
         return services;
     }

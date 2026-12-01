@@ -16,9 +16,15 @@ public class TripConfiguration : IEntityTypeConfiguration<Trip>
 {
     private static readonly JsonSerializerOptions BudgetJson = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
+    /// <summary>Sequenza dei numeri dei viaggi (<see cref="Trip.Number"/>).</summary>
+    public const string NumberSequence = "trip_numbers";
+
     public void Configure(EntityTypeBuilder<Trip> builder)
     {
         builder.Property(t => t.Name).HasMaxLength(120);
+        builder.Property(t => t.Number).HasDefaultValueSql($"nextval('{NumberSequence}')");
+        builder.HasIndex(t => t.Number).IsUnique();
+        builder.Property(t => t.PhotoAlbumName).HasMaxLength(200);
         builder.Property(t => t.Description).HasMaxLength(4000);
         builder.Property(t => t.TimeZone).HasMaxLength(64);
         builder.Property(t => t.Currency).HasMaxLength(3);
@@ -310,6 +316,21 @@ public class RainAlertConfiguration : IEntityTypeConfiguration<RainAlert>
         builder.HasKey(a => new { a.DayId, a.Date });
         builder.HasOne<TripDay>().WithMany().HasForeignKey(a => a.DayId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Trip>().WithMany().HasForeignKey(a => a.TripId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class TripPhotoConfiguration : IEntityTypeConfiguration<TripPhoto>
+{
+    public void Configure(EntityTypeBuilder<TripPhoto> builder)
+    {
+        builder.HasIndex(p => new { p.TripId, p.AssetId }).IsUnique();
+        builder.Property(p => p.AssetId).HasMaxLength(64);
+        builder.Property(p => p.AppliedDescription).HasMaxLength(2000);
+        builder.Property(p => p.AppliedTags).HasMaxLength(4000);
+        builder.HasOne<Trip>().WithMany().HasForeignKey(p => p.TripId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<User>().WithMany().HasForeignKey(p => p.UploadedByUserId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<TripDay>().WithMany().HasForeignKey(p => p.DayId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<Stop>().WithMany().HasForeignKey(p => p.StopId).OnDelete(DeleteBehavior.SetNull);
     }
 }
 

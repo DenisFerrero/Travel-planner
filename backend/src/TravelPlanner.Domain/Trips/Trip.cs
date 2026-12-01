@@ -48,8 +48,20 @@ public class Trip
     /// <summary>Budget previsto, deciso insieme prima di partire; null se il gruppo non l'ha fissato.</summary>
     public TripBudget? Budget { get; set; }
 
+    /// <summary>
+    /// Numero progressivo del viaggio, assegnato dal database: breve e stabile, dà il nome alla cartella dei file e
+    /// all'album delle foto ("12 - Roma in primavera").
+    /// </summary>
+    public int Number { get; set; }
+
     /// <summary>Album Immich con le foto del viaggio, creato al primo caricamento.</summary>
     public string? PhotoAlbumId { get; set; }
+
+    /// <summary>Nome dato all'album in Immich l'ultima volta: se non è più quello giusto, l'album va rinominato.</summary>
+    public string? PhotoAlbumName { get; set; }
+
+    /// <summary>Galleria delle foto divisa per chi le ha caricate invece che per giornata.</summary>
+    public bool PhotosByPerson { get; set; }
 
     /// <summary>
     /// Versione del viaggio, incrementata a ogni modifica di viaggio, giornate, tappe o partecipanti.

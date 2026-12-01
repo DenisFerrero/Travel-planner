@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Trips;
@@ -222,6 +223,19 @@ public class BudgetTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private static readonly byte[] Pdf = Encoding.ASCII.GetBytes("%PDF-1.4\n% biglietto di prova\n");
 
+    private async Task<string> StorageKeyAsync(Guid attachmentId)
+    {
+        using var scope = factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<IAppDbContext>().Attachments.Where(a => a.Id == attachmentId).Select(a => a.StorageKey).SingleAsync();
+    }
+
+    private async Task<string> FolderAsync(Guid tripId)
+    {
+        using var scope = factory.Services.CreateScope();
+        var trip = await scope.ServiceProvider.GetRequiredService<IAppDbContext>().Trips.SingleAsync(t => t.Id == tripId);
+        return TripFolders.FolderName(trip);
+    }
+
     [Fact]
     public async Task Attachment_UploadDownloadAndDelete()
     {
@@ -239,7 +253,10 @@ public class BudgetTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal("attachment", download.Content.Headers.ContentDisposition!.DispositionType);
         Assert.Equal(HttpStatusCode.Forbidden, (await viewer.PostAsync($"/api/trips/{trip.Id}/attachments", Upload("altro.pdf", Pdf))).StatusCode);
 
-        var file = Path.Combine(factory.StorageRoot, "trips", trip.Id.ToString(), ticket.Id.ToString());
+        // Nella cartella del viaggio ("<numero> - <nome>/Documents"), con il nome del file.
+        var key = await StorageKeyAsync(ticket.Id);
+        Assert.Matches($@"^{System.Text.RegularExpressions.Regex.Escape(await FolderAsync(trip.Id))}/Documents/Biglietto Belém \([0-9a-f]{{8}}\)\.pdf$", key);
+        var file = Path.Combine(factory.StorageRoot, key);
         Assert.True(File.Exists(file));
         trip = await Read(await owner.DeleteAsync($"/api/trips/{trip.Id}/attachments/{ticket.Id}"));
         Assert.Empty(trip.Attachments);
@@ -261,8 +278,8 @@ public class BudgetTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var wrongStop = await owner.PostAsync($"/api/trips/{trip.Id}/attachments", Upload("ok.pdf", Pdf, Guid.NewGuid()));
         Assert.Equal(HttpStatusCode.BadRequest, wrongStop.StatusCode);
         // Il file rifiutato non resta sul disco.
-        var folder = Path.Combine(factory.StorageRoot, "trips", trip.Id.ToString());
-        Assert.True(!Directory.Exists(folder) || Directory.GetFiles(folder).Length == 0);
+        var folder = Path.Combine(factory.StorageRoot, await FolderAsync(trip.Id));
+        Assert.True(!Directory.Exists(folder) || Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Length == 0);
     }
 
     [Fact]
@@ -294,7 +311,7 @@ public class BudgetTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (owner, _, _, trip) = await SharedTripAsync();
         await Read(await owner.PostAsync($"/api/trips/{trip.Id}/attachments", Upload("a.pdf", Pdf)));
-        var folder = Path.Combine(factory.StorageRoot, "trips", trip.Id.ToString());
+        var folder = Path.Combine(factory.StorageRoot, await FolderAsync(trip.Id));
         Assert.True(Directory.Exists(folder));
 
         Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync($"/api/trips/{trip.Id}")).StatusCode);

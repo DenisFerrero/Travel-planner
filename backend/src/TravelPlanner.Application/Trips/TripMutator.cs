@@ -65,8 +65,12 @@ public class TripMutation(Guid tripId, long version, Guid userId, TripRole role,
 /// (il lock sulla riga mette in fila le modifiche concorrenti) e scrive il registro nella stessa transazione.
 /// Dopo il salvataggio avvisa in tempo reale gli altri partecipanti.
 /// </summary>
-public class TripMutator(IAppDbContext db, TimeProvider clock, ITripNotifier notifier, NotificationWriter notifications, ILogger<TripMutator> logger)
+public class TripMutator(IAppDbContext db, TimeProvider clock, ITripNotifier notifier, NotificationWriter notifications, TripFolderQueue folders,
+    ILogger<TripMutator> logger)
 {
+    /// <summary>Modifiche che possono cambiare la cartella del viaggio o i metadati delle foto (nomi, collegamenti).</summary>
+    private static readonly HashSet<string> FolderEntities = ["trip", "day", "stop", "attachment", "expense"];
+
     public async Task<ServiceResult<T>> RunAsync<T>(
         Guid tripId,
         Guid userId,
@@ -100,6 +104,8 @@ public class TripMutator(IAppDbContext db, TimeProvider clock, ITripNotifier not
         var recipients = await notifications.WriteAsync(mutation, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
+        if (mutation.Changes.Any(c => FolderEntities.Contains(c.Entity)))
+            folders.Enqueue(tripId);
 
         try
         {
