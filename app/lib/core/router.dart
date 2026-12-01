@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/admin/admin_users_screen.dart';
+import '../features/admin/system_status_screen.dart';
 import '../features/auth/application/auth_controller.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/home/account_screen.dart';
@@ -52,6 +53,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/places', builder: (_, _) => const PlacesScreen()),
           GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
           GoRoute(path: '/admin/users', builder: (_, _) => const AdminUsersScreen()),
+          GoRoute(path: '/admin/status', builder: (_, _) => const SystemStatusScreen()),
           GoRoute(path: '/account', builder: (_, _) => const AccountScreen()),
         ],
       ),

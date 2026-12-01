@@ -4026,4 +4026,168 @@ class AppLocalizationsIt extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get statusTitle => 'Stato del sistema';
+
+  @override
+  String get statusRecheck => 'Ricontrolla';
+
+  @override
+  String get statusAllGood => 'Tutto funziona';
+
+  @override
+  String get statusUnavailable => 'Stato del sistema non disponibile';
+
+  @override
+  String get statusUsersCardHint =>
+      'Servizi, spazio su disco, backup e lavori periodici';
+
+  @override
+  String get statusYes => 'Sì';
+
+  @override
+  String get statusNo => 'No';
+
+  @override
+  String statusProblems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count problemi',
+      one: '1 problema',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statusWarnings(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count avvisi',
+      one: '1 avviso',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statusCheckedAt(String time) {
+    return 'Controllato alle $time';
+  }
+
+  @override
+  String statusLatency(int ms) {
+    return '$ms ms';
+  }
+
+  @override
+  String statusGroup(String group) {
+    String _temp0 = intl.Intl.selectLogic(group, {
+      'server': 'Server',
+      'access': 'Accesso',
+      'services': 'Servizi',
+      'jobs': 'Lavori periodici',
+      'other': '$group',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String statusItem(String key) {
+    String _temp0 = intl.Intl.selectLogic(key, {
+      'api': 'API di Travel Planner',
+      'database': 'Database',
+      'storage': 'Spazio per i file',
+      'backup': 'Backup notturno',
+      'authelia': 'Authelia (accesso)',
+      'lldap': 'lldap (utenti e gruppi)',
+      'users': 'Account',
+      'valhalla': 'Percorsi (Valhalla)',
+      'otp': 'Mezzi pubblici (OpenTripPlanner)',
+      'photon': 'Ricerca dei luoghi (Photon)',
+      'photonFallback': 'Ricerca di riserva (Photon)',
+      'overpass': 'Qui vicino (Overpass)',
+      'weather': 'Meteo (Open-Meteo)',
+      'exchangeRates': 'Cambi (BCE)',
+      'immich': 'Foto (Immich)',
+      'rainJob': 'Avvisi di pioggia',
+      'folderJob': 'Cartelle e foto dei viaggi',
+      'ratesJob': 'Scaricamento dei cambi',
+      'other': '$key',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String statusState(String state) {
+    String _temp0 = intl.Intl.selectLogic(state, {
+      'working': 'Funziona',
+      'disabled': 'Disattivato',
+      'notConfigured': 'Non configurato',
+      'unreachable': 'Non raggiungibile',
+      'timeout': 'Nessuna risposta in tempo',
+      'httpError': 'Risponde con un errore',
+      'slow': 'Risponde lentamente',
+      'issuerMismatch': 'L’emittente non corrisponde all’indirizzo configurato: l’accesso non funziona',
+      'linkOnly': 'Non controllato: c’è solo il link alla sua pagina',
+      'pendingMigrations': 'Aggiornamenti del database in attesa',
+      'diskLow': 'Spazio quasi esaurito',
+      'diskCritical':
+          'Spazio esaurito o quasi: i caricamenti possono non riuscire',
+      'spaceUnknown': 'Spazio libero non leggibile',
+      'backupOld': 'L’ultimo backup è vecchio',
+      'backupMissing': 'Nessun backup trovato',
+      'backupFailed': 'L’ultimo backup non è riuscito',
+      'notRunYet': 'Non ancora eseguito dall’avvio',
+      'jobLate': 'Fermo: non gira da troppo tempo',
+      'jobFailed': 'L’ultimo giro ha dato errori',
+      'other': 'Stato sconosciuto',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String statusFact(String key) {
+    String _temp0 = intl.Intl.selectLogic(key, {
+      'version': 'Versione',
+      'commit': 'Commit',
+      'environment': 'Ambiente',
+      'startedAt': 'Avviata',
+      'runtime': 'Runtime',
+      'memory': 'Memoria usata',
+      'postgres': 'PostgreSQL',
+      'postgis': 'PostGIS',
+      'databaseSize': 'Dimensione',
+      'lastMigration': 'Ultima migrazione',
+      'pendingMigrations': 'Migrazioni in attesa',
+      'free': 'Spazio libero',
+      'total': 'Spazio totale',
+      'files': 'File dei viaggi',
+      'filesSize': 'Spazio dei file',
+      'lastBackup': 'Ultimo backup',
+      'backupSize': 'Dimensione dell’ultimo',
+      'backups': 'Backup conservati',
+      'url': 'Indirizzo',
+      'accounts': 'Account',
+      'blocked': 'Bloccati',
+      'recentLogins': 'Entrati negli ultimi 30 giorni',
+      'notLinked': 'Mai entrati con Authelia',
+      'sessions': 'Sessioni aperte',
+      'rainAlerts': 'Avvisi di pioggia',
+      'lastRates': 'Cambi più recenti',
+      'serviceUser': 'Utente di servizio',
+      'serviceUserAdmin': 'Utente di servizio amministratore',
+      'interval': 'Intervallo',
+      'lastRun': 'Ultimo giro',
+      'lastSuccess': 'Ultimo giro riuscito',
+      'alertsSent': 'Avvisi inviati nell’ultimo giro',
+      'tripsChecked': 'Viaggi controllati',
+      'ratesDays': 'Giorni di cambi scaricati',
+      'failures': 'Non riusciti',
+      'queue': 'Viaggi in coda',
+      'other': '$key',
+    });
+    return '$_temp0';
+  }
 }

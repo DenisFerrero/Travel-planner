@@ -108,11 +108,25 @@ abstract final class Fmt {
   /// "apr 2027" / "Apr 2027"
   static String monthYear(DateTime d) => '${_months[d.month - 1]} ${d.year}';
 
-  /// "820 KB", "1,4 MB" / "1.4 MB"
+  /// "820 KB", "1,4 MB" / "1.4 MB", "18,9 GB"
   static String fileSize(int bytes) {
     if (bytes < 1024) return '$bytes B';
     if (bytes < 1024 * 1024) return '${(bytes / 1024).round()} KB';
-    return '${(bytes / 1024 / 1024).toStringAsFixed(1).replaceAll('.', _decimal)} MB';
+    if (bytes < 1024 * 1024 * 1024) return '${(bytes / 1024 / 1024).toStringAsFixed(1).replaceAll('.', _decimal)} MB';
+    return '${(bytes / 1024 / 1024 / 1024).toStringAsFixed(1).replaceAll('.', _decimal)} GB';
+  }
+
+  /// "adesso", "12 min fa", "3 h fa", "ieri, 18:40", "sab 28 nov, 18:40".
+  static String ago(DateTime at, DateTime now) {
+    final minutes = now.difference(at).inMinutes;
+    final time = clock(at.hour * 60 + at.minute);
+    if (minutes < 1) return l10n.notifJustNow;
+    if (minutes < 60) return l10n.notifMinutesAgo(minutes);
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(at.year, at.month, at.day);
+    if (day == today) return l10n.notifHoursAgo(minutes ~/ 60);
+    if (today.difference(day).inDays == 1) return l10n.notifYesterday(time);
+    return '${shortDate(at)}, $time';
   }
 
   /// "yyyy-MM-dd" per l'API.
