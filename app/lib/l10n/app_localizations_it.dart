@@ -3683,4 +3683,97 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get nearbyUnnamed => 'Senza nome';
+
+  @override
+  String weatherRainFrom(int count, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Pioggia dalle $time su $count tappe all’aperto',
+      one: 'Pioggia dalle $time sulla tappa all’aperto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String stopRain(int percent, String time) {
+    return 'Pioggia $percent% dalle $time';
+  }
+
+  @override
+  String get stopOutdoor => 'All’aperto';
+
+  @override
+  String get stopOutdoorHint =>
+      'Serve per gli avvisi di pioggia. Parchi e panorami lo sono già.';
+
+  @override
+  String get rainSheetTitle => 'Pioggia prevista';
+
+  @override
+  String get rainSheetStops => 'Tappe all’aperto sotto la pioggia';
+
+  @override
+  String get rainSheetDryDays => 'Giornate vicine senza pioggia';
+
+  @override
+  String get rainSheetNoDryDays =>
+      'Nelle previsioni non ci sono giornate vicine senza pioggia. Puoi spostare le singole tappe dal loro menu.';
+
+  @override
+  String rainSheetSource(String source) {
+    return 'Previsione oraria nelle ore della visita, da $source';
+  }
+
+  @override
+  String get daySwap => 'Scambia con un’altra giornata';
+
+  @override
+  String get daySwapChoose => 'Con quale giornata?';
+
+  @override
+  String get daySwapTitle => 'Scambiare le giornate?';
+
+  @override
+  String daySwapBody(String from, String to) {
+    return 'Il programma di $from passa a $to e viceversa: tappe, titolo, note e ora di partenza. Pernottamenti, spostamenti, diario e spese restano alla loro data.';
+  }
+
+  @override
+  String daySwapFixedTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count tappe hanno un orario fisso (prenotazioni?): controlla che valgano anche nell’altro giorno.',
+      one: 'Una tappa ha un orario fisso (una prenotazione?): controlla che valga anche nell’altro giorno.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get daySwapConfirm => 'Scambia';
+
+  @override
+  String get daySwapDone => 'Giornate scambiate';
+
+  @override
+  String get daySwapEmpty => 'Giornata libera';
+
+  @override
+  String get notifRainToday => 'oggi';
+
+  @override
+  String get notifRainTomorrow => 'domani';
+
+  @override
+  String notifRainExpected(String when, String time, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tappe all’aperto',
+      one: '1 tappa all’aperto',
+    );
+    return 'Pioggia prevista $when dalle $time: $_temp0';
+  }
 }

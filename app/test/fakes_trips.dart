@@ -184,6 +184,9 @@ class _Stop {
   int option = 0;
   List<List<double>> via = [];
   String? openingHours;
+
+  /// All'aperto scelto a mano; null = dalla categoria (parchi e panorami).
+  bool? outdoor;
 }
 
 /// Frecciarossa Milano → Roma: si arriva alle 9:20 del primo giorno, che comincia lì.
@@ -575,6 +578,7 @@ class FakeTripsRepository implements TripsRepository {
               openingHours: s.openingHours, opening: _opening(s.openingHours, d.date, clock, clock + s.duration),
               arrivalMinute: clock, departureMinute: clock + s.duration, waitMinutes: wait, lateMinutes: late, leg: leg,
               visit: visits[s.id],
+              outdoor: s.outdoor ?? (s.place.category == PlaceCategory.park || s.place.category == PlaceCategory.viewpoint),
             ));
             clock += s.duration;
           }
@@ -1373,7 +1377,7 @@ class FakeTripsRepository implements TripsRepository {
   }
 
   @override
-  Future<Trip> updateStop(String tripId, String stopId, {required String name, required int durationMinutes, String? fixedTime, String? notes, String? openingHours, int? baseVersion}) async {
+  Future<Trip> updateStop(String tripId, String stopId, {required String name, required int durationMinutes, String? fixedTime, String? notes, String? openingHours, bool? outdoor, int? baseVersion}) async {
     if (_stopEdits[stopId] case (final v, final by) when baseVersion != null && v > baseVersion) {
       throw ApiException('$by ha appena modificato questa tappa: controlla i dati aggiornati e salva di nuovo.', statusCode: 409);
     }
@@ -1383,7 +1387,42 @@ class FakeTripsRepository implements TripsRepository {
       ..duration = durationMinutes
       ..fixedTime = fixedTime
       ..notes = (notes?.isEmpty ?? true) ? null : notes
-      ..openingHours = (openingHours?.isEmpty ?? true) ? null : openingHours;
+      ..openingHours = (openingHours?.isEmpty ?? true) ? null : openingHours
+      ..outdoor = outdoor ?? stop.outdoor;
+    return _changed();
+  }
+
+  /// Scambi di giornate chiesti: (giornata, altra giornata).
+  final swaps = <(String, String)>[];
+
+  @override
+  Future<Trip> swapDays(String tripId, String dayId, String otherDayId) async {
+    swaps.add((dayId, otherDayId));
+    final a = _days.firstWhere((d) => d.id == dayId);
+    final b = _days.firstWhere((d) => d.id == otherDayId);
+    final stops = [...a.stops];
+    a.stops
+      ..clear()
+      ..addAll(b.stops);
+    b.stops
+      ..clear()
+      ..addAll(stops);
+    final (title, notes, startTime, mode) = (a.title, a.notes, a.startTime, a.defaultMode);
+    a
+      ..title = b.title
+      ..notes = b.notes
+      ..startTime = b.startTime
+      ..defaultMode = b.defaultMode;
+    b
+      ..title = title
+      ..notes = notes
+      ..startTime = startTime
+      ..defaultMode = mode;
+    for (final d in [a, b]) {
+      d
+        ..delayFrom = null
+        ..delayMinutes = 0;
+    }
     return _changed();
   }
 
