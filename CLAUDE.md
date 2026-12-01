@@ -9,23 +9,13 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 
 ## Stato
 
-- Milestone M0–M27 completate e unite in `main` (ultime, 2026-11-30: M14 esportazione, M15 notifiche, M16 saldi,
-  M17 meteo, M18 copia di viaggi e giornate, M19 foto con Immich, M20 spese divise per quote o importi, M21 spagnolo, M22 foto complete, M23 liste da fare e bagagli, M24
-  budget previsto, M25 proposte e voti, M26 pagina ricordo condivisibile, M27 notifiche Android).
-- Sul ramo `feature/m28-in-viaggio` (da unire): M28 modalità In viaggio (scheda Oggi, Naviga, ritardo del gruppo),
-  sopra `fix/rifiniture-m23-m27` (liste e budget nel PDF, Condividi della pagina ricordo, contatore delle notifiche).
-- M29 spostamenti lunghi (voli, treni, traghetti, bus tra città, con orari locali e fusi ricavati dalla
-  posizione) sul ramo `feature/m29-spostamenti`, da unire.
-- M30 cambi delle valute proposti dalla BCE (e promemoria degli spostamenti solo a chi viaggia) sul ramo
-  `feature/m30-cambi`, da unire.
-- M31 importare i luoghi (Google Takeout JSON/CSV, KML/KMZ, GPX, con anteprima e doppioni) sul ramo
-  `feature/m31-importa-luoghi`, da unire.
-- M32 diario e "ci siamo stati" (spunta del gruppo, voti personali alle tappe, diario delle giornate, voti sui luoghi
-  salvati, opzione della pagina ricordo, notifica `DiaryAdded` raggruppata) sul ramo `feature/m32-diario`, da unire.
-- M33 widget Android (viaggio di oggi o prossimo, calcolato in Dart e letto dal widget nativo) sul ramo
-  `feature/m33-widget`, da unire.
-- M34 tema scuro (Dispositivo/Chiaro/Scuro dall'Account, mappa notturna, pagina ricordo con
-  `prefers-color-scheme`) sul ramo `feature/m34-tema-scuro`, da unire.
+- Milestone M0–M34 completate e unite in `main`. Ultime, 2026-11-30: M14 esportazione, M15 notifiche, M16 saldi,
+  M17 meteo, M18 copia di viaggi e giornate, M19 foto con Immich, M20 spese divise per quote o importi, M21
+  spagnolo, M22 foto complete, M23 liste da fare e bagagli, M24 budget previsto, M25 proposte e voti, M26 pagina
+  ricordo condivisibile, M27 notifiche Android. 2026-12-01: M28 modalità In viaggio (scheda Oggi, Naviga, ritardo
+  del gruppo), M29 spostamenti lunghi (voli, treni, traghetti, bus, fusi ricavati dalla posizione), M30 cambi
+  delle valute dalla BCE, M31 importazione dei luoghi (Google Takeout, KML/KMZ, GPX), M32 diario e "ci siamo
+  stati", M33 widget Android, M34 tema scuro.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
