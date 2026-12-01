@@ -762,6 +762,37 @@ vedere" per C-416), accesso alla cartella della libreria di Immich e a quella de
   Planner compare sotto il suo nome nella divisione per persona; in Immich resta senza descrizione né tag di Travel
   Planner, nella sua cartella.
 
+## 43. Stato del sistema
+
+Installazione di produzione con il compose aggiornato (API con `/backups` montata), un amministratore e un utente
+normale, accesso SSH alla VPS per spegnere i servizi e riempire una cartella di prova.
+
+- [ ] **C-420 Riquadro e pagina.** Entrare come amministratore, pagina **Utenti**. Atteso: in cima il riquadro
+  "Stato del sistema" con il riepilogo; toccandolo si apre la pagina, con la voce Utenti ancora selezionata nella
+  navigazione; versione e commit dell'API sono quelli dell'immagine (non `0.0.0-locale`). Un utente normale non ha la
+  pagina e `GET /api/admin/status` gli risponde 403.
+- [ ] **C-421 Tutto verde.** Con tutti i servizi accesi. Atteso: Authelia, lldap, database (nessuna migrazione in
+  attesa), Photon e i servizi configurati in verde con i millisecondi; quelli spenti (es. OTP senza profilo
+  `routing`, Overpass senza indirizzo) con il pallino vuoto e "Disattivato" o "Non configurato".
+- [ ] **C-422 Un servizio si ferma.** `docker compose stop valhalla` (o Immich), poi **Ricontrolla**. Atteso: in
+  pochi secondi la voce è rossa, "Non raggiungibile" con il dettaglio; il riepilogo dice "1 problema". Riacceso il
+  servizio e ricontrollato, torna verde. Con Immich spento, entro 30 minuti anche "Cartelle e foto dei viaggi" è
+  gialla con l'errore.
+- [ ] **C-423 Backup.** `docker compose run --rm backup now`, poi ricontrollare. Atteso: "Ultimo backup" di pochi
+  minuti fa con la dimensione; con `PGPASSWORD` sbagliata nel comando (`-e PGPASSWORD=x`) il backup esce con
+  errore e la voce diventa rossa "L'ultimo backup non è riuscito" con il messaggio di `pg_dump`; il backup notturno
+  successivo la rimette verde.
+- [ ] **C-424 Disco quasi pieno.** Su una VPS di prova riempire il disco (es. `fallocate -l <GB> /var/tmp/pieno`)
+  sotto il 10% libero. Atteso: "Spazio per i file" gialla "Spazio quasi esaurito"; tolto il file, verde.
+- [ ] **C-425 Lavori periodici.** Il giorno prima di un viaggio con tappe all'aperto, dopo le 18. Atteso: "Avvisi di
+  pioggia" con l'ultimo giro di pochi minuti fa e gli avvisi inviati; una spesa in dollari fa comparire l'ultimo
+  scaricamento dei cambi. Dopo un riavvio dell'API i lavori dicono "Non ancora eseguito dall'avvio" finché non
+  girano.
+- [ ] **C-426 Niente segreti.** Aprire `GET /api/admin/status` (es. dagli strumenti del browser). Atteso: nessuna
+  chiave di Immich, password o segreto OIDC; gli indirizzi senza credenziali né query.
+- [ ] **C-427 Telefono e tema scuro.** La pagina su Android, in tema scuro. Atteso: voci una sotto l'altra,
+  leggibili, pulsante Ricontrolla come icona in alto; niente testi tagliati.
+
 ---
 
 ## Esiti

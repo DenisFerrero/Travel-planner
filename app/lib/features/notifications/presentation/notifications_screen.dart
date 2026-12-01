@@ -172,17 +172,7 @@ class _NotificationTile extends StatelessWidget {
       };
 
   /// "adesso", "12 min fa", "3 h fa", "ieri, 18:40", "sab 28 nov, 18:40".
-  static String when(DateTime at, DateTime now) {
-    final minutes = now.difference(at).inMinutes;
-    final time = Fmt.clock(at.hour * 60 + at.minute);
-    if (minutes < 1) return l10n.notifJustNow;
-    if (minutes < 60) return l10n.notifMinutesAgo(minutes);
-    final today = DateTime(now.year, now.month, now.day);
-    final day = DateTime(at.year, at.month, at.day);
-    if (day == today) return l10n.notifHoursAgo(minutes ~/ 60);
-    if (today.difference(day).inDays == 1) return l10n.notifYesterday(time);
-    return '${Fmt.shortDate(at)}, $time';
-  }
+  static String when(DateTime at, DateTime now) => Fmt.ago(at, now);
 
   @override
   Widget build(BuildContext context) {

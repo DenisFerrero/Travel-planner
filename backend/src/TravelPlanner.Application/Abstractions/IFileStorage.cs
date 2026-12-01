@@ -1,5 +1,8 @@
 namespace TravelPlanner.Application.Abstractions;
 
+/// <summary>Spazio del disco (o volume) che contiene l'archivio, in byte.</summary>
+public record StorageSpace(long FreeBytes, long TotalBytes);
+
 /// <summary>Archivio dei file allegati (cartella locale/volume Docker; in futuro anche S3/MinIO).</summary>
 public interface IFileStorage
 {
@@ -18,4 +21,7 @@ public interface IFileStorage
 
     /// <summary>Elimina tutti i file con chiave che inizia con <paramref name="prefix"/> (es. tutti quelli di un viaggio).</summary>
     Task DeletePrefixAsync(string prefix, CancellationToken ct = default);
+
+    /// <summary>Spazio libero e totale dove stanno i file; null se non si riesce a leggerlo.</summary>
+    StorageSpace? Space();
 }

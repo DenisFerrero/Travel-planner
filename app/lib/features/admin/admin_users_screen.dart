@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_shell.dart';
 import '../auth/application/auth_controller.dart';
 import 'admin_users_repository.dart';
+import 'system_status_screen.dart';
 
 String formatLastLogin(DateTime? value) {
   if (value == null) return l10n.adminNever;
@@ -61,9 +62,16 @@ class AdminUsersScreen extends ConsumerWidget {
               if (index == 0) {
                 return ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 760),
-                  child: Text(
-                    l10n.adminUsersHint(page.accessGroup, page.adminGroup),
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SystemStatusCard(),
+                      const SizedBox(height: 16),
+                      Text(
+                        l10n.adminUsersHint(page.accessGroup, page.adminGroup),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+                      ),
+                    ],
                   ),
                 );
               }
