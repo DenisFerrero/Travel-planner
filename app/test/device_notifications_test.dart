@@ -247,6 +247,7 @@ void main() {
       expect(notificationRoute(of(NotificationKind.checklistAssigned)), '/trips/t-roma?section=lists');
       expect(notificationRoute(of(NotificationKind.budgetExceeded)), '/trips/t-roma?section=budget');
       expect(notificationRoute(of(NotificationKind.proposalAdded)), '/trips/t-roma?section=proposals');
+      expect(notificationRoute(of(NotificationKind.diaryAdded)), '/trips/t-roma?section=plan');
       expect(notificationRoute(of(NotificationKind.expenseAdded)), '/trips/t-roma?section=budget');
       expect(notificationRoute(of(NotificationKind.attachmentAdded)), '/trips/t-roma?section=documents');
       // Anche durante il viaggio le modifiche al programma aprono il programma, non "Oggi".

@@ -602,6 +602,26 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/edit_stop_$name.png'));
     });
 
+    goldenTest('diario e voti - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withDiary: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const Key('day-diary')), 200, scrollable: find.descendant(of: find.byType(ReorderableListView), matching: find.byType(Scrollable)).first);
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_diary_$name.png'));
+    });
+
+    goldenTest('voti della tappa - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withDiary: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Azioni sulla tappa').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Voti e commenti'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/stop_reviews_$name.png'));
+    });
+
     goldenTest('tratta a piedi - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
       await tester.tap(find.text('Roma in primavera'));
@@ -755,7 +775,7 @@ void main() {
     });
 
     goldenTest('luoghi - $name', (tester) async {
-      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), places: FakePlacesRepository(placeVisits: samplePlaceVisits));
       await tester.tap(find.text('Luoghi'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/places_$name.png'));

@@ -36,7 +36,24 @@ public record TripDto(
     List<ChecklistItemDto> Checklist,
     TripBudget? Budget,
     List<ProposalDto> Proposals,
-    List<TransferDto> Transfers);
+    List<TransferDto> Transfers,
+    List<StopReviewDto>? Reviews = null,
+    List<DiaryEntryDto>? Diary = null);
+
+/// <summary>Voto di un partecipante a una tappa (1–5) con la frase facoltativa.</summary>
+public record StopReviewDto(Guid StopId, PersonDto User, int Rating, string? Comment, DateTimeOffset UpdatedAt);
+
+/// <summary>Voce del diario di una giornata.</summary>
+public record DiaryEntryDto(Guid Id, Guid DayId, PersonDto Author, string Text, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
+
+/// <summary>"Ci siamo stati": quando e chi l'ha segnato (null se non partecipa più o è stato eliminato).</summary>
+public record StopVisitDto(Guid? UserId, DateTimeOffset At);
+
+/// <summary>Voto personale: <see cref="Rating"/> da 1 a 5, <see cref="Comment"/> facoltativo.</summary>
+public record StopReviewInput(int? Rating, string? Comment);
+
+/// <summary>Voce nuova (con <see cref="DayId"/> e, da offline, l'<see cref="Id"/> scelto dall'app) o modificata.</summary>
+public record DiaryEntryInput(Guid? Id, Guid? DayId, string? Text);
 
 /// <summary>Proposta da votare. <see cref="Winner"/>: opzione scelta alla chiusura; <see cref="StopId"/>: tappa creata da lei.</summary>
 public record ProposalDto(
@@ -160,7 +177,8 @@ public record StopDto(
     int WaitMinutes,
     int LateMinutes,
     LegDto? Leg,
-    OpeningDto? Opening);
+    OpeningDto? Opening,
+    StopVisitDto? Visit = null);
 
 /// <summary>
 /// Confronto tra la visita e gli orari di apertura (presente solo se gli orari sono riconosciuti).

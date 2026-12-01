@@ -28,6 +28,12 @@ collezioni e tag. Si cercano su OpenStreetMap, con i nomi nella lingua dell'app:
 arrivano già compilati e, con la [ricerca self-hosted](mappe-e-percorsi.md#ricerca-dei-luoghi), anche orari di
 apertura, sito e telefono.
 
+Sotto ogni luogo compaiono la media dei voti dati alle tappe che lo riguardano e l'ultimo viaggio in cui ci siete
+stati (es. "4,5 su 5 · 2 voti · Ci siete stati: apr 2027, Roma in primavera"), anche quando lo si sceglie come
+tappa. Contano solo i viaggi a cui partecipi adesso: voti e viaggi di gruppi di cui non fai parte non si vedono. Una
+tappa riguarda il luogo se è stata aggiunta da lì, se ha lo stesso riferimento OpenStreetMap o lo stesso nome a meno
+di 100 m (vale anche per le tappe aggiunte da un altro partecipante dal suo luogo).
+
 ![Luoghi salvati](screens/places_desktop.png){ .screen }
 
 ### Importare i luoghi da altre app
@@ -159,6 +165,34 @@ modifica parte al ritorno della connessione. Solo chi può modificare il viaggio
 </figure>
 </div>
 
+### Diario e "ci siamo stati"
+
+Durante e dopo il viaggio il gruppo tiene traccia di com'è andata:
+
+- **Ci siamo stati**: una spunta del gruppo sulla tappa, dal menu della tappa (**Voti e commenti**) o, in **Oggi**,
+  con il pulsante sulla tappa in cui siete. La segna chi può modificare il viaggio, come il programma; nel programma
+  la tappa mostra "Ci siamo stati".
+- **Voti**: ognuno, anche chi può solo vedere, dà alla tappa da 1 a 5 stelle e una frase breve (fino a 280
+  caratteri). Il voto è personale: si cambia o si toglie solo il proprio. Tutti vedono i voti degli altri con il
+  nome; la tappa mostra la media e quanti hanno votato.
+- **Diario**: sotto le tappe di ogni giornata, **Scrivi nel diario** aggiunge una voce con il tuo nome e l'ora.
+  Tutti possono scrivere e leggere; ognuno modifica o elimina solo le proprie voci.
+
+Spunte, voti e diario funzionano anche senza rete e compaiono subito agli altri. Copiando un viaggio o una giornata
+non vengono copiati. Nel PDF del programma le tappe riportano "Ci siamo stati" e la media dei voti; nella
+[pagina ricordo](#pagina-ricordo) compaiono se si sceglie "Diario e voti".
+
+<div class="phones" markdown>
+<figure markdown>
+![Diario della giornata](screens/trip_diary_mobile.png){ .screen }
+<figcaption>Diario della giornata</figcaption>
+</figure>
+<figure markdown>
+![Voti e commenti](screens/stop_reviews_mobile.png){ .screen }
+<figcaption>Voti e commenti di una tappa</figcaption>
+</figure>
+</div>
+
 ## Foto
 
 Se il server è collegato a [Immich](foto.md), il viaggio ha la scheda **Foto**: le foto e i video di tutti,
@@ -268,6 +302,8 @@ La voce **Notifiche** della navigazione, con il numero delle non lette, raccogli
 - documenti caricati (la notifica apre i Documenti);
 - voci delle liste che ti affidano (la notifica apre le Liste);
 - proposte nuove e proposte chiuse, con l'opzione scelta (la notifica apre le Proposte);
+- voci nuove del diario (una sola notifica per persona, che conta le voci finché non la leggi; apre il programma).
+  Voti e "ci siamo stati" non generano notifiche;
 - spese che superano il 90% del budget previsto o il budget intero (una volta per soglia, apre le Spese);
 - quando ti aggiungono a un viaggio, cambiano il tuo ruolo o ti tolgono, e quando un viaggio viene eliminato.
 
@@ -310,6 +346,7 @@ L'app conserva sul dispositivo i viaggi aperti e quelli in programma. Senza rete
 - viaggi, luoghi e tratte già calcolate restano consultabili;
 - i dettagli di tappe e giornate e le spese si modificano e partono al ritorno della rete; i conflitti con le
   modifiche degli altri vengono elencati;
+- "ci siamo stati", voti e voci del diario si aggiungono e si cambiano anche offline;
 - su Android la **mappa offline** del viaggio (vie intorno a tappe e alloggi) si scarica dal menu del viaggio;
 - la foto di uno scontrino resta sul telefono e si allega alla spesa al ritorno della rete.
 
@@ -487,7 +524,8 @@ Dal menu del viaggio, **Esporta** prepara tre file con il viaggio com'è in quel
 
 - **Programma in PDF**: giornate con orari, tratte (mezzo, durata, distanza, linee), avvisi sugli orari, note,
   spostamenti (con prenotazioni e posti), pernottamenti, le liste da fare e dei bagagli (con una casella per voce, da spuntare anche su carta) e il budget
-  previsto confrontato con le spese fin qui; da stampare o tenere sul telefono.
+  previsto confrontato con le spese fin qui; da stampare o tenere sul telefono. Le tappe segnate riportano
+  "Ci siamo stati" e la media dei voti (senza nomi né frasi).
 - **Calendario (.ics)**: un evento per tappa, dall'arrivo alla partenza, uno per ogni pernottamento e uno per
   ogni spostamento; si importa in Google Calendar, Outlook o Apple Calendar. Gli orari sono nel fuso del viaggio,
   quelli degli spostamenti nell'ora esatta di partenza e arrivo.
@@ -513,7 +551,9 @@ La gestisce chi può modificare il viaggio, e si sceglie:
   può rinnovare in ogni momento;
 - **la lingua** della pagina (italiano, inglese o spagnolo); chi la apre può cambiarla dal fondo della pagina;
 - **cosa mostrare** oltre al programma: mappa, foto (se il server ha [Immich](foto.md)), nomi dei partecipanti
-  (solo il nome), totale speso con le categorie e la spesa a testa, note delle tappe e descrizione del viaggio.
+  (solo il nome), totale speso con le categorie e la spesa a testa, note delle tappe e descrizione del viaggio,
+  **diario e voti** (spento di base: "ci siamo stati", media dei voti in stelle, le frasi con il nome di battesimo di
+  chi le ha scritte e le voci del diario sotto ogni giornata, con nome di battesimo e ora).
 
 Gli spostamenti compaiono con tipo, numero e orari. Pernottamenti e loro indirizzi, codici di prenotazione e posti
 degli spostamenti, documenti, scontrini, email e conti tra le persone non compaiono mai, qualunque

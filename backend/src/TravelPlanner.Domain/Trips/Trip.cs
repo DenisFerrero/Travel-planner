@@ -79,6 +79,12 @@ public class Trip
 
     /// <summary>Proposte da votare.</summary>
     public List<Proposal> Proposals { get; set; } = [];
+
+    /// <summary>Voti personali alle tappe.</summary>
+    public List<StopReview> Reviews { get; set; } = [];
+
+    /// <summary>Voci del diario delle giornate.</summary>
+    public List<DiaryEntry> Diary { get; set; } = [];
 }
 
 public class TripMember
@@ -181,6 +187,11 @@ public class Stop
     public List<Waypoint> Via { get; set; } = [];
 
     public string? Notes { get; set; }
+
+    /// <summary>"Ci siamo stati": la tappa è stata visitata (spunta del gruppo, la mette chi può modificare).</summary>
+    public DateTimeOffset? VisitedAt { get; set; }
+
+    public Guid? VisitedByUserId { get; set; }
 }
 
 /// <summary>Voce del registro modifiche di un viaggio.</summary>

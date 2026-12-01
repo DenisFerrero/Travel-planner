@@ -9,7 +9,7 @@ namespace TravelPlanner.Application.Trips;
 public static class TripMappings
 {
     public static TripDto ToDto(this Trip trip, TripRole role, List<TripDayDto> days, List<ExpenseDto> expenses, List<AttachmentDto> attachments,
-        List<ChecklistItemDto> checklist, List<ProposalDto> proposals) => new(
+        List<ChecklistItemDto> checklist, List<ProposalDto> proposals, List<StopReviewDto> reviews, List<DiaryEntryDto> diary) => new(
         trip.Id,
         trip.Name,
         trip.Description,
@@ -32,7 +32,9 @@ public static class TripMappings
         checklist,
         trip.Budget,
         proposals,
-        trip.Transfers.OrderBy(t => t.DepartureAt).Select(t => t.ToDto()).ToList());
+        trip.Transfers.OrderBy(t => t.DepartureAt).Select(t => t.ToDto()).ToList(),
+        reviews,
+        diary);
 
     public static LodgingDto ToDto(this Lodging l) =>
         new(l.Id, l.PlaceId, l.Name, l.Location.Y, l.Location.X, l.Address, l.CheckIn, l.Nights, l.CheckOut, l.Notes);
@@ -109,7 +111,8 @@ public static class TripMappings
         time.WaitMinutes,
         time.LateMinutes,
         leg,
-        opening);
+        opening,
+        stop.VisitedAt is { } at ? new StopVisitDto(stop.VisitedByUserId, at) : null);
 }
 
 /// <summary>Costruisce i DTO di viaggi e giornate calcolando le tratte.</summary>
@@ -133,14 +136,16 @@ public class TripDtoBuilder(LegPlanner legs, IAppDbContext db)
             p.ClosedByUserId is { } c ? people(c) : null, p.WinnerOptionId, p.StopId,
             p.Options.OrderBy(o => o.SortOrder).Select(o => new ProposalOptionDto(
                 o.Id, o.Text, o.Latitude, o.Longitude, o.Address, o.Category, o.Note, people(o.CreatedByUserId), o.Votes.Select(people).ToList())).ToList())).ToList();
-        return trip.ToDto(role, days, expenses, attachments, checklist, proposals);
+        var reviews = trip.Reviews.OrderBy(r => r.UpdatedAt).Select(r => new StopReviewDto(r.StopId, people(r.UserId), r.Rating, r.Comment, r.UpdatedAt)).ToList();
+        var diary = trip.Diary.OrderBy(e => e.CreatedAt).Select(e => new DiaryEntryDto(e.Id, e.DayId, people(e.UserId), e.Text, e.CreatedAt, e.UpdatedAt)).ToList();
+        return trip.ToDto(role, days, expenses, attachments, checklist, proposals, reviews, diary);
     }
 
     public static ExpenseDto ToDto(Expense e, Func<Guid, PersonDto> people) => new(
         e.Id, e.Description, e.Category, e.Amount, e.Currency, e.ExchangeRate, e.AmountInTripCurrency, people(e.PaidByUserId),
         e.SplitBetween.Select(people).ToList(), e.Date, e.DayId, e.StopId, e.Notes, e.CreatedAt, e.SplitMode, e.SplitWeights);
 
-    /// <summary>Nomi di chi compare in spese, allegati e liste, anche se non partecipa più al viaggio.</summary>
+    /// <summary>Nomi di chi compare in spese, allegati, liste, voti e diario, anche se non partecipa più al viaggio.</summary>
     private async Task<Func<Guid, PersonDto>> PeopleAsync(Trip trip, CancellationToken ct)
     {
         var members = trip.Members.ToDictionary(m => m.UserId, m => m.User.DisplayName);
@@ -149,6 +154,8 @@ public class TripDtoBuilder(LegPlanner legs, IAppDbContext db)
             .Concat(trip.Checklist.SelectMany(i => i.CheckedBy.Concat(new[] { i.AssigneeUserId, i.DoneByUserId }.OfType<Guid>())))
             .Concat(trip.Proposals.SelectMany(p => p.Options.SelectMany(o => o.Votes.Append(o.CreatedByUserId))
                 .Concat(new[] { p.CreatedByUserId, p.ClosedByUserId ?? p.CreatedByUserId })))
+            .Concat(trip.Reviews.Select(r => r.UserId))
+            .Concat(trip.Diary.Select(e => e.UserId))
             .Where(id => !members.ContainsKey(id))
             .Distinct()
             .ToList();

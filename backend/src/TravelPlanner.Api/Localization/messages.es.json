@@ -176,5 +176,10 @@
   "Scegli i luoghi da importare.": "Elige los lugares que quieres importar.",
   "Puoi importare al massimo {0} luoghi alla volta.": "Puedes importar como máximo {0} lugares a la vez.",
   "Ogni luogo deve avere un nome e una posizione valida.": "Cada lugar debe tener un nombre y una posición válida.",
-  "Scegli una collezione esistente oppure il nome di una nuova, non entrambi.": "Elige una colección existente o el nombre de una nueva, no ambas."
+  "Scegli una collezione esistente oppure il nome di una nuova, non entrambi.": "Elige una colección existente o el nombre de una nueva, no ambas.",
+  "Il voto va da 1 a 5 stelle.": "La valoración va de 1 a 5 estrellas.",
+  "Il commento può avere al massimo 280 caratteri.": "El comentario puede tener como máximo 280 caracteres.",
+  "Scegli una giornata del viaggio.": "Elige un día del viaje.",
+  "Scrivi la voce del diario (massimo 2000 caratteri).": "Escribe la entrada del diario (máximo 2000 caracteres).",
+  "Il diario di una giornata può avere al massimo {0} voci.": "El diario de un día puede tener como máximo {0} entradas."
 }

@@ -8,6 +8,7 @@ class MemoryOptions {
     this.includeExpenses = false,
     this.includeParticipants = true,
     this.includeNotes = false,
+    this.includeDiary = false,
   });
 
   final bool includeMap;
@@ -22,13 +23,17 @@ class MemoryOptions {
   /// Note delle tappe e descrizione del viaggio.
   final bool includeNotes;
 
-  MemoryOptions copyWith({bool? includeMap, bool? includePhotos, bool? includeExpenses, bool? includeParticipants, bool? includeNotes}) =>
+  /// "Ci siamo stati", voti, frasi (con il nome di battesimo) e diario delle giornate.
+  final bool includeDiary;
+
+  MemoryOptions copyWith({bool? includeMap, bool? includePhotos, bool? includeExpenses, bool? includeParticipants, bool? includeNotes, bool? includeDiary}) =>
       MemoryOptions(
         includeMap: includeMap ?? this.includeMap,
         includePhotos: includePhotos ?? this.includePhotos,
         includeExpenses: includeExpenses ?? this.includeExpenses,
         includeParticipants: includeParticipants ?? this.includeParticipants,
         includeNotes: includeNotes ?? this.includeNotes,
+        includeDiary: includeDiary ?? this.includeDiary,
       );
 
   Map<String, dynamic> toJson() => {
@@ -37,6 +42,7 @@ class MemoryOptions {
         'includeExpenses': includeExpenses,
         'includeParticipants': includeParticipants,
         'includeNotes': includeNotes,
+        'includeDiary': includeDiary,
       };
 
   factory MemoryOptions.fromJson(Map<String, dynamic> json) => MemoryOptions(
@@ -45,6 +51,7 @@ class MemoryOptions {
         includeExpenses: json['includeExpenses'] as bool? ?? false,
         includeParticipants: json['includeParticipants'] as bool? ?? true,
         includeNotes: json['includeNotes'] as bool? ?? false,
+        includeDiary: json['includeDiary'] as bool? ?? false,
       );
 }
 

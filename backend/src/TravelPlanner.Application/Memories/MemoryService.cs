@@ -18,7 +18,8 @@ public record MemoryLinkDto(
     bool IncludeParticipants,
     bool IncludeNotes,
     PersonDto CreatedBy,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    bool IncludeDiary = false);
 
 /// <summary>Stato della pagina ricordo del viaggio: <see cref="Link"/> nullo se non c'è.</summary>
 public record MemorySettingsDto(bool PhotosAvailable, int[] LifetimeDays, MemoryLinkDto? Link);
@@ -35,7 +36,8 @@ public record MemoryInput(
     bool? IncludeExpenses,
     bool? IncludeParticipants,
     bool? IncludeNotes,
-    bool? Regenerate);
+    bool? Regenerate,
+    bool? IncludeDiary = null);
 
 public enum MemoryPageStatus
 {
@@ -102,6 +104,7 @@ public class MemoryService(IAppDbContext db, TripService trips, TripMutator muta
         memory.IncludeExpenses = input.IncludeExpenses ?? memory.IncludeExpenses;
         memory.IncludeParticipants = input.IncludeParticipants ?? memory.IncludeParticipants;
         memory.IncludeNotes = input.IncludeNotes ?? memory.IncludeNotes;
+        memory.IncludeDiary = input.IncludeDiary ?? memory.IncludeDiary;
         memory.UpdatedAt = now;
         await db.SaveChangesAsync(ct);
         return ServiceResult<MemorySettingsDto>.Ok(await DtoAsync(memory, ct));
@@ -158,7 +161,8 @@ public class MemoryService(IAppDbContext db, TripService trips, TripMutator muta
             var author = await db.Users.AsNoTracking().Where(u => u.Id == memory.CreatedByUserId).Select(u => u.DisplayName).FirstOrDefaultAsync(ct) ?? "";
             var isMember = await db.TripMembers.AnyAsync(m => m.TripId == memory.TripId && m.UserId == memory.CreatedByUserId, ct);
             link = new MemoryLinkDto($"/r/{Token(memory.TokenSeed)}", memory.Language, memory.ExpiresAt, memory.IncludeMap, memory.IncludePhotos,
-                memory.IncludeExpenses, memory.IncludeParticipants, memory.IncludeNotes, new PersonDto(memory.CreatedByUserId, author, isMember), memory.UpdatedAt);
+                memory.IncludeExpenses, memory.IncludeParticipants, memory.IncludeNotes, new PersonDto(memory.CreatedByUserId, author, isMember), memory.UpdatedAt,
+                memory.IncludeDiary);
         }
         return new MemorySettingsDto(photos.Enabled, TripMemory.LifetimeDays, link);
     }

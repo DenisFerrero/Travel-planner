@@ -5163,6 +5163,234 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'{count, plural, =1{1 luogo importato.} other{{count} luoghi importati.}}'**
   String placesImportDone(int count);
+
+  /// No description provided for @stopVisited.
+  ///
+  /// In it, this message translates to:
+  /// **'Ci siamo stati'**
+  String get stopVisited;
+
+  /// No description provided for @stopVisitedUndo.
+  ///
+  /// In it, this message translates to:
+  /// **'Togli “ci siamo stati”'**
+  String get stopVisitedUndo;
+
+  /// No description provided for @stopVisitedHint.
+  ///
+  /// In it, this message translates to:
+  /// **'La spunta vale per tutto il gruppo.'**
+  String get stopVisitedHint;
+
+  /// No description provided for @stopVisitedBy.
+  ///
+  /// In it, this message translates to:
+  /// **'Segnato da {name}, {when}'**
+  String stopVisitedBy(String name, String when);
+
+  /// No description provided for @stopVisitedViewer.
+  ///
+  /// In it, this message translates to:
+  /// **'Chi modifica il viaggio segna le tappe in cui siete stati.'**
+  String get stopVisitedViewer;
+
+  /// No description provided for @stopReviews.
+  ///
+  /// In it, this message translates to:
+  /// **'Voti e commenti'**
+  String get stopReviews;
+
+  /// No description provided for @reviewYours.
+  ///
+  /// In it, this message translates to:
+  /// **'Il tuo voto'**
+  String get reviewYours;
+
+  /// No description provided for @reviewStars.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 stella} other{{count} stelle}}'**
+  String reviewStars(int count);
+
+  /// No description provided for @reviewComment.
+  ///
+  /// In it, this message translates to:
+  /// **'Una frase (facoltativa)'**
+  String get reviewComment;
+
+  /// No description provided for @reviewRemove.
+  ///
+  /// In it, this message translates to:
+  /// **'Togli il voto'**
+  String get reviewRemove;
+
+  /// No description provided for @reviewGroup.
+  ///
+  /// In it, this message translates to:
+  /// **'Voti del gruppo'**
+  String get reviewGroup;
+
+  /// No description provided for @reviewNone.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuno ha ancora votato questa tappa.'**
+  String get reviewNone;
+
+  /// No description provided for @reviewErrRating.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli da 1 a 5 stelle.'**
+  String get reviewErrRating;
+
+  /// No description provided for @reviewSaved.
+  ///
+  /// In it, this message translates to:
+  /// **'Voto salvato'**
+  String get reviewSaved;
+
+  /// No description provided for @ratingSummary.
+  ///
+  /// In it, this message translates to:
+  /// **'{average} su 5 · {count, plural, =1{1 voto} other{{count} voti}}'**
+  String ratingSummary(String average, int count);
+
+  /// No description provided for @diaryTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Diario'**
+  String get diaryTitle;
+
+  /// No description provided for @diaryWrite.
+  ///
+  /// In it, this message translates to:
+  /// **'Scrivi nel diario'**
+  String get diaryWrite;
+
+  /// No description provided for @diaryEmpty.
+  ///
+  /// In it, this message translates to:
+  /// **'Ancora niente: com\'è andata?'**
+  String get diaryEmpty;
+
+  /// No description provided for @diaryNew.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuova voce del diario'**
+  String get diaryNew;
+
+  /// No description provided for @diaryEdit.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica la voce'**
+  String get diaryEdit;
+
+  /// No description provided for @diaryText.
+  ///
+  /// In it, this message translates to:
+  /// **'Com\'è andata?'**
+  String get diaryText;
+
+  /// No description provided for @diaryDelete.
+  ///
+  /// In it, this message translates to:
+  /// **'Elimina la voce'**
+  String get diaryDelete;
+
+  /// No description provided for @diaryDeleted.
+  ///
+  /// In it, this message translates to:
+  /// **'Voce del diario eliminata'**
+  String get diaryDeleted;
+
+  /// No description provided for @diaryErrText.
+  ///
+  /// In it, this message translates to:
+  /// **'Scrivi qualcosa.'**
+  String get diaryErrText;
+
+  /// No description provided for @diaryEdited.
+  ///
+  /// In it, this message translates to:
+  /// **'modificata'**
+  String get diaryEdited;
+
+  /// No description provided for @diaryEntryActions.
+  ///
+  /// In it, this message translates to:
+  /// **'Azioni sulla voce'**
+  String get diaryEntryActions;
+
+  /// No description provided for @placeVisitedIn.
+  ///
+  /// In it, this message translates to:
+  /// **'Ci siete stati: {when}, {trip}'**
+  String placeVisitedIn(String when, String trip);
+
+  /// No description provided for @placeVisitedMore.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{ e un altro viaggio} other{ e altri {count} viaggi}}'**
+  String placeVisitedMore(int count);
+
+  /// No description provided for @memoryDiary.
+  ///
+  /// In it, this message translates to:
+  /// **'Diario e voti'**
+  String get memoryDiary;
+
+  /// No description provided for @memoryDiaryHint.
+  ///
+  /// In it, this message translates to:
+  /// **'“Ci siamo stati”, media dei voti, frasi con il nome di battesimo e diario delle giornate'**
+  String get memoryDiaryHint;
+
+  /// No description provided for @notifDiaryAdded.
+  ///
+  /// In it, this message translates to:
+  /// **'{actor} {count, plural, =1{ha scritto nel diario} other{ha scritto {count} voci nel diario}}'**
+  String notifDiaryAdded(String actor, int count);
+
+  /// No description provided for @offlineVisitStop.
+  ///
+  /// In it, this message translates to:
+  /// **'“{name}”: ci siamo stati'**
+  String offlineVisitStop(String name);
+
+  /// No description provided for @offlineUnvisitStop.
+  ///
+  /// In it, this message translates to:
+  /// **'“{name}”: spunta tolta'**
+  String offlineUnvisitStop(String name);
+
+  /// No description provided for @offlineReviewStop.
+  ///
+  /// In it, this message translates to:
+  /// **'Voto a “{name}”'**
+  String offlineReviewStop(String name);
+
+  /// No description provided for @offlineDeleteReview.
+  ///
+  /// In it, this message translates to:
+  /// **'Voto tolto da “{name}”'**
+  String offlineDeleteReview(String name);
+
+  /// No description provided for @offlineNewDiaryEntry.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuova voce del diario'**
+  String get offlineNewDiaryEntry;
+
+  /// No description provided for @offlineEditDiaryEntry.
+  ///
+  /// In it, this message translates to:
+  /// **'Voce del diario modificata'**
+  String get offlineEditDiaryEntry;
+
+  /// No description provided for @offlineDeleteDiaryEntry.
+  ///
+  /// In it, this message translates to:
+  /// **'Voce del diario eliminata'**
+  String get offlineDeleteDiaryEntry;
 }
 
 class _AppLocalizationsDelegate

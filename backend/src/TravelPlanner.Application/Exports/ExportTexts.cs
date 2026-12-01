@@ -39,6 +39,8 @@ public sealed class ExportTexts
         SpentOf = (s, p) => $"Speso {s} di {p}",
         Left = a => $"restano {a}",
         Over = a => $"sforato di {a}",
+        Visited = "Ci siamo stati",
+        Rating = (avg, n) => $"{avg} su 5 ({(n == 1 ? "1 voto" : $"{n} voti")})",
         Transfers = "Spostamenti",
         BeThereBy = c => $"essere lì entro le {c}",
         LateForTransfer = m => $"si arriva {m} min dopo l'ora consigliata",
@@ -77,6 +79,8 @@ public sealed class ExportTexts
         SpentOf = (s, p) => $"Spent {s} of {p}",
         Left = a => $"{a} left",
         Over = a => $"over by {a}",
+        Visited = "We were here",
+        Rating = (avg, n) => $"{avg} out of 5 ({(n == 1 ? "1 vote" : $"{n} votes")})",
         Transfers = "Journeys",
         BeThereBy = c => $"be there by {c}",
         LateForTransfer = m => $"arriving {m} min after the recommended time",
@@ -115,6 +119,8 @@ public sealed class ExportTexts
         SpentOf = (s, p) => $"Gastado {s} de {p}",
         Left = a => $"quedan {a}",
         Over = a => $"excedido en {a}",
+        Visited = "Estuvimos aquí",
+        Rating = (avg, n) => $"{avg} de 5 ({(n == 1 ? "1 voto" : $"{n} votos")})",
         Transfers = "Desplazamientos",
         BeThereBy = c => $"estar allí antes de las {c}",
         LateForTransfer = m => $"se llega {m} min después de la hora aconsejada",
@@ -164,6 +170,22 @@ public sealed class ExportTexts
     public required Func<string, string, string> SpentOf { get; init; }
     public required Func<string, string> Left { get; init; }
     public required Func<string, string> Over { get; init; }
+    public required string Visited { get; init; }
+    public required Func<string, int, string> Rating { get; init; }
+
+    /// <summary>Media dei voti, es. "4,5 su 5 (3 voti)".</summary>
+    public string Stars(double average, int count) => Rating(average.ToString("0.0", Culture), count);
+
+    /// <summary>"Ci siamo stati" e media dei voti di una tappa, se ci sono (null altrimenti).</summary>
+    public string? Memories(StopDto stop, IReadOnlyCollection<int> ratings)
+    {
+        var parts = new List<string>();
+        if (stop.Visit is not null)
+            parts.Add(Visited);
+        if (ratings.Count > 0)
+            parts.Add(Stars(ratings.Average(), ratings.Count));
+        return parts.Count == 0 ? null : string.Join(" – ", parts);
+    }
     public required string Transfers { get; init; }
     public required Func<string, string> BeThereBy { get; init; }
     public required Func<int, string> LateForTransfer { get; init; }

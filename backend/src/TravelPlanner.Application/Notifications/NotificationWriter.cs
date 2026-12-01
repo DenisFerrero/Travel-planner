@@ -11,7 +11,8 @@ public record PendingNotification(Guid Recipient, NotificationKind Kind, string?
 
 /// <summary>
 /// Scrive le notifiche di una modifica nella stessa transazione, così non si perdono né si duplicano.
-/// Le modifiche al programma diventano una sola notifica per autore, che conta le modifiche finché non viene letta.
+/// Le modifiche al programma (e le voci del diario) diventano una sola notifica per autore, che le conta finché non
+/// viene letta.
 /// </summary>
 public class NotificationWriter(IAppDbContext db)
 {
@@ -22,8 +23,10 @@ public class NotificationWriter(IAppDbContext db)
     public async Task<List<Guid>> WriteAsync(TripMutation m, CancellationToken ct)
     {
         var explicitOnes = m.Notifications.Where(n => n.Recipient != m.UserId).ToList();
-        var planChanged = m.Changes.Any(c => PlanEntities.Contains(c.Entity));
-        if (explicitOnes.Count == 0 && !planChanged)
+        var grouped = m.GroupedNotifications.ToList();
+        if (m.Changes.Any(c => PlanEntities.Contains(c.Entity)))
+            grouped.Add(NotificationKind.TripChanged);
+        if (explicitOnes.Count == 0 && grouped.Count == 0)
             return [];
 
         var tripName = await db.Trips.Where(t => t.Id == m.TripId).Select(t => t.Name).FirstAsync(ct);
@@ -52,11 +55,11 @@ public class NotificationWriter(IAppDbContext db)
             recipients.Add(n.Recipient);
         }
 
-        if (planChanged)
+        foreach (var kind in grouped)
         {
             var members = await db.TripMembers.Where(x => x.TripId == m.TripId && x.UserId != m.UserId).Select(x => x.UserId).ToListAsync(ct);
             var open = await db.Notifications
-                .Where(n => n.TripId == m.TripId && n.Kind == NotificationKind.TripChanged && n.ActorId == m.UserId && n.ReadAt == null && members.Contains(n.UserId))
+                .Where(n => n.TripId == m.TripId && n.Kind == kind && n.ActorId == m.UserId && n.ReadAt == null && members.Contains(n.UserId))
                 .ToListAsync(ct);
             foreach (var member in members)
             {
@@ -73,7 +76,7 @@ public class NotificationWriter(IAppDbContext db)
                         UserId = member,
                         TripId = m.TripId,
                         TripName = tripName,
-                        Kind = NotificationKind.TripChanged,
+                        Kind = kind,
                         ActorId = m.UserId,
                         ActorName = actorName,
                         CreatedAt = m.Now,

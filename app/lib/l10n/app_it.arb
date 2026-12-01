@@ -2660,5 +2660,125 @@
         "type": "int"
       }
     }
-  }
+  },
+  "stopVisited": "Ci siamo stati",
+  "stopVisitedUndo": "Togli “ci siamo stati”",
+  "stopVisitedHint": "La spunta vale per tutto il gruppo.",
+  "stopVisitedBy": "Segnato da {name}, {when}",
+  "@stopVisitedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "stopVisitedViewer": "Chi modifica il viaggio segna le tappe in cui siete stati.",
+  "stopReviews": "Voti e commenti",
+  "reviewYours": "Il tuo voto",
+  "reviewStars": "{count, plural, =1{1 stella} other{{count} stelle}}",
+  "@reviewStars": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewComment": "Una frase (facoltativa)",
+  "reviewRemove": "Togli il voto",
+  "reviewGroup": "Voti del gruppo",
+  "reviewNone": "Nessuno ha ancora votato questa tappa.",
+  "reviewErrRating": "Scegli da 1 a 5 stelle.",
+  "reviewSaved": "Voto salvato",
+  "ratingSummary": "{average} su 5 · {count, plural, =1{1 voto} other{{count} voti}}",
+  "@ratingSummary": {
+    "placeholders": {
+      "average": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "diaryTitle": "Diario",
+  "diaryWrite": "Scrivi nel diario",
+  "diaryEmpty": "Ancora niente: com'è andata?",
+  "diaryNew": "Nuova voce del diario",
+  "diaryEdit": "Modifica la voce",
+  "diaryText": "Com'è andata?",
+  "diaryDelete": "Elimina la voce",
+  "diaryDeleted": "Voce del diario eliminata",
+  "diaryErrText": "Scrivi qualcosa.",
+  "diaryEdited": "modificata",
+  "diaryEntryActions": "Azioni sulla voce",
+  "placeVisitedIn": "Ci siete stati: {when}, {trip}",
+  "@placeVisitedIn": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "trip": {
+        "type": "String"
+      }
+    }
+  },
+  "placeVisitedMore": "{count, plural, =1{ e un altro viaggio} other{ e altri {count} viaggi}}",
+  "@placeVisitedMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "memoryDiary": "Diario e voti",
+  "memoryDiaryHint": "“Ci siamo stati”, media dei voti, frasi con il nome di battesimo e diario delle giornate",
+  "notifDiaryAdded": "{actor} {count, plural, =1{ha scritto nel diario} other{ha scritto {count} voci nel diario}}",
+  "@notifDiaryAdded": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineVisitStop": "“{name}”: ci siamo stati",
+  "@offlineVisitStop": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineUnvisitStop": "“{name}”: spunta tolta",
+  "@offlineUnvisitStop": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineReviewStop": "Voto a “{name}”",
+  "@offlineReviewStop": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineDeleteReview": "Voto tolto da “{name}”",
+  "@offlineDeleteReview": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineNewDiaryEntry": "Nuova voce del diario",
+  "offlineEditDiaryEntry": "Voce del diario modificata",
+  "offlineDeleteDiaryEntry": "Voce del diario eliminata"
 }

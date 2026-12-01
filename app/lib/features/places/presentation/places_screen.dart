@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n.dart';
+import 'place_visits.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_shell.dart';
@@ -142,12 +143,14 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
                         )
                       : Text(l10n.placesNoMatch, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.muted));
                 }
+                final visits = ref.watch(placeVisitsProvider).value ?? const {};
                 return ListView.separated(
                   padding: const EdgeInsets.only(bottom: 32),
                   itemCount: list.length,
                   separatorBuilder: (_, _) => const Divider(),
                   itemBuilder: (context, index) => _PlaceRow(
                     place: list[index],
+                    visits: visits[list[index].id],
                     collections: [for (final id in list[index].collectionIds) ?colors[id]],
                     onDelete: () => _delete(list[index]),
                   ),
@@ -162,9 +165,10 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
 }
 
 class _PlaceRow extends StatelessWidget {
-  const _PlaceRow({required this.place, required this.collections, required this.onDelete});
+  const _PlaceRow({required this.place, required this.visits, required this.collections, required this.onDelete});
 
   final Place place;
+  final PlaceVisits? visits;
   final List<PlaceCollection> collections;
   final VoidCallback onDelete;
 
@@ -189,6 +193,7 @@ class _PlaceRow extends StatelessWidget {
               children: [
                 Text(place.name, style: textTheme.titleMedium, overflow: TextOverflow.ellipsis),
                 Text(place.address ?? place.category.label, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
+                PlaceVisitsLine(visits: visits),
                 if (collections.isNotEmpty || place.tags.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Wrap(

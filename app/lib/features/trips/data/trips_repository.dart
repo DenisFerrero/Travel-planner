@@ -200,6 +200,30 @@ class TripsRepository {
   Future<Trip> addProposalStop(String tripId, String proposalId, {String? dayId}) async =>
       _trip(await callApi(() => _dio.post('/api/trips/$tripId/proposals/$proposalId/stop', data: {'dayId': dayId})));
 
+  /// "Ci siamo stati" su una tappa (spunta del gruppo, per chi modifica).
+  Future<Trip> setStopVisited(String tripId, String stopId, bool visited) async {
+    final path = '/api/trips/$tripId/stops/$stopId/visit';
+    return _trip(await callApi(() => visited ? _dio.put(path) : _dio.delete(path)));
+  }
+
+  /// Voto (1-5) e frase di [userId], che è sempre l'utente collegato.
+  Future<Trip> setStopReview(String tripId, String stopId, String userId, {required int rating, String? comment}) async => _trip(
+      await callApi(() => _dio.put('/api/trips/$tripId/stops/$stopId/reviews/$userId', data: {'rating': rating, 'comment': comment})));
+
+  Future<Trip> deleteStopReview(String tripId, String stopId, String userId) async =>
+      _trip(await callApi(() => _dio.delete('/api/trips/$tripId/stops/$stopId/reviews/$userId')));
+
+  /// Voce nuova del diario con un id generato qui: un nuovo invio dalla coda offline non la duplica. [userId] (l'utente
+  /// collegato) serve solo a mostrarla offline: il server usa sempre chi fa la richiesta.
+  Future<Trip> createDiaryEntry(String tripId, String dayId, String userId, String text, {String? id}) async => _trip(await callApi(
+      () => _dio.post('/api/trips/$tripId/diary', data: {'id': id ?? newId(), 'dayId': dayId, 'text': text, 'userId': userId})));
+
+  Future<Trip> updateDiaryEntry(String tripId, String entryId, String text) async =>
+      _trip(await callApi(() => _dio.put('/api/trips/$tripId/diary/$entryId', data: {'text': text})));
+
+  Future<Trip> deleteDiaryEntry(String tripId, String entryId) async =>
+      _trip(await callApi(() => _dio.delete('/api/trips/$tripId/diary/$entryId')));
+
   Future<Trip> reorderChecklist(String tripId, ChecklistKind kind, List<String> itemIds) async =>
       _trip(await callApi(() => _dio.put('/api/trips/$tripId/checklist/order', data: {'kind': kind.apiName, 'itemIds': itemIds})));
 
