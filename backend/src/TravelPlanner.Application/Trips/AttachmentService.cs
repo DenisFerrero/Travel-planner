@@ -23,8 +23,9 @@ public class AttachmentOptions
 public record AttachmentContent(Stream Content, string ContentType, string FileName);
 
 /// <summary>
-/// Documenti del viaggio (biglietti, prenotazioni, foto). I file stanno in <see cref="IFileStorage"/>; i dati
-/// nel viaggio, così compaiono a tutti in tempo reale e restano consultabili (come elenco) anche offline.
+/// Documenti del viaggio (biglietti, prenotazioni, foto). I file stanno in <see cref="IFileStorage"/>, nella cartella
+/// del viaggio (<see cref="TripFolders"/>, tenuta in ordine da <see cref="TripFolderService"/>); i dati nel viaggio,
+/// così compaiono a tutti in tempo reale e restano consultabili (come elenco) anche offline.
 /// </summary>
 public class AttachmentService(
     IAppDbContext db,
@@ -73,7 +74,9 @@ public class AttachmentService(
             StorageKey = "",
             UploadedByUserId = userId,
         };
-        attachment.StorageKey = $"trips/{tripId}/{attachment.Id}";
+        // Nella cartella del viaggio: gli scontrini (file di una spesa) in Receipt, gli altri in Documents.
+        var trip = await db.Trips.AsNoTracking().Where(t => t.Id == tripId).Select(t => new { t.Number, t.Name }).FirstAsync(ct);
+        attachment.StorageKey = TripFolders.AttachmentKey(TripFolders.FolderName(trip.Number, trip.Name), attachment.Id, name, links.ExpenseId is not null);
         await storage.SaveAsync(attachment.StorageKey, content, ct);
 
         var result = await trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>

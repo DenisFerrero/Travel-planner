@@ -165,6 +165,9 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
         if (role < TripRole.Owner)
             return ServiceResult<bool>.Forbidden();
         List<Guid> recipients;
+        // I file possono stare ancora nella cartella con il nome di prima (spostamento non ancora fatto).
+        var folder = await db.Trips.Where(t => t.Id == tripId).Select(t => new { t.Number, t.Name }).FirstAsync(ct);
+        var keys = await db.Attachments.Where(a => a.TripId == tripId).Select(a => a.StorageKey).ToListAsync(ct);
         await using (var transaction = await db.Database.BeginTransactionAsync(ct))
         {
             recipients = await notifications.TripDeletedAsync(tripId, userId, clock.GetUtcNow(), ct);
@@ -172,6 +175,10 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             await db.Trips.Where(t => t.Id == tripId).ExecuteDeleteAsync(ct);
             await transaction.CommitAsync(ct);
         }
+        foreach (var key in keys)
+            await storage.DeleteAsync(key, ct);
+        await storage.DeletePrefixAsync(TripFolders.FolderName(folder.Number, folder.Name) + "/", ct);
+        // Cartella usata prima della M37.
         await storage.DeletePrefixAsync($"trips/{tripId}/", ct);
         await notifier.TripDeletedAsync(tripId, userId, ct);
         if (recipients.Count > 0)
@@ -257,6 +264,16 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             var trip = await db.Trips.FirstAsync(t => t.Id == tripId, ct);
             trip.ExpensesUrl = url;
             m.Upsert("trip", trip.Id, new { trip.ExpensesUrl });
+            return ServiceResult<bool>.Ok(true);
+        }, ct);
+
+    /// <summary>Divide la galleria delle foto per chi le ha caricate, oppure per giornata (scelta di tutto il gruppo).</summary>
+    public Task<ServiceResult<TripDto>> SetPhotoGroupingAsync(Guid userId, Guid tripId, PhotoGroupingInput input, CancellationToken ct = default) =>
+        MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>
+        {
+            var trip = await db.Trips.FirstAsync(t => t.Id == tripId, ct);
+            trip.PhotosByPerson = input.ByPerson;
+            m.Upsert("trip", trip.Id, new { trip.PhotosByPerson });
             return ServiceResult<bool>.Ok(true);
         }, ct);
 

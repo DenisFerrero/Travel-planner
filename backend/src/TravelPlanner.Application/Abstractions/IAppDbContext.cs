@@ -63,6 +63,8 @@ public interface IAppDbContext
 
     DbSet<RainAlert> RainAlerts { get; }
 
+    DbSet<TripPhoto> TripPhotos { get; }
+
     DatabaseFacade Database { get; }
 
     ChangeTracker ChangeTracker { get; }

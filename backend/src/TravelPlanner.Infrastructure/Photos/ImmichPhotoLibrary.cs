@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using TravelPlanner.Application.Photos;
@@ -10,7 +11,8 @@ namespace TravelPlanner.Infrastructure.Photos;
 
 /// <summary>
 /// Album e foto su Immich (https://immich.app) con la chiave API dell'utente di servizio. Servono i permessi su album,
-/// foto e l'elenco degli utenti (per condividere con i partecipanti).
+/// foto, tag, l'elenco degli utenti (per condividere con i partecipanti) e "job.create" (per rileggere i metadati e
+/// spostare i file dopo una rinomina): basta una chiave con tutti i permessi, l'utente non deve essere amministratore.
 /// </summary>
 public class ImmichPhotoLibrary(HttpClient http) : IPhotoLibrary
 {
@@ -18,11 +20,17 @@ public class ImmichPhotoLibrary(HttpClient http) : IPhotoLibrary
 
     private const int PageSize = 500;
 
+    /// <summary>Chiave dei metadati di Travel Planner nella foto (id del viaggio, della tappa, di chi l'ha caricata).</summary>
+    public const string MetadataKey = "travel-planner";
+
     public async Task<string> CreateAlbumAsync(string name, string description, CancellationToken ct = default)
     {
         var album = await SendAsync<Album>(HttpMethod.Post, "albums", new { albumName = name, description }, ct);
         return album.Id;
     }
+
+    public Task RenameAlbumAsync(string albumId, string name, CancellationToken ct = default) =>
+        SendAsync<JsonElement>(HttpMethod.Patch, $"albums/{albumId}", new { albumName = name }, ct);
 
     public async Task ShareAlbumAsync(string albumId, IReadOnlyCollection<string> emails, CancellationToken ct = default)
     {
@@ -51,13 +59,16 @@ public class ImmichPhotoLibrary(HttpClient http) : IPhotoLibrary
                 a.ExifInfo?.Longitude,
                 a.ExifInfo?.ExifImageWidth,
                 a.ExifInfo?.ExifImageHeight,
-                a.OriginalFileName)));
+                a.OriginalFileName,
+                a.OwnerId,
+                a.ExifInfo?.Description)));
             if (string.IsNullOrEmpty(result.Assets.NextPage) || result.Assets.Items.Count == 0)
                 return photos;
         }
     }
 
-    public async Task<string> UploadAsync(string albumId, Stream content, string fileName, DateTimeOffset modifiedAt, CancellationToken ct = default)
+    public async Task<LibraryUpload> UploadAsync(string albumId, Stream content, string fileName, DateTimeOffset modifiedAt, string? sidecarXmp,
+        IReadOnlyDictionary<string, object?>? metadata, CancellationToken ct = default)
     {
         var date = modifiedAt.ToString("O", CultureInfo.InvariantCulture);
         using var form = new MultipartFormDataContent
@@ -71,11 +82,80 @@ public class ImmichPhotoLibrary(HttpClient http) : IPhotoLibrary
         var file = new StreamContent(content);
         file.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
         form.Add(file, "assetData", fileName);
+        if (sidecarXmp is not null)
+        {
+            // Immich lo accetta solo con l'estensione .xmp e lo salva accanto al file.
+            var sidecar = new StringContent(sidecarXmp, Encoding.UTF8);
+            sidecar.Headers.ContentType = new MediaTypeHeaderValue("application/rdf+xml");
+            form.Add(sidecar, "sidecarData", Path.ChangeExtension(fileName, ".xmp"));
+        }
+        if (metadata is not null)
+            form.Add(new StringContent(JsonSerializer.Serialize(new[] { new { key = MetadataKey, value = metadata } }, Json)), "metadata");
 
         var asset = await SendAsync<Upload>(HttpMethod.Post, "assets", form, ct);
         await SendAsync<JsonElement>(HttpMethod.Put, $"albums/{albumId}/assets", new { ids = new[] { asset.Id } }, ct);
-        return asset.Id;
+        return new LibraryUpload(asset.Id, asset.Status == "duplicate");
     }
+
+    public Task SetDescriptionAsync(string photoId, string description, CancellationToken ct = default) =>
+        SendAsync<JsonElement>(HttpMethod.Put, $"assets/{Uri.EscapeDataString(photoId)}", new { description }, ct);
+
+    public Task SetLocationAsync(string photoId, double latitude, double longitude, CancellationToken ct = default) =>
+        SendAsync<JsonElement>(HttpMethod.Put, $"assets/{Uri.EscapeDataString(photoId)}", new { latitude, longitude }, ct);
+
+    public async Task TagAsync(string photoId, IReadOnlyCollection<string> tags, CancellationToken ct = default)
+    {
+        var ids = await UpsertTagsAsync(tags, ct);
+        await SendAsync<JsonElement>(HttpMethod.Put, "tags/assets", new { tagIds = ids, assetIds = new[] { photoId } }, ct);
+    }
+
+    public async Task UntagAsync(string photoId, IReadOnlyCollection<string> tags, CancellationToken ct = default)
+    {
+        // Solo i tag che esistono: crearli per toglierli lascerebbe tag vuoti.
+        foreach (var tag in await ExistingTagsAsync(tags, ct))
+            await SendAsync<JsonElement>(HttpMethod.Delete, $"tags/{tag.Id}/assets", new { ids = new[] { photoId } }, ct);
+    }
+
+    public async Task<IReadOnlySet<string>> TaggedAsync(string albumId, string tag, CancellationToken ct = default)
+    {
+        var ids = new HashSet<string>();
+        if ((await ExistingTagsAsync([tag], ct)).FirstOrDefault() is not { } existing)
+            return ids;
+        // La ricerca per tag trova anche le foto con un tag sotto di lui.
+        for (var page = 1; ; page++)
+        {
+            var result = await SendAsync<SearchResult>(HttpMethod.Post, "search/metadata",
+                new { albumIds = new[] { albumId }, tagIds = new[] { existing.Id }, size = PageSize, page }, ct);
+            ids.UnionWith(result.Assets.Items.Select(a => a.Id));
+            if (string.IsNullOrEmpty(result.Assets.NextPage) || result.Assets.Items.Count == 0)
+                return ids;
+        }
+    }
+
+    public async Task DeleteTagsAsync(IReadOnlyCollection<string> tags, CancellationToken ct = default)
+    {
+        foreach (var tag in await ExistingTagsAsync(tags, ct))
+            await SendAsync<JsonElement>(HttpMethod.Delete, $"tags/{tag.Id}", null, ct);
+    }
+
+    private async Task<List<Tag>> ExistingTagsAsync(IReadOnlyCollection<string> tags, CancellationToken ct)
+    {
+        var wanted = tags.ToHashSet(StringComparer.Ordinal);
+        return [.. (await SendAsync<List<Tag>>(HttpMethod.Get, "tags", null, ct)).Where(t => wanted.Contains(t.Value))];
+    }
+
+    public Task RefreshAsync(IReadOnlyCollection<string> photoIds, CancellationToken ct = default) =>
+        SendAsync<JsonElement>(HttpMethod.Post, "assets/jobs", new { assetIds = photoIds, name = "refresh-metadata" }, ct);
+
+    public async Task<IReadOnlyDictionary<string, string>> UsersAsync(CancellationToken ct = default) =>
+        (await SendAsync<List<User>>(HttpMethod.Get, "users", null, ct)).ToDictionary(u => u.Id, u => u.Email);
+
+    public async Task<string> OwnUserIdAsync(CancellationToken ct = default) =>
+        (await SendAsync<User>(HttpMethod.Get, "users/me", null, ct)).Id;
+
+    /// <summary>Crea i tag che mancano (con i livelli sopra) e restituisce gli id.</summary>
+    private async Task<List<string>> UpsertTagsAsync(IReadOnlyCollection<string> tags, CancellationToken ct) =>
+        [.. (await SendAsync<List<Tag>>(HttpMethod.Put, "tags", new { tags }, ct)).Select(t => t.Id)];
 
     public async Task<LibraryFile?> OpenAsync(string photoId, PhotoSize size, CancellationToken ct = default)
     {
@@ -124,6 +204,9 @@ public class ImmichPhotoLibrary(HttpClient http) : IPhotoLibrary
             using var response = await http.SendAsync(request, ct);
             if (!response.IsSuccessStatusCode)
                 throw new PhotoLibraryUnavailableException($"Immich ha risposto {(int)response.StatusCode} a {method} {path.Split('?')[0]}");
+            // Le modifiche rispondono 204 senza contenuto.
+            if (response.StatusCode == HttpStatusCode.NoContent || response.Content.Headers.ContentLength == 0)
+                return default!;
             return (await response.Content.ReadFromJsonAsync<T>(Json, ct))!;
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException)
@@ -140,9 +223,11 @@ public class ImmichPhotoLibrary(HttpClient http) : IPhotoLibrary
 
     private sealed record Upload(string Id, string? Status);
 
-    private sealed record Exif(double? Latitude, double? Longitude, int? ExifImageWidth, int? ExifImageHeight);
+    private sealed record Tag(string Id, string Value);
 
-    private sealed record Asset(string Id, string Type, DateTimeOffset? LocalDateTime, Exif? ExifInfo, string? OriginalFileName);
+    private sealed record Exif(double? Latitude, double? Longitude, int? ExifImageWidth, int? ExifImageHeight, string? Description);
+
+    private sealed record Asset(string Id, string Type, DateTimeOffset? LocalDateTime, Exif? ExifInfo, string? OriginalFileName, string? OwnerId);
 
     private sealed record AssetPage(List<Asset> Items, string? NextPage);
 

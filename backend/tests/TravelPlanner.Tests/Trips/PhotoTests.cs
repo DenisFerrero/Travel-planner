@@ -2,7 +2,11 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
+using System.Xml.Linq;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Photos;
 using TravelPlanner.Application.Trips;
 using TravelPlanner.Infrastructure.Photos;
@@ -68,7 +72,7 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var photos = await Read<TripPhotosDto>(await owner.PostAsync($"/api/trips/{trip.Id}/photos", Upload(before)));
 
         var album = Assert.Single(factory.Photos.Albums, a => a.Value.Photos.Any(p => p.FileName == atMole));
-        Assert.Equal("Torino", album.Value.Name);
+        Assert.Matches(@"^\d+ - Torino$", album.Value.Name);
         Assert.Contains(friendEmail, album.Value.SharedWith);
         Assert.Equal($"https://foto.example/albums/{album.Key}", photos.AlbumUrl);
 
@@ -160,6 +164,222 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsync($"/api/trips/{trip.Id}/photos", Upload(Name()))).StatusCode);
     }
 
+    private async Task SyncAsync(Guid tripId)
+    {
+        using var scope = factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<TripFolderService>().SyncAsync(tripId);
+    }
+
+    private async Task<int> NumberAsync(Guid tripId)
+    {
+        using var scope = factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<IAppDbContext>().Trips.Where(t => t.Id == tripId).Select(t => t.Number).SingleAsync();
+    }
+
+    private static string AlbumIdOf(TripPhotosDto photos) => photos.AlbumUrl!.Split('/')[^1];
+
+    [Fact]
+    public async Task Upload_AddsDescriptionTagsAndXmp_AndTakesTheStopLocationForPhotosWithoutGps()
+    {
+        var (owner, friend, _, trip) = await TripAsync();
+        var me = trip.Members.Single(m => m.Role == Domain.Trips.TripRole.Owner);
+        var mole = trip.Days[0].Stops[0];
+        var visit = new DateTime(2027, 3, 5).AddMinutes(mole.ArrivalMinute + 10);
+
+        var withGps = Name();
+        var withoutGps = Name();
+        var later = Name();
+        factory.Photos.Metadata[withGps] = (visit, 45.0692, 7.6930);
+        factory.Photos.Metadata[withoutGps] = (visit, null, null);
+        factory.Photos.Metadata[later] = (new DateTime(2027, 3, 5, 23, 30, 0), null, null);
+        await Read<TripPhotosDto>(await owner.PostAsync($"/api/trips/{trip.Id}/photos", Upload(withGps)));
+        await Read<TripPhotosDto>(await friend.PostAsync($"/api/trips/{trip.Id}/photos", Upload(withoutGps)));
+        var photos = await Read<TripPhotosDto>(await owner.PostAsync($"/api/trips/{trip.Id}/photos", Upload(later)));
+
+        var folder = $"{await NumberAsync(trip.Id)} - Torino";
+        var first = factory.Photos.Assets[photos.Photos.Single(p => p.Latitude is not null && !p.LocationDerived).Id];
+        Assert.Equal("Torino · 5 marzo 2027 · Mole Antonelliana", first.Description);
+        Assert.Equal([$"Caricato da/{me.DisplayName}", $"Travel Planner/{folder}/2027-03-05/Mole Antonelliana"], first.Tags.Order());
+        Assert.Contains("<travelplanner:TripId>" + trip.Id, first.Sidecar);
+        Assert.Contains("<digiKam:TagsList>", first.Sidecar);
+        Assert.DoesNotContain("GPSLatitude", first.Sidecar);
+        Assert.Equal(trip.Id, first.Metadata!["tripId"]);
+
+        // Senza GPS ma durante la visita: posizione e ora (con il fuso del luogo) nel file XMP.
+        var derived = photos.Photos.Single(p => p.LocationDerived);
+        var second = factory.Photos.Assets[derived.Id];
+        Assert.Equal((trip.Days[0].Id, mole.Id), (derived.DayId, derived.StopId));
+        Assert.Contains("<exif:GPSLatitude>45,4.14N</exif:GPSLatitude>", second.Sidecar);
+        Assert.Contains($"<exif:DateTimeOriginal>{visit:yyyy-MM-dd'T'HH:mm:ss}+01:00</exif:DateTimeOriginal>", second.Sidecar);
+        Assert.Contains("Posizione della tappa", second.Description);
+        Assert.Contains($"Caricato da/{trip.Members.Single(m => m.Role == Domain.Trips.TripRole.Viewer).DisplayName}", second.Tags);
+        Assert.Equal(trip.Members.Single(m => m.Role == Domain.Trips.TripRole.Viewer).UserId, derived.UploadedByUserId);
+
+        // Di sera, lontano dalla visita: solo la giornata.
+        var evening = photos.Photos.Single(p => p.TakenAt == new DateTime(2027, 3, 5, 23, 30, 0));
+        Assert.Equal((trip.Days[0].Id, (Guid?)null, false), (evening.DayId, evening.StopId, evening.LocationDerived));
+        Assert.Equal([$"Caricato da/{me.DisplayName}", $"Travel Planner/{folder}/2027-03-05"], factory.Photos.Assets[evening.Id].Tags.Order());
+    }
+
+    [Fact]
+    public async Task Rename_RenamesTheAlbum_RetagsThePhotos_AndMovesTheFiles()
+    {
+        var (owner, _, _, trip) = await TripAsync();
+        var file = Name();
+        factory.Photos.Metadata[file] = (new DateTime(2027, 3, 5, 11, 0, 0), 45.0692, 7.6930);
+        var photos = await Read<TripPhotosDto>(await owner.PostAsync($"/api/trips/{trip.Id}/photos", Upload(file)));
+        var asset = factory.Photos.Assets[photos.Photos.Single().Id];
+        var number = await NumberAsync(trip.Id);
+        var writes = asset.Writes;
+
+        await Read<TripDto>(await owner.PutAsJsonAsync($"/api/trips/{trip.Id}", new { name = "Torino d'inverno", startDate = "2027-03-05", endDate = "2027-03-06" }));
+        await Read<TripDto>(await owner.PutAsJsonAsync($"/api/trips/{trip.Id}/stops/{trip.Days[0].Stops[0].Id}", new { name = "Mole", durationMinutes = 60 }));
+        await SyncAsync(trip.Id);
+
+        // L'apostrofo diritto Immich lo scriverebbe come entità HTML nel percorso.
+        Assert.Equal($"{number} - Torino d’inverno", factory.Photos.Albums[AlbumIdOf(photos)].Name);
+        // Una sola modifica per foto mentre Immich sposta i file (due letture dei metadati insieme li perdono):
+        // l'eliminazione dei tag del nome di prima. Niente rilettura in più, descrizione e tag nuovi dopo.
+        Assert.DoesNotContain(factory.Photos.AllTags, t => t.StartsWith($"Travel Planner/{number} - Torino/", StringComparison.Ordinal));
+        Assert.Equal((writes + 1, 0), (asset.Writes, asset.Refreshes));
+        Assert.Equal("Torino · 5 marzo 2027 · Mole Antonelliana", asset.Description);
+
+        // Ai ricontrolli, con il file già al suo posto e sempre una modifica per giro, i tag e poi la descrizione.
+        await SyncAsync(trip.Id);
+        Assert.Contains($"Travel Planner/{number} - Torino d’inverno/2027-03-05/Mole", asset.Tags);
+        Assert.Equal("Torino · 5 marzo 2027 · Mole Antonelliana", asset.Description);
+        await SyncAsync(trip.Id);
+        Assert.Equal("Torino d'inverno · 5 marzo 2027 · Mole", asset.Description);
+        Assert.Equal((writes + 3, 0), (asset.Writes, asset.Refreshes));
+
+        // Niente di nuovo: nessuna chiamata in più.
+        await SyncAsync(trip.Id);
+        Assert.Equal((writes + 3, 0), (asset.Writes, asset.Refreshes));
+    }
+
+    [Fact]
+    public async Task Upload_LeavesMetadataToTheXmp_AndSyncPutsBackWhatImmichLost()
+    {
+        var (owner, _, _, trip) = await TripAsync();
+        var file = Name();
+        factory.Photos.Metadata[file] = (new DateTime(2027, 3, 5, 11, 0, 0), 45.0692, 7.6930);
+        var photos = await Read<TripPhotosDto>(await owner.PostAsync($"/api/trips/{trip.Id}/photos", Upload(file)));
+        var asset = factory.Photos.Assets[photos.Photos.Single().Id];
+        var folder = $"{await NumberAsync(trip.Id)} - Torino";
+
+        // Descrizione e tag arrivano con il file XMP: nessuna modifica via API insieme alla lettura di Immich.
+        Assert.Equal(0, asset.Writes);
+        Assert.Contains($"Travel Planner/{folder}/2027-03-05/Mole Antonelliana", asset.Tags);
+
+        // Immich li perde (due letture dei metadati insieme): i giri dopo li rimettono, una modifica alla volta.
+        asset.Description = "";
+        lock (factory.Photos.AllTags)
+            asset.Tags.Clear();
+        await SyncAsync(trip.Id);
+        Assert.Equal((1, ""), (asset.Writes, asset.Description));
+        await SyncAsync(trip.Id);
+        Assert.Equal("Torino · 5 marzo 2027 · Mole Antonelliana", asset.Description);
+        Assert.Contains($"Travel Planner/{folder}/2027-03-05/Mole Antonelliana", asset.Tags);
+        Assert.Equal(2, asset.Writes);
+
+        // Una descrizione scritta a mano in Immich invece resta.
+        asset.Description = "La Mole al tramonto";
+        await SyncAsync(trip.Id);
+        Assert.Equal(("La Mole al tramonto", 2), (asset.Description, asset.Writes));
+
+        // Una foto senza GPS ha la posizione della tappa: se Immich la perde, torna quella della tappa.
+        var mole = trip.Days[0].Stops[0];
+        var noGps = Name();
+        factory.Photos.Metadata[noGps] = (new DateTime(2027, 3, 5).AddMinutes(mole.ArrivalMinute + 10), null, null);
+        photos = await Read<TripPhotosDto>(await owner.PostAsync($"/api/trips/{trip.Id}/photos", Upload(noGps)));
+        var derived = photos.Photos.Single(p => p.LocationDerived).Id;
+        factory.Photos.LoseLocation(derived);
+        await SyncAsync(trip.Id);
+        var listed = await Read<TripPhotosDto>(await owner.GetAsync($"/api/trips/{trip.Id}/photos"));
+        Assert.Equal((mole.Latitude, mole.Longitude, mole.Id), (listed.Photos.Single(p => p.Id == derived).Latitude,
+            listed.Photos.Single(p => p.Id == derived).Longitude, listed.Photos.Single(p => p.Id == derived).StopId));
+    }
+
+    [Fact]
+    public async Task Upload_OfAPhotoAlreadyInImmich_GetsTheTripMetadataThroughTheApi()
+    {
+        var (owner, _, _, trip) = await TripAsync();
+        var file = Name();
+        factory.Photos.Metadata[file] = (new DateTime(2027, 3, 5, 11, 0, 0), 45.0692, 7.6930);
+        var first = await Read<TripPhotosDto>(await owner.PostAsync($"/api/trips/{trip.Id}/photos", Upload(file)));
+        var id = first.Photos.Single().Id;
+
+        // La stessa foto in un altro viaggio: Immich restituisce quella che ha e ignora il file XMP nuovo.
+        var other = await Read<TripDto>(await owner.PostAsJsonAsync("/api/trips", new { name = "Piemonte", startDate = "2027-03-05", endDate = "2027-03-05" }));
+        factory.Photos.DuplicateOf = id;
+        var photos = await Read<TripPhotosDto>(await owner.PostAsync($"/api/trips/{other.Id}/photos", Upload(file)));
+
+        Assert.Equal(id, photos.Photos.Single().Id);
+        var asset = factory.Photos.Assets[id];
+        Assert.Contains($"Travel Planner/{await NumberAsync(other.Id)} - Piemonte/2027-03-05", asset.Tags);
+        // La descrizione al ricontrollo: una modifica per giro.
+        await SyncAsync(other.Id);
+        Assert.Equal("Piemonte · 5 marzo 2027", asset.Description);
+    }
+
+    [Fact]
+    public async Task OlderPhotos_AreAdopted_AndPhotosAddedFromImmich_BelongToTheirOwner()
+    {
+        var (owner, friend, friendEmail, trip) = await TripAsync();
+        var photos = await Read<TripPhotosDto>(await owner.PostAsync($"/api/trips/{trip.Id}/photos", Upload(Name())));
+        var albumId = AlbumIdOf(photos);
+        var oldId = photos.Photos.Single().Id;
+        // Album di prima della M37: nome libero, nessuna foto ricordata.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
+            await db.Trips.Where(t => t.Id == trip.Id).ExecuteUpdateAsync(s => s.SetProperty(t => t.PhotoAlbumName, (string?)null));
+            await db.TripPhotos.Where(p => p.TripId == trip.Id).ExecuteDeleteAsync();
+        }
+        var old = factory.Photos.Assets[oldId];
+        old.Tags.Clear();
+        factory.Photos.AddToAlbum(albumId, new LibraryPhoto("dall-app", false, new DateTime(2027, 3, 5, 12, 0, 0), null, null, 100, 100, "IMG.jpg", "u-" + friendEmail));
+
+        // Primo giro: album rinominato e foto adottata, solo riletta (Immich sposta il file); poi descrizione e tag.
+        await SyncAsync(trip.Id);
+        Assert.Equal((1, 0), (old.Refreshes, old.Tags.Count));
+        await SyncAsync(trip.Id);
+
+        Assert.Contains(old.Tags, t => t.StartsWith("Travel Planner/", StringComparison.Ordinal));
+        Assert.DoesNotContain(old.Tags, t => t.StartsWith("Caricato da/", StringComparison.Ordinal));
+        var listed = await Read<TripPhotosDto>(await friend.GetAsync($"/api/trips/{trip.Id}/photos"));
+        Assert.Null(listed.Photos.Single(p => p.Id == oldId).UploadedByUserId);
+        Assert.Equal(trip.Members.Single(m => m.Email == friendEmail).UserId, listed.Photos.Single(p => p.Id == "dall-app").UploadedByUserId);
+    }
+
+    [Fact]
+    public async Task PhotosByPerson_IsATripSetting_ForWhoCanEdit()
+    {
+        var (owner, friend, _, trip) = await TripAsync();
+        Assert.False(trip.PhotosByPerson);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await friend.PutAsJsonAsync($"/api/trips/{trip.Id}/photo-grouping", new { byPerson = true })).StatusCode);
+        trip = await Read<TripDto>(await owner.PutAsJsonAsync($"/api/trips/{trip.Id}/photo-grouping", new { byPerson = true }));
+        Assert.True(trip.PhotosByPerson);
+        Assert.True((await Read<TripDto>(await friend.GetAsync($"/api/trips/{trip.Id}"))).PhotosByPerson);
+    }
+
+    [Fact]
+    public void Metadata_XmpIsValid_AndFollowsTheLanguageOfTheTrip()
+    {
+        var context = new PhotoContext(Guid.NewGuid(), 4, "Lisboa/Porto", Guid.NewGuid(), new DateOnly(2027, 6, 1), Guid.NewGuid(), "Torre de Belém", Guid.NewGuid(),
+            "Ana", new DerivedLocation(38.6916, -9.2160, new DateTime(2027, 6, 1, 10, 0, 0), TimeSpan.FromHours(1)), "en");
+        var details = PhotoMetadata.Details(context);
+
+        Assert.Equal(["Travel Planner/4 - Lisboa Porto/2027-06-01/Torre de Belém", "Uploaded by/Ana"], details.Tags);
+        Assert.Equal("Lisboa/Porto · 1 June 2027 · Torre de Belém\nLocation of the stop: the photo had no GPS.", details.Description);
+        var xmp = System.Xml.Linq.XDocument.Parse(PhotoMetadata.Xmp(context, details));
+        XNamespace exif = "http://ns.adobe.com/exif/1.0/";
+        Assert.Equal("38,41.496N", xmp.Descendants(exif + "GPSLatitude").Single().Value);
+        Assert.Equal("9,12.96W", xmp.Descendants(exif + "GPSLongitude").Single().Value);
+        Assert.Equal("2027-06-01T10:00:00+01:00", xmp.Descendants(exif + "DateTimeOriginal").Single().Value);
+    }
+
     [Fact]
     public async Task ImmichClient_ReadsAlbumPages_AndSharesOnlyWithMissingUsers()
     {
@@ -182,6 +402,30 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal("""PUT albums/album-1/users {"albumUsers":[{"userId":"u-bruno","role":"editor"}]}""", handler.Requests.Last());
     }
 
+    [Fact]
+    public async Task ImmichClient_UploadsWithXmpAndMetadata_AndTagsThePhoto()
+    {
+        var handler = new StubImmich();
+        var library = new ImmichPhotoLibrary(new HttpClient(handler) { BaseAddress = new Uri("https://immich.example/api/") });
+
+        var upload = await library.UploadAsync("album-1", new MemoryStream("foto"u8.ToArray()), "IMG_1.jpg", new DateTimeOffset(2027, 3, 5, 10, 0, 0, TimeSpan.Zero),
+            "<x:xmpmeta/>", new Dictionary<string, object?> { ["tripId"] = "t-1" });
+
+        Assert.Equal(new LibraryUpload("n1", true), upload);
+        var post = handler.Requests.Single(r => r.StartsWith("POST assets ", StringComparison.Ordinal));
+        Assert.Contains("name=sidecarData; filename=IMG_1.xmp", post);
+        Assert.Contains("<x:xmpmeta/>", post);
+        Assert.Contains("""[{"key":"travel-planner","value":{"tripId":"t-1"}}]""", post);
+        Assert.Equal("""PUT albums/album-1/assets {"ids":["n1"]}""", handler.Requests.Last());
+
+        await library.TagAsync("n1", ["Travel Planner/3 - Roma"]);
+        Assert.Equal(["""PUT tags {"tags":["Travel Planner/3 - Roma"]}""", """PUT tags/assets {"tagIds":["t1"],"assetIds":["n1"]}"""], handler.Requests.TakeLast(2));
+        await library.RenameAlbumAsync("album-1", "3 - Roma");
+        Assert.Equal("""PATCH albums/album-1 {"albumName":"3 - Roma"}""", handler.Requests.Last());
+        await library.RefreshAsync(["n1"]);
+        Assert.Equal("""POST assets/jobs {"assetIds":["n1"],"name":"refresh-metadata"}""", handler.Requests.Last());
+    }
+
     private sealed class StubImmich : HttpMessageHandler
     {
         public List<string> Requests { get; } = [];
@@ -200,6 +444,8 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
                 ("POST", "search/metadata") => """
                     {"assets":{"items":[{"id":"a2","type":"VIDEO","localDateTime":"2027-03-05T18:00:00.000Z","originalFileName":"VID_2.mp4","exifInfo":null}],"nextPage":null}}
                     """,
+                ("POST", "assets") => """{"id":"n1","status":"duplicate"}""",
+                ("PUT", "tags") => """[{"id":"t1","value":"Travel Planner/3 - Roma"}]""",
                 ("GET", "users") => """[{"id":"u-anna","email":"anna@example.com"},{"id":"u-bruno","email":"bruno@example.com"},{"id":"u-servizio","email":"servizio@example.com"}]""",
                 ("GET", "albums/album-1") => """{"id":"album-1","ownerId":"u-servizio","albumUsers":[{"user":{"id":"u-anna","email":"anna@example.com"},"role":"editor"}]}""",
                 _ => "{}",

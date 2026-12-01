@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:travel_planner/core/api/api_exception.dart';
 import 'package:travel_planner/features/trips/data/photo_models.dart';
+import 'package:travel_planner/features/trips/data/trip_models.dart';
 import 'package:travel_planner/features/trips/presentation/documents_view.dart';
 import 'package:travel_planner/features/trips/presentation/photos_view.dart';
 import 'package:travel_planner/features/trips/presentation/trip_screen.dart';
@@ -34,7 +35,9 @@ class FakePhotosPlatform extends PhotosPlatform {
   ImageProvider image(String url) => MemoryImage(images[url] ?? transparentPng);
 }
 
-TripPhoto samplePhoto(String id, {String? dayId, String? stopId, DateTime? takenAt, bool isVideo = false, double? lat, double? lon}) => TripPhoto(
+TripPhoto samplePhoto(String id,
+        {String? dayId, String? stopId, DateTime? takenAt, bool isVideo = false, double? lat, double? lon, String? by, bool derived = false}) =>
+    TripPhoto(
       id: id,
       dayId: dayId,
       stopId: stopId,
@@ -42,24 +45,27 @@ TripPhoto samplePhoto(String id, {String? dayId, String? stopId, DateTime? taken
       isVideo: isVideo,
       latitude: lat,
       longitude: lon,
+      uploadedBy: by,
+      locationDerived: derived,
       thumbnailUrl: 'https://example.com/api/photos/t-roma/$id/thumbnail',
       previewUrl: 'https://example.com/api/photos/t-roma/$id/preview',
       originalUrl: 'https://example.com/api/photos/t-roma/$id/original',
     );
 
 /// Album del viaggio di prova: due foto al Colosseo, una ai Fori senza tappa vicina, il Pincio e un video il giorno dopo,
-/// una foto della partenza in aeroporto il giorno prima (senza posizione).
+/// una foto della partenza in aeroporto il giorno prima (senza posizione e senza sapere chi l'ha caricata).
 final sampleAlbum = TripPhotos(available: true, albumUrl: 'https://foto.example.com/albums/a-1', photos: [
   samplePhoto('f-0', takenAt: DateTime(2027, 4, 9, 18, 5)),
-  samplePhoto('f-1', dayId: 'd-1', stopId: 's-1', takenAt: DateTime(2027, 4, 10, 9, 40), lat: 41.8905, lon: 12.4917),
-  samplePhoto('f-2', dayId: 'd-1', stopId: 's-1', takenAt: DateTime(2027, 4, 10, 10, 2), lat: 41.8897, lon: 12.4930),
-  samplePhoto('f-3', dayId: 'd-1', takenAt: DateTime(2027, 4, 10, 11, 15), lat: 41.8936, lon: 12.4868),
-  samplePhoto('f-4', dayId: 'd-2', stopId: 's-6', takenAt: DateTime(2027, 4, 11, 14, 20), lat: 41.9113, lon: 12.4797),
-  samplePhoto('f-5', dayId: 'd-2', stopId: 's-6', takenAt: DateTime(2027, 4, 11, 14, 31), isVideo: true, lat: 41.9110, lon: 12.4790),
+  samplePhoto('f-1', dayId: 'd-1', stopId: 's-1', takenAt: DateTime(2027, 4, 10, 9, 40), lat: 41.8905, lon: 12.4917, by: 'u-admin'),
+  samplePhoto('f-2', dayId: 'd-1', stopId: 's-1', takenAt: DateTime(2027, 4, 10, 10, 2), lat: 41.8902, lon: 12.4922, by: 'u-2', derived: true),
+  samplePhoto('f-3', dayId: 'd-1', takenAt: DateTime(2027, 4, 10, 11, 15), lat: 41.8936, lon: 12.4868, by: 'u-admin'),
+  samplePhoto('f-4', dayId: 'd-2', stopId: 's-6', takenAt: DateTime(2027, 4, 11, 14, 20), lat: 41.9113, lon: 12.4797, by: 'u-3'),
+  samplePhoto('f-5', dayId: 'd-2', stopId: 's-6', takenAt: DateTime(2027, 4, 11, 14, 31), isVideo: true, lat: 41.9110, lon: 12.4790, by: 'u-2'),
 ]);
 
-Future<FakeTripsRepository> openPhotos(WidgetTester tester, {Size size = desktopSize, TripPhotos? album, FakePhotosPlatform? platform, FakeDocumentsPlatform? documents}) async {
-  final trips = FakeTripsRepository(album: album ?? sampleAlbum);
+Future<FakeTripsRepository> openPhotos(WidgetTester tester,
+    {Size size = desktopSize, TripPhotos? album, FakePhotosPlatform? platform, FakeDocumentsPlatform? documents, FakeTripsRepository? repository}) async {
+  final trips = repository ?? FakeTripsRepository(album: album ?? sampleAlbum);
   await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: trips, overrides: [
     photosPlatformProvider.overrideWithValue(platform ?? FakePhotosPlatform()),
     if (documents != null) documentsPlatformProvider.overrideWithValue(documents),
@@ -112,6 +118,48 @@ void main() {
     expect(find.byIcon(Icons.play_circle_outline), findsOneWidget);
   });
 
+  test('legge chi ha caricato la foto e la posizione ricavata dalla tappa', () {
+    final photo = TripPhoto.fromJson({
+      'id': 'f-1', 'takenAt': '2027-04-10T09:40:00', 'uploadedByUserId': 'u-2', 'locationDerived': true,
+      'thumbnailUrl': '/t', 'previewUrl': '/p', 'originalUrl': '/o',
+    }, 'https://viaggi.example.com');
+    expect((photo.uploadedBy, photo.locationDerived), ('u-2', true));
+  });
+
+  testWidgets('M37: la galleria si divide per persona, per tutto il gruppo', (tester) async {
+    final trips = await openPhotos(tester, size: tallDesktopSize);
+
+    await tester.tap(find.text('Per persona'));
+    await tester.pumpAndSettle();
+    expect(trips.photosByPerson, isTrue);
+    // In ordine di ruolo nel viaggio, poi la foto di cui non si sa chi l'ha caricata.
+    final titles = ['Giulia Bianchi', 'Marco Rossi', 'Anna Verdi'];
+    final ys = [for (final t in titles) tester.getTopLeft(find.text(t).last).dy];
+    expect(ys, [...ys]..sort());
+    expect(find.text('Giorno 1, sabato 10 aprile'), findsNWidgets(2));
+    expect(find.text('Colosseo'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Altre foto'), 200, scrollable: find.byType(Scrollable).last);
+    expect(find.text('Altre foto'), findsOneWidget);
+
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, 3000));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Per giornata'));
+    await tester.pumpAndSettle();
+    expect(trips.photosByPerson, isFalse);
+    expect(find.text('Colosseo'), findsOneWidget);
+  });
+
+  testWidgets('M37: chi è in sola lettura vede la divisione ma non la cambia', (tester) async {
+    final repository = FakeTripsRepository(role: TripRole.viewer, album: sampleAlbum)..photosByPerson = true;
+    await openPhotos(tester, size: tallDesktopSize, repository: repository);
+
+    expect(find.text('Marco Rossi'), findsWidgets);
+    final grouping = tester.widget<SegmentedButton<bool>>(find.byKey(const Key('photos-grouping')));
+    expect(grouping.onSelectionChanged, isNull);
+    expect(grouping.selected, {true});
+  });
+
   testWidgets('una foto si apre a tutto schermo e si scorre alle altre', (tester) async {
     final documents = FakeDocumentsPlatform(null);
     await openPhotos(tester, documents: documents);
@@ -122,7 +170,8 @@ void main() {
 
     await tester.drag(find.byType(PageView), const Offset(-800, 0));
     await tester.pumpAndSettle();
-    expect(find.text('sab 10 apr, 10:02, Colosseo'), findsOneWidget);
+    // M37: senza GPS, la posizione è quella della tappa.
+    expect(find.text('sab 10 apr, 10:02, Colosseo, posizione della tappa'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Apri l’originale'));
     await tester.pumpAndSettle();

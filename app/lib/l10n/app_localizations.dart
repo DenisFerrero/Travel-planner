@@ -1198,6 +1198,36 @@ abstract class AppLocalizations {
   /// **'Fuori dalle date del viaggio'**
   String get photosOutside;
 
+  /// No description provided for @photosByDay.
+  ///
+  /// In it, this message translates to:
+  /// **'Per giornata'**
+  String get photosByDay;
+
+  /// No description provided for @photosByPerson.
+  ///
+  /// In it, this message translates to:
+  /// **'Per persona'**
+  String get photosByPerson;
+
+  /// No description provided for @photosUnknownPerson.
+  ///
+  /// In it, this message translates to:
+  /// **'Altre foto'**
+  String get photosUnknownPerson;
+
+  /// No description provided for @photosDerivedLocation.
+  ///
+  /// In it, this message translates to:
+  /// **'posizione della tappa'**
+  String get photosDerivedLocation;
+
+  /// No description provided for @photosGroupingReadOnly.
+  ///
+  /// In it, this message translates to:
+  /// **'Lo sceglie chi può modificare il viaggio'**
+  String get photosGroupingReadOnly;
+
   /// No description provided for @photosOpenOriginal.
   ///
   /// In it, this message translates to:

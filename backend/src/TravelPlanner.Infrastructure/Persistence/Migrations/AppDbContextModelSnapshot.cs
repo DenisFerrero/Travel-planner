@@ -25,6 +25,8 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence<int>("trip_numbers");
+
             modelBuilder.Entity("TravelPlanner.Domain.Auth.LoginRequest", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1344,10 +1346,25 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(120)")
                         .HasColumnName("name");
 
+                    b.Property<int>("Number")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("number")
+                        .HasDefaultValueSql("nextval('trip_numbers')");
+
                     b.Property<string>("PhotoAlbumId")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("photo_album_id");
+
+                    b.Property<string>("PhotoAlbumName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("photo_album_name");
+
+                    b.Property<bool>("PhotosByPerson")
+                        .HasColumnType("boolean")
+                        .HasColumnName("photos_by_person");
 
                     b.Property<DateOnly>("StartDate")
                         .HasColumnType("date")
@@ -1369,6 +1386,10 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_trips");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_trips_number");
 
                     b.ToTable("trips", (string)null);
                 });
@@ -1604,6 +1625,72 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_trip_memories_trip_id");
 
                     b.ToTable("trip_memories", (string)null);
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.TripPhoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AppliedDescription")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("applied_description");
+
+                    b.Property<string>("AppliedTags")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("applied_tags");
+
+                    b.Property<string>("AssetId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("asset_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("DayId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("day_id");
+
+                    b.Property<bool>("LocationDerived")
+                        .HasColumnType("boolean")
+                        .HasColumnName("location_derived");
+
+                    b.Property<Guid?>("StopId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("stop_id");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trip_id");
+
+                    b.Property<Guid?>("UploadedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("uploaded_by_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_trip_photos");
+
+                    b.HasIndex("DayId")
+                        .HasDatabaseName("ix_trip_photos_day_id");
+
+                    b.HasIndex("StopId")
+                        .HasDatabaseName("ix_trip_photos_stop_id");
+
+                    b.HasIndex("UploadedByUserId")
+                        .HasDatabaseName("ix_trip_photos_uploaded_by_user_id");
+
+                    b.HasIndex("TripId", "AssetId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_trip_photos_trip_id_asset_id");
+
+                    b.ToTable("trip_photos", (string)null);
                 });
 
             modelBuilder.Entity("TravelPlanner.Domain.Users.User", b =>
@@ -2130,6 +2217,34 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_trip_memories_trips_trip_id");
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.TripPhoto", b =>
+                {
+                    b.HasOne("TravelPlanner.Domain.Trips.TripDay", null)
+                        .WithMany()
+                        .HasForeignKey("DayId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_trip_photos_trip_days_day_id");
+
+                    b.HasOne("TravelPlanner.Domain.Trips.Stop", null)
+                        .WithMany()
+                        .HasForeignKey("StopId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_trip_photos_stops_stop_id");
+
+                    b.HasOne("TravelPlanner.Domain.Trips.Trip", null)
+                        .WithMany()
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_trip_photos_trips_trip_id");
+
+                    b.HasOne("TravelPlanner.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UploadedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_trip_photos_users_uploaded_by_user_id");
                 });
 
             modelBuilder.Entity("collection_places", b =>

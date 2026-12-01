@@ -38,7 +38,8 @@ public record TripDto(
     List<ProposalDto> Proposals,
     List<TransferDto> Transfers,
     List<StopReviewDto>? Reviews = null,
-    List<DiaryEntryDto>? Diary = null);
+    List<DiaryEntryDto>? Diary = null,
+    bool PhotosByPerson = false);
 
 /// <summary>Voto di un partecipante a una tappa (1–5) con la frase facoltativa.</summary>
 public record StopReviewDto(Guid StopId, PersonDto User, int Rating, string? Comment, DateTimeOffset UpdatedAt);
@@ -201,6 +202,9 @@ public record TripInput(string? Name, string? Description, DateOnly? StartDate, 
 
 /// <summary>Link al gestore di spese esterno; null o vuoto lo toglie.</summary>
 public record ExpensesLinkInput(string? Url);
+
+/// <summary>Galleria delle foto per persona (true) o per giornata.</summary>
+public record PhotoGroupingInput(bool ByPerson);
 
 /// <summary>
 /// Budget previsto: <see cref="Total"/> e/o <see cref="Categories"/>, nella valuta del viaggio, a persona se
