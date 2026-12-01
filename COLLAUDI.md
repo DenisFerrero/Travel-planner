@@ -14,15 +14,16 @@ nel messaggio di commit (es. `fix C-31: ...`). Le prove con 👥 richiedono due 
 
 ## 1. Installazione sulla VPS
 
-Prerequisiti: VPS con Docker, dominio con record A/AAAA (anche `auth.` e `utenti.`), porte 80/443 aperte, SMTP con
-SPF e DKIM. Riferimento: [docs/produzione.md](docs/produzione.md), [docs/accesso.md](docs/accesso.md).
+Prerequisiti: VPS con Docker, dominio con record A/AAAA (anche `auth.` e `utenti.`), porta 443 aperta (80 per il
+rimando a HTTPS), SMTP con SPF e DKIM. Modalità standalone (`COMPOSE_PROFILES=standalone`); dietro homelab-edge vedi
+la sezione 45. Riferimento: [docs/produzione.md](docs/produzione.md), [docs/accesso.md](docs/accesso.md).
 
 - [ ] **C-01 Prima installazione.** `infra/.env.production` da `.env.production.example` (segreti generati con
   `openssl rand -base64 48`), poi `infra/scripts/authelia-setup.sh` e `infra/scripts/deploy.sh`.
   Atteso: lo script termina con `/health/ready` raggiungibile; certificati HTTPS validi sul dominio, su `auth.` e
   su `utenti.`.
 - [ ] **C-02 Configurazione sbagliata.** Lasciare un segreto di sviluppo, o togliere il file del segreto del client
-  (`infra/data/authelia/secrets/oidc_client_travel_planner`), e riavviare l'API.
+  (`infra/edge/data/prod/secrets/oidc_client_travel_planner`), e riavviare l'API.
   Atteso: l'API non parte e nei log c'è il motivo in chiaro. Poi ripristinare.
 - [ ] **C-03 Controlli di salute.** Aprire `/health/live`, `/health/ready`, `/health`.
   Atteso: `Healthy`; `/health` `Degraded` se i servizi di percorso sono spenti, non un errore.
@@ -49,11 +50,11 @@ Riferimento: [docs/android.md](docs/android.md).
 Riferimento: [docs/accesso.md](docs/accesso.md). Le prove di dettaglio su Authelia sono nella sezione 38.
 
 - [ ] **C-10 Primo amministratore.** Entrare con l'utente `FIRST_ADMIN_USER` creato da `authelia-setup.sh` (se la
-  password non è stata data, prima *Password dimenticata?*: email entro un minuto, non in spam). Atteso: accesso
-  riuscito e pagina **Utenti** visibile.
+  password non è stata data, prima *Reimposta la password?*: email entro un minuto, non in spam), poi registrare la
+  passkey con il codice via email. Atteso: accesso riuscito e pagina **Utenti** visibile.
 - [ ] **C-11 Nuovo utente.** In lldap (**Utenti** → **Gestisci utenti**) creare l'altra persona con email, nel
-  gruppo `travel-planner`. 👥 Atteso: imposta la password con *Password dimenticata?*, entra, compare nella pagina
-  **Utenti** e si può aggiungere ai viaggi.
+  gruppo `travel-planner`. 👥 Atteso: imposta la password con *Reimposta la password?*, registra la passkey, entra,
+  compare nella pagina **Utenti** e si può aggiungere ai viaggi.
 - [ ] **C-12 Senza gruppo e password sbagliata.** Una persona in lldap fuori dal gruppo, poi una password sbagliata.
   Atteso: senza gruppo "non è abilitato a Travel Planner"; con la password sbagliata si resta sulla pagina di
   Authelia, che dopo 5 tentativi blocca per 15 minuti.
@@ -606,10 +607,10 @@ istanza pubblica di Photon, poi (dove indicato) con `NEARBY_OVERPASS_URL` impost
 Riferimento: [docs/accesso.md](docs/accesso.md). Servono la VPS con Authelia e lldap (C-01) e, per C-376–C-377,
 Immich con l'accesso OAuth configurato ([docs/foto.md](docs/foto.md)).
 
-- [ ] **C-370 Web.** Dal browser **Accedi**. Atteso: la scheda passa ad `auth.<dominio>`, dopo la password torna
-  all'app già dentro; nell'indirizzo non resta `login_code`.
-- [ ] **C-371 Android.** Dall'app **Accedi**. Atteso: si apre una scheda del browser sopra l'app, dopo la password
-  si torna nell'app già dentro; chiudendo la scheda senza entrare si resta sul login senza errori.
+- [ ] **C-370 Web.** Dal browser **Accedi**. Atteso: la scheda passa ad `auth.<dominio>`, dopo password e passkey
+  torna all'app già dentro; nell'indirizzo non resta `login_code`.
+- [ ] **C-371 Android.** Dall'app **Accedi**. Atteso: si apre una scheda del browser sopra l'app, dopo password e
+  passkey si torna nell'app già dentro; chiudendo la scheda senza entrare si resta sul login senza errori.
 - [ ] **C-372 Account esistente.** Un account delle versioni con il codice via email: creare in lldap l'utente
   con la stessa email ed entrare. Atteso: stessi viaggi, spese e foto di prima; le vecchie sessioni chiedono di
   entrare di nuovo.
@@ -627,8 +628,9 @@ Immich con l'accesso OAuth configurato ([docs/foto.md](docs/foto.md)).
   si entra con l'account di Authelia e si torna nell'app Immich.
 - [ ] **C-378 Authelia ferma.** `docker compose ... stop authelia`, poi **Accedi**. Atteso: "Il servizio di
   accesso non risponde"; chi è già dentro continua a usare l'app. Riaccesa, l'accesso torna.
-- [ ] **C-379 Backup e ripristino.** `run --rm backup now`, poi su una VPS di prova `restore.sh` con i tre archivi.
-  Atteso: stessi utenti, gruppi e password; i token emessi prima del ripristino restano validi (stessa chiave).
+- [ ] **C-379 Backup e ripristino.** `run --rm backup now` e `run --rm edge-backup now`, poi su una VPS di prova
+  `restore.sh` con database e allegati e `infra/edge/restore.sh` con l'archivio dell'accesso. Atteso: stessi utenti,
+  gruppi, password e passkey; i token emessi prima del ripristino restano validi (stessa chiave).
 
 ## 39. Avviso pioggia
 
@@ -841,6 +843,53 @@ tappe. Ha il calendario in abbonamento in un calendario e il widget Android sul 
   `README.txt` / `LEEME.txt` nell'archivio) e in tema scuro sul telefono. Atteso: testi tradotti, niente testi
   tagliati, il saldo leggibile sul fondo scuro.
 
+## 45. Accesso con homelab-edge
+
+Riferimento: [docs/accesso.md](docs/accesso.md), [docs/produzione.md](docs/produzione.md#modalita),
+[docs/backup.md](docs/backup.md#accesso). Traefik, Authelia e lldap sono il kit di homelab-edge (`infra/edge`).
+Servono la VPS di produzione (con i dati della M42 per C-441), un telefono e, per C-444–C-445, homelab-edge
+scaricato accanto a Travel Planner (`Projects/homelab-edge` e `Projects/Travel-planner`).
+
+- [ ] **C-440 Standalone da zero.** Su una VPS di prova `.env.production` con `COMPOSE_PROFILES=standalone`, poi
+  `infra/scripts/authelia-setup.sh` e `infra/scripts/deploy.sh`. Atteso: certificati validi su dominio, `auth.` e
+  `utenti.`; `docker compose ps` mostra le porte 80/443 solo su Traefik (Caddy senza porte); `http://` rimanda a
+  `https://`; il primo amministratore entra.
+- [ ] **C-441 Migrazione dalla M42.** Sulla VPS di produzione: backup (`run --rm backup now`), `git pull`,
+  `.env.production` allineato all'esempio (`AUTH_HOST`/`USERS_HOST`, modalità, `LDAP_BASE_DN` invariata), poi
+  `infra/scripts/authelia-setup.sh` e `deploy.sh`. Atteso: lo script dice "Sposto l'accesso di prima..."; le persone
+  entrano con la password di prima e trovano i loro viaggi (stesso `sub`, nessun nuovo collegamento per email nei
+  log); Immich entra con il segreto di prima; `infra/data/authelia` è ancora lì. Rilanciato lo script, non sposta
+  più niente.
+- [ ] **C-442 Passkey e password.** Primo accesso dopo C-440 o C-441, dal telefono (web e app Android). Atteso:
+  dopo la password **Registra dispositivo**, codice via email entro un minuto, passkey creata con impronta o PIN,
+  ritorno nell'app già dentro. Accessi successivi: **Accedi con una passkey** e poi la password, oppure password e
+  poi passkey; in entrambi i casi si torna nell'app.
+- [ ] **C-443 Persona senza gruppo.** Una persona in lldap fuori da `travel-planner`. Atteso: dopo password e
+  passkey Authelia la rimanda all'app, che dice "Il tuo account non è abilitato a Travel Planner" (web e Android),
+  senza errori generici.
+- [ ] **C-444 Dietro homelab-edge.** homelab-edge avviato sul server con `services.toml` che include
+  `../Travel-planner/infra/edge/service.toml`; in Travel Planner `COMPOSE_PROFILES=` vuoto, `EDGE_EXTERNAL=true`,
+  `OIDC_CLIENT_SECRET_FILE` e `ACCESS_BACKUP_DIR` verso i file di homelab-edge, poi `deploy.sh`. Atteso: un solo
+  Traefik e una sola Authelia sul server (`docker ps`); Travel Planner e Immich con lo stesso accesso; la pagina
+  **Stato del sistema** con Authelia e lldap verdi.
+- [ ] **C-445 Da standalone a homelab-edge.** `run --rm edge-backup now`, poi l'archivio ripristinato in
+  homelab-edge (`kit/restore.sh`) e Travel Planner passato a `EDGE_EXTERNAL=true`. Atteso: stesse persone, password
+  e passkey (stesso `AUTH_HOST`); nessuno deve registrarsi di nuovo.
+- [ ] **C-446 Indirizzo vero del client.** Da una rete, ripetere l'accesso finché l'API risponde 429 (limite delle
+  richieste di accesso); subito dopo, da un'altra rete (telefono in 4G). Atteso: il secondo dispositivo entra
+  normalmente: il limite vale per l'indirizzo di chi fa le richieste, non per Traefik.
+- [ ] **C-447 Tutto dietro Traefik.** 👥 Due dispositivi sullo stesso viaggio; caricare un PDF di 20 MB e una foto
+  grande; aprire un link della pagina ricordo da una finestra in incognito; aggiornare il calendario in abbonamento
+  da Google Calendar. Atteso: modifiche in tempo reale (WebSocket di SignalR), caricamenti riusciti, pagina ricordo
+  e calendario raggiungibili senza accesso; intestazioni HSTS e `Permissions-Policy` presenti (strumenti del
+  browser).
+- [ ] **C-448 Backup dell'accesso nello stato.** `run --rm edge-backup now`, poi **Stato del sistema** →
+  **Ricontrolla**. Atteso: voce "Backup dell'accesso" verde con l'ora di pochi minuti fa; con la cartella vuota
+  rossa "Nessun backup trovato"; dietro homelab-edge legge i backup di homelab-edge.
+- [ ] **C-449 Ripristino dell'accesso.** Su una VPS di prova `infra/edge/restore.sh` con un `edge-*.tar.gz`.
+  Atteso: i dati di prima finiscono in `infra/edge/data/prod.prima-del-ripristino-<data>`; utenti, password e
+  passkey dell'archivio tornano; i token emessi prima restano validi (stessa chiave).
+
 ---
 
 ## Esiti
@@ -856,6 +905,8 @@ tappe. Ha il calendario in abbonamento in un calendario e il widget Android sul 
 | 2026-11-30 | C-62 | ok | Chi può vedere riceve 403 provando a modificare una tappa. |
 | 2026-12-01 | C-370, C-372 (parziali) | ok | Sviluppo, Authelia 4.39 e lldap 0.6 veri, browser simulato da script: `bea` e `amministratore` collegati per email agli account esistenti (ruolo dai gruppi), `ospite` senza gruppo rifiutato, password sbagliata ferma su Authelia, codice monouso rifiutato al secondo uso, `returnUrl` esterno rifiutato. Da ripetere con browser e telefono veri. |
 | 2026-12-01 | C-370 (sviluppo) | corretto | Chrome vero (Playwright, senza mani) sull'app web compilata, Authelia e lldap di sviluppo: `bea` e `amministratore` (con Utenti) entrano, `ospite` vede "non è abilitato", password sbagliata ferma su Authelia. Il `login_code` restava nell'indirizzo e **ricaricando la pagina si usciva** con "L'accesso è scaduto": l'indirizzo pulito era ricostruito con `Uri.replace(queryParameters: null)`, che conserva la query. Ora si toglie davvero e un codice già usato non fa uscire chi ha ancora la sessione (`fix/c370-indirizzo-accesso-web`). Da ripetere in produzione su `auth.<dominio>`. |
+| 2026-12-01 | C-440, C-441, C-443 (prova locale), C-447 (parziale) | corretto | Prima del server, su Windows con Docker Desktop: copia del compose di produzione standalone su `*.edge.localhost` (certificato di prova dato a Traefik), dati di accesso "della M42" (quelli di sviluppo di prima) in `infra/data/authelia`. `authelia-setup.sh` li ha spostati nel kit (segreti e database di Authelia identici); `bea` entra con la password di prima e registra la passkey (codice da Mailpit), `ospite` vede "non è abilitato"; Traefik → Caddy → API: HSTS, `Permissions-Policy`, zstd, fallback dell'app, 404 dell'API, `/r/`, calendario, WebSocket di SignalR (handshake riuscito); `X-Forwarded-For` falso scartato da Traefik. Trovato: il kit 1.1.0 chiudeva a 600 il segreto del client, illeggibile per l'API sul server: kit 1.1.1 (644 in cartella 700). Su Docker Desktop un file montato dalla cartella dei segreti non si legge da un utente non root: nella prova `OIDC_CLIENT_SECRET_FILE` su una copia (sul server Linux non serve). Da ripetere sulla VPS. |
+| 2026-12-01 | C-442 (sviluppo) | ok | Chrome vero con autenticatore virtuale, `DEV_POLICY=two_factor`, Authelia su `auth.edge.localhost:9091`, app web compilata: registrazione della passkey con il codice email, poi da un browser nuovo **Accedi con una passkey** e password, ritorno nell'app. Da ripetere con un telefono vero. |
 | 2026-11-30 | C-70, C-71, C-183 | ok | Modalità aereo, app chiusa e riaperta: viaggio, spese e meteo leggibili. |
 | 2026-11-30 | C-80 | corretto | Saldi giusti (60 + 50 CHF × 1,05 + 30, rimborso di 10). Una spesa con categoria inesistente nel JSON dava 500 in sviluppo e 400 vuoto in produzione: ora 400 con il motivo (`fix/c-80-richieste-malformate`). |
 | 2026-11-30 | C-100 | corretto | Con l'app in inglese i giorni del viaggio erano "sab" e le tratte con i mezzi "A piedi", "Bus 11, poi Tram 13" (`fix/c-100-inglese`). Il calendario di Android resta nel formato USA ("Wed, Dec 2", settimana da domenica). |

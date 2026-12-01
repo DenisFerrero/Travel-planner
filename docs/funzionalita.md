@@ -3,7 +3,7 @@
 ## Accesso
 
 Si entra con un account unico, lo stesso delle foto in Immich: il pulsante **Accedi** apre la pagina di accesso
-(Authelia) nel browser e, inserita la password, si torna nell'app. Gli account li crea un amministratore nella
+(Authelia) nel browser e, con password e passkey, si torna nell'app. Gli account li crea un amministratore nella
 pagina degli utenti (lldap) e li abilita con un gruppo; chi non è nel gruppo vede un messaggio chiaro e non entra.
 Sul web la sessione resta in un cookie HttpOnly, su Android nell'archivio sicuro del telefono. Dettagli in
 [Accesso con Authelia](accesso.md).
@@ -23,7 +23,8 @@ configurato), con i dati utili e, se qualcosa non va, il dettaglio tecnico dell'
   dimensione e migrazioni in attesa; spazio libero per i file dei viaggi; età e dimensione dell'ultimo backup
   notturno, o il messaggio se non è riuscito.
 - **Accesso**: Authelia (risponde e l'emittente è quello configurato) e lldap; numeri degli account (bloccati,
-  entrati negli ultimi 30 giorni, mai entrati con Authelia) e sessioni aperte.
+  entrati negli ultimi 30 giorni, mai entrati con Authelia) e sessioni aperte; età dell'ultimo backup dell'accesso
+  (Authelia e lldap), o il messaggio se non è riuscito.
 - **Servizi**: percorsi (Valhalla), mezzi pubblici (OpenTripPlanner), ricerca dei luoghi e la sua riserva (Photon),
   Overpass, meteo, cambi della BCE (con il giorno dei cambi più recenti) e Immich (versione e utente di servizio).
 - **Lavori periodici**: avvisi di pioggia, cartelle e foto dei viaggi (con i viaggi in coda) e scaricamento dei

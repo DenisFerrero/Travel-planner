@@ -17,8 +17,9 @@ controllare dopo la prima installazione con `docker stats` e `df -h`.
 | **Completa** (percorsi, Photon per un paese, Immich) | anche ricerca dei luoghi propria e foto dei viaggi | 4 vCPU, 8 GB RAM, 80 GB disco + foto | 4–8 vCPU, 16 GB RAM, 150 GB SSD + spazio per le foto |
 
 Su tutte serve Linux con Docker Engine e il plugin Compose, amd64 o arm64 (le immagini sono pubblicate per
-entrambe), un dominio con le porte 80 e 443 aperte e un server SMTP per le email di Authelia (vedi
-[Produzione](produzione.md#requisiti)). Authelia e lldap, sempre attivi, pesano poco: circa 100 MB di RAM in tutto.
+entrambe), un dominio con la porta 443 aperta e un server SMTP per le email di Authelia (vedi
+[Produzione](produzione.md#requisiti)). Traefik, Authelia e lldap, sempre attivi, pesano poco: circa 150 MB di RAM in
+tutto, e dietro homelab-edge sono in comune con gli altri servizi del server.
 
 !!! tip "Lo spazio su disco"
     Oltre ai servizi servono le immagini Docker (qualche GB), i backup giornalieri del database
@@ -29,10 +30,11 @@ entrambe), un dominio con le porte 80 e 443 aperte e un server SMTP per le email
 
 | Servizio | Serve per | RAM misurata (Torino) | Disco | Note |
 |---|---|---|---|---|
-| Caddy (web e HTTPS) | app web, certificati, basemap | ~30 MB | < 100 MB | sempre |
+| Traefik | HTTPS e certificati, ingresso di tutti i servizi | ~40 MB | < 50 MB | sempre; in standalone lo avvia Travel Planner, altrimenti è quello di homelab-edge |
+| Caddy (web, interno) | app web, basemap, inoltro all'API | ~30 MB | < 100 MB | sempre |
 | API (.NET) | tutto | ~150–300 MB | < 200 MB | sempre; i fusi orari degli spostamenti (GeoTimeZone, dati inclusi) aggiungono ~26 MB all'immagine e ~13 MB di RAM dopo il primo uso |
 | PostgreSQL + PostGIS | dati dei viaggi | ~50–200 MB | < 1 GB per un gruppo di amici | sempre |
-| Authelia + lldap | accesso, utenti e gruppi | ~100 MB in tutto | < 100 MB | sempre ([Accesso](accesso.md)) |
+| Authelia + lldap | accesso, utenti e gruppi | ~100 MB in tutto | < 100 MB | sempre ([Accesso](accesso.md)); in standalone anche il loro backup notturno (trascurabile) |
 | Backup | copie notturne del database | trascurabile | qualche MB per copia | sempre |
 | Basemap PMTiles | mappa vettoriale propria | — (file servito da Caddy) | ~15 MB per una città, centinaia di MB per un paese | facoltativo, consigliato |
 | **Valhalla** | a piedi, bici, auto | **~560 MB** | ~200 MB per una città | profilo `routing` |
