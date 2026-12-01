@@ -25,16 +25,16 @@ public class TripFolderWorker(IServiceScopeFactory scopes, TripFolderQueue queue
 
             using var wait = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
             wait.CancelAfter(nextFull - DateTimeOffset.UtcNow);
-            Guid tripId;
+            (Guid TripId, bool Check) item;
             try
             {
-                tripId = await queue.DequeueAsync(wait.Token);
+                item = await queue.DequeueAsync(wait.Token);
             }
             catch (OperationCanceledException) when (!stoppingToken.IsCancellationRequested)
             {
                 continue;
             }
-            await RunAsync(service => service.SyncAsync(tripId, stoppingToken), $"viaggio {tripId}");
+            await RunAsync(service => service.SyncAsync(item.TripId, item.Check, stoppingToken), $"viaggio {item.TripId}");
         }
     }
 

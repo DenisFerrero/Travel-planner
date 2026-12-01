@@ -21,6 +21,12 @@ public static class TripFolders
     /// <summary>Caratteri non ammessi nei nomi di file su Windows, Linux o macOS (più i separatori dei tag di Immich).</summary>
     private static readonly HashSet<char> Invalid = ['<', '>', ':', '"', '/', '\\', '|', '?', '*'];
 
+    /// <summary>
+    /// Caratteri che il modello di archiviazione di Immich scrive come entità HTML nel percorso ("d'inverno" diventa
+    /// "d&amp;#x27;inverno"): si sostituiscono con altri simili.
+    /// </summary>
+    private static readonly Dictionary<char, char> Replaced = new() { ['\''] = '’', ['`'] = '’', ['&'] = '+', ['='] = '-' };
+
     public static string FolderName(int number, string tripName)
     {
         var name = Clean(tripName, MaxNameLength);
@@ -59,6 +65,8 @@ public static class TripFolders
         {
             if (char.IsControl(c) || Invalid.Contains(c))
                 builder.Append(' ');
+            else if (Replaced.TryGetValue(c, out var replacement))
+                builder.Append(replacement);
             else
                 builder.Append(c);
         }

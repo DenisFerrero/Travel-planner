@@ -230,20 +230,78 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var photos = await Read<TripPhotosDto>(await owner.PostAsync($"/api/trips/{trip.Id}/photos", Upload(file)));
         var asset = factory.Photos.Assets[photos.Photos.Single().Id];
         var number = await NumberAsync(trip.Id);
+        var writes = asset.Writes;
 
         await Read<TripDto>(await owner.PutAsJsonAsync($"/api/trips/{trip.Id}", new { name = "Torino d'inverno", startDate = "2027-03-05", endDate = "2027-03-06" }));
         await Read<TripDto>(await owner.PutAsJsonAsync($"/api/trips/{trip.Id}/stops/{trip.Days[0].Stops[0].Id}", new { name = "Mole", durationMinutes = 60 }));
         await SyncAsync(trip.Id);
 
-        Assert.Equal($"{number} - Torino d'inverno", factory.Photos.Albums[AlbumIdOf(photos)].Name);
-        Assert.Contains($"Travel Planner/{number} - Torino d'inverno/2027-03-05/Mole", asset.Tags);
-        Assert.Equal("Torino d'inverno · 5 marzo 2027 · Mole", asset.Description);
+        // L'apostrofo diritto Immich lo scriverebbe come entità HTML nel percorso.
+        Assert.Equal($"{number} - Torino d’inverno", factory.Photos.Albums[AlbumIdOf(photos)].Name);
+        Assert.Contains($"Travel Planner/{number} - Torino d’inverno/2027-03-05/Mole", asset.Tags);
         Assert.DoesNotContain(factory.Photos.AllTags, t => t.StartsWith($"Travel Planner/{number} - Torino/", StringComparison.Ordinal));
-        Assert.Equal(1, asset.Refreshes);
+        // Una sola modifica (i tag, senza togliere uno per uno quelli eliminati): Immich rilegge i metadati e sposta il
+        // file da sé; due letture insieme durante lo spostamento possono perdere i metadati. Niente rilettura in più.
+        Assert.Equal((writes + 1, 0), (asset.Writes, asset.Refreshes));
+        Assert.Equal("Torino · 5 marzo 2027 · Mole Antonelliana", asset.Description);
+
+        // Al ricontrollo, con il file già al suo posto, la descrizione.
+        await SyncAsync(trip.Id);
+        Assert.Equal("Torino d'inverno · 5 marzo 2027 · Mole", asset.Description);
+        Assert.Equal((writes + 2, 0), (asset.Writes, asset.Refreshes));
 
         // Niente di nuovo: nessuna chiamata in più.
         await SyncAsync(trip.Id);
-        Assert.Equal(1, asset.Refreshes);
+        Assert.Equal((writes + 2, 0), (asset.Writes, asset.Refreshes));
+    }
+
+    [Fact]
+    public async Task Upload_LeavesMetadataToTheXmp_AndSyncPutsBackWhatImmichLost()
+    {
+        var (owner, _, _, trip) = await TripAsync();
+        var file = Name();
+        factory.Photos.Metadata[file] = (new DateTime(2027, 3, 5, 11, 0, 0), 45.0692, 7.6930);
+        var photos = await Read<TripPhotosDto>(await owner.PostAsync($"/api/trips/{trip.Id}/photos", Upload(file)));
+        var asset = factory.Photos.Assets[photos.Photos.Single().Id];
+        var folder = $"{await NumberAsync(trip.Id)} - Torino";
+
+        // Descrizione e tag arrivano con il file XMP: nessuna modifica via API insieme alla lettura di Immich.
+        Assert.Equal(0, asset.Writes);
+        Assert.Contains($"Travel Planner/{folder}/2027-03-05/Mole Antonelliana", asset.Tags);
+
+        // Immich li perde (due letture dei metadati insieme mentre sposta il file): il giro dopo li rimette.
+        asset.Description = "";
+        lock (factory.Photos.AllTags)
+            asset.Tags.Clear();
+        await SyncAsync(trip.Id);
+        Assert.Equal("Torino · 5 marzo 2027 · Mole Antonelliana", asset.Description);
+        Assert.Contains($"Travel Planner/{folder}/2027-03-05/Mole Antonelliana", asset.Tags);
+        Assert.Equal(2, asset.Writes);
+
+        // Una descrizione scritta a mano in Immich invece resta.
+        asset.Description = "La Mole al tramonto";
+        await SyncAsync(trip.Id);
+        Assert.Equal(("La Mole al tramonto", 2), (asset.Description, asset.Writes));
+    }
+
+    [Fact]
+    public async Task Upload_OfAPhotoAlreadyInImmich_GetsTheTripMetadataThroughTheApi()
+    {
+        var (owner, _, _, trip) = await TripAsync();
+        var file = Name();
+        factory.Photos.Metadata[file] = (new DateTime(2027, 3, 5, 11, 0, 0), 45.0692, 7.6930);
+        var first = await Read<TripPhotosDto>(await owner.PostAsync($"/api/trips/{trip.Id}/photos", Upload(file)));
+        var id = first.Photos.Single().Id;
+
+        // La stessa foto in un altro viaggio: Immich restituisce quella che ha e ignora il file XMP nuovo.
+        var other = await Read<TripDto>(await owner.PostAsJsonAsync("/api/trips", new { name = "Piemonte", startDate = "2027-03-05", endDate = "2027-03-05" }));
+        factory.Photos.DuplicateOf = id;
+        var photos = await Read<TripPhotosDto>(await owner.PostAsync($"/api/trips/{other.Id}/photos", Upload(file)));
+
+        Assert.Equal(id, photos.Photos.Single().Id);
+        var asset = factory.Photos.Assets[id];
+        Assert.Contains($"Travel Planner/{await NumberAsync(other.Id)} - Piemonte/2027-03-05", asset.Tags);
+        Assert.Equal("Piemonte · 5 marzo 2027", asset.Description);
     }
 
     [Fact]
