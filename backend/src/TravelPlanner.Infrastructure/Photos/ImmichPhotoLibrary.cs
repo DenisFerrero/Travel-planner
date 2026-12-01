@@ -100,6 +100,9 @@ public class ImmichPhotoLibrary(HttpClient http) : IPhotoLibrary
     public Task SetDescriptionAsync(string photoId, string description, CancellationToken ct = default) =>
         SendAsync<JsonElement>(HttpMethod.Put, $"assets/{Uri.EscapeDataString(photoId)}", new { description }, ct);
 
+    public Task SetLocationAsync(string photoId, double latitude, double longitude, CancellationToken ct = default) =>
+        SendAsync<JsonElement>(HttpMethod.Put, $"assets/{Uri.EscapeDataString(photoId)}", new { latitude, longitude }, ct);
+
     public async Task TagAsync(string photoId, IReadOnlyCollection<string> tags, CancellationToken ct = default)
     {
         var ids = await UpsertTagsAsync(tags, ct);

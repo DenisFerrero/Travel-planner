@@ -238,21 +238,23 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         // L'apostrofo diritto Immich lo scriverebbe come entità HTML nel percorso.
         Assert.Equal($"{number} - Torino d’inverno", factory.Photos.Albums[AlbumIdOf(photos)].Name);
-        Assert.Contains($"Travel Planner/{number} - Torino d’inverno/2027-03-05/Mole", asset.Tags);
+        // Una sola modifica per foto mentre Immich sposta i file (due letture dei metadati insieme li perdono):
+        // l'eliminazione dei tag del nome di prima. Niente rilettura in più, descrizione e tag nuovi dopo.
         Assert.DoesNotContain(factory.Photos.AllTags, t => t.StartsWith($"Travel Planner/{number} - Torino/", StringComparison.Ordinal));
-        // Una sola modifica (i tag, senza togliere uno per uno quelli eliminati): Immich rilegge i metadati e sposta il
-        // file da sé; due letture insieme durante lo spostamento possono perdere i metadati. Niente rilettura in più.
         Assert.Equal((writes + 1, 0), (asset.Writes, asset.Refreshes));
         Assert.Equal("Torino · 5 marzo 2027 · Mole Antonelliana", asset.Description);
 
-        // Al ricontrollo, con il file già al suo posto, la descrizione.
+        // Ai ricontrolli, con il file già al suo posto e sempre una modifica per giro, i tag e poi la descrizione.
+        await SyncAsync(trip.Id);
+        Assert.Contains($"Travel Planner/{number} - Torino d’inverno/2027-03-05/Mole", asset.Tags);
+        Assert.Equal("Torino · 5 marzo 2027 · Mole Antonelliana", asset.Description);
         await SyncAsync(trip.Id);
         Assert.Equal("Torino d'inverno · 5 marzo 2027 · Mole", asset.Description);
-        Assert.Equal((writes + 2, 0), (asset.Writes, asset.Refreshes));
+        Assert.Equal((writes + 3, 0), (asset.Writes, asset.Refreshes));
 
         // Niente di nuovo: nessuna chiamata in più.
         await SyncAsync(trip.Id);
-        Assert.Equal((writes + 2, 0), (asset.Writes, asset.Refreshes));
+        Assert.Equal((writes + 3, 0), (asset.Writes, asset.Refreshes));
     }
 
     [Fact]
@@ -269,10 +271,12 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(0, asset.Writes);
         Assert.Contains($"Travel Planner/{folder}/2027-03-05/Mole Antonelliana", asset.Tags);
 
-        // Immich li perde (due letture dei metadati insieme mentre sposta il file): il giro dopo li rimette.
+        // Immich li perde (due letture dei metadati insieme): i giri dopo li rimettono, una modifica alla volta.
         asset.Description = "";
         lock (factory.Photos.AllTags)
             asset.Tags.Clear();
+        await SyncAsync(trip.Id);
+        Assert.Equal((1, ""), (asset.Writes, asset.Description));
         await SyncAsync(trip.Id);
         Assert.Equal("Torino · 5 marzo 2027 · Mole Antonelliana", asset.Description);
         Assert.Contains($"Travel Planner/{folder}/2027-03-05/Mole Antonelliana", asset.Tags);
@@ -282,6 +286,18 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
         asset.Description = "La Mole al tramonto";
         await SyncAsync(trip.Id);
         Assert.Equal(("La Mole al tramonto", 2), (asset.Description, asset.Writes));
+
+        // Una foto senza GPS ha la posizione della tappa: se Immich la perde, torna quella della tappa.
+        var mole = trip.Days[0].Stops[0];
+        var noGps = Name();
+        factory.Photos.Metadata[noGps] = (new DateTime(2027, 3, 5).AddMinutes(mole.ArrivalMinute + 10), null, null);
+        photos = await Read<TripPhotosDto>(await owner.PostAsync($"/api/trips/{trip.Id}/photos", Upload(noGps)));
+        var derived = photos.Photos.Single(p => p.LocationDerived).Id;
+        factory.Photos.LoseLocation(derived);
+        await SyncAsync(trip.Id);
+        var listed = await Read<TripPhotosDto>(await owner.GetAsync($"/api/trips/{trip.Id}/photos"));
+        Assert.Equal((mole.Latitude, mole.Longitude, mole.Id), (listed.Photos.Single(p => p.Id == derived).Latitude,
+            listed.Photos.Single(p => p.Id == derived).Longitude, listed.Photos.Single(p => p.Id == derived).StopId));
     }
 
     [Fact]
@@ -301,6 +317,8 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(id, photos.Photos.Single().Id);
         var asset = factory.Photos.Assets[id];
         Assert.Contains($"Travel Planner/{await NumberAsync(other.Id)} - Piemonte/2027-03-05", asset.Tags);
+        // La descrizione al ricontrollo: una modifica per giro.
+        await SyncAsync(other.Id);
         Assert.Equal("Piemonte · 5 marzo 2027", asset.Description);
     }
 
@@ -322,6 +340,9 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
         old.Tags.Clear();
         factory.Photos.AddToAlbum(albumId, new LibraryPhoto("dall-app", false, new DateTime(2027, 3, 5, 12, 0, 0), null, null, 100, 100, "IMG.jpg", "u-" + friendEmail));
 
+        // Primo giro: album rinominato e foto adottata, solo riletta (Immich sposta il file); poi descrizione e tag.
+        await SyncAsync(trip.Id);
+        Assert.Equal((1, 0), (old.Refreshes, old.Tags.Count));
         await SyncAsync(trip.Id);
 
         Assert.Contains(old.Tags, t => t.StartsWith("Travel Planner/", StringComparison.Ordinal));

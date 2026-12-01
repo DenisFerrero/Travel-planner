@@ -134,6 +134,16 @@ public class FakePhotoLibrary : IPhotoLibrary, IMediaMetadataReader
             ? []
             : [.. Regex.Matches(list.Groups[1].Value, @"<rdf:li>([^<]*)</rdf:li>").Select(m => System.Net.WebUtility.HtmlDecode(m.Groups[1].Value))];
 
+    /// <summary>Immich perde la posizione della foto (come dopo due letture dei metadati insieme).</summary>
+    public void LoseLocation(string photoId)
+    {
+        foreach (var album in Albums.Values)
+            lock (album.Photos)
+                for (var i = 0; i < album.Photos.Count; i++)
+                    if (album.Photos[i].Id == photoId)
+                        album.Photos[i] = album.Photos[i] with { Latitude = null, Longitude = null };
+    }
+
     /// <summary>Foto aggiunta all'album dall'app Immich da un altro utente.</summary>
     public void AddToAlbum(string albumId, LibraryPhoto photo)
     {
@@ -145,6 +155,18 @@ public class FakePhotoLibrary : IPhotoLibrary, IMediaMetadataReader
     {
         Check();
         Assets[photoId].Description = description;
+        Assets[photoId].Writes++;
+        return Task.CompletedTask;
+    }
+
+    public Task SetLocationAsync(string photoId, double latitude, double longitude, CancellationToken ct = default)
+    {
+        Check();
+        foreach (var album in Albums.Values)
+            lock (album.Photos)
+                for (var i = 0; i < album.Photos.Count; i++)
+                    if (album.Photos[i].Id == photoId)
+                        album.Photos[i] = album.Photos[i] with { Latitude = latitude, Longitude = longitude };
         Assets[photoId].Writes++;
         return Task.CompletedTask;
     }
@@ -166,8 +188,10 @@ public class FakePhotoLibrary : IPhotoLibrary, IMediaMetadataReader
         Check();
         lock (AllTags)
         {
-            Assets[photoId].Tags.ExceptWith(tags);
-            Assets[photoId].Writes++;
+            var asset = Assets[photoId];
+            if (asset.Tags.Overlaps(tags))
+                asset.Writes++;
+            asset.Tags.ExceptWith(tags);
         }
         return Task.CompletedTask;
     }
@@ -180,8 +204,10 @@ public class FakePhotoLibrary : IPhotoLibrary, IMediaMetadataReader
         lock (AllTags)
         {
             AllTags.RemoveWhere(Deleted);
+            // Come Immich: eliminare un tag riscrive il file XMP delle foto che lo avevano.
             foreach (var asset in Assets.Values)
-                asset.Tags.RemoveWhere(Deleted);
+                if (asset.Tags.RemoveWhere(Deleted) > 0)
+                    asset.Writes++;
         }
         return Task.CompletedTask;
     }
