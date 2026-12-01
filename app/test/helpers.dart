@@ -21,6 +21,7 @@ import 'package:travel_planner/features/auth/data/auth_models.dart';
 import 'package:travel_planner/features/auth/data/auth_repository.dart';
 import 'package:travel_planner/features/auth/data/login_browser.dart';
 import 'package:travel_planner/features/auth/data/token_storage.dart';
+import 'package:travel_planner/features/home/calendar_feed_repository.dart';
 import 'package:travel_planner/features/places/data/places_repository.dart';
 import 'package:travel_planner/features/trips/data/trip_realtime.dart';
 import 'package:travel_planner/features/trips/data/trips_repository.dart';
@@ -144,6 +145,35 @@ class FakeAdminUsersRepository implements AdminUsersRepository {
   }
 }
 
+/// Calendario in abbonamento in memoria: ogni nuovo link ha un numero diverso, come una chiave nuova.
+class FakeCalendarFeedRepository implements CalendarFeedRepository {
+  FakeCalendarFeedRepository({bool existing = false}) : _version = existing ? 1 : 0, _enabled = existing;
+
+  int _version;
+  bool _enabled;
+  final calls = <String>[];
+
+  Uri? get _url => _enabled ? Uri.parse('https://viaggi.example/api/calendar/u-plain/chiave$_version.ics') : null;
+
+  @override
+  Future<Uri?> get() async => _url;
+
+  @override
+  Future<Uri?> create() async {
+    calls.add('create');
+    _version++;
+    _enabled = true;
+    return _url;
+  }
+
+  @override
+  Future<void> revoke() async {
+    calls.add('revoke');
+    _version++;
+    _enabled = false;
+  }
+}
+
 /// Archivio offline in memoria, nuovo per ogni test.
 OfflineStore memoryOfflineStore() {
   final factory = newDatabaseFactoryMemory();
@@ -179,6 +209,7 @@ Future<void> pumpApp(
   FakeTokenStorage? storage,
   FakeLoginBrowser? loginBrowser,
   FakeAdminUsersRepository? adminUsers,
+  FakeCalendarFeedRepository? calendarFeed,
   FakeTripsRepository? trips,
   FakePlacesRepository? places,
   FakeTripRealtime? realtime,
@@ -207,6 +238,7 @@ Future<void> pumpApp(
       tokenStorageProvider.overrideWithValue(storage ?? FakeTokenStorage()),
       loginBrowserProvider.overrideWithValue(loginBrowser ?? FakeLoginBrowser()),
       adminUsersRepositoryProvider.overrideWithValue(adminUsers ?? FakeAdminUsersRepository()),
+      calendarFeedRepositoryProvider.overrideWithValue(calendarFeed ?? FakeCalendarFeedRepository()),
       tripsRepositoryProvider.overrideWithValue(trips ?? FakeTripsRepository()),
       placesRepositoryProvider.overrideWithValue(places ?? FakePlacesRepository()),
       tripRealtimeProvider.overrideWithValue(realtime ?? FakeTripRealtime()),
