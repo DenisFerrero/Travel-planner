@@ -86,9 +86,10 @@ class BasemapTileProvider extends VectorTileProvider {
   }
 }
 
-/// Tema "light" di Protomaps (CC0), convertito in JSON da assets/map.
-Future<vtr.Theme> loadBasemapTheme() async {
-  final layers = jsonDecode(await rootBundle.loadString('assets/map/protomaps-light.json')) as List;
+/// Tema "light" di Protomaps (CC0), convertito in JSON da assets/map; con [dark] la sua versione scura, ricavata
+/// con `tool/dark_map_theme.py`.
+Future<vtr.Theme> loadBasemapTheme({bool dark = false}) async {
+  final layers = jsonDecode(await rootBundle.loadString('assets/map/protomaps-${dark ? 'dark' : 'light'}.json')) as List;
   for (final layer in layers.cast<Map<String, dynamic>>()) {
     final layout = layer['layout'] as Map<String, dynamic>?;
     if (layer['type'] != 'symbol' || layout == null) continue;
@@ -114,9 +115,12 @@ Future<vtr.Theme> loadBasemapTheme() async {
 }
 
 class Basemap {
-  const Basemap({required this.tiles, required this.theme, required this.attribution});
+  const Basemap({required this.tiles, required this.theme, required this.darkTheme, required this.attribution});
 
   final BasemapTileProvider tiles;
   final vtr.Theme theme;
+
+  /// Stessi tile con i colori di notte, per il tema scuro dell'app.
+  final vtr.Theme darkTheme;
   final String attribution;
 }

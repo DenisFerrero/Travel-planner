@@ -7,6 +7,7 @@ import '../../../core/config.dart';
 import '../../../core/map/basemap.dart';
 import '../../../core/map/offline_maps.dart';
 import '../../../core/map/pmtiles.dart';
+import '../../../core/theme/app_theme.dart';
 import '../data/trips_repository.dart';
 
 /// Tile raster, usati se il server non pubblica un basemap: quelli indicati dal server, altrimenti quelli della build.
@@ -28,6 +29,7 @@ final basemapProvider = FutureProvider<Basemap?>((ref) async {
   return Basemap(
     tiles: BasemapTileProvider(HttpRangeSource(config.url), ref.watch(offlineMapStoreProvider)),
     theme: await loadBasemapTheme(),
+    darkTheme: await loadBasemapTheme(dark: true),
     attribution: config.attribution,
   );
 });
@@ -50,10 +52,16 @@ class MapBackground extends ConsumerWidget {
     // Niente tile raster in attesa del basemap: si vedrebbe uno sfondo e poi l'altro.
     if (basemap.isLoading) return const SizedBox.shrink();
     if (basemap.value case final b?) {
-      return VectorTileLayer(tileProviders: TileProviders({'protomaps': b.tiles}), theme: b.theme);
+      return VectorTileLayer(tileProviders: TileProviders({'protomaps': b.tiles}), theme: AppColors.isDark ? b.darkTheme : b.theme);
     }
     final tiles = ref.watch(rasterTilesProvider);
     if (tiles == null) return const SizedBox.shrink();
-    return TileLayer(urlTemplate: tiles.url, userAgentPackageName: 'travel_planner', maxZoom: 19);
+    // Nel tema scuro i tile raster (di altri, non si possono ridisegnare) si mostrano con i colori invertiti.
+    return TileLayer(
+      urlTemplate: tiles.url,
+      userAgentPackageName: 'travel_planner',
+      maxZoom: 19,
+      tileBuilder: AppColors.isDark ? darkModeTileBuilder : null,
+    );
   }
 }
