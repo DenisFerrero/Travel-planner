@@ -61,7 +61,7 @@ class AuthController extends Notifier<AuthState> {
   /// All'avvio: ritorno da Authelia (web, stessa scheda) oppure ripresa della sessione salvata.
   Future<void> _start() async {
     final back = _browser.takePendingReturn();
-    if (back != null) return _completeLogin(back);
+    if (back != null) return _completeLogin(back, fallBackToSession: true);
     await refreshSession();
   }
 
@@ -72,7 +72,7 @@ class AuthController extends Notifier<AuthState> {
     if (back != null) await _completeLogin(back);
   }
 
-  Future<void> _completeLogin(Uri back) async {
+  Future<void> _completeLogin(Uri back, {bool fallBackToSession = false}) async {
     final code = back.queryParameters['login_code'];
     if (code == null) {
       state = Unauthenticated(error: LoginError.fromQuery(back.queryParameters['login_error']));
@@ -81,6 +81,9 @@ class AuthController extends Notifier<AuthState> {
     try {
       await _apply(await _repository.exchange(code));
     } on ApiException catch (e) {
+      // Sul web un codice già usato può tornare con l'indirizzo (pagina salvata, "indietro"): se la sessione
+      // c'è ancora si resta dentro.
+      if (fallBackToSession && e.statusCode != null && await refreshSession()) return;
       state = Unauthenticated(error: e.statusCode == null ? LoginError.network : LoginError.expired);
     }
   }

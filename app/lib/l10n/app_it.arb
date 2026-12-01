@@ -203,7 +203,7 @@
   "loginTagline": "Luoghi, giornate e percorsi in un unico piano.",
   "loginTitle": "Accedi",
   "loginHint": "Entri con il tuo account di Travel Planner, lo stesso delle foto: si apre la pagina di accesso e poi torni qui.",
-  "loginInviteOnly": "Gli account sono creati dall'amministratore. Se non ne hai uno, chiedi un invito.",
+  "loginInviteOnly": "Se non hai ancora un account, chiedi all'amministratore di crearlo.",
   "loginErrorUnauthorized": "Il tuo account non è abilitato a Travel Planner. Chiedi all'amministratore di aggiungerti.",
   "loginErrorExpired": "L'accesso è scaduto. Riprova.",
   "loginErrorDisabled": "Il tuo account è stato bloccato dall'amministratore.",

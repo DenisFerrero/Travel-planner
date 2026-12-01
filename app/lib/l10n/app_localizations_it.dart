@@ -189,7 +189,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get loginInviteOnly =>
-      'Gli account sono creati dall\'amministratore. Se non ne hai uno, chiedi un invito.';
+      'Se non hai ancora un account, chiedi all\'amministratore di crearlo.';
 
   @override
   String get loginErrorUnauthorized =>

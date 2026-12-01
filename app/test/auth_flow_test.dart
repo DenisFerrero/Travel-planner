@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:travel_planner/features/admin/admin_users_screen.dart';
+import 'package:travel_planner/features/auth/data/login_browser.dart';
 import 'package:travel_planner/features/auth/presentation/login_screen.dart';
 import 'package:travel_planner/features/trips/presentation/trips_screen.dart';
 
@@ -75,6 +76,33 @@ void main() {
     expect(auth.exchangedCodes, ['424242']);
     expect(browser.opened, isEmpty);
     expect(find.byType(TripsScreen), findsOneWidget);
+  });
+
+  testWidgets("web: un codice già usato rimasto nell'indirizzo non fa uscire chi ha ancora la sessione", (tester) async {
+    // C-370: ricaricando la pagina dopo l'accesso il codice veniva riscambiato e si finiva sul login.
+    final auth = FakeAuthRepository();
+    final browser = FakeLoginBrowser(pending: Uri.parse('https://viaggi.example/?login_code=usato#/trips'));
+    await pumpApp(tester, size: desktopSize, auth: auth, storage: FakeTokenStorage('refresh'), loginBrowser: browser);
+
+    expect(auth.exchangedCodes, ['usato']);
+    expect(find.byType(TripsScreen), findsOneWidget);
+  });
+
+  testWidgets('web: codice già usato e nessuna sessione, si chiede di riprovare', (tester) async {
+    final browser = FakeLoginBrowser(pending: Uri.parse('https://viaggi.example/?login_code=usato'));
+    await pumpApp(tester, size: desktopSize, loginBrowser: browser);
+
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.text("L'accesso è scaduto. Riprova."), findsOneWidget);
+  });
+
+  test("web: dall'indirizzo si tolgono solo i parametri del ritorno da Authelia", () {
+    String clean(String url) => withoutLoginReturn(Uri.parse(url)).toString();
+
+    expect(clean('http://localhost:5300/?login_code=abc'), 'http://localhost:5300/');
+    expect(clean('http://localhost:5300/?login_code=abc#/trips'), 'http://localhost:5300/#/trips');
+    expect(clean('https://viaggi.example/app/?lang=en&login_error=disabled#/login'), 'https://viaggi.example/app/?lang=en#/login');
+    expect(clean('https://viaggi.example/#/trips/t-1'), 'https://viaggi.example/#/trips/t-1');
   });
 
   testWidgets('web: errore nel ritorno mostrato sulla pagina di accesso', (tester) async {
