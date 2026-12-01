@@ -78,7 +78,8 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             if (errors.Any)
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
 
-            var trip = await db.Trips.Include(t => t.Lodgings).Include(t => t.Days).ThenInclude(d => d.Stops).FirstAsync(t => t.Id == tripId, ct);
+            var trip = await db.Trips.Include(t => t.Lodgings).Include(t => t.Transfers).Include(t => t.Days).ThenInclude(d => d.Stops)
+                .FirstAsync(t => t.Id == tripId, ct);
             var startDate = input.StartDate!.Value;
             var endDate = input.EndDate!.Value;
 
@@ -135,9 +136,24 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
                 }
             }
 
+            // Anche gli spostamenti seguono le giornate (stessi orari locali); quelli che partirebbero oltre la fine si tolgono.
+            foreach (var transfer in trip.Transfers.ToList())
+            {
+                transfer.DepartureDate = transfer.DepartureDate.AddDays(offset);
+                transfer.ArrivalDate = transfer.ArrivalDate.AddDays(offset);
+                if (transfer.DepartureDate > endDate)
+                {
+                    db.Transfers.Remove(transfer);
+                    trip.Transfers.Remove(transfer);
+                    m.Delete("transfer", transfer.Id);
+                }
+                else if (offset != 0)
+                    m.Upsert("transfer", transfer.Id, transfer.ToDto());
+            }
+
             m.Upsert("trip", trip.Id, new { trip.Name, trip.Description, trip.StartDate, trip.EndDate, trip.TimeZone, trip.Currency });
             foreach (var day in trip.Days.Where(d => d.Date >= startDate && d.Date <= endDate))
-                m.Upsert("day", day.Id, await dtos.DayAsync(day, trip.Lodgings, trip.TimeZone, callProviders: false, ct));
+                m.Upsert("day", day.Id, await dtos.DayAsync(day, trip.Lodgings, trip.Transfers, trip.TimeZone, callProviders: false, ct));
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -219,6 +235,7 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             .Include(t => t.Members).ThenInclude(m => m.User)
             .Include(t => t.Days).ThenInclude(d => d.Stops)
             .Include(t => t.Lodgings)
+            .Include(t => t.Transfers)
             .Include(t => t.Expenses)
             .Include(t => t.Attachments)
             .Include(t => t.Checklist)

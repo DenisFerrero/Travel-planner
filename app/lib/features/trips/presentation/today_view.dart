@@ -13,6 +13,7 @@ import '../application/trip_controller.dart';
 import '../application/trip_today.dart';
 import '../data/trip_models.dart';
 import 'leg_widgets.dart';
+import 'transfers_sheet.dart';
 
 /// Apre le indicazioni verso una tappa con l'app di navigazione, avvisando se non ce n'è una.
 Future<void> navigateTo(BuildContext context, WidgetRef ref, TripStop stop) async {
@@ -79,6 +80,16 @@ class _TodayViewState extends ConsumerState<TodayView> {
     showMessage(context, error ?? l10n.todayDelayUpdated);
   }
 
+  /// Indicazioni verso il luogo di partenza (stazione, aeroporto, porto).
+  Future<void> _navigateToTransfer(Transfer transfer) async {
+    final from = transfer.from;
+    final opened = await ref
+        .read(navigationLauncherProvider)
+        .navigate(latitude: from.latitude, longitude: from.longitude, name: from.name)
+        .catchError((Object _) => false);
+    if (!opened && mounted) showMessage(context, l10n.navigateFailed);
+  }
+
   Future<void> _askDelay(TripDay day, int index) async {
     final minutes = await showDialog<int>(context: context, builder: (_) => const _DelayDialog());
     if (minutes != null && minutes > 0) await _setDelay(day, index, delayAdding(day, index, minutes));
@@ -125,6 +136,21 @@ class _TodayViewState extends ConsumerState<TodayView> {
               onLate: canEdit && plan.next != null ? (extra) => _setDelay(day, plan.next!, delayAdding(day, plan.next!, extra)) : null,
               onLateOther: canEdit && plan.next != null ? () => _askDelay(day, plan.next!) : null,
             ),
+            if (day.transfers.where((t) => trip.transfer(t.transferId) != null).toList() case final transfers when transfers.isNotEmpty) ...[
+              const SizedBox(height: 28),
+              Text(l10n.todayTransfers, style: textTheme.titleMedium),
+              const SizedBox(height: 8),
+              for (final t in transfers)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _TransferCard(
+                    transfer: trip.transfer(t.transferId)!,
+                    dayTransfer: t,
+                    members: trip.members,
+                    onNavigate: t.arrival ? null : () => _navigateToTransfer(trip.transfer(t.transferId)!),
+                  ),
+                ),
+            ],
             if (day.stops.isNotEmpty) ...[
               const SizedBox(height: 28),
               Row(
@@ -276,6 +302,83 @@ class _NowCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+    );
+  }
+}
+
+/// Spostamento di oggi: quando partire o arrivare, entro quando essere lì, prenotazione e posti a portata di mano.
+class _TransferCard extends StatelessWidget {
+  const _TransferCard({required this.transfer, required this.dayTransfer, required this.members, this.onNavigate});
+
+  final Transfer transfer;
+  final DayTransfer dayTransfer;
+  final List<TripMember> members;
+
+  /// Indicazioni verso la partenza; null per gli arrivi.
+  final VoidCallback? onNavigate;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final arrival = dayTransfer.arrival;
+    final details = transferDetails(transfer);
+    final travellers = [for (final m in members) if (transfer.passengerIds.contains(m.userId)) m.displayName];
+    return Container(
+      key: ValueKey('today-transfer-${transfer.id}'),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.paper,
+        border: Border(left: const BorderSide(color: AppColors.trail, width: 4)),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TransferMarker(kind: transfer.kind, size: 36),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${arrival ? l10n.transferArrivalLabel : l10n.transferDepartureLabel} · ${transfer.title}',
+                    style: textTheme.labelLarge?.copyWith(color: AppColors.water)),
+                Text(l10n.transferRoute(transfer.from.name, transfer.to.name), style: textTheme.titleMedium),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 14,
+                  runSpacing: 4,
+                  children: [
+                    Text(
+                      arrival ? l10n.transferArrivesAt(transfer.arrivalTime) : l10n.transferDepartsAt(transfer.departureTime),
+                      style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    if (!arrival && transfer.checkInMinutes > 0)
+                      InfoChip(
+                        icon: Icons.login,
+                        label: l10n.transferBeThereBy(Fmt.clock(dayTransfer.departureMinute - transfer.checkInMinutes)),
+                        color: AppColors.water,
+                      ),
+                    if (transfer.crossesTimeZones) InfoChip(icon: Icons.public, label: l10n.transferLocalTime),
+                  ],
+                ),
+                if (details.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  SelectableText(details, style: textTheme.bodyMedium),
+                ],
+                if (travellers.isNotEmpty) Text(l10n.transferTravellers(travellers.join(', ')), style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+                if (onNavigate != null) ...[
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: onNavigate,
+                    icon: const Icon(Icons.navigation_outlined),
+                    label: Text(l10n.todayTransferDirections(transfer.from.name)),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

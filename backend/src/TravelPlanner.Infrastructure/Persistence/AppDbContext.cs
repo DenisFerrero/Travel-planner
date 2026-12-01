@@ -33,6 +33,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<Lodging> Lodgings => Set<Lodging>();
 
+    public DbSet<Transfer> Transfers => Set<Transfer>();
+
     public DbSet<Expense> Expenses => Set<Expense>();
 
     public DbSet<Attachment> Attachments => Set<Attachment>();

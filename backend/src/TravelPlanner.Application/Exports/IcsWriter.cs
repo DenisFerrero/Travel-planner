@@ -5,8 +5,9 @@ using TravelPlanner.Application.Trips;
 namespace TravelPlanner.Application.Exports;
 
 /// <summary>
-/// Calendario iCalendar (RFC 5545): un evento per tappa, dall'arrivo alla partenza, e un evento di più giorni per
-/// pernottamento. Gli orari sono in UTC, così ogni calendario li mostra giusti senza definire il fuso del viaggio.
+/// Calendario iCalendar (RFC 5545): un evento per tappa, dall'arrivo alla partenza, un evento di più giorni per
+/// pernottamento e uno per spostamento. Gli orari sono in UTC, così ogni calendario li mostra giusti senza definire il
+/// fuso del viaggio; per gli spostamenti valgono i fusi dei luoghi di partenza e di arrivo.
 /// </summary>
 public static class IcsWriter
 {
@@ -60,6 +61,21 @@ public static class IcsWriter
             lines.Add("END:VEVENT");
         }
 
+        foreach (var transfer in trip.Transfers)
+        {
+            lines.Add("BEGIN:VEVENT");
+            lines.Add($"UID:{transfer.Id:N}@travel-planner");
+            lines.Add("DTSTAMP:" + stamp);
+            lines.Add("DTSTART:" + Utc(transfer.DepartureAt));
+            lines.Add("DTEND:" + Utc(transfer.ArrivalAt));
+            lines.Add("SUMMARY:" + Escape(texts.Route(transfer)));
+            lines.Add("LOCATION:" + Escape(transfer.From.Address ?? transfer.From.Name));
+            lines.Add(FormattableString.Invariant($"GEO:{transfer.From.Latitude:0.######};{transfer.From.Longitude:0.######}"));
+            if (Description(transfer, texts) is { Length: > 0 } description)
+                lines.Add("DESCRIPTION:" + Escape(description));
+            lines.Add("END:VEVENT");
+        }
+
         lines.Add("END:VCALENDAR");
         var builder = new StringBuilder();
         foreach (var line in lines)
@@ -74,6 +90,20 @@ public static class IcsWriter
             parts.Add(texts.Leg(leg));
         if (!string.IsNullOrWhiteSpace(stop.Notes))
             parts.Add(stop.Notes.Trim());
+        return string.Join("\n", parts);
+    }
+
+    private static string Description(TransferDto transfer, ExportTexts texts)
+    {
+        var parts = new List<string> { texts.Schedule(transfer) };
+        if (transfer.Carrier is { } carrier)
+            parts.Add(carrier);
+        if (transfer.BookingCode is { } code)
+            parts.Add($"{texts.Booking}: {code}");
+        if (transfer.Seats is { } seats)
+            parts.Add($"{texts.Seats}: {seats}");
+        if (!string.IsNullOrWhiteSpace(transfer.Notes))
+            parts.Add(transfer.Notes.Trim());
         return string.Join("\n", parts);
     }
 

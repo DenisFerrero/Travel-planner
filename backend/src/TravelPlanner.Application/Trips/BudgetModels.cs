@@ -34,7 +34,8 @@ public record AttachmentDto(
     Guid? LodgingId,
     Guid? ExpenseId,
     PersonDto UploadedBy,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    Guid? TransferId = null);
 
 /// <summary>
 /// Nuova spesa o modifica. <see cref="Id"/>: facoltativo, lo genera il client per le spese create offline
@@ -60,7 +61,7 @@ public record ExpenseInput(
     List<decimal>? SplitWeights = null);
 
 /// <summary>Collegamenti di un allegato (tutti facoltativi).</summary>
-public record AttachmentLinks(Guid? DayId, Guid? StopId, Guid? LodgingId, Guid? ExpenseId);
+public record AttachmentLinks(Guid? DayId, Guid? StopId, Guid? LodgingId, Guid? ExpenseId, Guid? TransferId = null);
 
 /// <summary>Indirizzo temporaneo per aprire o scaricare un allegato senza intestazioni di autenticazione.</summary>
 public record AttachmentLinkDto(string Url, DateTimeOffset ExpiresAt);

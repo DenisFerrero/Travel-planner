@@ -106,6 +106,9 @@ public class Attachment
 
     public Guid? LodgingId { get; set; }
 
+    /// <summary>Spostamento a cui appartiene (es. la carta d'imbarco).</summary>
+    public Guid? TransferId { get; set; }
+
     public Guid? ExpenseId { get; set; }
 
     public Guid UploadedByUserId { get; set; }

@@ -57,8 +57,9 @@ public class DayOptimizer(
             return ServiceResult<OptimizationDto>.Invalid(new() { ["stops"] = [$"Servono almeno {MinStops} tappe per proporre un ordine diverso."] });
         var timeZone = await db.Trips.Where(t => t.Id == tripId).Select(t => t.TimeZone).FirstAsync(ct);
         var lodgings = await db.Lodgings.AsNoTracking().Where(l => l.TripId == tripId).ToListAsync(ct);
-        var origin = DayAnchors.Start(day, lodgings);
-        var destination = DayAnchors.End(day, lodgings);
+        var transfers = DayTransfers.For(day, await db.Transfers.AsNoTracking().Where(t => t.TripId == tripId).ToListAsync(ct));
+        var origin = DayAnchors.Start(day, lodgings, transfers);
+        var destination = DayAnchors.End(day, lodgings, transfers);
 
         var mode = day.DefaultMode;
         var n = stops.Count;
@@ -80,7 +81,8 @@ public class DayOptimizer(
         for (var i = 0; i < n; i++)
             for (var j = 0; j < n; j++)
                 travel[i, j] = full[i, j];
-        var start = day.StartTime.Hour * 60 + day.StartTime.Minute;
+        var startTime = transfers.StartTime(day);
+        var start = startTime.Hour * 60 + startTime.Minute;
         var hours = stops.Select(s => OpeningHours.Parse(s.OpeningHours)).ToList();
 
         var problem = new TourProblem(

@@ -35,6 +35,7 @@ public class TripConfiguration : IEntityTypeConfiguration<Trip>
         builder.HasMany(t => t.Members).WithOne().HasForeignKey(m => m.TripId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(t => t.Days).WithOne().HasForeignKey(d => d.TripId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(t => t.Lodgings).WithOne().HasForeignKey(l => l.TripId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(t => t.Transfers).WithOne().HasForeignKey(l => l.TripId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 
@@ -107,6 +108,31 @@ public class LodgingConfiguration : IEntityTypeConfiguration<Lodging>
         builder.Property(l => l.Address).HasMaxLength(300);
         builder.Property(l => l.Notes).HasMaxLength(4000);
         builder.HasOne<Place>().WithMany().HasForeignKey(l => l.PlaceId).OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+public class TransferConfiguration : IEntityTypeConfiguration<Transfer>
+{
+    public void Configure(EntityTypeBuilder<Transfer> builder)
+    {
+        builder.HasIndex(t => new { t.TripId, t.DepartureDate });
+        builder.Property(t => t.Kind).HasConversion<string>().HasMaxLength(10);
+        builder.Property(t => t.FromName).HasMaxLength(200);
+        builder.Property(t => t.FromLocation).HasColumnType("geography (point, 4326)");
+        builder.Property(t => t.FromAddress).HasMaxLength(300);
+        builder.Property(t => t.ToName).HasMaxLength(200);
+        builder.Property(t => t.ToLocation).HasColumnType("geography (point, 4326)");
+        builder.Property(t => t.ToAddress).HasMaxLength(300);
+        builder.Property(t => t.DepartureTimeZone).HasMaxLength(64);
+        builder.Property(t => t.ArrivalTimeZone).HasMaxLength(64);
+        builder.Property(t => t.Carrier).HasMaxLength(100);
+        builder.Property(t => t.Number).HasMaxLength(30);
+        builder.Property(t => t.BookingCode).HasMaxLength(50);
+        builder.Property(t => t.Seats).HasMaxLength(100);
+        builder.Property(t => t.Notes).HasMaxLength(4000);
+        builder.Ignore(t => t.DepartureAt);
+        builder.Ignore(t => t.ArrivalAt);
+        builder.Ignore(t => t.DurationMinutes);
     }
 }
 
@@ -190,6 +216,7 @@ public class AttachmentConfiguration : IEntityTypeConfiguration<Attachment>
         builder.HasOne<TripDay>().WithMany().HasForeignKey(a => a.DayId).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne<Stop>().WithMany().HasForeignKey(a => a.StopId).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne<Lodging>().WithMany().HasForeignKey(a => a.LodgingId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<Transfer>().WithMany().HasForeignKey(a => a.TransferId).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne<Expense>().WithMany().HasForeignKey(a => a.ExpenseId).OnDelete(DeleteBehavior.SetNull);
     }
 }

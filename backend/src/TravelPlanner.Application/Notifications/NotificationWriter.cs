@@ -16,7 +16,7 @@ public record PendingNotification(Guid Recipient, NotificationKind Kind, string?
 public class NotificationWriter(IAppDbContext db)
 {
     /// <summary>Entità del programma: cambiarle avvisa tutti gli altri partecipanti.</summary>
-    private static readonly HashSet<string> PlanEntities = ["trip", "day", "daysettings", "stop", "lodging"];
+    private static readonly HashSet<string> PlanEntities = ["trip", "day", "daysettings", "stop", "lodging", "transfer"];
 
     /// <summary>Aggiunge le notifiche (senza salvare) e restituisce chi le riceve.</summary>
     public async Task<List<Guid>> WriteAsync(TripMutation m, CancellationToken ct)

@@ -64,8 +64,9 @@ public class LodgingService(IAppDbContext db, TripService trips, TripDtoBuilder 
     /// <summary>Esegue la modifica e registra le giornate i cui punti di partenza o arrivo sono cambiati.</summary>
     private async Task<ServiceResult<bool>> ChangeAsync(TripMutation m, Func<Trip, Task<ServiceResult<bool>>> change, CancellationToken ct)
     {
-        var trip = await db.Trips.Include(t => t.Lodgings).Include(t => t.Days).ThenInclude(d => d.Stops).FirstAsync(t => t.Id == m.TripId, ct);
-        var before = trip.Days.ToDictionary(d => d.Id, d => (Start: DayAnchors.Start(d, trip.Lodgings), End: DayAnchors.End(d, trip.Lodgings)));
+        var trip = await db.Trips.Include(t => t.Lodgings).Include(t => t.Transfers).Include(t => t.Days).ThenInclude(d => d.Stops)
+            .FirstAsync(t => t.Id == m.TripId, ct);
+        var before = trip.Days.ToDictionary(d => d.Id, d => Anchors(d, trip));
 
         var result = await change(trip);
         if (result.Error is not null)
@@ -74,11 +75,17 @@ public class LodgingService(IAppDbContext db, TripService trips, TripDtoBuilder 
         foreach (var day in trip.Days.OrderBy(d => d.Date))
         {
             var (start, end) = before[day.Id];
-            TripPlanService.ResetFirstLegIfStartMoved(day, start, trip.Lodgings);
-            if (start != DayAnchors.Start(day, trip.Lodgings) || end != DayAnchors.End(day, trip.Lodgings))
-                m.Upsert("day", day.Id, await dtos.DayAsync(day, trip.Lodgings, trip.TimeZone, callProviders: false, ct));
+            TripPlanService.ResetFirstLegIfStartMoved(day, start, trip.Lodgings, DayTransfers.For(day, trip.Transfers));
+            if ((start, end) != Anchors(day, trip))
+                m.Upsert("day", day.Id, await dtos.DayAsync(day, trip.Lodgings, trip.Transfers, trip.TimeZone, callProviders: false, ct));
         }
         return result;
+    }
+
+    private static (ResolvedAnchor? Start, ResolvedAnchor? End) Anchors(TripDay day, Trip trip)
+    {
+        var transfers = DayTransfers.For(day, trip.Transfers);
+        return (DayAnchors.Start(day, trip.Lodgings, transfers), DayAnchors.End(day, trip.Lodgings, transfers));
     }
 
     private async Task<ValidationErrors> ApplyAsync(Guid userId, Trip trip, Lodging lodging, LodgingInput input, CancellationToken ct)

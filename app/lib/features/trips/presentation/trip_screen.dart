@@ -25,6 +25,7 @@ import 'documents_view.dart';
 import 'coverage_notice.dart';
 import 'live_widgets.dart';
 import 'lodgings_sheet.dart';
+import 'transfers_sheet.dart';
 import 'members_dialog.dart';
 import '../../notifications/application/unread_notifications.dart';
 import 'copy_dialogs.dart';
@@ -382,6 +383,7 @@ class _TripHeader extends ConsumerWidget {
         'edit' => onEdit(),
         'members' => onMembers(),
         'lodgings' => onLodgings(),
+        'transfers' => showTransfersSheet(context, trip.id),
         'delete' => onDelete(),
         'offline-map' => showOfflineMapDialog(context, trip),
         'export' => showExportDialog(context, trip),
@@ -393,6 +395,7 @@ class _TripHeader extends ConsumerWidget {
         if (trip.role.canEdit) PopupMenuItem(value: 'edit', child: Text(l10n.tripMenuEdit)),
         if (compact) PopupMenuItem(value: 'members', child: Text(l10n.membersTitle)),
         if (compact) PopupMenuItem(value: 'lodgings', child: Text(l10n.tripMenuLodgings)),
+        PopupMenuItem(value: 'transfers', child: Text(l10n.tripMenuTransfers)),
         if (offlineMaps) PopupMenuItem(value: 'offline-map', child: Text(l10n.tripMenuOfflineMap)),
         PopupMenuItem(value: 'export', child: Text(l10n.tripMenuExport)),
         if (trip.role.canEdit) PopupMenuItem(value: 'memory', child: Text(l10n.tripMenuMemory)),
@@ -487,6 +490,13 @@ class _DayList extends StatelessWidget {
                   icon: Icon(!trip.role.canEdit ? Icons.hotel_outlined : trip.lodgings.isEmpty ? Icons.add : Icons.edit_outlined, size: 20),
                   label: Text(trip.role.canEdit ? (trip.lodgings.isEmpty ? l10n.tripLodgingsSet : l10n.tripLodgingsManage) : l10n.tripLodgingsSeeAll),
                 ),
+                // Gli spostamenti compaiono qui solo se ci sono; si aggiungono dal menu del viaggio.
+                if (trip.transfers.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(l10n.tripMenuTransfers, style: textTheme.titleSmall),
+                  const SizedBox(height: 4),
+                  for (final t in trip.transfers) TransferTile(transfer: t, trip: trip, dense: true, onTap: () => showTransfersSheet(context, trip.id)),
+                ],
               ],
             ),
           );

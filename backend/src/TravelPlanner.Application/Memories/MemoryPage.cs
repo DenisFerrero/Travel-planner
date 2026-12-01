@@ -71,8 +71,9 @@ public static class MemoryPage
             : [];
 
         body.Append($"<section><h2>{E(t.Program)}</h2>");
+        var transfers = trip.Transfers.ToDictionary(x => x.Id);
         foreach (var (day, index) in days.Select((d, i) => (d, i)))
-            Day(body, day, index, settings, photosByDay.GetValueOrDefault(day.Id), t);
+            Day(body, day, index, settings, photosByDay.GetValueOrDefault(day.Id), transfers, t);
         body.Append("</section>");
 
         if (settings.IncludePhotos && photos?.Where(p => p.DayId is null).ToList() is { Count: > 0 } other)
@@ -99,7 +100,12 @@ public static class MemoryPage
         return Document(title, t, body, null);
     }
 
-    private static void Day(StringBuilder body, TripDayDto day, int index, TripMemory settings, List<PhotoDto>? photos, MemoryTexts t)
+    /// <summary>
+    /// Giornata del ricordo. Gli spostamenti compaiono solo con mezzo, numero, luoghi e orari: codici di prenotazione,
+    /// posti e note restano nell'app.
+    /// </summary>
+    private static void Day(StringBuilder body, TripDayDto day, int index, TripMemory settings, List<PhotoDto>? photos,
+        Dictionary<Guid, TransferDto> transfers, MemoryTexts t)
     {
         var color = DayColors[index % DayColors.Length];
         body.Append($"<article class=\"day\" style=\"--day:{color}\">");
@@ -109,9 +115,12 @@ public static class MemoryPage
         if (settings.IncludeNotes && !string.IsNullOrWhiteSpace(day.Notes))
             body.Append($"<p class=\"notes\">{E(day.Notes.Trim())}</p>");
 
-        if (day.Stops.Count == 0)
+        var dayTransfers = (day.Transfers ?? []).Where(x => transfers.ContainsKey(x.TransferId)).ToList();
+        foreach (var x in dayTransfers.Where(x => x.Arrival))
+            body.Append($"<p class=\"transfer\">{E(t.Export.Route(transfers[x.TransferId]))} · {E(t.Export.Schedule(transfers[x.TransferId]))}</p>");
+        if (day.Stops.Count == 0 && dayTransfers.Count == 0)
             body.Append($"<p class=\"muted\">{E(t.Export.NoStops)}</p>");
-        else
+        else if (day.Stops.Count > 0)
         {
             body.Append("<ol class=\"stops\">");
             foreach (var (stop, n) in day.Stops.OrderBy(s => s.SortOrder).Select((s, i) => (s, i + 1)))
@@ -130,6 +139,8 @@ public static class MemoryPage
             }
             body.Append("</ol>");
         }
+        foreach (var x in dayTransfers.Where(x => !x.Arrival))
+            body.Append($"<p class=\"transfer\">{E(t.Export.Route(transfers[x.TransferId]))} · {E(t.Export.Schedule(transfers[x.TransferId]))}</p>");
 
         if (photos is { Count: > 0 })
             Photos(body, photos, t);
@@ -271,6 +282,7 @@ public static class MemoryPage
             .name { color: {{Ink}}; font-weight: 600; font-size: 18px; text-decoration: none; }
             .name:hover { text-decoration: underline; }
             .address { display: block; color: {{Muted}}; font-size: 14px; }
+            .transfer { margin: 8px 0 0; padding: 6px 10px; border-left: 3px solid {{Trail}}; background: {{Paper}}; font-weight: 600; }
             .leg { margin-left: 79px; padding: 2px 0 2px 12px; border-left: 2px dashed {{Contour}}; color: {{Muted}}; font-size: 14px; }
             .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; margin-top: 12px; }
             .photos a { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-radius: 8px; background: {{Contour}}; }
