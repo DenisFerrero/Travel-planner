@@ -12,11 +12,11 @@ public record AuthTokens(
 /// <summary>Motivo per cui l'accesso con Authelia non è andato a buon fine (parametro "login_error" per l'app).</summary>
 public enum LoginError
 {
-    /// <summary>Authelia ha riconosciuto la persona, ma non è nel gruppo di Travel Planner.</summary>
+    /// <summary>
+    /// La persona non è nel gruppo di Travel Planner: lo dice Travel Planner leggendo i gruppi, oppure Authelia stessa
+    /// con la regola di accesso del servizio ("access_denied").
+    /// </summary>
     Unauthorized,
-
-    /// <summary>La persona ha annullato su Authelia.</summary>
-    Cancelled,
 
     /// <summary>Accesso iniziato da troppo tempo o già concluso.</summary>
     Expired,

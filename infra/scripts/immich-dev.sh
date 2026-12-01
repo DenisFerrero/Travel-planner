@@ -64,7 +64,7 @@ dotnet user-secrets set "Photos:ApiKey" "$KEY" --project "$API_PROJECT" >/dev/nu
 
 # 4. Accesso con Authelia. Immich (nel container) e il browser raggiungono Authelia allo stesso indirizzo,
 #    host.docker.internal:9091, che è anche l'issuer dei token.
-AUTHELIA_SECRET="$ROOT/infra/data/authelia-dev/secrets/oidc_client_immich"
+AUTHELIA_SECRET="$ROOT/infra/edge/data/dev/secrets/oidc_client_immich"
 if [ -f "$AUTHELIA_SECRET" ]; then
   ISSUER="${IMMICH_OAUTH_ISSUER:-https://host.docker.internal:9091}"
   curl -sf "${AUTH[@]}" "$URL/api/system-config" | python -c "
@@ -76,12 +76,15 @@ oauth.update({
     'issuerUrl': sys.argv[1],
     'clientId': 'immich',
     'clientSecret': open(sys.argv[2], encoding='utf-8').read().strip(),
-    'scope': 'openid email profile',
+    # Scope "immich": ruolo in Immich (immich_role) dal gruppo immich-admin di lldap.
+    'scope': 'openid email profile immich',
     'buttonText': 'Accedi con Authelia',
     'autoRegister': True,
     'autoLaunch': False,
     'mobileOverrideEnabled': False,
 })
+if 'roleClaim' in oauth:
+    oauth['roleClaim'] = 'immich_role'
 # Authelia vuole il segreto nel corpo della richiesta (client_secret_post), se questa versione di Immich lo chiede.
 if 'tokenEndpointAuthMethod' in oauth:
     oauth['tokenEndpointAuthMethod'] = 'client_secret_post'

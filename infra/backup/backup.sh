@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Backup notturno di database, allegati e dati di Authelia e lldap in /backups, con cancellazione dei più vecchi di BACKUP_KEEP_DAYS giorni.
+# Backup notturno di database e allegati in /backups, con cancellazione dei più vecchi di BACKUP_KEEP_DAYS giorni.
+# Authelia e lldap hanno il loro backup (edge-backup del kit in infra/edge, o quello di homelab-edge).
 #   backup.sh       resta in attesa e fa il backup ogni giorno alle BACKUP_HOUR
 #   backup.sh now   fa subito un backup ed esce
 # L'esito dell'ultimo backup va in /backups/last-backup.json: lo legge la pagina Stato del sistema dell'API.
@@ -30,15 +31,10 @@ backup() {
   # tar esce con 1 se un file cambia mentre lo legge (es. una foto caricata in quel momento): il backup vale lo stesso.
   tar -czf "/backups/attachments-$stamp.tar.gz.part" -C /data attachments || [[ $? -eq 1 ]] || return 1
   mv "/backups/attachments-$stamp.tar.gz.part" "/backups/attachments-$stamp.tar.gz" || return 1
-  # Utenti e gruppi (lldap), sessioni e chiavi di Authelia e i segreti con cui sono cifrati: senza la chiave di
-  # cifratura il database di Authelia non si può più leggere. Database SQLite piccoli e scritti di rado.
-  if [[ -d /data/authelia ]]; then
-    tar -czf "/backups/authelia-$stamp.tar.gz.part" -C /data authelia || [[ $? -eq 1 ]] || return 1
-    mv "/backups/authelia-$stamp.tar.gz.part" "/backups/authelia-$stamp.tar.gz" || return 1
-  fi
+  # Anche gli archivi authelia-* delle versioni fino alla M42 (prima che Authelia passasse al kit).
   find /backups -maxdepth 1 \( -name 'db-*.dump' -o -name 'attachments-*.tar.gz' -o -name 'authelia-*.tar.gz' \) -mtime +"$BACKUP_KEEP_DAYS" -delete
   rm -f /backups/*.part
-  log "Backup completato: db-$stamp.dump, attachments-$stamp.tar.gz, authelia-$stamp.tar.gz"
+  log "Backup completato: db-$stamp.dump, attachments-$stamp.tar.gz"
 }
 
 run_backup() {

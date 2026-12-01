@@ -52,6 +52,12 @@ SystemStatus sampleSystemStatus({DateTime? checkedAt}) {
         count('notLinked', 0),
         count('sessions', 9),
       ]),
+      StatusItem(key: 'accessBackup', group: 'access', level: StatusLevel.ok, state: 'working', facts: [
+        time('lastBackup', const Duration(hours: 11, minutes: 10)),
+        bytes('backupSize', 2 * mb),
+        count('backups', 14),
+        bytes('free', 33500 * mb),
+      ]),
       StatusItem(key: 'valhalla', group: 'services', level: StatusLevel.ok, state: 'working', latencyMs: 18, facts: [url('http://valhalla:8002')]),
       StatusItem(key: 'otp', group: 'services', level: StatusLevel.off, state: 'disabled', facts: [url('http://otp:8080')]),
       StatusItem(key: 'photon', group: 'services', level: StatusLevel.ok, state: 'working', latencyMs: 22, facts: [url('http://photon:2322')]),
