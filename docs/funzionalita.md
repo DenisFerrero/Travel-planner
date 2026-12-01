@@ -308,11 +308,45 @@ sono ma il legame con il luogo salvato no.
 ## Meteo
 
 Per le giornate dei prossimi 16 giorni l'intestazione mostra la previsione nel punto in cui la giornata inizia
-(la prima tappa, altrimenti la partenza): tempo, massima e minima e, se c'è, la probabilità di pioggia. Se è
-probabile che piova e la giornata ha parchi o panorami, un avviso suggerisce di spostare le tappe all'aperto.
-L'ultima previsione resta visibile anche senza rete.
+(la prima tappa, altrimenti la partenza): tempo, massima e minima e, se c'è, la probabilità di pioggia. L'ultima
+previsione resta visibile anche senza rete.
 
-![Previsione e avviso di pioggia](screens/weather_mobile.png){ .screen }
+### Avviso pioggia
+
+Per le tappe **all'aperto** l'app guarda la previsione ora per ora nel punto della tappa, nelle ore in cui la si
+visita. Se in una di quelle ore la pioggia è probabile (almeno 60%, oppure almeno 1 mm nell'ora):
+
+- la tappa mostra "Pioggia 85% dalle 14:00";
+- l'intestazione della giornata dice "Pioggia dalle 14:00 su 2 tappe all'aperto", con **Giornate vicine senza
+  pioggia**.
+
+Sono all'aperto parchi e panorami; per le altre tappe (una piazza, un mercato, un giro in barca) si accende
+**All'aperto** nella modifica della tappa, e lo si spegne per un panorama al coperto. Se la previsione oraria non è
+disponibile resta l'avviso di prima, per tutta la giornata piovosa.
+
+<div class="phones" markdown>
+<figure markdown>
+![Pioggia sulle tappe all'aperto](screens/weather_mobile.png){ .screen }
+<figcaption>Pioggia sulla tappa all'aperto</figcaption>
+</figure>
+<figure markdown>
+![Giornate vicine senza pioggia](screens/rain_mobile.png){ .screen }
+<figcaption>Giornate vicine senza pioggia</figcaption>
+</figure>
+</div>
+
+**Giornate vicine senza pioggia** elenca le tappe sotto la pioggia e le giornate del viaggio fino a tre giorni prima
+o dopo con una previsione senza pioggia probabile. Con **Scambia** il programma delle due giornate si scambia:
+tappe, titolo, note, ora di partenza e mezzo predefinito. Restano alla loro data pernottamenti, spostamenti, punti di
+partenza e arrivo, diario, spese e documenti della giornata; il ritardo del gruppo si azzera. Prima di scambiare
+l'app avvisa se ci sono tappe con orario fisso (spesso sono prenotazioni). Lo scambio c'è anche senza pioggia, con
+l'icona ⇄ nell'intestazione della giornata, e serve la connessione. Chi può solo vedere vede gli avvisi ma non
+scambia.
+
+**Avviso al gruppo.** Il server controlla ogni 30 minuti le giornate di oggi e domani. La sera prima (dalle 18 alle
+22, ora del viaggio) o, se allora non pioveva, la mattina stessa (dalle 6 alle 11) manda a tutti i partecipanti la
+notifica "Pioggia prevista domani dalle 14:00: 2 tappe all'aperto", che apre la giornata. L'avviso parte una sola
+volta per giornata, anche se poi la previsione cambia; la mattina conta solo la pioggia che deve ancora arrivare.
 
 Le previsioni sono di [Open-Meteo](https://open-meteo.com) (dati CC BY 4.0). Vedi
 [Mappe e percorsi](mappe-e-percorsi.md#meteo) per disattivarle o usare un'istanza propria.
@@ -362,6 +396,8 @@ La voce **Notifiche** della navigazione, con il numero delle non lette, raccogli
 - voci nuove del diario (una sola notifica per persona, che conta le voci finché non la leggi; apre il programma).
   Voti e "ci siamo stati" non generano notifiche;
 - spese che superano il 90% del budget previsto o il budget intero (una volta per soglia, apre le Spese);
+- pioggia prevista sulle tappe all'aperto, la sera prima o la mattina (una volta per giornata, apre la giornata;
+  vedi [Avviso pioggia](#avviso-pioggia));
 - quando ti aggiungono a un viaggio, cambiano il tuo ruolo o ti tolgono, e quando un viaggio viene eliminato.
 
 Toccando una notifica si apre il viaggio; aprendo un viaggio le sue notifiche diventano lette. Le notifiche

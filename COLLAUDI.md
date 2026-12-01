@@ -630,6 +630,38 @@ Immich con l'accesso OAuth configurato ([docs/foto.md](docs/foto.md)).
 - [ ] **C-379 Backup e ripristino.** `run --rm backup now`, poi su una VPS di prova `restore.sh` con i tre archivi.
   Atteso: stessi utenti, gruppi e password; i token emessi prima del ripristino restano validi (stessa chiave).
 
+## 39. Avviso pioggia
+
+Con il meteo acceso e un viaggio nei prossimi giorni in una città dove è prevista pioggia (guardare la previsione
+oraria su open-meteo.com o un'app meteo). Per C-386–C-388 servono due persone, un telefono Android con le notifiche
+del gruppo accese e un giorno di pioggia vero (oppure `Weather__RainProbability` bassa, es. 10, sul server di prova).
+
+- [ ] **C-380 Segno sulla tappa.** Una giornata piovosa con un parco nel pomeriggio e un museo la mattina. Atteso:
+  il parco mostra "Pioggia NN% dalle HH:MM" coerente con la previsione oraria; il museo niente; l'intestazione dice
+  da che ora piove e su quante tappe.
+- [ ] **C-381 All'aperto a mano.** Accendere *All'aperto* su una piazza (categoria "Da vedere") e spegnerlo su un
+  panorama. Atteso: dopo il salvataggio il segno compare sulla piazza e sparisce dal panorama; gli altri
+  partecipanti vedono lo stesso.
+- [ ] **C-382 Orari che cambiano.** Spostare il parco alla mattina (o cambiare l'ora di partenza) in un'ora senza
+  pioggia. Atteso: il segno sparisce subito dopo la modifica.
+- [ ] **C-383 Giornate vicine.** *Giornate vicine senza pioggia*. Atteso: solo giornate entro tre giorni con una
+  previsione asciutta, dalla più vicina; se non ce ne sono il messaggio lo dice.
+- [ ] **C-384 Scambia.** 👥 *Scambia* con una giornata asciutta. Atteso: con tappe a orario fisso l'avviso delle
+  prenotazioni; dopo la conferma tappe, titolo, note e ora di partenza passano all'altra giornata e viceversa,
+  pernottamenti, spostamenti, diario e spese restano alla loro data; l'altra persona vede lo scambio e riceve la
+  notifica delle modifiche. Lo stesso dall'icona ⇄ dell'intestazione, anche senza meteo.
+- [ ] **C-385 Offline e sola lettura.** In modalità aereo: segni e avvisi restano (ultima previsione), *Scambia*
+  spiega che serve la connessione. Con il ruolo "può vedere" nessun pulsante *Scambia*.
+- [ ] **C-386 Notifica la sera prima.** Lasciare il server acceso il giorno prima di una giornata piovosa. Atteso:
+  tra le 18 e le 22 (ora del viaggio) una notifica "Pioggia prevista domani dalle …" per tutti i partecipanti,
+  nell'app e sul telefono; toccandola si apre quella giornata. Nessuna seconda notifica la mattina dopo.
+- [ ] **C-387 Notifica la mattina.** Una giornata la cui pioggia compare solo nella previsione del mattino (o
+  aggiungere un parco la mattina stessa). Atteso: tra le 6 e le 11 "Pioggia prevista oggi dalle …", solo se la
+  pioggia deve ancora arrivare.
+- [ ] **C-388 Niente avvisi inutili.** Giornate solo al chiuso, oppure `WEATHER_ENABLED=false`, oppure
+  `Weather__RainAlerts=false`. Atteso: nessuna notifica di pioggia; con `RainAlerts=false` i segni sulle tappe
+  restano.
+
 ---
 
 ## Esiti
