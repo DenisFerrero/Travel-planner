@@ -17,8 +17,8 @@ controllare dopo la prima installazione con `docker stats` e `df -h`.
 | **Completa** (percorsi, Photon per un paese, Immich) | anche ricerca dei luoghi propria e foto dei viaggi | 4 vCPU, 8 GB RAM, 80 GB disco + foto | 4–8 vCPU, 16 GB RAM, 150 GB SSD + spazio per le foto |
 
 Su tutte serve Linux con Docker Engine e il plugin Compose, amd64 o arm64 (le immagini sono pubblicate per
-entrambe), un dominio con le porte 80 e 443 aperte e un server SMTP per i codici di accesso (vedi
-[Produzione](produzione.md#requisiti)).
+entrambe), un dominio con le porte 80 e 443 aperte e un server SMTP per le email di Authelia (vedi
+[Produzione](produzione.md#requisiti)). Authelia e lldap, sempre attivi, pesano poco: circa 100 MB di RAM in tutto.
 
 !!! tip "Lo spazio su disco"
     Oltre ai servizi servono le immagini Docker (qualche GB), i backup giornalieri del database
@@ -67,6 +67,6 @@ più lentamente; 4 vCPU rendono le ricostruzioni periodiche più rapide e l'app 
 
 ## Sviluppo
 
-Sul computer di sviluppo, con tutto acceso (Postgres, Mailpit, Valhalla, OTP, Immich, API, app web ed emulatore
+Sul computer di sviluppo, con tutto acceso (Postgres, Mailpit, Authelia, lldap, Valhalla, OTP, Immich, API, app web ed emulatore
 Android), servono almeno **16 GB di RAM**; senza percorsi e senza Immich ne bastano 8. Docker con
 ~50 GB liberi per immagini e volumi. Vedi [Ambiente di sviluppo](sviluppo.md).

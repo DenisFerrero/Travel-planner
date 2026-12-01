@@ -28,8 +28,10 @@ Entrambe le immagini sono pubblicate dalla [pipeline](ci-cd.md) su `ghcr.io/deni
 - VPS Linux con Docker Engine e il plugin Compose; 2 GB di RAM bastano senza servizi di percorso. CPU, RAM e
   disco minimi e consigliati, con e senza Valhalla, OpenTripPlanner, Photon e Immich, sono in
   [Requisiti del server](requisiti.md).
-- Un dominio con il record A/AAAA verso la VPS e le porte 80 e 443 aperte.
-- Un server SMTP per i codici di accesso (Brevo, Postmark, Amazon SES…), con SPF e DKIM configurati sul dominio.
+- Un dominio con il record A/AAAA verso la VPS, anche per `auth.<dominio>` e `utenti.<dominio>`, e le porte 80 e
+  443 aperte.
+- Un server SMTP per le email di Authelia (impostare o reimpostare la password: Brevo, Postmark, Amazon SES…), con
+  SPF e DKIM configurati sul dominio.
 
 ## Prima installazione
 
@@ -42,16 +44,22 @@ Entrambe le immagini sono pubblicate dalla [pipeline](ci-cd.md) su `ghcr.io/deni
    cp infra/.env.production.example infra/.env.production
    openssl rand -base64 48   # una volta per JWT_SIGNING_KEY e una per HASH_PEPPER
    ```
-   Nel file: dominio, email per Let's Encrypt, password del database, i due segreti, l'email del primo
-   amministratore e il server SMTP. L'API non parte se manca qualcosa o se sono rimasti i segreti di sviluppo:
+   Nel file: dominio, email per Let's Encrypt, password del database, i due segreti, il server SMTP e il primo
+   amministratore (`FIRST_ADMIN_*`). L'API non parte se manca qualcosa o se sono rimasti i segreti di sviluppo:
    il motivo è nei log.
-3. Avviare:
+3. Preparare l'accesso ([Accesso con Authelia](accesso.md)): segreti e configurazione di Authelia, gruppi e primo
+   amministratore in lldap (chiede la sua password):
+   ```bash
+   infra/scripts/authelia-setup.sh
+   ```
+4. Avviare:
    ```bash
    infra/scripts/deploy.sh                         # scarica le immagini e avvia tutto
    infra/scripts/deploy.sh --routing --geocoding   # anche Valhalla, OpenTripPlanner e Photon
    ```
    Lo script aspetta che `https://<dominio>/health/ready` risponda.
-4. Entrare con l'email dell'amministratore e invitare gli altri dalla pagina **Utenti**.
+5. Entrare con il primo amministratore e creare gli altri utenti in lldap (**Utenti** → **Gestisci utenti**),
+   nel gruppo `travel-planner`.
 
 ## Aggiornamenti automatici
 
@@ -118,8 +126,10 @@ per tenere quella locale usare un tag che non esiste su GHCR (es. `IMAGE_TAG=loc
 | `DOMAIN`, `ACME_EMAIL` | dominio pubblico e contatto per Let's Encrypt |
 | `POSTGRES_*` | database |
 | `JWT_SIGNING_KEY`, `HASH_PEPPER` | segreti dell'API (almeno 32 caratteri, diversi) |
-| `ADMIN_EMAIL` | primo amministratore, creato all'avvio |
-| `SMTP_*` | invio dei codici di accesso |
+| `AUTH_DOMAIN`, `USERS_DOMAIN` | pagina di accesso (Authelia) e gestione utenti (lldap); vuoti = `auth.` e `utenti.` del dominio ([Accesso](accesso.md)) |
+| `OIDC_ACCESS_GROUP`, `OIDC_ADMIN_GROUP`, `LDAP_BASE_DN` | gruppi di lldap di chi entra e degli amministratori |
+| `FIRST_ADMIN_USER`, `FIRST_ADMIN_EMAIL`, `FIRST_ADMIN_NAME` | primo amministratore, creato da `authelia-setup.sh` |
+| `SMTP_*` | email di Authelia (password dimenticata) |
 | `IMAGE_REGISTRY`, `IMAGE_TAG`, `WATCHTOWER_SCHEDULE` | immagini e aggiornamenti |
 | `REGIONS` | zone coperte, file di `infra/regions` ([Mappe e percorsi](mappe-e-percorsi.md#zone-coperte)) |
 | `MAP_BASEMAP_URL`, `MAP_TILE_URL`, `MAP_ATTRIBUTION` | sfondo delle mappe ([Mappe e percorsi](mappe-e-percorsi.md)) |

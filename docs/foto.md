@@ -37,8 +37,9 @@ Le foto sono facoltative: finché non si configurano, la scheda **Foto** non com
    fuori casa.
 2. In Immich creare l'utente di servizio (per esempio `viaggi@example.com`) e, accedendo come lui, una **chiave
    API** in *Impostazioni account → Chiavi API* con i permessi su album, foto e utenti (o tutti i permessi).
-3. Creare in Immich gli account dei partecipanti che vogliono vedere gli album anche lì, con la stessa email
-   usata in Travel Planner.
+3. Attivare l'accesso con Authelia (sezione seguente): ogni partecipante entra in Immich con lo stesso account di
+   Travel Planner e il suo utente Immich nasce al primo accesso, con la stessa email. In alternativa si creano a
+   mano in Immich gli account, con la stessa email usata in Travel Planner.
 4. In `.env.production`:
 
     ```bash
@@ -56,6 +57,33 @@ Le foto sono facoltative: finché non si configurano, la scheda **Foto** non com
 In sviluppo le stesse impostazioni sono `Photos__Enabled`, `Photos__BaseUrl`, `Photos__PublicUrl` e
 `Photos__ApiKey`; Immich di sviluppo si prepara in un passo solo (vedi sotto).
 
+## Accesso a Immich con Authelia
+
+Authelia ([Accesso con Authelia](accesso.md)) ha già un client OpenID Connect per Immich, con gli indirizzi di
+ritorno di `PHOTOS_PUBLIC_URL` (vuoto = `https://foto.<dominio>`) e dell'app mobile. In Immich, come amministratore,
+*Amministrazione → Impostazioni → Autenticazione OAuth*:
+
+| Campo | Valore |
+|---|---|
+| Abilita | sì |
+| Issuer URL | `https://auth.<dominio>` (`AUTH_DOMAIN`) |
+| Client ID | `immich` |
+| Client Secret | il contenuto di `infra/data/authelia/secrets/oidc_client_immich` |
+| Scope | `openid email profile` |
+| Metodo di autenticazione del token (se presente) | `client_secret_post` |
+| Testo del pulsante | per esempio `Accedi con Authelia` |
+| Registrazione automatica | sì: l'utente Immich nasce al primo accesso |
+| Override URI mobile | no (l'app Immich usa `app.immich:///oauth-callback`, già registrato) |
+
+- Un utente Immich che esiste già con **la stessa email** viene collegato al primo accesso: album e foto restano.
+- L'utente di servizio di Travel Planner non serve che entri da Authelia: lavora con la chiave API.
+- Se Immich è raggiungibile solo dalla rete di casa, il server di Immich deve comunque raggiungere `https://auth.<dominio>`.
+- *Accesso con password* nella stessa pagina si può spegnere quando tutti entrano con Authelia (l'amministratore
+  di Immich resta raggiungibile da riga di comando: `immich-admin`).
+- Chi viene tolto dal gruppo o disattivato in lldap non entra più neanche in Immich; Immich non legge i gruppi di
+  Travel Planner, quindi chiunque abbia un account in lldap può entrare in Immich (vede solo le proprie foto e gli
+  album condivisi con lui).
+
 ## Immich in sviluppo
 
 Il compose di sviluppo ha Immich (v3.4.2, senza machine learning) nel profilo `photos`, su
@@ -72,6 +100,12 @@ Immich per ogni email del database di sviluppo (o per quelle passate come argome
 --project backend/src/TravelPlanner.Api`), fuori dal repository. Si può rilanciare: la chiave viene sostituita.
 La password di tutti gli utenti Immich di sviluppo è `travelplanner-dev`. Le foto stanno in
 `infra/data/immich/library`, il database di Immich in un volume Docker (`immich-db`).
+
+Se c'è l'Authelia di sviluppo (`infra/scripts/auth-dev.sh`) lo script attiva anche l'accesso OAuth in Immich
+(passo 4), con issuer `https://host.docker.internal:9091`: è l'indirizzo con cui sia il container di Immich sia il
+browser raggiungono Authelia (Docker Desktop lo aggiunge al file hosts di Windows; il certificato autofirmato è
+fidato dal container con `NODE_EXTRA_CA_CERTS`). Si entra con gli utenti di prova di Authelia, che Immich collega
+per email a quelli creati dallo script.
 
 Per tornare senza foto: `dotnet user-secrets remove Photos:Enabled --project backend/src/TravelPlanner.Api`.
 

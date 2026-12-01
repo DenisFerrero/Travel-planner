@@ -1,22 +1,19 @@
 @host = http://localhost:5147
-@email = mario@example.com
 
 GET {{host}}/health
 
 ###
-# 1. Richiedi il codice: in sviluppo arriva su Mailpit (http://localhost:8025)
-POST {{host}}/api/auth/otp/request
-Content-Type: application/json
-
-{ "email": "{{email}}" }
+# 1. Aprire nel browser (Authelia di sviluppo, infra/scripts/auth-dev.sh): dopo la password si torna su
+#    http://localhost:5147/?login_code=... (la pagina non esiste: basta copiare il codice dall'indirizzo)
+# {{host}}/api/auth/oidc/start?target=web&returnUrl=http://localhost:5147/
 
 ###
-# 2. Verifica il codice ricevuto
+# 2. Scambia il codice monouso (valido 2 minuti) con i token
 # @name login
-POST {{host}}/api/auth/otp/verify
+POST {{host}}/api/auth/oidc/exchange
 Content-Type: application/json
 
-{ "email": "{{email}}", "code": "000000", "device": "http-client" }
+{ "code": "incollare-qui", "device": "http-client" }
 
 ###
 GET {{host}}/api/me

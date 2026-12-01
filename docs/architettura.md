@@ -11,16 +11,19 @@ flowchart TB
   end
   rest --> api
   hub --> api
+  ui -. accesso nel browser .-> authelia
   subgraph Server["API ASP.NET Core (.NET 10)"]
     api[Endpoint e TripHub] --> services[Servizi applicativi]
     services --> ef[EF Core + NetTopologySuite]
     services --> routing[Percorsi: Valhalla, OTP, stime]
     services --> solver[OR-Tools]
-    services --> mail[MailKit]
+    services --> oidc[Client OpenID Connect]
     services --> pdf[QuestPDF]
     services --> files[Allegati su disco]
   end
   ef --> pg[(PostgreSQL + PostGIS)]
+  oidc --> authelia[Authelia]
+  authelia --> lldap[(lldap: utenti e gruppi)]
 ```
 
 ## Repository
@@ -44,6 +47,13 @@ registro (`/api/trips/{id}/changes?since=N`) usato sia dal tempo reale sia dall'
 **Tempo reale.** L'hub SignalR `/hubs/trips` avvisa i partecipanti collegati (`TripChanged`), che ricaricano il
 viaggio, e tiene la presenza (chi guarda quale giornata). I conflitti si riconoscono dalla versione che l'utente
 aveva davanti (`baseVersion`): se nel frattempo un altro ha cambiato lo stesso elemento, la risposta è 409.
+
+**Accesso.** Authelia (con utenti e gruppi in lldap) è il fornitore OpenID Connect di Travel Planner e di Immich.
+L'API è un client confidenziale: flusso Authorization Code con PKCE, state e nonce in `LoginRequest`, verifica
+dell'`id_token` (`OidcClient`), gruppi per accesso e ruolo. Al ritorno rimanda all'app con un codice monouso che
+l'app scambia con i token dell'API: access token JWT di 15 minuti e refresh token a rotazione, gli stessi di prima.
+Così SignalR, offline e sessione in background non dipendono da Authelia; Authelia si ripassa al più tardi ogni
+30 giorni. Dettagli in [Accesso con Authelia](accesso.md).
 
 **Offline.** L'app salva le risposte del server in sembast (file privato su Android, IndexedDB sul web) e,
 senza rete, risponde con quelle. Le modifiche ammesse offline si applicano subito sul dispositivo (con gli stessi
@@ -159,7 +169,7 @@ italiano e tradotti al confine HTTP secondo `Accept-Language`. Vedi [Lingue](lin
 
 | Entità | Contenuto |
 |---|---|
-| `User`, `OtpCode`, `RefreshToken` | account su invito, codici di accesso, sessioni a rotazione |
+| `User`, `LoginRequest`, `RefreshToken` | account (legati all'utente di Authelia), accessi OpenID Connect in corso, sessioni a rotazione |
 | `Place`, `Collection`, `Tag` | luoghi personali (`geography` PostGIS), collezioni e tag |
 | `Trip`, `TripMember` | viaggio, partecipanti con ruolo |
 | `TripDay`, `Stop` | giornate e tappe (copia di nome e coordinate del luogo); la tappa porta anche la tratta per arrivarci: mezzo, alternativa scelta, punti di passaggio |

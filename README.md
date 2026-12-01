@@ -24,16 +24,16 @@ Vedi `infra/README.md` per routing (Valhalla/OTP).
 
 ## Autenticazione
 
-Accesso solo su invito: gli account li crea un amministratore (`/api/admin/users`); il primo amministratore
-si configura con `Auth__BootstrapAdmins__0=<email>` (in sviluppo: `admin@travelplanner.local`) e viene creato all'avvio.
+Accesso con [Authelia](https://www.authelia.com) (OpenID Connect), utenti e gruppi in lldap: vedi
+`docs/accesso.md`. In sviluppo `infra/scripts/auth-dev.sh` prepara Authelia e gli utenti di prova.
 
-Accesso senza password: `POST /api/auth/otp/request` invia un codice di 6 cifre via email solo agli account registrati e attivi
-(in sviluppo su Mailpit, http://localhost:8025),
-`POST /api/auth/otp/verify` restituisce un access token JWT (15 min) e un refresh token a rotazione (60 giorni).
+`GET /api/auth/oidc/start` porta alla pagina di Authelia; al ritorno l'API rimanda all'app con un codice monouso, che
+`POST /api/auth/oidc/exchange` scambia con un access token JWT (15 min) e un refresh token a rotazione (60 giorni).
 I client web passano `"useCookie": true` per ricevere il refresh token in un cookie HttpOnly.
 Esempi in `backend/src/TravelPlanner.Api/TravelPlanner.Api.http`.
 
-In produzione vanno impostati come segreti `Jwt__SigningKey`, `Security__HashPepper` (min. 32 caratteri) e la sezione `Smtp`.
+In produzione vanno impostati come segreti `Jwt__SigningKey`, `Security__HashPepper` (min. 32 caratteri) e la sezione `Oidc`
+(`infra/scripts/authelia-setup.sh`).
 
 ## Luoghi, collezioni e tag
 

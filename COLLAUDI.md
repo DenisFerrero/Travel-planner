@@ -14,13 +14,15 @@ nel messaggio di commit (es. `fix C-31: ...`). Le prove con 👥 richiedono due 
 
 ## 1. Installazione sulla VPS
 
-Prerequisiti: VPS con Docker, dominio con record A/AAAA, porte 80/443 aperte, SMTP con SPF e DKIM.
-Riferimento: [docs/produzione.md](docs/produzione.md).
+Prerequisiti: VPS con Docker, dominio con record A/AAAA (anche `auth.` e `utenti.`), porte 80/443 aperte, SMTP con
+SPF e DKIM. Riferimento: [docs/produzione.md](docs/produzione.md), [docs/accesso.md](docs/accesso.md).
 
 - [ ] **C-01 Prima installazione.** `infra/.env.production` da `.env.production.example` (segreti generati con
-  `openssl rand -base64 48`), poi `infra/scripts/deploy.sh`.
-  Atteso: lo script termina con `/health/ready` raggiungibile; certificato HTTPS valido sul dominio.
-- [ ] **C-02 Configurazione sbagliata.** Lasciare un segreto di sviluppo o togliere `SMTP_HOST` e riavviare l'API.
+  `openssl rand -base64 48`), poi `infra/scripts/authelia-setup.sh` e `infra/scripts/deploy.sh`.
+  Atteso: lo script termina con `/health/ready` raggiungibile; certificati HTTPS validi sul dominio, su `auth.` e
+  su `utenti.`.
+- [ ] **C-02 Configurazione sbagliata.** Lasciare un segreto di sviluppo, o togliere il file del segreto del client
+  (`infra/data/authelia/secrets/oidc_client_travel_planner`), e riavviare l'API.
   Atteso: l'API non parte e nei log c'è il motivo in chiaro. Poi ripristinare.
 - [ ] **C-03 Controlli di salute.** Aprire `/health/live`, `/health/ready`, `/health`.
   Atteso: `Healthy`; `/health` `Degraded` se i servizi di percorso sono spenti, non un errore.
@@ -44,12 +46,17 @@ Riferimento: [docs/android.md](docs/android.md).
 
 ## 3. Accesso e utenti
 
-- [ ] **C-10 Primo amministratore.** Entrare con `ADMIN_EMAIL`. Atteso: codice a 6 cifre via email entro un
-  minuto, non in spam (controllare SPF/DKIM se ci finisce); accesso riuscito.
-- [ ] **C-11 Invito.** Dalla pagina Utenti creare l'account dell'altra persona. 👥 Atteso: riesce ad entrare
-  con la propria email; un'email non invitata non riceve codici e non ottiene informazioni su chi è iscritto.
-- [x] **C-12 Codice sbagliato e scaduto.** Atteso: messaggio chiaro; dopo 5 tentativi o 10 minuti serve un codice
-  nuovo.
+Riferimento: [docs/accesso.md](docs/accesso.md). Le prove di dettaglio su Authelia sono nella sezione 38.
+
+- [ ] **C-10 Primo amministratore.** Entrare con l'utente `FIRST_ADMIN_USER` creato da `authelia-setup.sh` (se la
+  password non è stata data, prima *Password dimenticata?*: email entro un minuto, non in spam). Atteso: accesso
+  riuscito e pagina **Utenti** visibile.
+- [ ] **C-11 Nuovo utente.** In lldap (**Utenti** → **Gestisci utenti**) creare l'altra persona con email, nel
+  gruppo `travel-planner`. 👥 Atteso: imposta la password con *Password dimenticata?*, entra, compare nella pagina
+  **Utenti** e si può aggiungere ai viaggi.
+- [ ] **C-12 Senza gruppo e password sbagliata.** Una persona in lldap fuori dal gruppo, poi una password sbagliata.
+  Atteso: senza gruppo "non è abilitato a Travel Planner"; con la password sbagliata si resta sulla pagina di
+  Authelia, che dopo 5 tentativi blocca per 15 minuti.
 - [ ] **C-13 Sessione.** Chiudere e riaprire browser e app dopo un giorno. Atteso: si resta dentro (cookie
   HttpOnly sul web, archivio sicuro su Android). Uscita dall'account: i dati salvati sul telefono spariscono.
 
@@ -594,6 +601,35 @@ istanza pubblica di Photon, poi (dove indicato) con `NEARBY_OVERPASS_URL` impost
 - [ ] **C-369 Offline.** In modalità aereo aprire *Qui vicino*. Atteso: "Sei offline: la ricerca dei luoghi vicini
   richiede la connessione"; al ritorno della rete la ricerca parte da sola.
 
+## 38. Accesso con Authelia
+
+Riferimento: [docs/accesso.md](docs/accesso.md). Servono la VPS con Authelia e lldap (C-01) e, per C-376–C-377,
+Immich con l'accesso OAuth configurato ([docs/foto.md](docs/foto.md)).
+
+- [ ] **C-370 Web.** Dal browser **Accedi**. Atteso: la scheda passa ad `auth.<dominio>`, dopo la password torna
+  all'app già dentro; nell'indirizzo non resta `login_code`.
+- [ ] **C-371 Android.** Dall'app **Accedi**. Atteso: si apre una scheda del browser sopra l'app, dopo la password
+  si torna nell'app già dentro; chiudendo la scheda senza entrare si resta sul login senza errori.
+- [ ] **C-372 Account esistente.** Un account delle versioni con il codice via email: creare in lldap l'utente
+  con la stessa email ed entrare. Atteso: stessi viaggi, spese e foto di prima; le vecchie sessioni chiedono di
+  entrare di nuovo.
+- [ ] **C-373 Amministratori.** Aggiungere e togliere una persona da `travel-planner-admin`, poi uscire ed
+  entrare. Atteso: la pagina **Utenti** compare e sparisce; la pagina di lldap si apre solo agli amministratori.
+- [ ] **C-374 Blocco immediato.** 👥 Bloccare un account dalla pagina **Utenti** mentre l'altra persona usa l'app.
+  Atteso: entro 15 minuti l'app torna al login; rientrando "bloccato dall'amministratore", anche se è ancora nel
+  gruppo. Riattivato, entra.
+- [ ] **C-375 Tolto dal gruppo.** Togliere una persona dal gruppo in lldap senza bloccarla. Atteso: resta dentro
+  fino al prossimo passaggio da Authelia (al più 30 giorni); entrando di nuovo "non è abilitato".
+- [ ] **C-376 Un solo accesso.** Entrare in Travel Planner, poi aprire Immich (*Apri in Immich*) e scegliere
+  *Accedi con Authelia*. Atteso: in Immich si entra senza rimettere la password; si vedono gli album dei viaggi a
+  cui si partecipa e le proprie foto.
+- [ ] **C-377 App Immich.** Nell'app Immich del telefono, server `https://foto.<dominio>`, accesso OAuth. Atteso:
+  si entra con l'account di Authelia e si torna nell'app Immich.
+- [ ] **C-378 Authelia ferma.** `docker compose ... stop authelia`, poi **Accedi**. Atteso: "Il servizio di
+  accesso non risponde"; chi è già dentro continua a usare l'app. Riaccesa, l'accesso torna.
+- [ ] **C-379 Backup e ripristino.** `run --rm backup now`, poi su una VPS di prova `restore.sh` con i tre archivi.
+  Atteso: stessi utenti, gruppi e password; i token emessi prima del ripristino restano validi (stessa chiave).
+
 ---
 
 ## Esiti
@@ -607,6 +643,7 @@ istanza pubblica di Photon, poi (dove indicato) con `NEARBY_OVERPASS_URL` impost
 | 2026-11-30 | C-34 | corretto | Senza zone configurate in sviluppo nessun avviso (atteso). La giornata con Milano a piedi (stima 36 h) diceva "arrivo 10:32 (giorno dopo)" e il PDF "10:32": ora "dopo 3 giorni" e "10:32 (+3)" (`fix/c-34-arrivo-giorni`). |
 | 2026-11-30 | C-42, C-43, C-50, C-51 | ok | Linee GTT da OTP (alcune con nomi strani come "79/", dai dati GTT); ottimizzazione in 0,8 s a piedi e 2,5 s con i mezzi. |
 | 2026-11-30 | C-62 | ok | Chi può vedere riceve 403 provando a modificare una tappa. |
+| 2026-12-01 | C-370, C-372 (parziali) | ok | Sviluppo, Authelia 4.39 e lldap 0.6 veri, browser simulato da script: `bea` e `amministratore` collegati per email agli account esistenti (ruolo dai gruppi), `ospite` senza gruppo rifiutato, password sbagliata ferma su Authelia, codice monouso rifiutato al secondo uso, `returnUrl` esterno rifiutato. Da ripetere con browser e telefono veri. |
 | 2026-11-30 | C-70, C-71, C-183 | ok | Modalità aereo, app chiusa e riaperta: viaggio, spese e meteo leggibili. |
 | 2026-11-30 | C-80 | corretto | Saldi giusti (60 + 50 CHF × 1,05 + 30, rimborso di 10). Una spesa con categoria inesistente nel JSON dava 500 in sviluppo e 400 vuoto in produzione: ora 400 con il motivo (`fix/c-80-richieste-malformate`). |
 | 2026-11-30 | C-100 | corretto | Con l'app in inglese i giorni del viaggio erano "sab" e le tratte con i mezzi "A piedi", "Bus 11, poi Tram 13" (`fix/c-100-inglese`). Il calendario di Android resta nel formato USA ("Wed, Dec 2", settimana da domenica). |
