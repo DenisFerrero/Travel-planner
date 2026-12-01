@@ -24,6 +24,8 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   salvati, opzione della pagina ricordo, notifica `DiaryAdded` raggruppata) sul ramo `feature/m32-diario`, da unire.
 - M33 widget Android (viaggio di oggi o prossimo, calcolato in Dart e letto dal widget nativo) sul ramo
   `feature/m33-widget`, da unire.
+- M34 tema scuro (Dispositivo/Chiaro/Scuro dall'Account, mappa notturna, pagina ricordo con
+  `prefers-color-scheme`) sul ramo `feature/m34-tema-scuro`, da unire.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
@@ -95,6 +97,11 @@ il getter globale `l10n`. Il server traduce i messaggi italiani in inglese e spa
 - Flutter 3.50: importare `package:material_ui/material_ui.dart` (`flutter/material.dart` è deprecato).
 - Ogni schermata ha golden desktop (1440×900) e mobile (390×844) in `app/test/goldens/`: rigenerarli e
   **guardarli** prima del commit. In CI i golden non girano (generati su Windows).
+- Colori sempre da `AppColors` (`lib/core/theme/app_theme.dart`, palette chiara e scura scelta dal tema attuale)
+  o dal `Theme`, mai colori fissi pensati per il fondo chiaro: per i fondi pieni con testo bianco `inkFill`,
+  `waterFill`, `errorFill`; testo sul sentiero `onTrail`; colori di categorie o scelti dall'utente con
+  `AppColors.adapt`. Le schermate principali hanno anche golden scuri (`goldens/dark_*`). Lo stile scuro della
+  mappa vettoriale si rigenera con `python app/tool/dark_map_theme.py` se cambia quello chiaro.
 - Nuove letture di scontrini: file JSON in `app/test/fixtures/receipts/` (`expected` + `lines` copiate dall'app
   con "Copia il testo letto"); mai foto nel repository.
 - Git:

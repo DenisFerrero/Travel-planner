@@ -90,7 +90,8 @@ void main() {
     expect(find.text('Language'), findsOneWidget);
     expect(saved, ['en']);
 
-    await tester.tap(find.text('Device'));
+    // "Device" c'è anche nel tema, più in basso: il primo è quello della lingua.
+    await tester.tap(find.text('Device').first);
     await tester.pumpAndSettle();
     // Il dispositivo del test è in italiano.
     expect(find.text('Esci'), findsOneWidget);
