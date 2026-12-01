@@ -10,8 +10,6 @@ LoginBrowser createLoginBrowser() => _SameTabLoginBrowser();
 /// Sul web l'accesso avviene nella stessa scheda: Authelia riporta alla pagina dell'app con
 /// `?login_code=...` (o `login_error`), che l'app legge all'avvio e toglie dalla barra degli indirizzi.
 class _SameTabLoginBrowser implements LoginBrowser {
-  static const _parameters = {'login_code', 'login_error'};
-
   @override
   String? get returnUrl => '${Uri.base.origin}${Uri.base.path}';
 
@@ -25,10 +23,8 @@ class _SameTabLoginBrowser implements LoginBrowser {
   @override
   Uri? takePendingReturn() {
     final current = Uri.base;
-    if (!current.queryParameters.keys.any(_parameters.contains)) return null;
-    final rest = {...current.queryParameters}..removeWhere((key, _) => _parameters.contains(key));
-    final clean = current.replace(queryParameters: rest.isEmpty ? null : rest).toString().replaceFirst(RegExp(r'\?(?=#|$)'), '');
-    web.window.history.replaceState(null, '', clean);
+    if (!current.queryParameters.keys.any(loginReturnParameters.contains)) return null;
+    web.window.history.replaceState(null, '', withoutLoginReturn(current).toString());
     return current;
   }
 }

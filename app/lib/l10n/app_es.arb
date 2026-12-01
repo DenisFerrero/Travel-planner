@@ -43,7 +43,7 @@
   "loginTagline": "Lugares, días y rutas en un único plan.",
   "loginTitle": "Iniciar sesión",
   "loginHint": "Entras con tu cuenta de Travel Planner, la misma de las fotos: se abre la página de acceso y luego vuelves aquí.",
-  "loginInviteOnly": "Las cuentas las crea el administrador. Si no tienes una, pide una invitación.",
+  "loginInviteOnly": "Si aún no tienes una cuenta, pide al administrador que la cree.",
   "loginErrorUnauthorized": "Tu cuenta no está habilitada en Travel Planner. Pide al administrador que te añada.",
   "loginErrorExpired": "El acceso ha caducado. Vuelve a intentarlo.",
   "loginErrorDisabled": "El administrador ha bloqueado tu cuenta.",

@@ -16,3 +16,15 @@ abstract class LoginBrowser {
 }
 
 final loginBrowserProvider = Provider<LoginBrowser>((ref) => createLoginBrowser());
+
+/// Parametri con cui Authelia, tramite l'API, riporta all'app web.
+const loginReturnParameters = {'login_code', 'login_error'};
+
+/// [url] senza i parametri del ritorno da Authelia; gli altri e il frammento con la pagina restano.
+/// Si ricompone a mano: `Uri.replace(queryParameters: null)` lascerebbe la query com'era (C-370).
+Uri withoutLoginReturn(Uri url) {
+  final rest = {...url.queryParameters}..removeWhere((key, _) => loginReturnParameters.contains(key));
+  final query = rest.isEmpty ? '' : '?${Uri(queryParameters: rest).query}';
+  final fragment = url.hasFragment ? '#${url.fragment}' : '';
+  return Uri.parse('${url.origin}${url.path}$query$fragment');
+}
