@@ -1,0 +1,14 @@
+# Travel Planner per l'accesso comune (homelab-edge, docs/aggiungere-un-servizio.md): client OpenID Connect di
+# Authelia, gruppi travel-planner e travel-planner-admin in lldap. Lo stesso file lo legge homelab-edge (include in
+# services.toml) e il kit di questo progetto in modalità standalone (EDGE_SERVICES=edge/service.toml).
+# Il gruppo di accesso e quello degli amministratori devono coincidere con Oidc:AccessGroup e Oidc:AdminGroup.
+[services.travel-planner]
+name = "Travel Planner"
+type = "oidc"
+redirect_uris = ["https://{TRAVEL_PLANNER_HOST}/api/auth/oidc/callback"]
+dev_redirect_uris = ["http://localhost:5147/api/auth/oidc/callback"]
+scopes = ["openid", "profile", "email", "groups"]
+token_endpoint_auth_method = "client_secret_basic"
+pkce = true
+# Travel Planner legge gruppi e nome dall'id_token (e decide da sé il ruolo Admin con il gruppo travel-planner-admin).
+id_token_claims = ["groups", "email", "email_verified", "preferred_username", "name"]

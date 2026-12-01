@@ -6241,7 +6241,7 @@ abstract class AppLocalizations {
   /// No description provided for @statusItem.
   ///
   /// In it, this message translates to:
-  /// **'{key, select, api{API di Travel Planner} database{Database} storage{Spazio per i file} backup{Backup notturno} authelia{Authelia (accesso)} lldap{lldap (utenti e gruppi)} users{Account} valhalla{Percorsi (Valhalla)} otp{Mezzi pubblici (OpenTripPlanner)} photon{Ricerca dei luoghi (Photon)} photonFallback{Ricerca di riserva (Photon)} overpass{Qui vicino (Overpass)} weather{Meteo (Open-Meteo)} exchangeRates{Cambi (BCE)} immich{Foto (Immich)} rainJob{Avvisi di pioggia} folderJob{Cartelle e foto dei viaggi} ratesJob{Scaricamento dei cambi} other{{key}}}'**
+  /// **'{key, select, api{API di Travel Planner} database{Database} storage{Spazio per i file} backup{Backup notturno} accessBackup{Backup dell’accesso} authelia{Authelia (accesso)} lldap{lldap (utenti e gruppi)} users{Account} valhalla{Percorsi (Valhalla)} otp{Mezzi pubblici (OpenTripPlanner)} photon{Ricerca dei luoghi (Photon)} photonFallback{Ricerca di riserva (Photon)} overpass{Qui vicino (Overpass)} weather{Meteo (Open-Meteo)} exchangeRates{Cambi (BCE)} immich{Foto (Immich)} rainJob{Avvisi di pioggia} folderJob{Cartelle e foto dei viaggi} ratesJob{Scaricamento dei cambi} other{{key}}}'**
   String statusItem(String key);
 
   /// No description provided for @statusState.

@@ -3,10 +3,9 @@
 Ogni notte alle `BACKUP_HOUR` (fuso `TZ`) il servizio `backup` salva in `BACKUP_DIR`:
 
 - il dump del database, `db-AAAAMMGG-hhmmss.dump`;
-- l'archivio degli allegati, `attachments-AAAAMMGG-hhmmss.tar.gz`;
-- l'archivio di Authelia e lldap, `authelia-AAAAMMGG-hhmmss.tar.gz`: utenti, gruppi e password cifrate (lldap),
-  sessioni di Authelia e i segreti, compresa la chiave che cifra il database di Authelia e quella che firma i token.
-  Contiene segreti: la copia fuori dalla VPS va cifrata (es. `restic`).
+- l'archivio degli allegati, `attachments-AAAAMMGG-hhmmss.tar.gz`.
+
+Authelia e lldap hanno un backup a parte, quello del kit di homelab-edge ([Accesso](#accesso)).
 
 Le [foto](foto.md) non sono in questi archivi: stanno in Immich, che ha il suo backup (vedi
 [Foto con Immich](foto.md#backup)).
@@ -36,22 +35,59 @@ finché non scadono: ripristinando uno di quei backup l'account torna com'era, e
     Un backup sulla stessa macchina non protegge da un guasto del disco o della VPS: copiare la cartella anche
     su uno storage esterno, ad esempio con `rclone` o `restic` da cron.
 
+## Accesso
+
+Utenti, gruppi, password e passkey stanno in lldap e Authelia, che sono del kit di homelab-edge. In
+[standalone](produzione.md#modalita) il servizio `edge-backup` salva ogni notte alle `EDGE_BACKUP_HOUR` in
+`EDGE_BACKUP_DIR` (predefinita `infra/edge/backups`) un archivio `edge-AAAAMMGG-hhmmss.tar.gz` e lo tiene
+`EDGE_BACKUP_KEEP_DAYS` giorni:
+
+- `lldap/users.db`: utenti, gruppi e password cifrate;
+- `authelia/db.sqlite3`: passkey, sessioni, identificativi degli utenti per i servizi;
+- `secrets/`: chiavi e segreti, compresa la chiave che cifra il database di Authelia (senza, il database non si legge
+  più) e quella che firma i token;
+- `authelia/configuration.yml`.
+
+I database si copiano con l'API di SQLite, quindi la copia è coerente anche con i servizi accesi. L'archivio contiene
+segreti: la copia fuori dalla VPS va cifrata (es. `restic`). Dietro homelab-edge il backup è quello di homelab-edge.
+
+L'esito dell'ultimo backup va in `last-backup.json` nella stessa cartella: la pagina
+[Stato del sistema](produzione.md#stato-del-sistema) lo mostra nella voce **Backup dell'accesso** (gruppo Accesso),
+letta da `ACCESS_BACKUP_DIR`; dietro homelab-edge si indica lì la sua cartella dei backup.
+
 ## Backup immediato
 
 ```bash
 docker compose -f infra/docker-compose.yml --env-file infra/.env.production run --rm backup now
+docker compose -f infra/docker-compose.yml --env-file infra/.env.production run --rm edge-backup now   # accesso, standalone
 ```
 
 ## Ripristino
 
 ```bash
-infra/scripts/restore.sh infra/backups/db-20270410-030000.dump infra/backups/attachments-20270410-030000.tar.gz \
-  infra/backups/authelia-20270410-030000.tar.gz
+infra/scripts/restore.sh infra/backups/db-20270410-030000.dump infra/backups/attachments-20270410-030000.tar.gz
 ```
 
-Lo script chiede conferma, ferma l'API, sostituisce database, allegati e Authelia/lldap e la riavvia. Gli archivi
-sono facoltativi (si riconoscono dal nome): senza, si ripristina solo il database. Su una VPS con un altro dominio,
-dopo il ripristino rilanciare `infra/scripts/authelia-setup.sh` e `deploy.sh`.
+Lo script chiede conferma, ferma l'API, sostituisce database e allegati e la riavvia. L'archivio degli allegati è
+facoltativo: senza, si ripristina solo il database.
+
+L'accesso si ripristina con lo script del kit, in standalone:
+
+```bash
+EDGE_ENV_FILE=infra/.env.production EDGE_COMPOSE_FILE=infra/docker-compose.yml \
+  infra/edge/restore.sh infra/edge/backups/edge-20270410-030000.tar.gz
+```
+
+Ferma Authelia e lldap, sposta i dati attuali in `infra/edge/data/prod.prima-del-ripristino-<data>` (non cancella
+niente), estrae l'archivio, rigenera la configurazione dal `.env.production` attuale e riavvia. Serve anche per
+portare l'accesso da standalone a homelab-edge e viceversa. Su una VPS con un altro dominio, dopo il ripristino
+rilanciare `infra/scripts/authelia-setup.sh` e `deploy.sh` (le passkey vanno registrate di nuovo: sono legate al
+dominio).
+
+Gli archivi `authelia-*.tar.gz` delle versioni fino alla M42 contengono la cartella `authelia/` (`secrets/`,
+`lldap/`, `config/db.sqlite3`): con `tar -xzf <archivio> -C infra/data` tornano in `infra/data/authelia` e
+`infra/scripts/authelia-setup.sh` li sposta nel kit (se `infra/edge/data/prod` non c'è ancora) come in
+un aggiornamento ([Accesso con Authelia](accesso.md#da-una-versione-fino-alla-m42)).
 
 Se si ripristina un backup fatto con una versione precedente dell'app, fissare prima `IMAGE_TAG` a quella
 versione: all'avvio l'API più recente aggiornerebbe di nuovo lo schema.

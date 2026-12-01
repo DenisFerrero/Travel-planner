@@ -13,6 +13,12 @@ public class StatusOptions
     /// <summary>Cartella dei backup notturni montata in sola lettura (es. /backups). Vuota = backup non controllati.</summary>
     public string? BackupDirectory { get; set; }
 
+    /// <summary>
+    /// Cartella dei backup dell'accesso (Authelia e lldap) fatti dal kit di homelab-edge, in sola lettura (es.
+    /// /access-backups). Vuota = non controllati (es. homelab-edge su un altro server).
+    /// </summary>
+    public string? AccessBackupDirectory { get; set; }
+
     /// <summary>Oltre questa età l'ultimo backup è in ritardo (giallo); oltre il doppio è un errore (rosso).</summary>
     public TimeSpan BackupMaxAge { get; set; } = TimeSpan.FromHours(26);
 

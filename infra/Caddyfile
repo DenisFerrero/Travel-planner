@@ -1,17 +1,26 @@
-# Un solo dominio: l'app web e, sotto /api e /hubs, l'API (così niente CORS e cookie di terze parti).
-# Il certificato HTTPS si ottiene e rinnova da solo (Let's Encrypt): il DNS del dominio deve puntare alla VPS.
+# Server interno dell'app web, dietro Traefik (kit di homelab-edge, infra/edge): Traefik riceve l'HTTPS del dominio
+# (certificato, HSTS e intestazioni di sicurezza comuni) e passa qui in HTTP sulla rete edge. Un solo dominio: l'app
+# web e, sotto /api e /hubs, l'API (così niente CORS e cookie di terze parti).
 {
-	email {$ACME_EMAIL}
+	# Niente certificati qui: li ottiene Traefik.
+	auto_https off
+	servers {
+		# Le richieste arrivano da Traefik (rete Docker): il suo X-Forwarded-For porta l'IP vero del client, che
+		# Caddy passa all'API (limiti sulle richieste di accesso).
+		trusted_proxies static private_ranges
+		client_ip_headers X-Forwarded-For
+	}
 }
 
-{$DOMAIN} {
+:80 {
 	encode zstd gzip
 
 	# /r/* sono le pagine ricordo dei viaggi, generate dall'API.
 	@api path /api/* /hubs/* /health /health/* /r/*
 	handle @api {
-		# SignalR usa WebSocket: Caddy li inoltra senza configurazione aggiuntiva.
-		reverse_proxy api:8080
+		# SignalR usa WebSocket: Caddy li inoltra senza configurazione aggiuntiva. Nome proprio dell'API sulla rete
+		# del progetto (alias nel compose), per non confondersi con servizi "api" di altri progetti sulla rete edge.
+		reverse_proxy travel-planner-api:8080
 	}
 
 	# Basemap PMTiles: l'app ne legge solo i pezzi che servono (richieste "Range", gestite da file_server).
@@ -32,50 +41,12 @@
 	@entry path / /index.html /flutter_service_worker.js /flutter_bootstrap.js /version.json
 	header @entry Cache-Control "no-cache"
 
+	# HSTS, nosniff e Referrer-Policy li aggiunge Traefik (security-headers@file): qui solo quelle dell'app.
 	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		X-Content-Type-Options "nosniff"
-		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(self)"
 		-Server
 	}
 
-	log {
-		output stdout
-		format json
-	}
-}
-
-# Pagina di accesso di Authelia (OpenID Connect per Travel Planner e Immich). Anche il suo certificato si ottiene
-# da solo: il DNS di AUTH_DOMAIN deve puntare alla VPS come quello del dominio principale.
-{$AUTH_DOMAIN} {
-	encode zstd gzip
-	reverse_proxy authelia:9091
-	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		X-Content-Type-Options "nosniff"
-		-Server
-	}
-	log {
-		output stdout
-		format json
-	}
-}
-
-# Gestione di utenti e gruppi (lldap): prima Authelia, che la apre solo al gruppo degli amministratori, poi
-# l'accesso proprio di lldap (utente "admin", password in infra/data/authelia/secrets/lldap_admin_password).
-{$USERS_DOMAIN} {
-	encode zstd gzip
-	forward_auth authelia:9091 {
-		uri /api/authz/forward-auth
-		copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
-	}
-	reverse_proxy lldap:17170
-	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		X-Content-Type-Options "nosniff"
-		-Server
-	}
 	log {
 		output stdout
 		format json

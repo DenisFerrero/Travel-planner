@@ -9,7 +9,7 @@ public static class OidcRegistration
 {
     public static IServiceCollection AddOidcClient(this IServiceCollection services, IConfiguration configuration, string contentRoot)
     {
-        // Percorsi relativi (sviluppo: infra/data/authelia-dev/secrets) rispetto alla cartella del progetto.
+        // Percorsi relativi (sviluppo: infra/edge/data/dev/secrets) rispetto alla cartella del progetto.
         services.PostConfigure<OidcOptions>(o =>
         {
             o.ClientSecretFile = Absolute(o.ClientSecretFile, contentRoot);

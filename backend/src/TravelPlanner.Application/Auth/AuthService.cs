@@ -88,8 +88,10 @@ public class AuthService(
         if (claimed == 0)
             return Redirect(request, error: LoginError.Expired);
 
+        // "access_denied": Authelia non fa entrare chi non è nel gruppo del servizio (regola di accesso del kit). Il
+        // consenso è implicito, quindi non c'è un "annulla" della persona che arrivi così.
         if (!string.IsNullOrEmpty(error))
-            return Redirect(request, error: error == "access_denied" ? LoginError.Cancelled : LoginError.Failed);
+            return Redirect(request, error: error == "access_denied" ? LoginError.Unauthorized : LoginError.Failed);
         if (string.IsNullOrEmpty(code))
             return Redirect(request, error: LoginError.Failed);
 
