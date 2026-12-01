@@ -25,7 +25,7 @@ public class TripFolderWorker(IServiceScopeFactory scopes, TripFolderQueue queue
 
             using var wait = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
             wait.CancelAfter(nextFull - DateTimeOffset.UtcNow);
-            (Guid TripId, bool Check) item;
+            (Guid TripId, int Check) item;
             try
             {
                 item = await queue.DequeueAsync(wait.Token);

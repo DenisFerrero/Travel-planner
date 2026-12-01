@@ -81,6 +81,9 @@ public interface IPhotoLibrary
 
     Task SetDescriptionAsync(string photoId, string description, CancellationToken ct = default);
 
+    /// <summary>Posizione della foto (quella della tappa, per una foto senza GPS che Immich ha perso).</summary>
+    Task SetLocationAsync(string photoId, double latitude, double longitude, CancellationToken ct = default);
+
     /// <summary>Aggiunge i tag (gerarchici con "/", creati se mancano).</summary>
     Task TagAsync(string photoId, IReadOnlyCollection<string> tags, CancellationToken ct = default);
 
@@ -249,8 +252,8 @@ public class PhotoService(
                 PhotoMetadata.Xmp(context, details), PhotoMetadata.ImmichMetadata(context), ct);
             var photo = await RememberAsync(trip.Id, upload.Id, userId, placement, ct);
             if (upload.Duplicate)
-                // Immich l'aveva già e non legge il file XMP nuovo: descrizione e tag via API.
-                await ApplyAsync(photo, details, null, false, ct);
+                // Immich l'aveva già e non legge il file XMP nuovo: descrizione e tag via API (il resto ai ricontrolli).
+                await ApplyAsync(photo, details, ct);
             else
                 // Arrivano con il file XMP. Metterli anche via API farebbe rileggere i metadati mentre Immich legge
                 // quelli del caricamento, e due letture insieme in Immich 3.4 possono perderli.
@@ -290,50 +293,58 @@ public class PhotoService(
             await library.RenameAlbumAsync(albumId, folder, ct);
             if (previous is null)
                 await AdoptAsync(trip, albumId, ct);
-            // I tag del nome di prima (con tutti quelli sotto) si eliminano prima di mettere i nuovi: eliminare un tag
-            // non riscrive i file XMP, così ogni foto ha una sola riscrittura per descrizione e tag nuovi.
-            if (previous is not null)
-                await library.DeleteTagsAsync([PhotoMetadata.TripTag(previous)], ct);
         }
 
         var photos = await db.TripPhotos.AsNoTracking().Where(p => p.TripId == tripId).ToListAsync(ct);
         var changed = false;
-        if (photos.Count > 0)
-        {
-            // Com'è davvero in Immich: due letture dei metadati insieme mentre Immich sposta il file (es. dopo una
-            // modifica di descrizione e una dei tag) possono perdere quello che Travel Planner ha messo, e anche la
-            // data dello scatto finché i metadati non si rileggono.
-            var actual = (await library.ListAsync(albumId, ct)).ToDictionary(p => p.Id);
-            var tagged = await library.TaggedAsync(albumId, PhotoMetadata.TripTag(folder), ct);
-            var unchanged = new List<string>();
-            foreach (var photo in photos)
-            {
-                // Tolta dall'album o eliminata in Immich: non si tocca.
-                if (!actual.TryGetValue(photo.AssetId, out var current))
-                    continue;
-                // Si rimette quello che è sparito; una descrizione scritta a mano in Immich invece resta.
-                if (!string.IsNullOrEmpty(photo.AppliedDescription) && string.IsNullOrEmpty(current.Description))
-                    photo.AppliedDescription = null;
-                if (photo.AppliedTags is not null && !tagged.Contains(photo.AssetId))
-                    photo.AppliedTags = null;
-                var placement = new Placement(photo.DayId, photo.StopId, photo.LocationDerived ? Derived.Marker : null);
-                // Con l'album rinominato Immich sposta i file: una sola modifica per foto (i tag), la descrizione al
-                // ricontrollo, quando il file è già al suo posto.
-                if (await ApplyAsync(photo, PhotoMetadata.Details(Context(trip, placement, photo.UploadedByUserId)), renamed ? previous : null, renamed, ct))
-                    changed = true;
-                else
-                    unchanged.Add(photo.AssetId);
-            }
-
-            // Dopo una modifica di descrizione o tag Immich rilegge da sé i metadati e sposta il file nella cartella
-            // dell'album; chiederlo di nuovo farebbe un'altra lettura insieme. Solo le foto senza modifiche ne hanno
-            // bisogno.
-            if (renamed && unchanged.Count > 0)
-                await library.RefreshAsync(unchanged, ct);
-        }
-        // Per ultimo: se il giro si interrompe, il successivo lo rifà tutto.
         if (renamed)
+        {
+            // Con l'album rinominato Immich sposta i file alla prossima lettura dei metadati di ogni foto, e ogni
+            // modifica (anche eliminare un tag) ne fa una. Due letture insieme durante lo spostamento perdono
+            // descrizione, tag e perfino la data dello scatto: in questo giro una sola per foto. Chi ha i tag del nome
+            // di prima la fa con la loro eliminazione, le altre con una rilettura; descrizione e tag nuovi al
+            // ricontrollo, con i file già al loro posto.
+            var hadPrevious = previous is null
+                ? new HashSet<string>()
+                : await library.TaggedAsync(albumId, PhotoMetadata.TripTag(previous), ct);
+            if (previous is not null)
+                await library.DeleteTagsAsync([PhotoMetadata.TripTag(previous)], ct);
+            var inAlbum = (await library.ListAsync(albumId, ct)).Select(p => p.Id).ToHashSet();
+            var others = photos.Select(p => p.AssetId).Where(id => inAlbum.Contains(id) && !hadPrevious.Contains(id)).ToList();
+            if (others.Count > 0)
+                await library.RefreshAsync(others, ct);
+            changed = photos.Any(p => inAlbum.Contains(p.AssetId));
+            // Per ultimo: se il giro si interrompe, il successivo lo rifà tutto.
             await db.Trips.Where(t => t.Id == tripId).ExecuteUpdateAsync(s => s.SetProperty(t => t.PhotoAlbumName, folder), ct);
+            return changed;
+        }
+
+        if (photos.Count == 0)
+            return false;
+        // Com'è davvero in Immich, che può aver perso quello che Travel Planner ha messo (vedi sopra).
+        var actual = (await library.ListAsync(albumId, ct)).ToDictionary(p => p.Id);
+        var tagged = await library.TaggedAsync(albumId, PhotoMetadata.TripTag(folder), ct);
+        foreach (var photo in photos)
+        {
+            // Tolta dall'album o eliminata in Immich: non si tocca.
+            if (!actual.TryGetValue(photo.AssetId, out var current))
+                continue;
+            // Si rimette quello che è sparito; una descrizione scritta a mano in Immich invece resta.
+            if (!string.IsNullOrEmpty(photo.AppliedDescription) && string.IsNullOrEmpty(current.Description))
+                photo.AppliedDescription = null;
+            if (photo.AppliedTags is not null && !tagged.Contains(photo.AssetId))
+                photo.AppliedTags = null;
+            var placement = new Placement(photo.DayId, photo.StopId, photo.LocationDerived ? Derived.Marker : null);
+            if (await ApplyAsync(photo, PhotoMetadata.Details(Context(trip, placement, photo.UploadedByUserId)), ct))
+                changed = true;
+            // Ultima, anche lei da sola nel giro: la posizione della tappa, se Immich ha perso quella ricavata.
+            else if (photo.LocationDerived && current.Latitude is null
+                && trip.Days.SelectMany(d => d.Stops).FirstOrDefault(s => s.Id == photo.StopId) is { } stop)
+            {
+                await library.SetLocationAsync(photo.AssetId, stop.Location.Y, stop.Location.X, ct);
+                changed = true;
+            }
+        }
         return changed;
     }
 
@@ -492,31 +503,34 @@ public class PhotoService(
     }
 
     /// <summary>
-    /// Descrizione e tag in Immich, solo quelli cambiati dall'ultima volta (ogni modifica fa riscrivere il file XMP e
-    /// rileggere i metadati); restituisce se ha cambiato qualcosa. I tag che non valgono più si tolgono dalla foto,
-    /// tranne quelli sotto la cartella di prima del viaggio (<paramref name="previousFolder"/>), già eliminati da
-    /// <see cref="SyncAsync"/> in un colpo solo. Con <paramref name="tagsOnly"/> la descrizione aspetta il giro dopo.
+    /// Descrizione e tag in Immich, una modifica per giro: ognuna fa riscrivere il file XMP e rileggere i metadati, e
+    /// due letture insieme in Immich 3.4 possono perdere descrizione, tag e data dello scatto. Prima i tag che mancano,
+    /// poi quelli che non valgono più (uno alla volta; se esistono ancora: quelli del nome di prima del viaggio li ha
+    /// già eliminati <see cref="SyncAsync"/>), poi la descrizione; il resto ai ricontrolli. Restituisce se ha cambiato
+    /// qualcosa.
     /// </summary>
-    private async Task<bool> ApplyAsync(TripPhoto photo, PhotoDetails details, string? previousFolder, bool tagsOnly, CancellationToken ct)
+    private async Task<bool> ApplyAsync(TripPhoto photo, PhotoDetails details, CancellationToken ct)
     {
-        var tags = string.Join('\n', details.Tags);
-        var description = tagsOnly ? photo.AppliedDescription : details.Description;
-        if (photo.AppliedDescription == description && photo.AppliedTags == tags)
-            return false;
-        if (photo.AppliedDescription != description)
-            await library.SetDescriptionAsync(photo.AssetId, details.Description, ct);
-        if (photo.AppliedTags != tags)
+        var applied = photo.AppliedTags?.Split('\n').ToList() ?? [];
+        if (details.Tags.Except(applied).ToList() is { Count: > 0 } missing)
         {
-            var gone = previousFolder is null ? null : PhotoMetadata.TripTag(previousFolder);
-            var previous = photo.AppliedTags?.Split('\n') ?? [];
-            var removed = previous.Except(details.Tags)
-                .Where(t => gone is null || (t != gone && !t.StartsWith(gone + "/", StringComparison.Ordinal))).ToList();
-            if (removed.Count > 0)
-                await library.UntagAsync(photo.AssetId, removed, ct);
-            await library.TagAsync(photo.AssetId, details.Tags, ct);
+            await library.TagAsync(photo.AssetId, missing, ct);
+            await RememberAppliedAsync(photo, photo.AppliedDescription, string.Join('\n', applied.Concat(missing)), ct);
+            return true;
         }
-        await RememberAppliedAsync(photo, description, tags, ct);
-        return true;
+        if (applied.Except(details.Tags).FirstOrDefault() is { } stale)
+        {
+            await library.UntagAsync(photo.AssetId, [stale], ct);
+            await RememberAppliedAsync(photo, photo.AppliedDescription, string.Join('\n', applied.Where(t => t != stale)), ct);
+            return true;
+        }
+        if (photo.AppliedDescription != details.Description)
+        {
+            await library.SetDescriptionAsync(photo.AssetId, details.Description, ct);
+            await RememberAppliedAsync(photo, details.Description, photo.AppliedTags ?? "", ct);
+            return true;
+        }
+        return false;
     }
 
     private async Task RememberAppliedAsync(TripPhoto photo, string? description, string tags, CancellationToken ct)
