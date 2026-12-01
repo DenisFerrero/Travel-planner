@@ -38,7 +38,8 @@ chiave:
   tradotto anche lui.
 - Un messaggio senza traduzione arriva in italiano: aggiungendo un messaggio nel codice va aggiunto a entrambi i
   dizionari (un test controlla che abbiano le stesse chiavi).
-- L'email con il codice di accesso e i file esportati (PDF, calendario) sono nella lingua della richiesta.
+- I file esportati (PDF, calendario) sono nella lingua della richiesta. La pagina di accesso di Authelia segue la
+  lingua del browser.
 - La ricerca dei luoghi chiede a Photon i nomi nella stessa lingua; l'istanza in `infra/photon` importa italiano,
   inglese e spagnolo (`PHOTON_LANGUAGES`), e se una lingua non c'è si riprova senza.
 
@@ -48,5 +49,5 @@ chiave:
 2. In `lib/core/l10n.dart`: `supportedLocales` e `AppLanguage` (con `nativeName`); in `lib/core/formatting.dart`
    i nomi di giorni e mesi.
 3. Sul server: `Localization/messages.xx.json`, `MessageTranslator.Languages`, `LocalizationSetup.Languages`,
-   `UserProfileService.SupportedLocales`, i testi di `OtpEmail` ed `ExportTexts`.
+   `UserProfileService.SupportedLocales` ed `ExportTexts`.
 4. Golden della lingua in `goldens_test.dart` e `PHOTON_LANGUAGES`.

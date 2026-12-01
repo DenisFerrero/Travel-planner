@@ -103,21 +103,17 @@ void main() {
   const sizes = {'desktop': desktopSize, 'mobile': mobileSize};
 
   for (final MapEntry(key: name, value: size) in sizes.entries) {
-    goldenTest('login email - $name', (tester) async {
+    goldenTest('login - $name', (tester) async {
       await pumpApp(tester, size: size);
-      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/login_email_$name.png'));
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/login_$name.png'));
     });
 
-    goldenTest('login codice con errore - $name', (tester) async {
-      await pumpApp(tester, size: size);
-      await tester.enterText(find.byKey(const Key('email-field')), 'giulia@example.com');
-      await tester.tap(find.text('Invia codice'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const Key('code-field')), '111111');
+    goldenTest('login con errore - $name', (tester) async {
+      await pumpApp(tester, size: size, loginBrowser: FakeLoginBrowser(back: Uri.parse('travelplanner://auth?login_error=unauthorized')));
+      await tester.tap(find.byKey(const Key('login-button')));
       await tester.pumpAndSettle();
 
-      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/login_code_error_$name.png'));
-      await unmountApp(tester);
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/login_error_$name.png'));
     });
 
     goldenTest('viaggi - $name', (tester) async {
@@ -800,15 +796,6 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/admin_users_$name.png'));
     });
 
-    goldenTest('aggiungi utente - $name', (tester) async {
-      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
-      await tester.tap(find.text('Utenti'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Aggiungi utente').evaluate().isNotEmpty ? find.byTooltip('Aggiungi utente') : find.text('Aggiungi utente'));
-      await tester.pumpAndSettle();
-      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/add_user_$name.png'));
-    });
-
     goldenTest('account - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
       await tester.tap(find.text('Account'));
@@ -832,9 +819,9 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/account_device_$name.png'));
     });
     // In inglese: dispositivo in inglese, stessi dati.
-    goldenTest('login email inglese - $name', (tester) async {
+    goldenTest('login inglese - $name', (tester) async {
       await pumpApp(tester, size: size, locale: const Locale('en'));
-      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/en_login_email_$name.png'));
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/en_login_$name.png'));
     });
 
     goldenTest('viaggi inglese - $name', (tester) async {
@@ -860,9 +847,9 @@ void main() {
     });
 
     // In spagnolo: dispositivo in spagnolo, stessi dati.
-    goldenTest('login email spagnolo - $name', (tester) async {
+    goldenTest('login spagnolo - $name', (tester) async {
       await pumpApp(tester, size: size, locale: const Locale('es'));
-      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/es_login_email_$name.png'));
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/es_login_$name.png'));
     });
 
     goldenTest('giornata spagnolo - $name', (tester) async {
@@ -907,9 +894,9 @@ void main() {
 
     // Tema scuro: dispositivo in tema scuro, stessi dati.
     const dark = Brightness.dark;
-    goldenTest('login email scuro - $name', (tester) async {
+    goldenTest('login scuro - $name', (tester) async {
       await pumpApp(tester, size: size, brightness: dark);
-      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_login_email_$name.png'));
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_login_$name.png'));
     });
 
     goldenTest('viaggi scuro - $name', (tester) async {

@@ -2,7 +2,8 @@
 
 Pianificatore di viaggi per un gruppo di amici: luoghi salvati, viaggi divisi in giornate con tappe, tratte a
 piedi/bici/auto/mezzi pubblici, ottimizzazione dell'ordine, modifiche insieme in tempo reale, uso offline su
-Android, spese con saldi, documenti e spese lette dagli scontrini. Accesso solo su invito.
+Android, spese con saldi, documenti e spese lette dagli scontrini. Accesso con Authelia (account in lldap, lo stesso
+di Immich).
 
 La documentazione per gli utenti e per chi installa è in `docs/` (sito su GitHub Pages): leggere lì prima di
 cambiare comportamenti già descritti, e aggiornarla insieme al codice.
@@ -18,6 +19,8 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   stati", M33 widget Android, M34 tema scuro.
 - M35 "Cosa c'è qui vicino" sul ramo `feature/m35-vicino`, da unire in `main` (Photon con filtro sui tag, Overpass
   facoltativa con `Nearby:OverpassUrl`; posizione del telefono letta una volta, con `geolocator`).
+- M36 "Accesso con Authelia" sul ramo `feature/m36-authelia` (nato da M35), da unire in `main`: OpenID Connect con
+  Authelia e lldap, accesso con codice email rimosso. Vedi `docs/accesso.md`.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
@@ -28,13 +31,19 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 |---|---|
 | `app/` | Flutter 3.50.1, web e Android (niente iOS). `lib/core` (api Dio, offline, mappe, tema, l10n), `lib/features/{auth,admin,home,places,trips}` |
 | `app/lib/features/trips/receipts/` | lettura scontrini: `receipt_parser.dart` (Dart puro), scanner ML Kit (`_io`) / non disponibile (`_web`) |
-| `backend/` | .NET 10: `TravelPlanner.Api` (endpoint minimal API, SignalR, auth), `.Application`, `.Domain`, `.Infrastructure` (EF Core + Npgsql + NetTopologySuite, Valhalla/OTP/Photon, OR-Tools, MailKit, QuestPDF) |
+| `backend/` | .NET 10: `TravelPlanner.Api` (endpoint minimal API, SignalR, auth), `.Application`, `.Domain`, `.Infrastructure` (EF Core + Npgsql + NetTopologySuite, Valhalla/OTP/Photon, OR-Tools, QuestPDF); client OpenID Connect in `Api/Auth` |
 | `backend/tests/TravelPlanner.Tests` | integration test con Postgres/PostGIS in Testcontainers |
-| `infra/` | compose di produzione e sviluppo, Caddyfile, `regions/*.env`, `photon/`, `scripts/` (deploy, restore, build-region, build-basemap, build-geocoding) |
+| `infra/` | compose di produzione e sviluppo, Caddyfile, `authelia/` (modello di configurazione), `regions/*.env`, `photon/`, `scripts/` (deploy, restore, authelia-setup, auth-dev, build-region, build-basemap, build-geocoding) |
 | `docs/` | sito Zensical (`mkdocs.yml`); `docs/prepare.py` copia golden e font prima della build |
 | `.github/workflows/` | `app`, `backend` (rami), `images` (main e tag → GHCR), `docs` (Pages) |
 
 Scelte da rispettare:
+- Accesso **solo con Authelia** (OpenID Connect, codice + PKCE), utenti e gruppi in **lldap**, nessun accesso di
+  riserva. L'API fa da client confidenziale e poi emette **i propri token** come prima (access JWT + refresh a
+  rotazione); all'app arriva solo un codice monouso da scambiare. Gruppo `travel-planner` per entrare,
+  `travel-planner-admin` per il ruolo Admin (ricalcolato a ogni accesso); account legato al `sub`, la prima volta
+  per email. Togliere l'accesso: blocco immediato dalla pagina Utenti, altrimenti vale al più tardi dopo
+  `Auth:ReauthenticateAfter` (30 giorni). Nei test Authelia è `FakeOidcProvider`.
 - Servizi di percorso e ricerca (Valhalla, OpenTripPlanner, Photon) **facoltativi**: senza, l'API stima le tratte
   e usa l'istanza Photon di riserva. Le zone coperte arrivano da `GET /api/regions`.
 - Offline con **sembast** (JSON) e un intercettore Dio con cache e coda; i file grandi (mappe offline, foto in coda)
@@ -61,7 +70,8 @@ Flutter è in `~/flutter/bin`, non nel PATH di Git Bash: `export PATH="$PATH:$HO
 
 ```bash
 # sviluppo
-docker compose -f infra/docker-compose.dev.yml --env-file infra/.env up -d   # Postgres/PostGIS, Mailpit (:8025)
+docker compose -f infra/docker-compose.dev.yml --env-file infra/.env up -d   # Postgres/PostGIS, Mailpit (:8025), lldap, Authelia
+infra/scripts/auth-dev.sh            # Authelia su https://127.0.0.1:9091, utenti amministratore/bea/ospite, password travelplanner-dev
 dotnet run --project backend/src/TravelPlanner.Api                          # http://localhost:5147
 cd app && flutter run -d chrome
 # foto: Immich (:2283) nel profilo photos; lo script attiva le foto nei segreti utente dell'API
@@ -118,5 +128,12 @@ il getter globale `l10n`. Il server traduce i messaggi italiani in inglese e spa
 - Su Android le foto si scelgono con il canale nativo `travel_planner/media` (`MainActivity.kt`): con
   `ACCESS_MEDIA_LOCATION` legge l'originale con il GPS. Il picker di sistema di Android 14+ (Photo Picker) lo
   conserva; `file_picker` invece no.
+- Authelia di sviluppo: dominio del cookie `127.0.0.1` (non accetta `localhost`), HTTPS con certificato
+  autofirmato generato da `auth-dev.sh` (l'API si fida solo di quello, `Oidc:BackchannelCertificatePath`; il
+  browser va fatto accettare una volta). Immich nel container la raggiunge come `host.docker.internal:9091`
+  (secondo cookie e SAN del certificato). In lldap l'identificativo `admin` è l'utente interno.
+- Authelia risponde 303 (non 302) alla richiesta di autorizzazione; nei test con il browser simulato accettare
+  entrambi.
+- Heredoc in Bash: anche `\\` diventa `\` (rompe Python e Dart): usare Write.
 - Emulatore Android: `infra/scripts/android-emulator.sh`. `sdkmanager` ora delega alla CLI `android sdk`, che
   vuole i pacchetti con `/` (`system-images/android-35/...`); gli AVD si scrivono a mano (lo fa lo script).

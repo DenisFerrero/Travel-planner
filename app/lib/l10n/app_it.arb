@@ -201,35 +201,29 @@
   },
   "formerMember": "Ex partecipante",
   "loginTagline": "Luoghi, giornate e percorsi in un unico piano.",
-  "loginInvalidEmail": "Inserisci un indirizzo email valido, ad esempio nome@esempio.it.",
-  "loginCodeLength": "Il codice è composto da 6 cifre.",
   "loginTitle": "Accedi",
-  "loginCheckMail": "Controlla la posta",
-  "loginEmailHint": "Inserisci l'email del tuo account: ti invieremo un codice di accesso.",
-  "loginCodeHint": "Se {email} è registrata, riceverai un codice di 6 cifre. Il codice scade tra 10 minuti.",
-  "@loginCodeHint": {
+  "loginHint": "Entri con il tuo account di Travel Planner, lo stesso delle foto: si apre la pagina di accesso e poi torni qui.",
+  "loginInviteOnly": "Gli account sono creati dall'amministratore. Se non ne hai uno, chiedi un invito.",
+  "loginErrorUnauthorized": "Il tuo account non è abilitato a Travel Planner. Chiedi all'amministratore di aggiungerti.",
+  "loginErrorExpired": "L'accesso è scaduto. Riprova.",
+  "loginErrorDisabled": "Il tuo account è stato bloccato dall'amministratore.",
+  "loginErrorUnavailable": "Il servizio di accesso non risponde. Riprova tra qualche minuto.",
+  "loginErrorFailed": "Accesso non riuscito. Riprova.",
+  "loginErrorNetwork": "Server non raggiungibile. Controlla la connessione e riprova.",
+  "fieldEmail": "Email",
+  "adminNever": "Mai",
+  "adminManageUsers": "Gestisci utenti",
+  "adminUsersHint": "Utenti e gruppi si gestiscono nella pagina degli utenti: chi è nel gruppo «{access}» può entrare, chi è in «{admin}» è amministratore. Un account compare qui dopo il primo accesso. Bloccandolo qui le sue sessioni si chiudono subito.",
+  "@adminUsersHint": {
     "placeholders": {
-      "email": {
+      "access": {
+        "type": "String"
+      },
+      "admin": {
         "type": "String"
       }
     }
   },
-  "fieldEmail": "Email",
-  "loginCodeField": "Codice",
-  "loginSendCode": "Invia codice",
-  "loginInviteOnly": "Gli account sono creati dall'amministratore. Se non ne hai uno, chiedi un invito.",
-  "loginResendIn": "Nuovo codice tra {seconds} s",
-  "@loginResendIn": {
-    "placeholders": {
-      "seconds": {
-        "type": "int"
-      }
-    }
-  },
-  "loginResend": "Invia un nuovo codice",
-  "loginOtherEmail": "Usa un'altra email",
-  "adminNever": "Mai",
-  "adminAddUser": "Aggiungi utente",
   "fieldName": "Nome",
   "fieldRole": "Ruolo",
   "adminLastLogin": "Ultimo accesso",
@@ -244,9 +238,6 @@
   "adminActive": "Attivo",
   "roleUser": "Utente",
   "roleAdmin": "Amministratore",
-  "adminAddUserHint": "La persona potrà accedere con questa email ricevendo un codice.",
-  "fieldNameOptional": "Nome (facoltativo)",
-  "adminCanManage": "Può aggiungere e disattivare utenti.",
   "accountLogoutPendingTitle": "Uscire senza inviare le modifiche?",
   "accountLogoutPending": "{count, plural, =1{C’è una modifica fatta offline non ancora inviata: uscendo andrà persa. Torna online per inviarla.} other{Ci sono {count} modifiche fatte offline non ancora inviate: uscendo andranno perse. Torna online per inviarle.}}",
   "@accountLogoutPending": {

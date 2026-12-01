@@ -11,7 +11,6 @@ using TravelPlanner.Api.Realtime;
 using TravelPlanner.Application;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Realtime;
-using TravelPlanner.Application.Users;
 using TravelPlanner.Infrastructure;
 using TravelPlanner.Infrastructure.Persistence;
 
@@ -41,6 +40,7 @@ builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptio
 builder.Services.Configure<BasemapOptions>(builder.Configuration.GetSection(BasemapOptions.SectionName));
 builder.Services.Configure<RegionOptions>(builder.Configuration.GetSection(RegionOptions.SectionName));
 builder.Services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
+builder.Services.AddOidcClient(builder.Configuration, builder.Environment.ContentRootPath);
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -89,11 +89,10 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
-using (var scope = app.Services.CreateScope())
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {
-    if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
-        await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
-    await scope.ServiceProvider.GetRequiredService<UserAdminService>().EnsureBootstrapAdminsAsync();
+    using var scope = app.Services.CreateScope();
+    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
 }
 
 if (app.Environment.IsDevelopment())

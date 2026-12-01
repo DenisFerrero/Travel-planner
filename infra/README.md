@@ -2,8 +2,14 @@
 
 ```bash
 cp infra/.env.example infra/.env
-docker compose -f infra/docker-compose.dev.yml --env-file infra/.env up -d          # Postgres + Mailpit
+docker compose -f infra/docker-compose.dev.yml --env-file infra/.env up -d          # Postgres, Mailpit, lldap, Authelia
+infra/scripts/auth-dev.sh    # configurazione di Authelia, utenti di prova (password travelplanner-dev)
 ```
+
+Accesso di sviluppo: Authelia su https://127.0.0.1:9091 (certificato autofirmato da accettare una volta nel
+browser), utenti e gruppi in lldap su http://localhost:17170, email di Authelia in Mailpit (http://localhost:8025).
+Utenti di prova: `amministratore` (amministratore), `bea` (utente), `ospite` (senza gruppo: non entra).
+L'API di sviluppo legge il segreto del client e il certificato da `infra/data/authelia-dev/secrets`.
 
 ## Percorsi: Valhalla e OpenTripPlanner (facoltativi)
 
@@ -66,19 +72,26 @@ Su una VPS con Docker: l'immagine `travel-planner-web` (Caddy con HTTPS automati
 serve l'app e, sotto `/api` e `/hubs`, l'API (`travel-planner-api`), tutto sullo stesso dominio. Le due immagini
 le pubblica la pipeline `images` su `ghcr.io/denisferrero/` (amd64 e arm64) e **Watchtower** le aggiorna ogni
 notte alle 4:00. Postgres/PostGIS e gli allegati stanno in volumi Docker; un servizio fa i backup ogni notte alle 3:00.
-Valhalla e OTP restano facoltativi. Guida completa: `docs/produzione.md` (sito GitHub Pages).
+Valhalla e OTP restano facoltativi. L'accesso passa da **Authelia** (OpenID Connect, `auth.<dominio>`) con utenti e
+gruppi in **lldap** (`utenti.<dominio>`), sempre attivi. Guida completa: `docs/produzione.md` e `docs/accesso.md`.
 
 ### Prima installazione
 
-1. Puntare il DNS del dominio (record A/AAAA) sulla VPS e aprire le porte 80 e 443.
+1. Puntare il DNS del dominio e dei sottodomini `auth.` e `utenti.` (record A/AAAA) sulla VPS e aprire le porte
+   80 e 443.
 2. Configurare:
    ```bash
    cp infra/.env.production.example infra/.env.production
    openssl rand -base64 48   # una volta per JWT_SIGNING_KEY e una per HASH_PEPPER
    ```
-   Servono anche un server SMTP reale (con SPF/DKIM sul dominio) e l'email del primo amministratore.
+   Servono anche un server SMTP reale (con SPF/DKIM sul dominio: Authelia manda le email per impostare la
+   password) e i dati del primo amministratore (`FIRST_ADMIN_*`).
    L'API non parte se mancano o se sono rimasti i segreti di sviluppo: il motivo è nei log.
-3. Pubblicare:
+3. Preparare l'accesso (segreti e configurazione di Authelia, gruppi e primo amministratore in lldap):
+   ```bash
+   infra/scripts/authelia-setup.sh
+   ```
+4. Pubblicare:
    ```bash
    infra/scripts/deploy.sh             # scarica le immagini da GHCR e avvia tutto
    infra/scripts/deploy.sh --build     # compila le immagini sulla VPS dai sorgenti
@@ -103,17 +116,20 @@ Se i pacchetti su GHCR sono privati: `docker login ghcr.io` sulla VPS e il volum
 
 ### Backup e ripristino
 
-Ogni notte alle `BACKUP_HOUR` il servizio `backup` salva in `BACKUP_DIR` il dump del database (`db-*.dump`) e
-l'archivio degli allegati (`attachments-*.tar.gz`); tiene `BACKUP_KEEP_DAYS` giorni. Copiare la cartella anche
+Ogni notte alle `BACKUP_HOUR` il servizio `backup` salva in `BACKUP_DIR` il dump del database (`db-*.dump`),
+l'archivio degli allegati (`attachments-*.tar.gz`) e quello di Authelia e lldap (`authelia-*.tar.gz`: utenti, gruppi,
+sessioni e i segreti, compresa la chiave che cifra il database di Authelia); tiene `BACKUP_KEEP_DAYS` giorni. Copiare la cartella anche
 fuori dalla VPS (es. `rclone` o `restic` verso uno storage esterno): un backup sulla stessa macchina non protegge
 da un guasto del disco.
 
 ```bash
 docker compose -f infra/docker-compose.yml --env-file infra/.env.production run --rm backup now   # backup immediato
-infra/scripts/restore.sh infra/backups/db-20270410-030000.dump infra/backups/attachments-20270410-030000.tar.gz
+infra/scripts/restore.sh infra/backups/db-20270410-030000.dump infra/backups/attachments-20270410-030000.tar.gz \
+  infra/backups/authelia-20270410-030000.tar.gz
 ```
 
-Il ripristino chiede conferma, ferma l'API, sostituisce database e allegati e la riavvia.
+Il ripristino chiede conferma, ferma l'API, sostituisce database, allegati e (se indicato) Authelia e lldap e la
+riavvia. Su una VPS con un altro dominio, rilanciare poi `infra/scripts/authelia-setup.sh`.
 
 ### Percorsi reali per una o più regioni
 

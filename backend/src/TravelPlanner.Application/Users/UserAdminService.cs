@@ -16,69 +16,42 @@ public record AdminUserDto(
     DateTimeOffset CreatedAt,
     DateTimeOffset? LastLoginAt);
 
-public record CreateUserRequest(string? Email, string? DisplayName, UserRole? Role);
+/// <param name="ManageUrl">Pagina di lldap in cui si creano gli utenti e si assegnano i gruppi.</param>
+public record AdminUserListDto(IReadOnlyList<AdminUserDto> Users, string? ManageUrl, string AccessGroup, string AdminGroup);
 
-public record UpdateUserRequest(string? DisplayName, UserRole? Role, bool? IsActive);
+public record UpdateUserRequest(bool? IsActive);
 
 public enum AdminError
 {
     NotFound,
-    EmailAlreadyExists,
     CannotChangeOwnAccess,
 }
 
-public record AdminResult(AdminUserDto? User, AdminError? Error = null, Dictionary<string, string[]>? ValidationErrors = null);
+public record AdminResult(AdminUserDto? User, AdminError? Error = null);
 
-/// <summary>Registrazione e gestione degli account: l'accesso all'app è solo su invito dell'amministratore.</summary>
-public class UserAdminService(IAppDbContext db, IOptions<AuthOptions> options, TimeProvider clock)
+/// <summary>
+/// Account di Travel Planner. Utenti e gruppi si gestiscono in lldap: un account nasce al primo accesso con Authelia e
+/// il ruolo segue i gruppi. Qui l'amministratore vede chi è entrato e può bloccare subito qualcuno.
+/// </summary>
+public class UserAdminService(IAppDbContext db, IOptions<OidcOptions> oidcOptions, TimeProvider clock)
 {
-    public async Task<List<AdminUserDto>> ListAsync(CancellationToken ct = default) =>
-        (await db.Users.OrderBy(u => u.Email).ToListAsync(ct)).Select(ToAdminDto).ToList();
-
-    public async Task<AdminResult> CreateAsync(CreateUserRequest request, CancellationToken ct = default)
+    public async Task<AdminUserListDto> ListAsync(CancellationToken ct = default)
     {
-        var errors = new Dictionary<string, string[]>();
-        if (!EmailAddress.TryNormalize(request.Email, out var email))
-            errors["email"] = ["Indirizzo email non valido."];
-        var displayName = request.DisplayName?.Trim();
-        if (displayName is { Length: > 80 })
-            errors["displayName"] = ["Il nome può avere al massimo 80 caratteri."];
-        if (errors.Count > 0)
-            return new AdminResult(null, ValidationErrors: errors);
-
-        if (await db.Users.AnyAsync(u => u.Email == email, ct))
-            return new AdminResult(null, AdminError.EmailAlreadyExists);
-
-        var user = new User
-        {
-            Email = email!,
-            DisplayName = string.IsNullOrEmpty(displayName) ? email!.Split('@')[0] : displayName,
-            Role = request.Role ?? UserRole.User,
-            CreatedAt = clock.GetUtcNow(),
-        };
-        db.Users.Add(user);
-        await db.SaveChangesAsync(ct);
-        return new AdminResult(ToAdminDto(user));
+        var users = (await db.Users.OrderBy(u => u.Email).ToListAsync(ct)).Select(ToAdminDto).ToList();
+        var oidc = oidcOptions.Value;
+        return new AdminUserListDto(users, string.IsNullOrWhiteSpace(oidc.UsersAdminUrl) ? null : oidc.UsersAdminUrl, oidc.AccessGroup, oidc.AdminGroup);
     }
 
     public async Task<AdminResult> UpdateAsync(Guid adminId, Guid userId, UpdateUserRequest request, CancellationToken ct = default)
     {
-        var displayName = request.DisplayName?.Trim();
-        if (displayName is not null && displayName.Length is 0 or > 80)
-            return new AdminResult(null, ValidationErrors: new() { ["displayName"] = ["Il nome deve avere tra 1 e 80 caratteri."] });
-
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
         if (user is null)
             return new AdminResult(null, AdminError.NotFound);
 
-        // Un amministratore non può togliersi l'accesso da solo: si eviterebbe di restare senza admin.
-        if (userId == adminId && (request.IsActive == false || request.Role is UserRole.User))
+        // Un amministratore non può bloccarsi da solo: si eviterebbe di restare senza admin.
+        if (userId == adminId && request.IsActive == false)
             return new AdminResult(null, AdminError.CannotChangeOwnAccess);
 
-        if (displayName is not null)
-            user.DisplayName = displayName;
-        if (request.Role is { } role)
-            user.Role = role;
         if (request.IsActive is { } isActive)
         {
             user.IsActive = isActive;
@@ -93,33 +66,6 @@ public class UserAdminService(IAppDbContext db, IOptions<AuthOptions> options, T
 
         await db.SaveChangesAsync(ct);
         return new AdminResult(ToAdminDto(user));
-    }
-
-    public async Task EnsureBootstrapAdminsAsync(CancellationToken ct = default)
-    {
-        foreach (var configured in options.Value.BootstrapAdmins)
-        {
-            if (!EmailAddress.TryNormalize(configured, out var email))
-                throw new InvalidOperationException($"Auth:BootstrapAdmins contiene un'email non valida: '{configured}'.");
-
-            var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
-            if (user is null)
-            {
-                db.Users.Add(new User
-                {
-                    Email = email,
-                    DisplayName = email.Split('@')[0],
-                    Role = UserRole.Admin,
-                    CreatedAt = clock.GetUtcNow(),
-                });
-            }
-            else
-            {
-                user.Role = UserRole.Admin;
-                user.IsActive = true;
-            }
-        }
-        await db.SaveChangesAsync(ct);
     }
 
     private static AdminUserDto ToAdminDto(User u) =>

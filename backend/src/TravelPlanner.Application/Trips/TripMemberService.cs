@@ -22,7 +22,7 @@ public class TripMemberService(IAppDbContext db, TripService trips, ITripNotifie
 
             var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email && u.IsActive, ct);
             if (user is null)
-                return ServiceResult<bool>.Invalid(new() { ["email"] = ["Nessun account attivo con questa email. Chiedi all'amministratore di crearlo."] });
+                return ServiceResult<bool>.Invalid(new() { ["email"] = ["Nessun account attivo con questa email: la persona deve entrare almeno una volta in Travel Planner."] });
             if (await db.TripMembers.AnyAsync(x => x.TripId == tripId && x.UserId == user.Id, ct))
                 return ServiceResult<bool>.Conflict("Questa persona partecipa già al viaggio.");
 

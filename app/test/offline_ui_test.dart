@@ -39,7 +39,7 @@ void main() {
   testWidgets('senza rete e senza un accesso precedente si resta al login', (tester) async {
     await pumpApp(tester, size: desktopSize, storage: FakeTokenStorage('refresh'), auth: OfflineAuthRepository());
 
-    expect(find.byKey(const Key('email-field')), findsOneWidget);
+    expect(find.byKey(const Key('login-button')), findsOneWidget);
   });
 
   testWidgets('offline: barra in alto, ora dei dati salvati e modifiche in attesa', (tester) async {
@@ -121,7 +121,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Esci comunque'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('email-field')), findsOneWidget);
+    expect(find.byKey(const Key('login-button')), findsOneWidget);
     expect(await inFakeTime(tester, offline.pending), isEmpty);
     expect(await inFakeTime(tester, () => offline.read(tripCacheKey('t-roma'))), isNull);
     await unmountApp(tester);
