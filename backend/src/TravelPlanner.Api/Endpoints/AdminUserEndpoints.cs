@@ -17,6 +17,16 @@ public static class AdminUserEndpoints
         group.MapPatch("/{id:guid}", async (Guid id, UpdateUserRequest body, ClaimsPrincipal principal, UserAdminService admin, CancellationToken ct) =>
             ToResult(await admin.UpdateAsync(principal.GetUserId(), id, body, ct)));
 
+        // Eliminazione di un account da parte dell'amministratore (il proprio si elimina dalla pagina Account).
+        group.MapGet("/{id:guid}/deletion", async (Guid id, AccountDeletionService deletion, CancellationToken ct) =>
+            await deletion.PreviewAsync(id, ct) is { } preview ? Results.Ok(preview) : Results.NotFound());
+
+        group.MapPost("/{id:guid}/delete", async (Guid id, AccountDeletionInput body, ClaimsPrincipal principal, AccountDeletionService deletion,
+                CancellationToken ct) =>
+            id == principal.GetUserId()
+                ? Results.Problem(title: "Il tuo account si elimina dalla pagina Account.", statusCode: StatusCodes.Status409Conflict)
+                : (await deletion.DeleteAsync(id, body, ct)).ToHttpResult(_ => Results.NoContent()));
+
         return app;
     }
 

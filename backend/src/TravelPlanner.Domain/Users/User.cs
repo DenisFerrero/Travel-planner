@@ -42,4 +42,13 @@ public class User
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset? LastLoginAt { get; set; }
+
+    /// <summary>
+    /// Account eliminato: la riga resta solo perché spese, documenti e liste dei viaggi condivisi la citano, senza
+    /// email, nome né collegamento ad Authelia ("Account eliminato" nell'app). Un nuovo accesso crea un account vuoto.
+    /// </summary>
+    public DateTimeOffset? DeletedAt { get; set; }
+
+    /// <summary>Nome salvato al posto di quello vero; l'app mostra il suo testo tradotto.</summary>
+    public const string DeletedName = "Account eliminato";
 }

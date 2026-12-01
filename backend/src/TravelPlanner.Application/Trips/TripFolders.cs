@@ -51,6 +51,14 @@ public static class TripFolders
     public static string AttachmentKey(string folder, Attachment attachment) =>
         AttachmentKey(folder, attachment.Id, attachment.FileName, attachment.ExpenseId is not null);
 
+    /// <summary>Nome di file sicuro (es. per l'archivio dei dati personali), con l'estensione com'era.</summary>
+    public static string SafeFileName(string fileName)
+    {
+        var extension = new string([.. Path.GetExtension(fileName).Where(char.IsAsciiLetterOrDigit)]);
+        var stem = Clean(Path.GetFileNameWithoutExtension(fileName), MaxFileStemLength);
+        return (stem.Length == 0 ? "file" : stem) + (extension.Length is > 0 and <= 10 ? "." + extension : "");
+    }
+
     /// <summary>Segmento di un tag gerarchico di Immich ("/" separa i livelli).</summary>
     public static string TagSegment(string text, int maxLength = 80) => Clean(text, maxLength);
 

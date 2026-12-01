@@ -154,10 +154,12 @@ public class TripDtoBuilder(LegPlanner legs, IAppDbContext db)
             .ToList();
         var former = others.Count == 0
             ? []
-            : await db.Users.Where(u => others.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName, ct);
+            : await db.Users.Where(u => others.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => (u.DisplayName, Deleted: u.DeletedAt != null), ct);
         return id => members.TryGetValue(id, out var name)
             ? new PersonDto(id, name, true)
-            : new PersonDto(id, former.GetValueOrDefault(id) ?? "Ex partecipante", false);
+            : former.TryGetValue(id, out var person)
+                ? new PersonDto(id, person.DisplayName, false, person.Deleted)
+                : new PersonDto(id, "Ex partecipante", false);
     }
 
     public async Task<TripDayDto> DayAsync(TripDay day, IReadOnlyList<Lodging> lodgings, IReadOnlyList<Transfer> transfers, string timeZone, bool callProviders,
