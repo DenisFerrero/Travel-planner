@@ -9,7 +9,8 @@ Sul web la sessione resta in un cookie HttpOnly, su Android nell'archivio sicuro
 [Accesso con Authelia](accesso.md).
 
 Nella pagina **Utenti** gli amministratori vedono chi è entrato, quando, con che ruolo, aprono la gestione degli
-utenti e possono bloccare un account: le sue sessioni si chiudono subito.
+utenti e possono bloccare un account: le sue sessioni si chiudono subito. I viaggi degli altri non li vedono: chi
+vede cosa è in [Ruoli e visibilità](ruoli.md).
 
 ### Stato del sistema
 
@@ -460,7 +461,8 @@ applica.
 
 ## Insieme, in tempo reale
 
-I partecipanti hanno un ruolo: proprietario, può modificare, può vedere. Chi ha il viaggio aperto vede subito le
+I partecipanti hanno un ruolo: proprietario, può modificare, può vedere (cosa può fare ciascuno in
+[Ruoli e visibilità](ruoli.md)). Chi ha il viaggio aperto vede subito le
 modifiche degli altri e dove si trovano (anello giallo, iniziali accanto alla giornata). Se due persone cambiano
 la stessa tappa, la seconda viene avvisata e vede i dati aggiornati prima di salvare di nuovo.
 
