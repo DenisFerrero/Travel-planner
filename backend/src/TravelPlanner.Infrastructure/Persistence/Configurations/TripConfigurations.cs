@@ -285,6 +285,24 @@ public class ExchangeRateConfiguration : IEntityTypeConfiguration<ExchangeRate>
     }
 }
 
+public class ChecklistTemplateConfiguration : IEntityTypeConfiguration<ChecklistTemplate>
+{
+    private static readonly JsonSerializerOptions ItemsJson = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+
+    public void Configure(EntityTypeBuilder<ChecklistTemplate> builder)
+    {
+        builder.Property(t => t.Name).HasMaxLength(ChecklistTemplate.MaxNameLength);
+        builder.HasIndex(t => t.OwnerId);
+        builder.Property(t => t.Items)
+            .HasColumnType("jsonb")
+            .HasConversion(
+                v => JsonSerializer.Serialize(v, ItemsJson),
+                v => JsonSerializer.Deserialize<List<ChecklistTemplateItem>>(v, ItemsJson) ?? new List<ChecklistTemplateItem>(),
+                new ValueComparer<List<ChecklistTemplateItem>>((a, b) => a!.SequenceEqual(b!), v => v.Aggregate(0, (h, i) => HashCode.Combine(h, i)), v => v.ToList()));
+        builder.HasOne<User>().WithMany().HasForeignKey(t => t.OwnerId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 public class RainAlertConfiguration : IEntityTypeConfiguration<RainAlert>
 {
     public void Configure(EntityTypeBuilder<RainAlert> builder)

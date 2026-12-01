@@ -622,6 +622,45 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.ToTable("checklist_items", (string)null);
                 });
 
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.ChecklistTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Items")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("items");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_checklist_templates");
+
+                    b.HasIndex("OwnerId")
+                        .HasDatabaseName("ix_checklist_templates_owner_id");
+
+                    b.ToTable("checklist_templates", (string)null);
+                });
+
             modelBuilder.Entity("TravelPlanner.Domain.Trips.DiaryEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1822,6 +1861,16 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_checklist_items_trips_trip_id");
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.ChecklistTemplate", b =>
+                {
+                    b.HasOne("TravelPlanner.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_checklist_templates_users_owner_id");
                 });
 
             modelBuilder.Entity("TravelPlanner.Domain.Trips.DiaryEntry", b =>

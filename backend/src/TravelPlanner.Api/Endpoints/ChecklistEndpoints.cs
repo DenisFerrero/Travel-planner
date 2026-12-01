@@ -14,6 +14,10 @@ public static class ChecklistEndpoints
         lists.MapPost("", async (Guid id, ChecklistItemInput body, ClaimsPrincipal user, ChecklistService service, CancellationToken ct) =>
             (await service.CreateAsync(user.GetUserId(), id, body, ct)).ToHttpResult());
 
+        // Più voci insieme, per esempio da una lista modello: quelle già presenti si saltano.
+        lists.MapPost("/batch", async (Guid id, ChecklistBatchInput body, ClaimsPrincipal user, ChecklistService service, CancellationToken ct) =>
+            (await service.CreateManyAsync(user.GetUserId(), id, body, ct)).ToHttpResult());
+
         lists.MapPut("/order", async (Guid id, ChecklistOrderInput body, ClaimsPrincipal user, ChecklistService service, CancellationToken ct) =>
             (await service.ReorderAsync(user.GetUserId(), id, body, ct)).ToHttpResult());
 

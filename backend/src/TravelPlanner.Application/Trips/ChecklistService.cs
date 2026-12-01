@@ -18,6 +18,9 @@ public record ChecklistItemInput(
     bool? PerPerson,
     long? BaseVersion = null);
 
+/// <summary>Più voci nuove insieme, per esempio da una lista modello.</summary>
+public record ChecklistBatchInput(List<ChecklistItemInput>? Items);
+
 /// <summary>Nuovo ordine di tutte le voci di una lista.</summary>
 public record ChecklistOrderInput(ChecklistKind? Kind, List<Guid>? ItemIds);
 
@@ -46,6 +49,55 @@ public class ChecklistService(IAppDbContext db, TripService trips, TripMutator m
             Record(m, item);
             if (item.AssigneeUserId is { } assignee)
                 m.Notify(assignee, NotificationKind.ChecklistAssigned, item.Text);
+            return ServiceResult<bool>.Ok(true);
+        }, ct);
+
+    /// <summary>
+    /// Aggiunge più voci insieme (es. da una lista modello). Salta quelle già presenti: con lo stesso id (invio ripetuto
+    /// dalla coda offline) o con lo stesso testo nella stessa lista. Se una voce non è valida non aggiunge nulla.
+    /// </summary>
+    public Task<ServiceResult<TripDto>> CreateManyAsync(Guid userId, Guid tripId, ChecklistBatchInput input, CancellationToken ct = default) =>
+        trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>
+        {
+            var inputs = input.Items ?? [];
+            if (inputs.Count is 0 or > ChecklistItem.MaxItemsPerTrip)
+                return ServiceResult<bool>.Invalid(new() { ["items"] = [$"Indica da 1 a {ChecklistItem.MaxItemsPerTrip} voci da aggiungere."] });
+
+            var trip = await db.Trips.AsNoTracking().FirstAsync(t => t.Id == tripId, ct);
+            var members = await db.TripMembers.Where(x => x.TripId == tripId).Select(x => x.UserId).ToListAsync(ct);
+            var existing = await db.ChecklistItems.Where(i => i.TripId == tripId).ToListAsync(ct);
+            var ids = existing.Select(i => i.Id).ToHashSet();
+            var otherIds = inputs.Select(i => i.Id).OfType<Guid>().Where(id => !ids.Contains(id)).ToList();
+            if (otherIds.Count > 0 && await db.ChecklistItems.AnyAsync(i => otherIds.Contains(i.Id), ct))
+                return ServiceResult<bool>.Conflict("Esiste già una voce con questo identificativo.");
+
+            var texts = existing.Select(SameText).ToHashSet();
+            var added = new List<ChecklistItem>();
+            foreach (var itemInput in inputs)
+            {
+                if (itemInput.Id is { } id && ids.Contains(id))
+                    continue;
+                var item = new ChecklistItem { Id = itemInput.Id ?? Guid.CreateVersion7(), TripId = tripId, Text = "", CreatedByUserId = userId, CreatedAt = m.Now };
+                var errors = Validate(trip, members, item, itemInput, isNew: true);
+                if (errors.Any)
+                    return ServiceResult<bool>.Invalid(errors.ToDictionary());
+                Assign(item, itemInput, itemInput.Kind!.Value);
+                if (!texts.Add(SameText(item)))
+                    continue;
+                item.SortOrder = existing.Count(i => i.Kind == item.Kind) + added.Count(i => i.Kind == item.Kind);
+                added.Add(item);
+                ids.Add(item.Id);
+            }
+            if (existing.Count + added.Count > ChecklistItem.MaxItemsPerTrip)
+                return ServiceResult<bool>.Invalid(new() { ["items"] = [$"Le liste di un viaggio possono avere al massimo {ChecklistItem.MaxItemsPerTrip} voci."] });
+
+            db.ChecklistItems.AddRange(added);
+            foreach (var item in added)
+            {
+                Record(m, item);
+                if (item.AssigneeUserId is { } assignee)
+                    m.Notify(assignee, NotificationKind.ChecklistAssigned, item.Text);
+            }
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -146,12 +198,34 @@ public class ChecklistService(IAppDbContext db, TripService trips, TripMutator m
         i.CheckedBy,
     });
 
+    /// <summary>Stessa lista e stesso testo, senza badare a maiuscole e spazi: la voce c'è già.</summary>
+    private static (ChecklistKind, string) SameText(ChecklistItem i) => (i.Kind, i.Text.Trim().ToLowerInvariant());
+
     private async Task<ValidationErrors> ApplyAsync(Guid tripId, ChecklistItem item, ChecklistItemInput input, bool isNew, CancellationToken ct)
     {
-        var errors = new ValidationErrors();
         var trip = await db.Trips.AsNoTracking().FirstAsync(t => t.Id == tripId, ct);
         var members = await db.TripMembers.Where(x => x.TripId == tripId).Select(x => x.UserId).ToListAsync(ct);
+        var errors = Validate(trip, members, item, input, isNew);
+        if (errors.Any)
+            return errors;
 
+        var kind = input.Kind ?? item.Kind;
+        if (isNew || item.Kind != kind)
+        {
+            item.SortOrder = await db.ChecklistItems.Where(i => i.TripId == tripId && i.Kind == kind && i.Id != item.Id).CountAsync(ct);
+            if (!isNew)
+            {
+                var left = await db.ChecklistItems.Where(i => i.TripId == tripId && i.Kind == item.Kind && i.Id != item.Id).OrderBy(i => i.SortOrder).ToListAsync(ct);
+                Renumber(left);
+            }
+        }
+        Assign(item, input, kind);
+        return errors;
+    }
+
+    private static ValidationErrors Validate(Trip trip, List<Guid> members, ChecklistItem item, ChecklistItemInput input, bool isNew)
+    {
+        var errors = new ValidationErrors();
         var kind = input.Kind ?? (isNew ? null : item.Kind);
         errors.Require(kind is not null, "kind", "Scegli la lista: da fare o bagagli.");
         var text = input.Text?.Trim();
@@ -164,18 +238,12 @@ public class ChecklistService(IAppDbContext db, TripService trips, TripMutator m
         errors.Require(input.DueDate is null || input.DueDate >= trip.StartDate.AddDays(-365) && input.DueDate <= trip.EndDate.AddDays(60), "dueDate",
             "La data è troppo lontana da quelle del viaggio.");
         errors.Require(input.PerPerson != true || kind == ChecklistKind.Packing, "perPerson", "Una voce per ognuno si usa solo nei bagagli.");
-        if (errors.Any)
-            return errors;
+        return errors;
+    }
 
-        if (isNew || item.Kind != kind)
-        {
-            item.SortOrder = await db.ChecklistItems.Where(i => i.TripId == tripId && i.Kind == kind && i.Id != item.Id).CountAsync(ct);
-            if (!isNew)
-            {
-                var left = await db.ChecklistItems.Where(i => i.TripId == tripId && i.Kind == item.Kind && i.Id != item.Id).OrderBy(i => i.SortOrder).ToListAsync(ct);
-                Renumber(left);
-            }
-        }
+    /// <summary>Copia sulla voce i dati già controllati da <see cref="Validate"/>.</summary>
+    private static void Assign(ChecklistItem item, ChecklistItemInput input, ChecklistKind kind)
+    {
         var perPerson = input.PerPerson == true;
         if (perPerson != item.PerPerson)
         {
@@ -185,12 +253,11 @@ public class ChecklistService(IAppDbContext db, TripService trips, TripMutator m
             item.CheckedBy = [];
         }
 
-        item.Kind = kind!.Value;
-        item.Text = text!;
+        item.Kind = kind;
+        item.Text = input.Text!.Trim();
         item.Notes = Text.Clean(input.Notes);
         item.AssigneeUserId = input.AssigneeUserId;
         item.DueDate = input.DueDate;
         item.PerPerson = perPerson;
-        return errors;
     }
 }
