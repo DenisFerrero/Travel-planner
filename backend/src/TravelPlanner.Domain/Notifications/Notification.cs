@@ -47,6 +47,12 @@ public enum NotificationKind
 
     /// <summary>Voci nuove nel diario: una sola notifica per autore, che le conta finché non viene letta.</summary>
     DiaryAdded,
+
+    /// <summary>
+    /// Pioggia prevista sulle tappe all'aperto di una giornata (dal server, senza autore). Oggetto: la data
+    /// (yyyy-MM-dd); dettaglio: l'ora da cui piove (HH:mm); conteggio: le tappe; importo: la probabilità massima.
+    /// </summary>
+    RainExpected,
 }
 
 /// <summary>

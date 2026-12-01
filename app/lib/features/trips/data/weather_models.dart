@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n.dart';
-import '../../places/data/place_models.dart';
 import 'trip_models.dart';
 
 /// Tempo previsto, raggruppando i codici meteo WMO restituiti da Open-Meteo.
@@ -45,6 +44,26 @@ enum WeatherKind {
       };
 }
 
+/// Pioggia prevista mentre si visita una tappa all'aperto: da [fromMinute] (minuti dalla mezzanotte della giornata),
+/// con la probabilità più alta e i millimetri delle ore della visita.
+class StopRain {
+  const StopRain({required this.stopId, required this.name, required this.fromMinute, required this.probability, this.precipitation = 0});
+
+  final String stopId;
+  final String name;
+  final int fromMinute;
+  final int probability;
+  final double precipitation;
+
+  factory StopRain.fromJson(Map<String, dynamic> json) => StopRain(
+        stopId: json['stopId'] as String,
+        name: json['name'] as String,
+        fromMinute: json['fromMinute'] as int,
+        probability: json['probability'] as int,
+        precipitation: (json['precipitation'] as num?)?.toDouble() ?? 0,
+      );
+}
+
 /// Previsione di una giornata nel punto in cui inizia (prima tappa o partenza). °C, mm, km/h.
 class DayWeather {
   const DayWeather({
@@ -57,6 +76,7 @@ class DayWeather {
     this.precipitationProbability,
     this.precipitation = 0,
     this.windMax = 0,
+    this.rain,
   });
 
   final String dayId;
@@ -68,6 +88,9 @@ class DayWeather {
   final int? precipitationProbability;
   final double precipitation;
   final double windMax;
+
+  /// Tappe all'aperto sotto la pioggia nelle ore della visita; null se la previsione oraria non è disponibile.
+  final List<StopRain>? rain;
 
   WeatherKind get kind => WeatherKind.fromCode(code);
 
@@ -81,9 +104,22 @@ class DayWeather {
     return probability != null && probability >= 20 ? '$base, ${l10n.weatherRainChance(probability)}' : base;
   }
 
-  /// Tappe all'aperto che la pioggia rovinerebbe.
-  static int outdoorStops(TripDay day) =>
-      day.stops.where((s) => s.category == PlaceCategory.park || s.category == PlaceCategory.viewpoint).length;
+  /// Pioggia sulla tappa nelle ore della visita, se è all'aperto.
+  StopRain? rainFor(String stopId) => rain?.where((r) => r.stopId == stopId).firstOrNull;
+
+  /// Tappe all'aperto sotto la pioggia: dalla previsione oraria (solo quelle ancora nella giornata) oppure, senza,
+  /// tutte quelle all'aperto se la giornata è piovosa.
+  List<TripStop> rainyStops(TripDay day) {
+    final rain = this.rain;
+    if (rain == null) return likelyRain ? day.stops.where((s) => s.outdoor).toList() : const [];
+    return day.stops.where((s) => rain.any((r) => r.stopId == s.id)).toList();
+  }
+
+  /// Ora da cui piove sulle tappe all'aperto, se nota dalla previsione oraria.
+  int? rainFromMinute(TripDay day) {
+    final minutes = [for (final s in rainyStops(day)) ?rainFor(s.id)?.fromMinute];
+    return minutes.isEmpty ? null : minutes.reduce((a, b) => a < b ? a : b);
+  }
 
   factory DayWeather.fromJson(Map<String, dynamic> json) => DayWeather(
         dayId: json['dayId'] as String,
@@ -95,6 +131,7 @@ class DayWeather {
         precipitationProbability: json['precipitationProbability'] as int?,
         precipitation: (json['precipitation'] as num?)?.toDouble() ?? 0,
         windMax: (json['windMax'] as num?)?.toDouble() ?? 0,
+        rain: json['rain'] == null ? null : [for (final r in json['rain'] as List<dynamic>) StopRain.fromJson(r as Map<String, dynamic>)],
       );
 }
 

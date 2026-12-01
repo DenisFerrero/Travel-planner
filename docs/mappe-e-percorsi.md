@@ -156,6 +156,16 @@ dall'app. Per ogni zona del viaggio (posizioni arrotondate a circa 10 km) parte 
 fuso orario e date; la risposta resta in memoria 3 ore. A Open-Meteo arrivano quindi le coordinate delle prime
 tappe, ma non nomi, utenti o viaggi. Se il servizio non risponde le giornate restano semplicemente senza meteo.
 
+Per l'[avviso pioggia](funzionalita.md#avviso-pioggia) l'API chiede anche la previsione oraria (probabilità e
+millimetri di pioggia) nelle zone delle tappe all'aperto, e ogni 30 minuti controlla le giornate di oggi e domani
+dei viaggi in corso. Senza meteo non parte nessun controllo. Le impostazioni, tutte facoltative:
+
+| Impostazione | Predefinito | Significato |
+|---|---|---|
+| `Weather__RainAlerts` (`WEATHER_RAIN_ALERTS` in `.env.production`) | `true` | `false` = niente notifiche di pioggia (i segni sulle tappe restano) |
+| `Weather__RainProbability` | `60` | probabilità oraria (%) da cui un'ora conta come piovosa |
+| `Weather__RainCheckInterval` | `00:30:00` | ogni quanto il server controlla |
+
 L'istanza pubblica è gratuita per uso non commerciale, entro circa 10.000 richieste al giorno. Nel file
 `.env.production`:
 

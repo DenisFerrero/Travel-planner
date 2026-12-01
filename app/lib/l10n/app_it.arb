@@ -2913,5 +2913,82 @@
   "nearbyUnnamedToilet": "Bagno pubblico",
   "nearbyUnnamedAtm": "Bancomat",
   "nearbyUnnamedParking": "Parcheggio",
-  "nearbyUnnamed": "Senza nome"
+  "nearbyUnnamed": "Senza nome",
+  "weatherRainFrom": "{count, plural, =1{Pioggia dalle {time} sulla tappa all’aperto} other{Pioggia dalle {time} su {count} tappe all’aperto}}",
+  "@weatherRainFrom": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stopRain": "Pioggia {percent}% dalle {time}",
+  "@stopRain": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stopOutdoor": "All’aperto",
+  "stopOutdoorHint": "Serve per gli avvisi di pioggia. Parchi e panorami lo sono già.",
+  "rainSheetTitle": "Pioggia prevista",
+  "rainSheetStops": "Tappe all’aperto sotto la pioggia",
+  "rainSheetDryDays": "Giornate vicine senza pioggia",
+  "rainSheetNoDryDays": "Nelle previsioni non ci sono giornate vicine senza pioggia. Puoi spostare le singole tappe dal loro menu.",
+  "rainSheetSource": "Previsione oraria nelle ore della visita, da {source}",
+  "@rainSheetSource": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "daySwap": "Scambia con un’altra giornata",
+  "daySwapChoose": "Con quale giornata?",
+  "daySwapTitle": "Scambiare le giornate?",
+  "daySwapBody": "Il programma di {from} passa a {to} e viceversa: tappe, titolo, note e ora di partenza. Pernottamenti, spostamenti, diario e spese restano alla loro data.",
+  "@daySwapBody": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "daySwapFixedTimes": "{count, plural, =1{Una tappa ha un orario fisso (una prenotazione?): controlla che valga anche nell’altro giorno.} other{{count} tappe hanno un orario fisso (prenotazioni?): controlla che valgano anche nell’altro giorno.}}",
+  "@daySwapFixedTimes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "daySwapConfirm": "Scambia",
+  "daySwapDone": "Giornate scambiate",
+  "daySwapEmpty": "Giornata libera",
+  "notifRainToday": "oggi",
+  "notifRainTomorrow": "domani",
+  "notifRainExpected": "Pioggia prevista {when} dalle {time}: {count, plural, =1{1 tappa all’aperto} other{{count} tappe all’aperto}}",
+  "@notifRainExpected": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

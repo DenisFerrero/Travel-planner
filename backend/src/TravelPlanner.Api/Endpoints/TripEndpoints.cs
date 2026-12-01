@@ -71,6 +71,10 @@ public static class TripEndpoints
         trips.MapDelete("/{id:guid}/days/{dayId:guid}/delay", async (Guid id, Guid dayId, ClaimsPrincipal user, TripPlanService service, CancellationToken ct) =>
             (await service.SetDelayAsync(user.GetUserId(), id, dayId, new DayDelayInput(null, 0), ct)).ToHttpResult());
 
+        // Scambio del programma di due giornate (es. per evitare la pioggia).
+        trips.MapPost("/{id:guid}/days/{dayId:guid}/swap", async (Guid id, Guid dayId, DaySwapInput body, ClaimsPrincipal user, TripPlanService service, CancellationToken ct) =>
+            (await service.SwapDaysAsync(user.GetUserId(), id, dayId, body, ct)).ToHttpResult());
+
         trips.MapPost("/{id:guid}/days/{dayId:guid}/stops", async (Guid id, Guid dayId, StopCreateInput body, ClaimsPrincipal user, TripPlanService service, CancellationToken ct) =>
             (await service.AddStopAsync(user.GetUserId(), id, dayId, body, ct)).ToHttpResult());
 

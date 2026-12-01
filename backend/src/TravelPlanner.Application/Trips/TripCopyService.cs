@@ -196,6 +196,7 @@ public class TripCopyService(IAppDbContext db, TripService trips, TripMutator mu
         Address = s.Address,
         Category = s.Category,
         OpeningHours = s.OpeningHours,
+        Outdoor = s.Outdoor,
         SortOrder = s.SortOrder,
         DurationMinutes = s.DurationMinutes,
         FixedTime = s.FixedTime,

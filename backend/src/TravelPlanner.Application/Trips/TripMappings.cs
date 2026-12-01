@@ -103,7 +103,8 @@ public static class TripMappings
         time.LateMinutes,
         leg,
         opening,
-        stop.VisitedAt is { } at ? new StopVisitDto(stop.VisitedByUserId, at) : null);
+        stop.VisitedAt is { } at ? new StopVisitDto(stop.VisitedByUserId, at) : null,
+        stop.IsOutdoor);
 }
 
 /// <summary>Costruisce i DTO di viaggi e giornate calcolando le tratte.</summary>

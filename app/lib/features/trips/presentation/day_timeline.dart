@@ -17,6 +17,7 @@ import 'leg_widgets.dart';
 import 'lodgings_sheet.dart';
 import 'optimize_sheet.dart';
 import 'plan_dialogs.dart';
+import 'rain_sheet.dart';
 import 'today_view.dart';
 import 'transfers_sheet.dart';
 
@@ -82,15 +83,18 @@ class DayTimeline extends ConsumerWidget {
     final horizontal = compact ? 16.0 : 32.0;
 
     final forecast = ref.watch(tripWeatherProvider(trip.id)).value;
+    final weather = forecast?.forDay(day.id);
     final header = _DayHeader(
       day: day,
-      weather: forecast?.forDay(day.id),
+      weather: weather,
       weatherSource: forecast?.source,
       dayIndex: dayIndex,
       canEdit: canEdit,
       compact: compact,
       onEdit: () => showDayDialog(context, trip.id, day),
       onCopy: day.stops.isEmpty ? null : () => showCopyDayDialog(context, trip, day),
+      onSwap: canEdit && trip.days.length > 1 ? () => showSwapDayDialog(context, trip, day) : null,
+      onRain: () => showRainSheet(context, tripId: trip.id, dayId: day.id),
       onOptimize: () => showOptimizeSheet(context, tripId: trip.id, dayId: day.id),
       onClearDelay: canEdit ? () => _run(context, ref, (c) => c.mutate((r) => r.clearDelay(trip.id, day.id))) : null,
       // Su desktop i pernottamenti stanno nella colonna delle giornate.
@@ -227,6 +231,7 @@ class DayTimeline extends ConsumerWidget {
               key: ValueKey(stop.id),
               stop: stop,
               memories: stopMemoriesChips(trip, stop),
+              rain: stop.outdoor ? weather?.rainFor(stop.id) : null,
               index: index,
               // Con partenza e arrivo la linea del percorso continua oltre la prima e l'ultima tappa.
               isFirst: index == 0 && start == null,
@@ -254,6 +259,8 @@ class _DayHeader extends StatelessWidget {
     required this.onOptimize,
     this.onClearDelay,
     this.onCopy,
+    this.onSwap,
+    this.onRain,
     this.onAddLodging,
     this.weather,
     this.weatherSource,
@@ -276,6 +283,12 @@ class _DayHeader extends StatelessWidget {
   /// Copia le tappe in un'altra giornata (anche di un altro viaggio); assente se la giornata è vuota.
   final VoidCallback? onCopy;
 
+  /// Scambia il programma con un'altra giornata (solo chi può modificare, con almeno due giornate).
+  final VoidCallback? onSwap;
+
+  /// Dettaglio della pioggia sulle tappe all'aperto e giornate vicine senza pioggia.
+  final VoidCallback? onRain;
+
   /// Invito a indicare dove si dorme, finché il viaggio non ha pernottamenti.
   final VoidCallback? onAddLodging;
 
@@ -289,7 +302,8 @@ class _DayHeader extends StatelessWidget {
     final travel = legs.fold(0, (sum, l) => sum + l.durationMinutes);
     final estimated = legs.where((l) => l.isEstimate).length;
     final weather = this.weather;
-    final outdoor = weather != null && weather.likelyRain ? DayWeather.outdoorStops(day) : 0;
+    final rainy = weather?.rainyStops(day) ?? const <TripStop>[];
+    final rainFrom = weather?.rainFromMinute(day);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -309,6 +323,7 @@ class _DayHeader extends StatelessWidget {
                 ],
               ),
             ),
+            if (onSwap != null) IconButton(key: const Key('day-swap'), tooltip: l10n.daySwap, onPressed: onSwap, icon: const Icon(Icons.swap_horiz)),
             if (onCopy != null) IconButton(tooltip: l10n.dayCopy, onPressed: onCopy, icon: const Icon(Icons.content_copy_outlined)),
             if (canEdit) IconButton(tooltip: l10n.dayEdit, onPressed: onEdit, icon: const Icon(Icons.edit_outlined)),
           ],
@@ -349,10 +364,28 @@ class _DayHeader extends StatelessWidget {
               ),
             if (closed > 0)
               InfoChip(icon: Icons.door_front_door_outlined, label: l10n.dayClosed(closed), color: AppColors.error),
-            if (outdoor > 0)
-              InfoChip(key: const Key('day-weather-warning'), icon: Icons.warning_amber_rounded, label: l10n.weatherOutdoor(outdoor), color: AppColors.attention, wrap: true),
+            if (rainy.isNotEmpty)
+              InkWell(
+                key: const Key('day-weather-warning'),
+                onTap: onRain,
+                borderRadius: BorderRadius.circular(4),
+                child: InfoChip(
+                  icon: Icons.umbrella_outlined,
+                  // Con la previsione oraria si sa da che ora; senza, si avvisa per tutta la giornata.
+                  label: rainFrom != null ? l10n.weatherRainFrom(rainy.length, Fmt.clock(rainFrom)) : l10n.weatherOutdoor(rainy.length),
+                  color: AppColors.attention,
+                  wrap: true,
+                ),
+              ),
           ],
         ),
+        if (rainy.isNotEmpty && onRain != null)
+          TextButton.icon(
+            key: const Key('day-rain-options'),
+            onPressed: onRain,
+            icon: const Icon(Icons.wb_sunny_outlined, size: 18),
+            label: Text(l10n.rainSheetDryDays),
+          ),
         if (weather != null && weatherSource != null) ...[
           const SizedBox(height: 4),
           Text(l10n.weatherSource(weatherSource!), style: textTheme.labelSmall?.copyWith(color: AppColors.muted)),
@@ -600,9 +633,13 @@ class _StopRow extends StatelessWidget {
     required this.onTap,
     required this.onLegTap,
     required this.onAction,
+    this.rain,
   });
 
   final TripStop stop;
+
+  /// Pioggia prevista nelle ore della visita (solo tappe all'aperto).
+  final StopRain? rain;
 
   /// "Ci siamo stati" e media dei voti.
   final List<Widget> memories;
@@ -691,6 +728,16 @@ class _StopRow extends StatelessWidget {
                           ...memories,
                         ],
                       ),
+                      if (rain case final rain?) ...[
+                        const SizedBox(height: 6),
+                        InfoChip(
+                          key: Key('stop-rain-${stop.id}'),
+                          icon: Icons.umbrella_outlined,
+                          label: l10n.stopRain(rain.probability, Fmt.clock(rain.fromMinute)),
+                          color: AppColors.attention,
+                          wrap: true,
+                        ),
+                      ],
                       if (stop.opening case final opening? when opening.isProblem) ...[
                         const SizedBox(height: 6),
                         InfoChip(icon: Icons.door_front_door_outlined, label: openingWarning(opening), color: AppColors.error, wrap: true),
