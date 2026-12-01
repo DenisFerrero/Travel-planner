@@ -115,7 +115,26 @@ public class TripDay
     /// <summary>Dove si arriva la sera (predefinito: l'alloggio della notte).</summary>
     public DayAnchor EndAnchor { get; set; } = DayAnchor.Auto;
 
+    /// <summary>
+    /// Ritardo del gruppo durante il viaggio ("siamo in ritardo"): da <see cref="DelayFromStopId"/> in poi si arriva
+    /// <see cref="DelayMinutes"/> dopo il previsto (negativo = in anticipo). Il programma non cambia.
+    /// </summary>
+    public int DelayMinutes { get; set; }
+
+    public Guid? DelayFromStopId { get; set; }
+
     public List<Stop> Stops { get; set; } = [];
+
+    /// <summary>Ritardo da applicare alle tappe ordinate; null se non c'è o se la tappa non è più nella giornata.</summary>
+    public (int Index, int Minutes)? DelayFor(IReadOnlyList<Stop> orderedStops)
+    {
+        if (DelayMinutes == 0 || DelayFromStopId is not { } from)
+            return null;
+        for (var i = 0; i < orderedStops.Count; i++)
+            if (orderedStops[i].Id == from)
+                return (i, DelayMinutes);
+        return null;
+    }
 }
 
 /// <summary>

@@ -41,7 +41,8 @@ List<Reminder> computeReminders(
       if (day.stops.isEmpty) continue;
       tz.TZDateTime at(int minuteOfDay) => tz.TZDateTime(location, day.date.year, day.date.month, day.date.day).add(Duration(minutes: minuteOfDay));
 
-      final start = _minutes(day.startTime);
+      // Con il ritardo del gruppo dalla prima tappa ("partiamo più tardi") anche la partenza si sposta.
+      final start = _minutes(day.startTime) + (day.delayIndex == 0 ? day.delay!.minutes : 0);
       final place = day.start?.name;
       reminders.add(
         Reminder(

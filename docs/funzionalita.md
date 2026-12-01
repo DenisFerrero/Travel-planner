@@ -57,6 +57,33 @@ scegliere un altro punto o nessuno.
 </figure>
 </div>
 
+## In viaggio
+
+Nei giorni del viaggio (secondo il fuso del viaggio, non quello del telefono) la schermata del viaggio si apre
+sulla scheda **Oggi**, e nell'elenco dei viaggi quello in corso è segnato **In corso**. La scheda mostra:
+
+- la tappa in cui siete, fino a che ora, e la **prossima tappa** con l'ora in cui partire, il conto alla
+  rovescia e la tratta (mezzo, durata, linee). Per le tappe a orario fisso l'ora di partenza è l'ultimo momento
+  utile per arrivare in tempo;
+- **Naviga**: apre le indicazioni verso la tappa. Su Android il telefono propone le app di navigazione
+  installate (Google Maps, OsmAnd, Organic Maps…); nel browser si aprono le indicazioni di Google Maps con il
+  mezzo della tratta. "Naviga" c'è anche nel menu di ogni tappa del programma, anche per chi può solo vedere;
+- la giornata in breve, con le tappe già passate spuntate.
+
+Quando il gruppo è in ritardo, **Siamo in ritardo** (+10, +20, +30 minuti o un valore a scelta) sposta gli orari
+dalla prossima tappa in poi; **Partiamo adesso** li ricalcola partendo in quel momento. Il programma non cambia:
+cambiano solo gli orari, per tutti i partecipanti e in tempo reale. Le tappe a orario fisso restano alla loro
+ora: il ritardo riduce l'attesa o, se non basta, compare l'avviso di ritardo. Il ritardo si vede anche
+nell'intestazione della giornata nel programma; **Siamo in orario** lo toglie. Funziona anche senza rete: la
+modifica parte al ritorno della connessione. Solo chi può modificare il viaggio indica il ritardo.
+
+<div class="phones" markdown>
+<figure markdown>
+![In viaggio](screens/today_mobile.png){ .screen }
+<figcaption>Oggi, con 15 minuti di ritardo</figcaption>
+</figure>
+</div>
+
 ## Foto
 
 Se il server è collegato a [Immich](foto.md), il viaggio ha la scheda **Foto**: le foto e i video di tutti,
@@ -186,10 +213,11 @@ suo:
   precedente. Riaprendo l'app spariscono dalla tendina e restano nella voce Notifiche.
 - **Promemoria delle tappe**: un avviso prima della partenza di ogni giornata con tappe e prima di partire per
   ogni tappa a orario fisso (contando la tratta), con 15, 30 o 60 minuti di anticipo. Gli orari sono quelli
-  del fuso del viaggio. Si preparano per i 7 giorni successivi e si aggiornano quando il programma cambia, a
-  ogni apertura dell'app e dopo il riavvio del telefono.
+  del fuso del viaggio. Si preparano per i 7 giorni successivi e si aggiornano quando il programma cambia (anche
+  per il ritardo indicato prima della partenza), a ogni apertura dell'app e dopo il riavvio del telefono.
 
-Toccando una notifica si apre il viaggio, già sulla scheda giusta (Spese, Liste, Proposte, Documenti).
+Toccando una notifica si apre il viaggio, già sulla scheda giusta (Spese, Liste, Proposte, Documenti; le
+modifiche al programma aprono il programma); un promemoria apre la scheda Oggi.
 Le notifiche sono nella lingua dell'app e i canali (*Notifiche del gruppo*, *Promemoria delle tappe*) si possono
 regolare anche dalle impostazioni di Android. Al primo uso l'app chiede il permesso per le notifiche; per i
 promemoria all'ora precisa Android 14 e successivi chiedono un secondo permesso (**Sveglie e promemoria**):

@@ -83,6 +83,8 @@ class _Day {
   TravelMode defaultMode;
   AnchorSetting startSetting = AnchorSetting.auto;
   AnchorSetting endSetting = AnchorSetting.auto;
+  String? delayFrom;
+  int delayMinutes = 0;
   final stops = <_Stop>[];
 }
 
@@ -337,6 +339,7 @@ class FakeTripsRepository implements TripsRepository {
                   via: mode == TravelMode.transit ? const [] : s.via);
               clock += leg.durationMinutes;
             }
+            if (s.id == d.delayFrom) clock += d.delayMinutes;
             var wait = 0, late = 0;
             if (s.fixedTime != null) {
               final f = _minutes(s.fixedTime!);
@@ -364,6 +367,9 @@ class FakeTripsRepository implements TripsRepository {
             id: d.id, date: d.date, title: d.title, notes: d.notes, startTime: d.startTime, defaultMode: d.defaultMode, stops: stops,
             start: anchor(start, _minutes(d.startTime), null), end: anchor(end, clock + (endLeg?.durationMinutes ?? 0), endLeg),
             startSetting: d.startSetting, endSetting: d.endSetting,
+            delay: d.delayFrom == null || d.delayMinutes == 0 || !d.stops.any((s) => s.id == d.delayFrom)
+                ? null
+                : DayDelay(fromStopId: d.delayFrom!, minutes: d.delayMinutes),
           );
         }(),
     ];
@@ -443,6 +449,22 @@ class FakeTripsRepository implements TripsRepository {
       ..defaultMode = defaultMode ?? day.defaultMode
       ..startSetting = start ?? day.startSetting
       ..endSetting = end ?? day.endSetting;
+    return _changed();
+  }
+
+  @override
+  Future<Trip> setDelay(String tripId, String dayId, {required String fromStopId, required int minutes}) async {
+    _days.firstWhere((d) => d.id == dayId)
+      ..delayFrom = minutes == 0 ? null : fromStopId
+      ..delayMinutes = minutes;
+    return _changed();
+  }
+
+  @override
+  Future<Trip> clearDelay(String tripId, String dayId) async {
+    _days.firstWhere((d) => d.id == dayId)
+      ..delayFrom = null
+      ..delayMinutes = 0;
     return _changed();
   }
 

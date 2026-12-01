@@ -45,7 +45,8 @@ public static class TripMappings
         var legs = dayLegs.Legs;
         var travel = legs.Skip(1).Select(l => l?.DurationMinutes ?? 0).ToList();
         var startTravel = legs.Count > 0 ? legs[0]?.DurationMinutes ?? 0 : 0;
-        var schedule = DaySchedule.Compute(day.StartTime, orderedStops.Select(s => (s.DurationMinutes, s.FixedTime)).ToList(), travel, startTravel);
+        var delay = day.DelayFor(orderedStops);
+        var schedule = DaySchedule.Compute(day.StartTime, orderedStops.Select(s => (s.DurationMinutes, s.FixedTime)).ToList(), travel, startTravel, delay);
         var startMinute = day.StartTime.Hour * 60 + day.StartTime.Minute;
         return new TripDayDto(
             day.Id,
@@ -58,7 +59,8 @@ public static class TripMappings
             start is null ? null : Anchor(start, startMinute, null),
             end is null ? null : Anchor(end, dayLegs.EndMinute, dayLegs.EndLeg),
             day.StartAnchor,
-            day.EndAnchor);
+            day.EndAnchor,
+            delay is { } d ? new DayDelayDto(orderedStops[d.Index].Id, d.Minutes) : null);
     }
 
     private static DayAnchorDto Anchor(ResolvedAnchor a, int minute, LegDto? leg) =>
