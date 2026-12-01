@@ -10,6 +10,7 @@ import '../../../core/widgets/app_shell.dart';
 import '../../../core/widgets/feedback.dart';
 import '../data/place_models.dart';
 import '../data/places_repository.dart';
+import 'import_places_sheet.dart';
 
 /// Luoghi salvati, indipendenti dai viaggi: da qui si scelgono le tappe.
 class PlacesScreen extends ConsumerStatefulWidget {
@@ -56,6 +57,12 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
     }
   }
 
+  Future<void> _import() async {
+    final collectionId = await importPlaces(context, ref);
+    // Si mostrano subito i luoghi importati.
+    if (collectionId != null && mounted) setState(() => _collectionId = collectionId);
+  }
+
   @override
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).width < Breakpoints.medium;
@@ -65,9 +72,18 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
 
     return PageScaffold(
       title: l10n.navPlaces,
-      action: compact
-          ? IconButton.filled(tooltip: l10n.placesAdd, onPressed: () => showAddPlaceSheet(context), icon: const Icon(Icons.add_location_alt_outlined))
-          : FilledButton.icon(onPressed: () => showAddPlaceSheet(context), icon: const Icon(Icons.add_location_alt_outlined), label: Text(l10n.placesAdd)),
+      action: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          compact
+              ? IconButton(tooltip: l10n.placesImport, onPressed: _import, icon: const Icon(Icons.file_upload_outlined))
+              : OutlinedButton.icon(onPressed: _import, icon: const Icon(Icons.file_upload_outlined), label: Text(l10n.placesImport)),
+          const SizedBox(width: 8),
+          compact
+              ? IconButton.filled(tooltip: l10n.placesAdd, onPressed: () => showAddPlaceSheet(context), icon: const Icon(Icons.add_location_alt_outlined))
+              : FilledButton.icon(onPressed: () => showAddPlaceSheet(context), icon: const Icon(Icons.add_location_alt_outlined), label: Text(l10n.placesAdd)),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -110,10 +126,18 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
                           icon: Icons.bookmark_border,
                           title: l10n.placesEmptyTitle,
                           message: l10n.placesEmptyBody,
-                          action: FilledButton.icon(
-                            onPressed: () => showAddPlaceSheet(context),
-                            icon: const Icon(Icons.add_location_alt_outlined),
-                            label: Text(l10n.placesAdd),
+                          action: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            alignment: WrapAlignment.center,
+                            children: [
+                              FilledButton.icon(
+                                onPressed: () => showAddPlaceSheet(context),
+                                icon: const Icon(Icons.add_location_alt_outlined),
+                                label: Text(l10n.placesAdd),
+                              ),
+                              OutlinedButton.icon(onPressed: _import, icon: const Icon(Icons.file_upload_outlined), label: Text(l10n.placesImportFromFile)),
+                            ],
                           ),
                         )
                       : Text(l10n.placesNoMatch, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.muted));

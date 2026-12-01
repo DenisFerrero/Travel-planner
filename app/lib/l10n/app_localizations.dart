@@ -5025,6 +5025,144 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Indicazioni per {place}'**
   String todayTransferDirections(String place);
+
+  /// No description provided for @placesImport.
+  ///
+  /// In it, this message translates to:
+  /// **'Importa luoghi'**
+  String get placesImport;
+
+  /// No description provided for @placesImportFromFile.
+  ///
+  /// In it, this message translates to:
+  /// **'Importa da un file'**
+  String get placesImportFromFile;
+
+  /// No description provided for @placesImportOffline.
+  ///
+  /// In it, this message translates to:
+  /// **'Serve la connessione per importare i luoghi.'**
+  String get placesImportOffline;
+
+  /// No description provided for @placesImportReading.
+  ///
+  /// In it, this message translates to:
+  /// **'Lettura del file…'**
+  String get placesImportReading;
+
+  /// No description provided for @placesImportFound.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 luogo nel file} other{{count} luoghi nel file}}'**
+  String placesImportFound(int count);
+
+  /// No description provided for @placesImportSkipped.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 elemento ignorato: senza nome o non è un punto.} other{{count} elementi ignorati: senza nome o non sono punti.}}'**
+  String placesImportSkipped(int count);
+
+  /// No description provided for @placesImportGeocodingUnavailable.
+  ///
+  /// In it, this message translates to:
+  /// **'La ricerca dei luoghi non risponde: quelli senza posizione non si possono importare adesso.'**
+  String get placesImportGeocodingUnavailable;
+
+  /// No description provided for @placesImportGeocodingLimit.
+  ///
+  /// In it, this message translates to:
+  /// **'Solo i primi 50 luoghi senza posizione sono stati cercati per nome.'**
+  String get placesImportGeocodingLimit;
+
+  /// No description provided for @placesImportToCheckHint.
+  ///
+  /// In it, this message translates to:
+  /// **'\"Da controllare\": posizione trovata cercando il nome, verificala dopo l\'importazione.'**
+  String get placesImportToCheckHint;
+
+  /// No description provided for @placesImportStatusNew.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuovo'**
+  String get placesImportStatusNew;
+
+  /// No description provided for @placesImportStatusSaved.
+  ///
+  /// In it, this message translates to:
+  /// **'Già salvato'**
+  String get placesImportStatusSaved;
+
+  /// No description provided for @placesImportStatusRepeated.
+  ///
+  /// In it, this message translates to:
+  /// **'Ripetuto nel file'**
+  String get placesImportStatusRepeated;
+
+  /// No description provided for @placesImportStatusToCheck.
+  ///
+  /// In it, this message translates to:
+  /// **'Da controllare'**
+  String get placesImportStatusToCheck;
+
+  /// No description provided for @placesImportStatusNoLocation.
+  ///
+  /// In it, this message translates to:
+  /// **'Senza posizione'**
+  String get placesImportStatusNoLocation;
+
+  /// No description provided for @placesImportCollection.
+  ///
+  /// In it, this message translates to:
+  /// **'Collezione'**
+  String get placesImportCollection;
+
+  /// No description provided for @placesImportNewCollection.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuova collezione'**
+  String get placesImportNewCollection;
+
+  /// No description provided for @placesImportCollectionName.
+  ///
+  /// In it, this message translates to:
+  /// **'Nome della nuova collezione'**
+  String get placesImportCollectionName;
+
+  /// No description provided for @placesImportTags.
+  ///
+  /// In it, this message translates to:
+  /// **'Tag da aggiungere (separati da virgole)'**
+  String get placesImportTags;
+
+  /// No description provided for @placesImportGroupsHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Le cartelle del file diventano tag.'**
+  String get placesImportGroupsHint;
+
+  /// No description provided for @placesImportAll.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutti'**
+  String get placesImportAll;
+
+  /// No description provided for @placesImportNone.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuno'**
+  String get placesImportNone;
+
+  /// No description provided for @placesImportButton.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =0{Importa} =1{Importa 1 luogo} other{Importa {count} luoghi}}'**
+  String placesImportButton(int count);
+
+  /// No description provided for @placesImportDone.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 luogo importato.} other{{count} luoghi importati.}}'**
+  String placesImportDone(int count);
 }
 
 class _AppLocalizationsDelegate

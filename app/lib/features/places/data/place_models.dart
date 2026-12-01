@@ -134,3 +134,98 @@ class GeocodingResult {
         phone: json['phone'] as String?,
       );
 }
+
+/// Stato di un luogo nell'anteprima dell'importazione (enum PlaceImportStatus dell'API).
+enum PlaceImportStatus {
+  newPlace('New'),
+  duplicate('Duplicate'),
+  toCheck('ToCheck'),
+  noLocation('NoLocation');
+
+  const PlaceImportStatus(this.apiName);
+
+  final String apiName;
+
+  static PlaceImportStatus fromApi(String? value) =>
+      PlaceImportStatus.values.firstWhere((s) => s.apiName == value, orElse: () => PlaceImportStatus.noLocation);
+}
+
+/// Luogo letto dal file, non ancora salvato.
+class PlaceImportItem {
+  const PlaceImportItem({
+    required this.name,
+    required this.category,
+    required this.status,
+    this.latitude,
+    this.longitude,
+    this.address,
+    this.notes,
+    this.group,
+    this.existingPlaceId,
+  });
+
+  final String name;
+  final double? latitude;
+  final double? longitude;
+  final String? address;
+  final String? notes;
+
+  /// Cartella (KML) o tipo (GPX) del file: diventa un tag.
+  final String? group;
+  final PlaceCategory category;
+  final PlaceImportStatus status;
+
+  /// Luogo già salvato uguale a questo; nullo se il doppione è nel file stesso.
+  final String? existingPlaceId;
+
+  bool get hasPosition => latitude != null && longitude != null;
+
+  factory PlaceImportItem.fromJson(Map<String, dynamic> json) => PlaceImportItem(
+        name: json['name'] as String,
+        latitude: (json['latitude'] as num?)?.toDouble(),
+        longitude: (json['longitude'] as num?)?.toDouble(),
+        address: json['address'] as String?,
+        notes: json['notes'] as String?,
+        group: json['group'] as String?,
+        category: PlaceCategory.fromApi(json['category'] as String?),
+        status: PlaceImportStatus.fromApi(json['status'] as String?),
+        existingPlaceId: json['existingPlaceId'] as String?,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'latitude': latitude,
+        'longitude': longitude,
+        'address': address,
+        'notes': notes,
+        'group': group,
+        'category': category.apiName,
+      };
+}
+
+/// Anteprima dell'importazione: nulla è ancora salvato.
+class PlaceImportPreview {
+  const PlaceImportPreview({
+    required this.suggestedCollection,
+    required this.places,
+    this.skipped = 0,
+    this.geocodingUnavailable = false,
+    this.geocodingLimitReached = false,
+  });
+
+  final String suggestedCollection;
+  final List<PlaceImportItem> places;
+
+  /// Elementi del file senza nome o che non sono punti (linee, aree).
+  final int skipped;
+  final bool geocodingUnavailable;
+  final bool geocodingLimitReached;
+
+  factory PlaceImportPreview.fromJson(Map<String, dynamic> json) => PlaceImportPreview(
+        suggestedCollection: json['suggestedCollection'] as String,
+        places: [for (final p in json['places'] as List) PlaceImportItem.fromJson(p as Map<String, dynamic>)],
+        skipped: json['skipped'] as int? ?? 0,
+        geocodingUnavailable: json['geocodingUnavailable'] as bool? ?? false,
+        geocodingLimitReached: json['geocodingLimitReached'] as bool? ?? false,
+      );
+}

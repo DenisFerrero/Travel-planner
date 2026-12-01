@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:travel_planner/core/map/basemap.dart';
@@ -21,6 +22,23 @@ final samplePlaces = [
   const Place(id: 'p-enzo', name: 'Trattoria da Enzo', latitude: 41.8885, longitude: 12.4768, category: PlaceCategory.restaurant, address: 'Via dei Vascellari 29, Roma', collectionIds: ['c-mangiare']),
   const Place(id: 'p-pincio', name: 'Terrazza del Pincio', latitude: 41.9115, longitude: 12.4792, category: PlaceCategory.viewpoint, address: 'Piazzale Napoleone I, Roma'),
 ];
+
+/// Anteprima finta di un file di Google My Maps su Roma: un luogo per ogni stato.
+const sampleImportPreview = PlaceImportPreview(
+  suggestedCollection: 'Roma con gli amici',
+  skipped: 1,
+  places: [
+    PlaceImportItem(name: 'Fontana di Trevi', latitude: 41.9009, longitude: 12.4833, category: PlaceCategory.sight, status: PlaceImportStatus.newPlace,
+        group: 'Da vedere', address: 'Piazza di Trevi, Roma', notes: 'Monetina'),
+    PlaceImportItem(name: 'Trattoria da Enzo', latitude: 41.8885, longitude: 12.4768, category: PlaceCategory.restaurant, status: PlaceImportStatus.newPlace,
+        group: 'Ristoranti'),
+    PlaceImportItem(name: 'Pantheon', latitude: 41.8986, longitude: 12.4769, category: PlaceCategory.sight, status: PlaceImportStatus.duplicate,
+        group: 'Da vedere', existingPlaceId: 'p-2'),
+    PlaceImportItem(name: 'Gelateria del Teatro', latitude: 41.9003, longitude: 12.4707, category: PlaceCategory.cafe, status: PlaceImportStatus.toCheck,
+        address: 'Via dei Coronari 65, Roma'),
+    PlaceImportItem(name: 'Mercato senza indirizzo', category: PlaceCategory.shop, status: PlaceImportStatus.noLocation),
+  ],
+);
 
 class FakePlacesRepository implements PlacesRepository {
   final places = [...samplePlaces];
@@ -49,6 +67,29 @@ class FakePlacesRepository implements PlacesRepository {
 
   @override
   Future<PlaceCollection> createCollection(String name) async => PlaceCollection(id: 'c-new', name: name, color: const Color(0xFF2F7F8A), placeCount: 0);
+
+  /// Anteprima restituita per qualsiasi file; [importPreviewError] simula un file non riconosciuto.
+  PlaceImportPreview importPreview = sampleImportPreview;
+  String? importPreviewError;
+  final imports = <({List<PlaceImportItem> places, String? collectionId, String? newCollectionName, List<String> tags})>[];
+
+  @override
+  Future<PlaceImportPreview> previewImport(String fileName, Uint8List bytes) async {
+    if (importPreviewError case final message?) throw ApiException(message);
+    return importPreview;
+  }
+
+  @override
+  Future<({int imported, String? collectionId})> importPlaces(List<PlaceImportItem> places,
+      {String? collectionId, String? newCollectionName, List<String> tags = const []}) async {
+    imports.add((places: places, collectionId: collectionId, newCollectionName: newCollectionName, tags: tags));
+    final target = collectionId ?? (newCollectionName == null ? null : 'c-roma');
+    for (final p in places) {
+      this.places.add(Place(id: 'p-${this.places.length + 1}', name: p.name, latitude: p.latitude!, longitude: p.longitude!, category: p.category,
+          address: p.address, collectionIds: [?target]));
+    }
+    return (imported: places.length, collectionId: target);
+  }
 
   @override
   Future<List<GeocodingResult>> searchOsm(String query, {double? lat, double? lon}) async => [
