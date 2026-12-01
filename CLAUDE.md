@@ -28,6 +28,8 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 - M39 "Calendario in abbonamento" sul ramo `feature/m39-calendario` (nato da M38), da unire in `main`: link personale
   `/api/calendar/{utente}/{chiave}.ics` senza accesso, chiave = firma di id e `CalendarFeedVersion` (nessun segreto
   salvato), ETag/304, valido finché l'account è attivo e l'ultimo accesso è entro `Auth:CalendarFeedMaxIdle`.
+- M40 "Liste modello" sul ramo `feature/m40-liste-modello` (nato da M39), da unire in `main`: liste personali
+  (`checklist_templates`), applicate dall'app con `POST /api/trips/{id}/checklist/batch` (anche offline).
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.

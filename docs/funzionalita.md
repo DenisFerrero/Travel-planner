@@ -475,6 +475,26 @@ Le liste funzionano anche senza rete e si aggiornano in tempo reale sugli altri 
 passano le voci ancora da fare e quelle per ognuno, senza incaricati né spunte e con le scadenze spostate come le
 date.
 
+### Liste modello
+
+Le liste che servono a ogni viaggio ("Weekend in città", "Montagna", "Volo con bagaglio a mano") si salvano come
+**liste modello** e si riusano con un tocco. Sono personali: le vede e le usa solo chi le ha create.
+
+- **Salvare.** Nelle Liste del viaggio, menu *Liste modello* > *Salva come lista modello*: si sceglie il nome e
+  quali liste salvare (da fare, bagagli o tutte e due). Si salvano le voci con le note e "per ognuno"; le scadenze
+  diventano "giorni prima della partenza" (il 3 aprile per un viaggio che parte il 10 diventa "7 giorni prima").
+  Incaricati e spunte restano nel viaggio. Con il nome di una lista modello che c'è già, la si sostituisce.
+- **Usare.** Menu *Liste modello* > *Usa una lista modello* (o il pulsante che compare quando una lista è vuota),
+  poi un tocco sulla lista scelta. Entrano le voci che mancano, con la scadenza calcolata dalla partenza del
+  viaggio; quelle che ci sono già (stessa lista e stesso testo, maiuscole a parte) non si ripetono. Serve poter
+  modificare il viaggio; funziona anche senza rete, se le liste modello sono già state aperte una volta.
+- **Gestire.** Pagina *Account* > *Gestisci le liste modello*, o lo stesso menu: nuova lista, modifica del nome e
+  delle voci (una scadenza negativa vuol dire "durante il viaggio"), eliminazione. I viaggi in cui una lista è
+  stata usata non cambiano.
+
+![Usa una lista modello](screens/template_use_mobile.png){ .screen }
+![Modifica di una lista modello](screens/template_editor_mobile.png){ .screen }
+
 ## Proposte e voti
 
 Quando il gruppo deve decidere (dove cenare, cosa vedere la domenica, a che ora partire) qualcuno apre una
