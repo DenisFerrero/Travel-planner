@@ -24,12 +24,16 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 - M38 "Avviso pioggia" sul ramo `feature/m38-pioggia` (nato da M36), da unire in `main`: previsione oraria sulle
   tappe all'aperto (`Stop.Outdoor` o categoria), notifica `RainExpected` dal servizio in background
   `RainAlertWorker` (una per giornata, tabella `rain_alerts`), scambio di due giornate (`POST .../days/{id}/swap`).
-  M37 è riservata alle foto (struttura delle cartelle), in attesa della scelta dell'utente.
 - M39 "Calendario in abbonamento" sul ramo `feature/m39-calendario` (nato da M38), da unire in `main`: link personale
   `/api/calendar/{utente}/{chiave}.ics` senza accesso, chiave = firma di id e `CalendarFeedVersion` (nessun segreto
   salvato), ETag/304, valido finché l'account è attivo e l'ultimo accesso è entro `Auth:CalendarFeedMaxIdle`.
 - M40 "Liste modello" sul ramo `feature/m40-liste-modello` (nato da M39), da unire in `main`: liste personali
   (`checklist_templates`), applicate dall'app con `POST /api/trips/{id}/checklist/batch` (anche offline).
+- M37 "Foto organizzate e metadati" sul ramo `feature/m37-foto-metadati` (nato da M40), da unire in `main`:
+  `trips.number` (sequenza) dà il nome `<numero> - <nome>` ad album Immich e cartella degli allegati
+  (`Receipt/`, `Documents/`); `TripFolderWorker` sposta i file e allinea album e metadati (`trip_photos`); sidecar
+  XMP, tag `Travel Planner/...` e `Caricato da/...`; galleria per persona (`trips.photos_by_person`). Vedi
+  `docs/foto.md`.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
@@ -62,8 +66,14 @@ Scelte da rispettare:
   l'orologio finto); l'app mostra i segni dalla risposta di `/weather` (`rain` null = previsione oraria assente).
 - Cambi delle valute dai file XML della **BCE**, chiamati **dall'API** e salvati in `exchange_rates`, facoltativi
   (`ExchangeRates:Enabled`): senza risposta nessun suggerimento, il cambio si scrive a mano.
-- Foto in **Immich** (facoltativo, `Photos:Enabled`): l'API crea un album per viaggio con un utente di servizio e lo
-  condivide per email; l'app passa sempre dall'API (link firmati), mai direttamente da Immich.
+- Foto in **Immich** (facoltativo, `Photos:Enabled`): l'API crea un album per viaggio con un utente di servizio
+  (**non** amministratore: basta una chiave API con tutti i permessi) e lo condivide per email; l'app passa sempre
+  dall'API (link firmati), mai direttamente da Immich. Album `<numero> - <nome>` (stesso nome della cartella degli
+  allegati); al caricamento descrizione e tag arrivano **solo** con il file XMP (via API solo per i doppioni); dopo,
+  **al più una modifica per foto a ogni giro** di `TripFolderWorker`, confrontando con lo stato reale di Immich:
+  in Immich 3.4 due letture dei metadati sovrapposte (ogni modifica di tag o descrizione ne fa una, e sposta il
+  file con il modello di archiviazione) perdono descrizione, tag, data e posizione. Mai toccare data e GPS dello
+  scatto; posizione della tappa solo per foto senza GPS, segnata come ricavata.
 - Configurazione della mappa servita dall'API (`GET /api/map`): l'app non si ricompila per cambiarla.
 - Scontrini letti **solo sul telefono** (ML Kit via Google Play services, nessun servizio esterno). Il
   riconoscimento del testo del plugin è sostituito in `app/android/app/build.gradle.kts` con la versione Play

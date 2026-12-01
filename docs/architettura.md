@@ -89,7 +89,22 @@ L'app salva l'ultimo cambio per coppia di valute per usarlo offline.
 **Foto.** `PhotoService` usa `IPhotoLibrary` (Immich con la chiave API di un utente di servizio): l'album del
 viaggio nasce al primo caricamento (`trips.photo_album_id`) ed è condiviso con gli account Immich dei partecipanti.
 L'elenco attribuisce giornata e tappa da ora locale e posizione dello scatto; miniature e originali passano
-dall'API con link firmati a scadenza arrotondata, così le immagini restano in cache.
+dall'API con link firmati a scadenza arrotondata, così le immagini restano in cache. Al caricamento
+`IMediaMetadataReader` (MetadataExtractor) legge data e GPS dal file, l'API sceglie giornata e tappa (anche dagli
+orari della visita, per le foto senza GPS) e manda a Immich il file XMP di `PhotoMetadata` (descrizione, tag
+gerarchici, id nello spazio dei nomi `urn:travel-planner:photo:1`); la riga di `trip_photos` ricorda chi l'ha
+caricata, giornata, tappa e i metadati già applicati (`applied_description`, `applied_tags`). `PUT
+/api/trips/{id}/photo-grouping` cambia `trips.photos_by_person` (divisione della galleria per persona).
+
+**Cartelle dei viaggi.** `trips.number` (sequenza `trip_numbers`) dà il nome `<numero> - <nome>` alla cartella
+degli allegati e all'album (`TripFolders`). `TripMutator`, dopo ogni modifica di viaggio, giornate, tappe, allegati
+o spese, mette il viaggio in `TripFolderQueue`; `TripFolderWorker` (servizio in background, spento nei test) lo
+passa a `TripFolderService`, che sposta i file (prima il file, poi la chiave nel database solo se non è cambiata:
+si può ripetere) e chiama `PhotoService.SyncAsync`. Questo rinomina l'album (`trips.photo_album_name` è l'ultimo
+nome applicato) e, confrontando con lo stato reale di Immich, aggiorna o rimette descrizione, tag e posizione
+ricavata, al più una modifica per foto a giro: Immich 3.4 perde i metadati se due letture della stessa foto si
+sovrappongono. Se il giro ha cambiato qualcosa, il viaggio torna in coda dopo un minuto (al più 5 volte); in ogni
+caso tutti i viaggi si ricontrollano all'avvio e ogni 30 minuti.
 
 **Divisione delle spese.** `Expense.SplitMode` (`Equal`, `Shares`, `Amounts`) e `SplitWeights`, quote o importi
 nello stesso ordine di `SplitBetween`; il server controlla che gli importi facciano il totale. I saldi si calcolano

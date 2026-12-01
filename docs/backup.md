@@ -8,6 +8,16 @@ Ogni notte alle `BACKUP_HOUR` (fuso `TZ`) il servizio `backup` salva in `BACKUP_
   sessioni di Authelia e i segreti, compresa la chiave che cifra il database di Authelia e quella che firma i token.
   Contiene segreti: la copia fuori dalla VPS va cifrata (es. `restic`).
 
+Nell'archivio degli allegati ogni viaggio ha una cartella `<numero> - <nome del viaggio>` (lo stesso nome
+dell'album delle [foto](foto.md)), con `Receipt/` per gli scontrini (i file collegati a una spesa) e `Documents/`
+per tutti gli altri; ogni file tiene il suo nome con un pezzo del suo id, per esempio
+`12 - Roma in primavera/Receipt/scontrino bar (0193ab12).jpg`. Quando il viaggio cambia nome, o un file passa da
+documento a scontrino, l'API sposta i file entro pochi secondi (e ricontrolla tutto ogni 30 minuti); i file salvati
+prima di questa versione in `trips/<id del viaggio>/` si spostano al primo avvio. Il database dice dove sta ogni
+file, quindi un backup preso durante uno spostamento si ripristina comunque: al primo avvio l'API rimette a posto
+quello che non è nella cartella giusta. Backup e ripristino copiano la cartella degli allegati intera, quindi non
+dipendono da questa struttura.
+
 Tiene `BACKUP_KEEP_DAYS` giorni (predefinito 14). Il backup avviene un'ora prima del controllo degli
 aggiornamenti di Watchtower, così prima di ogni migrazione del database c'è una copia recente.
 
