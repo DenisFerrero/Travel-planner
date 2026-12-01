@@ -34,6 +34,7 @@ import 'weather_test.dart' show sampleForecast;
 import 'photos_test.dart' show FakePhotosPlatform, sampleAlbum;
 import 'budget_test.dart' show FakeDocumentsPlatform;
 import 'places_import_test.dart' show openImport;
+import 'system_status_test.dart' show openStatus, scrollTo;
 import 'trip_budget_test.dart' show sampleBudget;
 import 'package:travel_planner/features/trips/presentation/photos_view.dart';
 import 'device_notifications_test.dart' show FakeBackgroundSession, FakeLocalNotifications, FakeScheduler;
@@ -867,6 +868,17 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/admin_users_$name.png'));
     });
 
+    goldenTest('stato del sistema - $name', (tester) async {
+      await openStatus(tester, size: size);
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/system_status_$name.png'));
+    });
+
+    goldenTest('stato del sistema, servizi e lavori - $name', (tester) async {
+      await openStatus(tester, size: size);
+      await scrollTo(tester, find.byKey(const Key('status-photonFallback')), top: true);
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/system_status_services_$name.png'));
+    });
+
     goldenTest('account - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
       await tester.tap(find.text('Account'));
@@ -1106,6 +1118,16 @@ void main() {
       await tester.tap(find.text('Montagna'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_template_editor_$name.png'));
+    });
+
+    goldenTest('stato del sistema scuro - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), brightness: dark);
+      await tester.tap(find.text('Utenti').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('status-card')));
+      await tester.pumpAndSettle();
+      await scrollTo(tester, find.byKey(const Key('status-photonFallback')), top: true);
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_system_status_$name.png'));
     });
   }
 }

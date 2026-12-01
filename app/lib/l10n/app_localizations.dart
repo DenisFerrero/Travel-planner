@@ -6165,6 +6165,96 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'{count, plural, =0{Lista modello (nessuna voce nuova)} one{1 voce da una lista modello} other{{count} voci da una lista modello}}'**
   String offlineAddChecklistItems(int count);
+
+  /// No description provided for @statusTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Stato del sistema'**
+  String get statusTitle;
+
+  /// No description provided for @statusRecheck.
+  ///
+  /// In it, this message translates to:
+  /// **'Ricontrolla'**
+  String get statusRecheck;
+
+  /// No description provided for @statusAllGood.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutto funziona'**
+  String get statusAllGood;
+
+  /// No description provided for @statusUnavailable.
+  ///
+  /// In it, this message translates to:
+  /// **'Stato del sistema non disponibile'**
+  String get statusUnavailable;
+
+  /// No description provided for @statusUsersCardHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Servizi, spazio su disco, backup e lavori periodici'**
+  String get statusUsersCardHint;
+
+  /// No description provided for @statusYes.
+  ///
+  /// In it, this message translates to:
+  /// **'Sì'**
+  String get statusYes;
+
+  /// No description provided for @statusNo.
+  ///
+  /// In it, this message translates to:
+  /// **'No'**
+  String get statusNo;
+
+  /// No description provided for @statusProblems.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 problema} other{{count} problemi}}'**
+  String statusProblems(int count);
+
+  /// No description provided for @statusWarnings.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 avviso} other{{count} avvisi}}'**
+  String statusWarnings(int count);
+
+  /// No description provided for @statusCheckedAt.
+  ///
+  /// In it, this message translates to:
+  /// **'Controllato alle {time}'**
+  String statusCheckedAt(String time);
+
+  /// No description provided for @statusLatency.
+  ///
+  /// In it, this message translates to:
+  /// **'{ms} ms'**
+  String statusLatency(int ms);
+
+  /// No description provided for @statusGroup.
+  ///
+  /// In it, this message translates to:
+  /// **'{group, select, server{Server} access{Accesso} services{Servizi} jobs{Lavori periodici} other{{group}}}'**
+  String statusGroup(String group);
+
+  /// No description provided for @statusItem.
+  ///
+  /// In it, this message translates to:
+  /// **'{key, select, api{API di Travel Planner} database{Database} storage{Spazio per i file} backup{Backup notturno} authelia{Authelia (accesso)} lldap{lldap (utenti e gruppi)} users{Account} valhalla{Percorsi (Valhalla)} otp{Mezzi pubblici (OpenTripPlanner)} photon{Ricerca dei luoghi (Photon)} photonFallback{Ricerca di riserva (Photon)} overpass{Qui vicino (Overpass)} weather{Meteo (Open-Meteo)} exchangeRates{Cambi (BCE)} immich{Foto (Immich)} rainJob{Avvisi di pioggia} folderJob{Cartelle e foto dei viaggi} ratesJob{Scaricamento dei cambi} other{{key}}}'**
+  String statusItem(String key);
+
+  /// No description provided for @statusState.
+  ///
+  /// In it, this message translates to:
+  /// **'{state, select, working{Funziona} disabled{Disattivato} notConfigured{Non configurato} unreachable{Non raggiungibile} timeout{Nessuna risposta in tempo} httpError{Risponde con un errore} slow{Risponde lentamente} issuerMismatch{L’emittente non corrisponde all’indirizzo configurato: l’accesso non funziona} linkOnly{Non controllato: c’è solo il link alla sua pagina} pendingMigrations{Aggiornamenti del database in attesa} diskLow{Spazio quasi esaurito} diskCritical{Spazio esaurito o quasi: i caricamenti possono non riuscire} spaceUnknown{Spazio libero non leggibile} backupOld{L’ultimo backup è vecchio} backupMissing{Nessun backup trovato} backupFailed{L’ultimo backup non è riuscito} notRunYet{Non ancora eseguito dall’avvio} jobLate{Fermo: non gira da troppo tempo} jobFailed{L’ultimo giro ha dato errori} other{Stato sconosciuto}}'**
+  String statusState(String state);
+
+  /// No description provided for @statusFact.
+  ///
+  /// In it, this message translates to:
+  /// **'{key, select, version{Versione} commit{Commit} environment{Ambiente} startedAt{Avviata} runtime{Runtime} memory{Memoria usata} postgres{PostgreSQL} postgis{PostGIS} databaseSize{Dimensione} lastMigration{Ultima migrazione} pendingMigrations{Migrazioni in attesa} free{Spazio libero} total{Spazio totale} files{File dei viaggi} filesSize{Spazio dei file} lastBackup{Ultimo backup} backupSize{Dimensione dell’ultimo} backups{Backup conservati} url{Indirizzo} accounts{Account} blocked{Bloccati} recentLogins{Entrati negli ultimi 30 giorni} notLinked{Mai entrati con Authelia} sessions{Sessioni aperte} rainAlerts{Avvisi di pioggia} lastRates{Cambi più recenti} serviceUser{Utente di servizio} serviceUserAdmin{Utente di servizio amministratore} interval{Intervallo} lastRun{Ultimo giro} lastSuccess{Ultimo giro riuscito} alertsSent{Avvisi inviati nell’ultimo giro} tripsChecked{Viaggi controllati} ratesDays{Giorni di cambi scaricati} failures{Non riusciti} queue{Viaggi in coda} other{{key}}}'**
+  String statusFact(String key);
 }
 
 class _AppLocalizationsDelegate

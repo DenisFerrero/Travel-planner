@@ -16,6 +16,7 @@ class AppPalette {
     required this.water,
     required this.error,
     required this.attention,
+    required this.success,
     required this.muted,
   });
 
@@ -42,6 +43,9 @@ class AppPalette {
   final Color error;
   // Testo da guardare con attenzione ma non sbagliato (es. un importo letto dallo scontrino da controllare).
   final Color attention;
+
+  /// Tutto a posto (es. un servizio che risponde nella pagina Stato del sistema): verde bosco della mappa.
+  final Color success;
   final Color muted;
 
   static const light = AppPalette(
@@ -56,6 +60,7 @@ class AppPalette {
     water: Color(0xFF2F7F8A),
     error: Color(0xFFB3261E),
     attention: Color(0xFF8C5E14),
+    success: Color(0xFF2E7D4F),
     muted: Color(0xFF55696D),
   );
 
@@ -71,6 +76,7 @@ class AppPalette {
     water: Color(0xFF6CC0CA),
     error: Color(0xFFF2948C),
     attention: Color(0xFFE2B45E),
+    success: Color(0xFF7CCB9A),
     muted: Color(0xFF9DB1AF),
   );
 }
@@ -96,6 +102,7 @@ abstract final class AppColors {
   static Color get water => _palette.water;
   static Color get error => _palette.error;
   static Color get attention => _palette.attention;
+  static Color get success => _palette.success;
   static Color get muted => _palette.muted;
 
   /// Il sentiero è lo stesso nei due temi: sopra ci va sempre [onTrail].

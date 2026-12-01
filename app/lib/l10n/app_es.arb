@@ -1010,5 +1010,20 @@
   "templatesErrLists": "Elige al menos una lista con elementos.",
   "templatesErrDays": "Indica un número de días de -60 a 365.",
   "templatesLoadFailed": "No se han podido cargar las listas plantilla.",
-  "offlineAddChecklistItems": "{count, plural, =0{Lista plantilla (ningún elemento nuevo)} one{1 elemento de una lista plantilla} other{{count} elementos de una lista plantilla}}"
+  "offlineAddChecklistItems": "{count, plural, =0{Lista plantilla (ningún elemento nuevo)} one{1 elemento de una lista plantilla} other{{count} elementos de una lista plantilla}}",
+  "statusTitle": "Estado del sistema",
+  "statusRecheck": "Volver a comprobar",
+  "statusAllGood": "Todo funciona",
+  "statusUnavailable": "Estado del sistema no disponible",
+  "statusUsersCardHint": "Servicios, espacio en disco, copias y tareas periódicas",
+  "statusYes": "Sí",
+  "statusNo": "No",
+  "statusProblems": "{count, plural, =1{1 problema} other{{count} problemas}}",
+  "statusWarnings": "{count, plural, =1{1 aviso} other{{count} avisos}}",
+  "statusCheckedAt": "Comprobado a las {time}",
+  "statusLatency": "{ms} ms",
+  "statusGroup": "{group, select, server{Servidor} access{Acceso} services{Servicios} jobs{Tareas periódicas} other{{group}}}",
+  "statusItem": "{key, select, api{API de Travel Planner} database{Base de datos} storage{Espacio para archivos} backup{Copia nocturna} authelia{Authelia (acceso)} lldap{lldap (usuarios y grupos)} users{Cuentas} valhalla{Rutas (Valhalla)} otp{Transporte público (OpenTripPlanner)} photon{Búsqueda de lugares (Photon)} photonFallback{Búsqueda de reserva (Photon)} overpass{Cerca de aquí (Overpass)} weather{Tiempo (Open-Meteo)} exchangeRates{Tipos de cambio (BCE)} immich{Fotos (Immich)} rainJob{Avisos de lluvia} folderJob{Carpetas y fotos de los viajes} ratesJob{Descarga de tipos de cambio} other{{key}}}",
+  "statusState": "{state, select, working{Funciona} disabled{Desactivado} notConfigured{Sin configurar} unreachable{No disponible} timeout{Sin respuesta a tiempo} httpError{Responde con un error} slow{Responde despacio} issuerMismatch{El emisor no coincide con la dirección configurada: el acceso no funciona} linkOnly{No comprobado: solo se conoce el enlace a su página} pendingMigrations{Actualizaciones de la base de datos pendientes} diskLow{Casi sin espacio} diskCritical{Sin espacio o casi: las subidas pueden fallar} spaceUnknown{No se puede leer el espacio libre} backupOld{La última copia es antigua} backupMissing{No hay copias} backupFailed{La última copia ha fallado} notRunYet{Aún no se ha ejecutado desde el inicio} jobLate{Parado: no se ejecuta desde hace demasiado} jobFailed{La última ejecución tuvo errores} other{Estado desconocido}}",
+  "statusFact": "{key, select, version{Versión} commit{Commit} environment{Entorno} startedAt{Iniciada} runtime{Runtime} memory{Memoria en uso} postgres{PostgreSQL} postgis{PostGIS} databaseSize{Tamaño} lastMigration{Última migración} pendingMigrations{Migraciones pendientes} free{Espacio libre} total{Espacio total} files{Archivos de los viajes} filesSize{Espacio de los archivos} lastBackup{Última copia} backupSize{Tamaño de la última} backups{Copias guardadas} url{Dirección} accounts{Cuentas} blocked{Bloqueadas} recentLogins{Entraron en los últimos 30 días} notLinked{Nunca entraron con Authelia} sessions{Sesiones abiertas} rainAlerts{Avisos de lluvia} lastRates{Tipos más recientes} serviceUser{Usuario de servicio} serviceUserAdmin{Usuario de servicio administrador} interval{Intervalo} lastRun{Última ejecución} lastSuccess{Última ejecución correcta} alertsSent{Avisos enviados en la última} tripsChecked{Viajes comprobados} ratesDays{Días de tipos descargados} failures{Fallidos} queue{Viajes en cola} other{{key}}}"
 }

@@ -4017,4 +4017,167 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get statusTitle => 'System status';
+
+  @override
+  String get statusRecheck => 'Check again';
+
+  @override
+  String get statusAllGood => 'Everything works';
+
+  @override
+  String get statusUnavailable => 'System status not available';
+
+  @override
+  String get statusUsersCardHint =>
+      'Services, disk space, backups and scheduled jobs';
+
+  @override
+  String get statusYes => 'Yes';
+
+  @override
+  String get statusNo => 'No';
+
+  @override
+  String statusProblems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count problems',
+      one: '1 problem',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statusWarnings(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count warnings',
+      one: '1 warning',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statusCheckedAt(String time) {
+    return 'Checked at $time';
+  }
+
+  @override
+  String statusLatency(int ms) {
+    return '$ms ms';
+  }
+
+  @override
+  String statusGroup(String group) {
+    String _temp0 = intl.Intl.selectLogic(group, {
+      'server': 'Server',
+      'access': 'Sign-in',
+      'services': 'Services',
+      'jobs': 'Scheduled jobs',
+      'other': '$group',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String statusItem(String key) {
+    String _temp0 = intl.Intl.selectLogic(key, {
+      'api': 'Travel Planner API',
+      'database': 'Database',
+      'storage': 'File storage',
+      'backup': 'Nightly backup',
+      'authelia': 'Authelia (sign-in)',
+      'lldap': 'lldap (users and groups)',
+      'users': 'Accounts',
+      'valhalla': 'Routes (Valhalla)',
+      'otp': 'Public transport (OpenTripPlanner)',
+      'photon': 'Place search (Photon)',
+      'photonFallback': 'Fallback search (Photon)',
+      'overpass': 'Nearby (Overpass)',
+      'weather': 'Weather (Open-Meteo)',
+      'exchangeRates': 'Exchange rates (ECB)',
+      'immich': 'Photos (Immich)',
+      'rainJob': 'Rain alerts',
+      'folderJob': 'Trip folders and photos',
+      'ratesJob': 'Exchange rate downloads',
+      'other': '$key',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String statusState(String state) {
+    String _temp0 = intl.Intl.selectLogic(state, {
+      'working': 'Working',
+      'disabled': 'Turned off',
+      'notConfigured': 'Not configured',
+      'unreachable': 'Unreachable',
+      'timeout': 'No answer in time',
+      'httpError': 'Answers with an error',
+      'slow': 'Answers slowly',
+      'issuerMismatch': 'The issuer does not match the configured address: sign-in does not work',
+      'linkOnly': 'Not checked: only the link to its page is known',
+      'pendingMigrations': 'Database updates pending',
+      'diskLow': 'Almost out of space',
+      'diskCritical': 'Out of space or nearly: uploads may fail',
+      'spaceUnknown': 'Free space cannot be read',
+      'backupOld': 'The last backup is old',
+      'backupMissing': 'No backup found',
+      'backupFailed': 'The last backup failed',
+      'notRunYet': 'Not run yet since the start',
+      'jobLate': 'Stuck: it has not run for too long',
+      'jobFailed': 'The last run had errors',
+      'other': 'Unknown state',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String statusFact(String key) {
+    String _temp0 = intl.Intl.selectLogic(key, {
+      'version': 'Version',
+      'commit': 'Commit',
+      'environment': 'Environment',
+      'startedAt': 'Started',
+      'runtime': 'Runtime',
+      'memory': 'Memory in use',
+      'postgres': 'PostgreSQL',
+      'postgis': 'PostGIS',
+      'databaseSize': 'Size',
+      'lastMigration': 'Last migration',
+      'pendingMigrations': 'Pending migrations',
+      'free': 'Free space',
+      'total': 'Total space',
+      'files': 'Trip files',
+      'filesSize': 'Space used by files',
+      'lastBackup': 'Last backup',
+      'backupSize': 'Size of the last one',
+      'backups': 'Backups kept',
+      'url': 'Address',
+      'accounts': 'Accounts',
+      'blocked': 'Blocked',
+      'recentLogins': 'Signed in during the last 30 days',
+      'notLinked': 'Never signed in with Authelia',
+      'sessions': 'Open sessions',
+      'rainAlerts': 'Rain alerts',
+      'lastRates': 'Latest rates',
+      'serviceUser': 'Service user',
+      'serviceUserAdmin': 'Service user is an administrator',
+      'interval': 'Interval',
+      'lastRun': 'Last run',
+      'lastSuccess': 'Last successful run',
+      'alertsSent': 'Alerts sent in the last run',
+      'tripsChecked': 'Trips checked',
+      'ratesDays': 'Days of rates downloaded',
+      'failures': 'Failed',
+      'queue': 'Trips waiting',
+      'other': '$key',
+    });
+    return '$_temp0';
+  }
 }
