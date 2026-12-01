@@ -446,6 +446,31 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 - [ ] **C-318 Data vecchia.** Spesa di un viaggio di più di tre mesi fa, giornata scelta. Atteso: il cambio di
   quel giorno (lo storico si scarica una volta, qualche secondo in più la prima volta).
 
+## 33. Importare i luoghi
+
+- [ ] **C-320 Luoghi salvati di Google.** Da Google Takeout esportare "Maps (I tuoi luoghi)" e importare
+  `Luoghi salvati.json` dal web. Atteso: tutti i luoghi con la stella, con nome e indirizzo, sulla mappa nel punto
+  giusto; collezione proposta "Luoghi salvati" (o il nome del file).
+- [ ] **C-321 Elenchi di Google.** Importare un CSV di `Takeout/Salvati/` (es. "Da visitare"). Atteso: i luoghi
+  senza coordinate sono "Da controllare", con la posizione trovata cercando il nome; controllarne qualcuno sulla
+  mappa e annotare quanti sono sbagliati. Le note dell'elenco finiscono nelle note.
+- [ ] **C-322 Google My Maps.** Esportare una mappa con più livelli in KMZ e importarla. Atteso: i livelli
+  diventano tag; un livello "Ristoranti" dà la categoria ristorante; linee e percorsi sono "ignorati".
+- [ ] **C-323 Organic Maps.** Dal telefono, esportare un elenco di preferiti (KMZ) e importarlo dall'app
+  Android. Atteso: il file si sceglie anche se Android non conosce il tipo; descrizioni senza HTML.
+- [ ] **C-324 OsmAnd.** Esportare i preferiti in GPX e importarli. Atteso: le categorie dei preferiti diventano
+  tag; indirizzi presenti se OsmAnd li ha salvati.
+- [ ] **C-325 Doppioni.** Importare due volte lo stesso file. Atteso: la seconda volta tutti "Già salvato" e non
+  scelti; scegliendo la stessa collezione nuova, finiscono in quella esistente e non se ne crea un'altra.
+- [ ] **C-326 Collezione e tag.** Scegliere una collezione esistente e i tag "amici, 2027". Atteso: dopo
+  l'importazione l'elenco Luoghi mostra quella collezione con i luoghi nuovi, ciascuno con i due tag.
+- [ ] **C-327 File sbagliati.** Provare un PDF, un CSV qualsiasi e un file di più di 10 MB. Atteso: messaggio
+  chiaro ("Formato non riconosciuto…", "troppo grande"), nessun luogo salvato.
+- [ ] **C-328 Senza ricerca.** Senza Photon raggiungibile (o con l'istanza di riserva irraggiungibile) importare
+  un CSV di Google. Atteso: avviso che la ricerca non risponde; si importano solo i luoghi con le coordinate.
+- [ ] **C-329 Offline.** In modalità aereo toccare Importa luoghi. Atteso: "Serve la connessione…", il selettore
+  dei file non si apre.
+
 ---
 
 ## Esiti

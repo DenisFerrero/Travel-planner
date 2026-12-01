@@ -166,5 +166,15 @@
   "questo spostamento": "este desplazamiento",
   "Lo spostamento non appartiene al viaggio.": "El desplazamiento no pertenece al viaje.",
   "Esiste già uno spostamento con questo identificativo.": "Ya existe un desplazamiento con este identificador.",
-  "Un viaggio può avere al massimo {0} spostamenti.": "Un viaje puede tener como máximo {0} desplazamientos."
+  "Un viaggio può avere al massimo {0} spostamenti.": "Un viaje puede tener como máximo {0} desplazamientos.",
+  "Il file è troppo grande (massimo 10 MB).": "El archivo es demasiado grande (máximo 10 MB).",
+  "Formato non riconosciuto: usa un file di Google Takeout (JSON o CSV), KML, KMZ o GPX.": "Formato no reconocido: usa un archivo de Google Takeout (JSON o CSV), KML, KMZ o GPX.",
+  "Il file non contiene luoghi.": "El archivo no contiene lugares.",
+  "Il file contiene troppi luoghi (massimo {0}).": "El archivo contiene demasiados lugares (máximo {0}).",
+  "Il file è danneggiato o non è nel formato atteso.": "El archivo está dañado o no tiene el formato esperado.",
+  "Il file KMZ non contiene un file KML.": "El archivo KMZ no contiene un archivo KML.",
+  "Scegli i luoghi da importare.": "Elige los lugares que quieres importar.",
+  "Puoi importare al massimo {0} luoghi alla volta.": "Puedes importar como máximo {0} lugares a la vez.",
+  "Ogni luogo deve avere un nome e una posizione valida.": "Cada lugar debe tener un nombre y una posición válida.",
+  "Scegli una collezione esistente oppure il nome di una nuova, non entrambi.": "Elige una colección existente o el nombre de una nueva, no ambas."
 }

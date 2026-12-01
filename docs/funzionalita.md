@@ -30,6 +30,33 @@ apertura, sito e telefono.
 
 ![Luoghi salvati](screens/places_desktop.png){ .screen }
 
+### Importare i luoghi da altre app
+
+Con **Importa luoghi** si portano in Travel Planner i posti già salvati altrove, senza ricrearli a mano. Si
+sceglie un file e compare l'anteprima: per ogni luogo lo stato (**Nuovo**, **Già salvato**, **Ripetuto nel file**,
+**Da controllare**, **Senza posizione**), la collezione in cui metterli (nuova, con il nome dell'elenco, o una che
+c'è già) e i tag da aggiungere. Nulla si salva finché non si tocca **Importa**.
+
+- **Già salvato**: un luogo con lo stesso nome a meno di 100 m, o con lo stesso indirizzo, è già tra i tuoi; di
+  partenza non è scelto.
+- **Da controllare**: il file non aveva le coordinate (succede spesso con gli elenchi di Google) e la posizione è
+  stata trovata cercando il nome su OpenStreetMap; conviene controllarla sulla mappa. Si cercano al massimo 50
+  luoghi per file.
+- **Senza posizione**: né coordinate né un risultato della ricerca; non si può importare.
+- Le note del file finiscono nelle note del luogo; le cartelle (KML) o i tipi (GPX) diventano tag e, se il nome
+  lo suggerisce ("Ristoranti", "Musei"…), la categoria.
+- File fino a 10 MB e 2000 luoghi. Serve la connessione.
+
+| Da dove | Come esportare | File |
+|---|---|---|
+| Google Maps, luoghi con la stella | [Google Takeout](https://takeout.google.com) → deseleziona tutto → **Maps (I tuoi luoghi)** → esporta; nello zip, `Takeout/Maps (I tuoi luoghi)/Luoghi salvati.json` | GeoJSON |
+| Google Maps, elenchi ("Da visitare", elenchi creati da te) | Google Takeout → **Salvati** → esporta; nello zip, un CSV per elenco in `Takeout/Salvati/` | CSV |
+| Google My Maps | Apri la mappa → menu ⋮ → **Esporta in KML/KMZ** → tutta la mappa | KML o KMZ |
+| Organic Maps | **Preferiti** → menu ⋮ dell'elenco → **Esporta file** (o Condividi) | KML o KMZ |
+| OsmAnd | **I miei luoghi** → **Preferiti** → menu → **Condividi** o **Esporta** | GPX |
+
+![Anteprima dell'importazione](screens/places_import_desktop.png){ .screen }
+
 ## Viaggi e giornate
 
 Un viaggio ha una giornata per ogni data. Le tappe nascono dai luoghi salvati o da una ricerca, si riordinano

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
@@ -46,6 +47,30 @@ class PlacesRepository {
   Future<PlaceCollection> createCollection(String name) async {
     final response = await callApi(() => _dio.post('/api/collections', data: {'name': name}));
     return PlaceCollection.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  /// Legge il file sul server e mostra cosa si importerebbe: luoghi nuovi, già salvati, senza posizione.
+  Future<PlaceImportPreview> previewImport(String fileName, Uint8List bytes) async {
+    final form = FormData.fromMap({'file': MultipartFile.fromBytes(bytes, filename: fileName)});
+    final response = await callApi(() => _dio.post('/api/places/import/preview', data: form));
+    return PlaceImportPreview.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  /// Salva i luoghi scelti; restituisce quanti e la collezione in cui sono finiti.
+  Future<({int imported, String? collectionId})> importPlaces(
+    List<PlaceImportItem> places, {
+    String? collectionId,
+    String? newCollectionName,
+    List<String> tags = const [],
+  }) async {
+    final response = await callApi(() => _dio.post('/api/places/import', data: {
+          'places': [for (final p in places) p.toJson()],
+          'collectionId': ?collectionId,
+          'newCollectionName': ?newCollectionName,
+          'tags': tags,
+        }));
+    final data = response.data as Map<String, dynamic>;
+    return (imported: data['imported'] as int, collectionId: data['collectionId'] as String?);
   }
 
   Future<List<GeocodingResult>> searchOsm(String query, {double? lat, double? lon}) async {

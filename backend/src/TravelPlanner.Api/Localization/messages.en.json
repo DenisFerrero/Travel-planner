@@ -166,5 +166,15 @@
   "questo spostamento": "this journey",
   "Lo spostamento non appartiene al viaggio.": "The journey doesn't belong to the trip.",
   "Esiste già uno spostamento con questo identificativo.": "A journey with this identifier already exists.",
-  "Un viaggio può avere al massimo {0} spostamenti.": "A trip can have at most {0} journeys."
+  "Un viaggio può avere al massimo {0} spostamenti.": "A trip can have at most {0} journeys.",
+  "Il file è troppo grande (massimo 10 MB).": "The file is too large (at most 10 MB).",
+  "Formato non riconosciuto: usa un file di Google Takeout (JSON o CSV), KML, KMZ o GPX.": "Unrecognised format: use a Google Takeout file (JSON or CSV), KML, KMZ or GPX.",
+  "Il file non contiene luoghi.": "The file contains no places.",
+  "Il file contiene troppi luoghi (massimo {0}).": "The file contains too many places (at most {0}).",
+  "Il file è danneggiato o non è nel formato atteso.": "The file is damaged or not in the expected format.",
+  "Il file KMZ non contiene un file KML.": "The KMZ file doesn't contain a KML file.",
+  "Scegli i luoghi da importare.": "Choose the places to import.",
+  "Puoi importare al massimo {0} luoghi alla volta.": "You can import at most {0} places at a time.",
+  "Ogni luogo deve avere un nome e una posizione valida.": "Every place needs a name and a valid position.",
+  "Scegli una collezione esistente oppure il nome di una nuova, non entrambi.": "Choose an existing collection or the name of a new one, not both."
 }
