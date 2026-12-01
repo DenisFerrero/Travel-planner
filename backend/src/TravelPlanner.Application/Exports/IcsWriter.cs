@@ -13,18 +13,53 @@ public static class IcsWriter
 {
     public static byte[] Write(TripDto trip, ExportTexts texts, DateTimeOffset now)
     {
+        var lines = Header(trip.Name, texts);
+        lines.Add("X-WR-TIMEZONE:" + trip.TimeZone);
+        AddEvents(lines, trip, texts, Utc(now), feedTrip: null);
+        return Finish(lines);
+    }
+
+    /// <summary>
+    /// Calendario in abbonamento con tutti i viaggi di una persona. I calendari lo riscaricano da soli: gli eventi
+    /// hanno gli stessi UID dell'esportazione e come DTSTAMP l'ultima modifica del viaggio, così il file cambia solo
+    /// quando cambia il programma. Nella descrizione c'è il nome del viaggio.
+    /// </summary>
+    public static byte[] WriteFeed(string name, IEnumerable<(TripDto Trip, DateTimeOffset UpdatedAt)> trips, ExportTexts texts, TimeSpan refresh)
+    {
+        var lines = Header(name, texts);
+        var duration = "PT" + (int)refresh.TotalMinutes + "M";
+        lines.Add("REFRESH-INTERVAL;VALUE=DURATION:" + duration);
+        lines.Add("X-PUBLISHED-TTL:" + duration);
+        foreach (var (trip, updatedAt) in trips)
+            AddEvents(lines, trip, texts, Utc(updatedAt), feedTrip: trip.Name);
+        return Finish(lines);
+    }
+
+    private static List<string> Header(string name, ExportTexts texts) =>
+    [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Travel Planner//Export//" + texts.Language.ToUpperInvariant(),
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        "X-WR-CALNAME:" + Escape(name),
+    ];
+
+    private static byte[] Finish(List<string> lines)
+    {
+        lines.Add("END:VCALENDAR");
+        var builder = new StringBuilder();
+        foreach (var line in lines)
+            Fold(builder, line);
+        return Encoding.UTF8.GetBytes(builder.ToString());
+    }
+
+    /// <param name="feedTrip">Nome del viaggio da scrivere nella descrizione (solo nel calendario con più viaggi).</param>
+    private static void AddEvents(List<string> lines, TripDto trip, ExportTexts texts, string stamp, string? feedTrip)
+    {
         var zone = TripZone(trip.TimeZone);
-        var lines = new List<string>
-        {
-            "BEGIN:VCALENDAR",
-            "VERSION:2.0",
-            "PRODID:-//Travel Planner//Export//" + texts.Language.ToUpperInvariant(),
-            "CALSCALE:GREGORIAN",
-            "METHOD:PUBLISH",
-            "X-WR-CALNAME:" + Escape(trip.Name),
-            "X-WR-TIMEZONE:" + trip.TimeZone,
-        };
-        var stamp = Utc(now);
+        string WithTrip(string description) =>
+            feedTrip is null ? description : string.Join("\\n", new[] { Escape($"{texts.Trip}: {feedTrip}"), description }.Where(p => p.Length > 0));
 
         foreach (var day in trip.Days)
         {
@@ -39,8 +74,8 @@ public static class IcsWriter
                 lines.Add("SUMMARY:" + Escape(stop.Name));
                 lines.Add("LOCATION:" + Escape(stop.Address ?? stop.Name));
                 lines.Add(FormattableString.Invariant($"GEO:{stop.Latitude:0.######};{stop.Longitude:0.######}"));
-                if (Description(stop, texts) is { Length: > 0 } description)
-                    lines.Add("DESCRIPTION:" + Escape(description));
+                if (WithTrip(Escape(Description(stop, texts))) is { Length: > 0 } description)
+                    lines.Add("DESCRIPTION:" + description);
                 lines.Add("END:VEVENT");
             }
         }
@@ -56,8 +91,8 @@ public static class IcsWriter
             lines.Add("LOCATION:" + Escape(lodging.Address ?? lodging.Name));
             lines.Add(FormattableString.Invariant($"GEO:{lodging.Latitude:0.######};{lodging.Longitude:0.######}"));
             lines.Add("TRANSP:TRANSPARENT");
-            if (!string.IsNullOrWhiteSpace(lodging.Notes))
-                lines.Add("DESCRIPTION:" + Escape(lodging.Notes));
+            if (WithTrip(Escape(lodging.Notes?.Trim() ?? "")) is { Length: > 0 } description)
+                lines.Add("DESCRIPTION:" + description);
             lines.Add("END:VEVENT");
         }
 
@@ -71,16 +106,10 @@ public static class IcsWriter
             lines.Add("SUMMARY:" + Escape(texts.Route(transfer)));
             lines.Add("LOCATION:" + Escape(transfer.From.Address ?? transfer.From.Name));
             lines.Add(FormattableString.Invariant($"GEO:{transfer.From.Latitude:0.######};{transfer.From.Longitude:0.######}"));
-            if (Description(transfer, texts) is { Length: > 0 } description)
-                lines.Add("DESCRIPTION:" + Escape(description));
+            if (WithTrip(Escape(Description(transfer, texts))) is { Length: > 0 } description)
+                lines.Add("DESCRIPTION:" + description);
             lines.Add("END:VEVENT");
         }
-
-        lines.Add("END:VCALENDAR");
-        var builder = new StringBuilder();
-        foreach (var line in lines)
-            Fold(builder, line);
-        return Encoding.UTF8.GetBytes(builder.ToString());
     }
 
     private static string Description(StopDto stop, ExportTexts texts)

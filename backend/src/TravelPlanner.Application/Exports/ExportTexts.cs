@@ -47,6 +47,7 @@ public sealed class ExportTexts
         Booking = "Prenotazione",
         Seats = "Posti",
         Passengers = "Viaggiano",
+        Trip = "Viaggio",
     };
 
     public static readonly ExportTexts English = new("en", new CultureInfo("en-GB"))
@@ -87,6 +88,7 @@ public sealed class ExportTexts
         Booking = "Booking",
         Seats = "Seats",
         Passengers = "Travelling",
+        Trip = "Trip",
     };
 
     public static readonly ExportTexts Spanish = new("es", new CultureInfo("es-ES"))
@@ -127,6 +129,7 @@ public sealed class ExportTexts
         Booking = "Reserva",
         Seats = "Asientos",
         Passengers = "Viajan",
+        Trip = "Viaje",
     };
 
     private ExportTexts(string language, CultureInfo culture) => (Language, Culture) = (language, culture);
@@ -192,6 +195,8 @@ public sealed class ExportTexts
     public required string Booking { get; init; }
     public required string Seats { get; init; }
     public required string Passengers { get; init; }
+
+    public required string Trip { get; init; }
 
     public string Kind(TransferKind kind) => (Language, kind) switch
     {
