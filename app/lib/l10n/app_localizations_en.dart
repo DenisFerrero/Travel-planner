@@ -4180,4 +4180,122 @@ class AppLocalizationsEn extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String get accountDataLabel => 'Your data';
+
+  @override
+  String get accountExportButton => 'Export my data';
+
+  @override
+  String get accountExportTitle => 'Export my data';
+
+  @override
+  String get accountExportBody =>
+      'A ZIP archive with your profile, saved places, template lists, notifications and the trips you take part in (days, stops, expenses, lists, diary), as readable JSON files. It also contains the receipts, documents and original photos you uploaded. With many photos the archive is large and the download can take a few minutes.';
+
+  @override
+  String get accountExportDownload => 'Download';
+
+  @override
+  String get accountDeleteButton => 'Delete account';
+
+  @override
+  String get accountDeleteTitle => 'Delete the account?';
+
+  @override
+  String accountDeleteTitleOf(String name) {
+    return 'Delete $name\'s account?';
+  }
+
+  @override
+  String get accountDeleteIntroSelf =>
+      'Deletion cannot be undone. If you need them, export your data first.';
+
+  @override
+  String accountDeleteIntroAdmin(String name, String email) {
+    return 'Account $email. Deletion cannot be undone: if needed, $name can first export their data from the Account page.';
+  }
+
+  @override
+  String get accountDeleteTripsDeleted =>
+      'Trips deleted (there are no other participants)';
+
+  @override
+  String get accountDeleteTripsHandOver => 'Trips handed over to another owner';
+
+  @override
+  String accountDeleteNewOwner(String name) {
+    return 'to $name';
+  }
+
+  @override
+  String get accountDeleteTripsLeft => 'Shared trips to leave';
+
+  @override
+  String get accountDeleteSharedData =>
+      'In shared trips expenses, documents, lists and proposals stay with the group, under the name “Deleted account”. Diary entries and stop ratings are deleted.';
+
+  @override
+  String get accountDeleteBalances =>
+      'Balances still open: afterwards they can no longer be marked as paid';
+
+  @override
+  String accountDeletePhotos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'the $count photos',
+      one: 'the photo',
+    );
+    return 'Also delete $_temp0 uploaded to shared trips';
+  }
+
+  @override
+  String get accountDeletePhotosKept =>
+      'If you don\'t delete them they stay in the trip album, without the uploader\'s name.';
+
+  @override
+  String get accountDeletePhotosTrash =>
+      'They go to the Immich trash, which empties itself after a few days.';
+
+  @override
+  String get accountDeleteAlsoTitle => 'Also deleted';
+
+  @override
+  String accountDeleteAlso(int places) {
+    String _temp0 = intl.Intl.pluralLogic(
+      places,
+      locale: localeName,
+      other: 'The $places saved places, template lists',
+      one: 'The saved place, template lists',
+      zero: 'Template lists',
+    );
+    return '$_temp0, notifications and the sessions open on every device.';
+  }
+
+  @override
+  String get accountDeleteLldapSelf =>
+      'The Authelia user is not deleted: signing in again you would find an empty account. To remove access too, ask the administrator.';
+
+  @override
+  String accountDeleteLldapAdmin(String group) {
+    return 'The user stays in lldap: to remove access too, take them out of the $group group (Manage users), otherwise signing in again they will find an empty account.';
+  }
+
+  @override
+  String accountDeleteConfirm(String name) {
+    return 'To confirm, type “$name”';
+  }
+
+  @override
+  String get accountDeleteOffline => 'Deleting the account needs a connection.';
+
+  @override
+  String accountDeleted(String name) {
+    return '$name\'s account deleted.';
+  }
+
+  @override
+  String get accountDeletedName => 'Deleted account';
 }

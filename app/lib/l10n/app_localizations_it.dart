@@ -4190,4 +4190,124 @@ class AppLocalizationsIt extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String get accountDataLabel => 'I tuoi dati';
+
+  @override
+  String get accountExportButton => 'Esporta i miei dati';
+
+  @override
+  String get accountExportTitle => 'Esporta i miei dati';
+
+  @override
+  String get accountExportBody =>
+      'Un archivio ZIP con il profilo, i luoghi salvati, le liste modello, le notifiche e i viaggi a cui partecipi (giornate, tappe, spese, liste, diario), in file JSON leggibili. Ci sono anche gli scontrini, i documenti e le foto originali che hai caricato tu. Con molte foto l\'archivio è grande e lo scaricamento può durare qualche minuto.';
+
+  @override
+  String get accountExportDownload => 'Scarica';
+
+  @override
+  String get accountDeleteButton => 'Elimina l\'account';
+
+  @override
+  String get accountDeleteTitle => 'Eliminare l\'account?';
+
+  @override
+  String accountDeleteTitleOf(String name) {
+    return 'Eliminare l\'account di $name?';
+  }
+
+  @override
+  String get accountDeleteIntroSelf =>
+      'L\'eliminazione non si può annullare. Se ti servono, prima esporta i tuoi dati.';
+
+  @override
+  String accountDeleteIntroAdmin(String name, String email) {
+    return 'Account $email. L\'eliminazione non si può annullare: se servono, $name può prima esportare i suoi dati dalla pagina Account.';
+  }
+
+  @override
+  String get accountDeleteTripsDeleted =>
+      'Viaggi eliminati (non ci sono altri partecipanti)';
+
+  @override
+  String get accountDeleteTripsHandOver =>
+      'Viaggi che passano a un altro proprietario';
+
+  @override
+  String accountDeleteNewOwner(String name) {
+    return 'a $name';
+  }
+
+  @override
+  String get accountDeleteTripsLeft => 'Viaggi condivisi da lasciare';
+
+  @override
+  String get accountDeleteSharedData =>
+      'Nei viaggi condivisi spese, documenti, liste e proposte restano al gruppo, con il nome “Account eliminato”. Diario e voti alle tappe si eliminano.';
+
+  @override
+  String get accountDeleteBalances =>
+      'Saldi ancora aperti: dopo non si potranno più segnare come pagati';
+
+  @override
+  String accountDeletePhotos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'le $count foto caricate',
+      one: 'la foto caricata',
+    );
+    return 'Elimina anche $_temp0 nei viaggi condivisi';
+  }
+
+  @override
+  String get accountDeletePhotosKept =>
+      'Se non le elimini restano nell\'album del viaggio, senza il nome di chi le ha caricate.';
+
+  @override
+  String get accountDeletePhotosTrash =>
+      'Vanno nel cestino di Immich, che si svuota da solo dopo qualche giorno.';
+
+  @override
+  String get accountDeleteAlsoTitle => 'Si eliminano anche';
+
+  @override
+  String accountDeleteAlso(int places) {
+    String _temp0 = intl.Intl.pluralLogic(
+      places,
+      locale: localeName,
+      other: 'I $places luoghi salvati, le liste modello',
+      one: 'Il luogo salvato, le liste modello',
+      zero: 'Liste modello',
+    );
+    return '$_temp0, le notifiche e le sessioni aperte su tutti i dispositivi.';
+  }
+
+  @override
+  String get accountDeleteLldapSelf =>
+      'L\'utente di Authelia non si elimina: entrando di nuovo troveresti un account vuoto. Per togliere anche l\'accesso chiedi all\'amministratore.';
+
+  @override
+  String accountDeleteLldapAdmin(String group) {
+    return 'L\'utente in lldap resta: per togliere anche l\'accesso toglilo dal gruppo $group (Gestisci utenti), altrimenti entrando di nuovo troverà un account vuoto.';
+  }
+
+  @override
+  String accountDeleteConfirm(String name) {
+    return 'Per confermare scrivi “$name”';
+  }
+
+  @override
+  String get accountDeleteOffline =>
+      'Per eliminare l\'account serve la connessione.';
+
+  @override
+  String accountDeleted(String name) {
+    return 'Account di $name eliminato.';
+  }
+
+  @override
+  String get accountDeletedName => 'Account eliminato';
 }
