@@ -318,6 +318,18 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/photos_$name.png'));
     });
 
+    goldenTest('foto per persona - $name', (tester) async {
+      final platform = FakePhotosPlatform();
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(album: sampleAlbum)..photosByPerson = true,
+          overrides: [photosPlatformProvider.overrideWithValue(platform)]);
+      platform.images.addAll(await photoTiles(tester));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(findSection('Foto'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/photos_by_person_$name.png'));
+    });
+
     goldenTest('mappa delle foto - $name', (tester) async {
       final platform = FakePhotosPlatform();
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(album: sampleAlbum),

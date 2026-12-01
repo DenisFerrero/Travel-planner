@@ -125,6 +125,7 @@ class Trip {
     this.transfers = const [],
     this.reviews = const [],
     this.diary = const [],
+    this.photosByPerson = false,
     this.description,
   });
 
@@ -166,6 +167,9 @@ class Trip {
   /// Voci del diario delle giornate, dalla più vecchia.
   final List<DiaryEntry> diary;
 
+  /// Galleria delle foto divisa per chi le ha caricate invece che per giornata (scelta del gruppo).
+  final bool photosByPerson;
+
   /// Voti di una tappa, dal più vecchio.
   List<StopReview> reviewsOf(String stopId) => [for (final r in reviews) if (r.stopId == stopId) r];
 
@@ -204,6 +208,7 @@ class Trip {
         transfers: [for (final t in json['transfers'] as List? ?? const []) Transfer.fromJson(t as Map<String, dynamic>)],
         reviews: [for (final r in json['reviews'] as List? ?? const []) StopReview.fromJson(r as Map<String, dynamic>)],
         diary: [for (final e in json['diary'] as List? ?? const []) DiaryEntry.fromJson(e as Map<String, dynamic>)],
+        photosByPerson: json['photosByPerson'] as bool? ?? false,
       );
 }
 

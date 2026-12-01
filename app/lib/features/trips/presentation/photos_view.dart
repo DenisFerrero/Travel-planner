@@ -14,6 +14,7 @@ import '../../../core/offline/offline_store.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
 import '../application/offline_sync.dart';
+import '../application/trip_controller.dart';
 import '../data/photo_models.dart';
 import '../data/trip_models.dart';
 import '../data/trips_repository.dart';
@@ -60,7 +61,8 @@ final pendingPhotosProvider = StreamProvider.autoDispose.family<List<PendingUplo
     .watchUploads()
     .map((all) => [for (final u in all) if (u.tripId == tripId && u.kind == PendingUpload.photo) u]));
 
-/// Foto del viaggio dall'album Immich condiviso, raggruppate per giornata e tappa.
+/// Foto del viaggio dall'album Immich condiviso, raggruppate per giornata e tappa oppure per chi le ha caricate
+/// (impostazione del viaggio, [Trip.photosByPerson]).
 class PhotosView extends ConsumerStatefulWidget {
   const PhotosView({super.key, required this.trip});
 
@@ -120,6 +122,12 @@ class _PhotosViewState extends ConsumerState<PhotosView> {
     showMessage(context, error ?? (queued > 0 ? l10n.photosQueued(queued) : l10n.photosUploaded(done)));
   }
 
+  /// La divisione vale per tutto il gruppo: la cambia chi può modificare il viaggio.
+  Future<void> _setGrouping(bool byPerson) async {
+    final error = await ref.read(tripControllerProvider(trip.id).notifier).mutate((r) => r.setPhotoGrouping(trip.id, byPerson: byPerson));
+    if (error != null && mounted) showMessage(context, error);
+  }
+
   @override
   Widget build(BuildContext context) {
     final photos = ref.watch(tripPhotosProvider(trip.id));
@@ -171,6 +179,29 @@ class _PhotosViewState extends ConsumerState<PhotosView> {
 
     final located = value.photos.where((p) => p.latitude != null && p.longitude != null).toList();
     final showMap = _map && located.isNotEmpty;
+    final canEdit = trip.role.canEdit;
+    final grouping = Tooltip(
+      message: canEdit ? '' : l10n.photosGroupingReadOnly,
+      child: compact
+          ? IconButton.outlined(
+              key: const Key('photos-grouping'),
+              isSelected: trip.photosByPerson,
+              icon: const Icon(Icons.people_outline),
+              selectedIcon: const Icon(Icons.people),
+              tooltip: canEdit ? (trip.photosByPerson ? l10n.photosByDay : l10n.photosByPerson) : null,
+              onPressed: canEdit ? () => _setGrouping(!trip.photosByPerson) : null,
+            )
+          : SegmentedButton<bool>(
+              key: const Key('photos-grouping'),
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(value: false, icon: const Icon(Icons.calendar_today_outlined, size: 18), label: Text(l10n.photosByDay)),
+                ButtonSegment(value: true, icon: const Icon(Icons.people_outline, size: 18), label: Text(l10n.photosByPerson)),
+              ],
+              selected: {trip.photosByPerson},
+              onSelectionChanged: canEdit ? (s) => _setGrouping(s.single) : null,
+            ),
+    );
     final header = [
       Wrap(
         spacing: 12,
@@ -179,6 +210,8 @@ class _PhotosViewState extends ConsumerState<PhotosView> {
         children: [
           Text(l10n.photosCount(value.photos.length), style: textTheme.titleMedium),
           upload,
+          // Sul telefono la divisione è un solo pulsante accanto ad "Aggiungi foto", per non aggiungere una riga.
+          if (compact && !showMap) grouping,
           ?openAlbum,
           if (located.isNotEmpty)
             SegmentedButton<bool>(
@@ -194,6 +227,7 @@ class _PhotosViewState extends ConsumerState<PhotosView> {
               selected: {showMap},
               onSelectionChanged: (s) => setState(() => _map = s.single),
             ),
+          if (!compact && !showMap) grouping,
         ],
       ),
       pending,
@@ -223,7 +257,7 @@ class _PhotosViewState extends ConsumerState<PhotosView> {
       );
     }
 
-    final sections = _sections(value.photos);
+    final sections = trip.photosByPerson ? _byPerson(value.photos) : _sections(value.photos);
     return Align(
       alignment: Alignment.topLeft,
       child: ConstrainedBox(
@@ -238,16 +272,16 @@ class _PhotosViewState extends ConsumerState<PhotosView> {
               const SizedBox(height: 20),
               Text(s.title, style: textTheme.titleSmall?.copyWith(color: AppColors.water)),
               for (final g in s.groups) ...[
-                if (g.$1 != null) ...[
+                if (g.label != null) ...[
                   const SizedBox(height: 10),
                   Row(children: [
-                    Icon(Icons.place_outlined, size: 16, color: AppColors.muted),
+                    Icon(g.icon, size: 16, color: AppColors.muted),
                     const SizedBox(width: 4),
-                    Flexible(child: Text(g.$1!, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted), overflow: TextOverflow.ellipsis)),
+                    Flexible(child: Text(g.label!, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted), overflow: TextOverflow.ellipsis)),
                   ]),
                 ],
                 const SizedBox(height: 8),
-                _Grid(photos: g.$2, all: value.photos, compact: compact, describe: _describe),
+                _Grid(photos: g.photos, all: value.photos, compact: compact, describe: _describe),
               ],
             ],
           ],
@@ -257,21 +291,42 @@ class _PhotosViewState extends ConsumerState<PhotosView> {
   }
 
   /// Giornate in ordine, poi le foto fuori dalle date del viaggio. In ogni giornata prima le tappe, poi il resto.
-  List<({String title, List<(String?, List<TripPhoto>)> groups})> _sections(List<TripPhoto> photos) {
-    final result = <({String title, List<(String?, List<TripPhoto>)> groups})>[];
+  List<_Section> _sections(List<TripPhoto> photos) {
+    final result = <_Section>[];
     for (final (i, day) in trip.days.indexed) {
       final inDay = photos.where((p) => p.dayId == day.id).toList();
       if (inDay.isEmpty) continue;
-      final groups = <(String?, List<TripPhoto>)>[
+      final groups = <_Group>[
         for (final stop in day.stops)
-          if (inDay.where((p) => p.stopId == stop.id).toList() case final atStop when atStop.isNotEmpty) (stop.name, atStop),
+          if (inDay.where((p) => p.stopId == stop.id).toList() case final atStop when atStop.isNotEmpty)
+            (label: stop.name, icon: Icons.place_outlined, photos: atStop),
       ];
       final other = inDay.where((p) => p.stopId == null || !day.stops.any((s) => s.id == p.stopId)).toList();
-      if (other.isNotEmpty) groups.add((groups.isEmpty ? null : l10n.photosElsewhere, other));
+      if (other.isNotEmpty) groups.add((label: groups.isEmpty ? null : l10n.photosElsewhere, icon: Icons.place_outlined, photos: other));
       result.add((title: l10n.dayHeading(i + 1, Fmt.longDate(day.date)), groups: groups));
     }
     final outside = photos.where((p) => p.dayId == null || !trip.days.any((d) => d.id == p.dayId)).toList();
-    if (outside.isNotEmpty) result.add((title: l10n.photosOutside, groups: [(null, outside)]));
+    if (outside.isNotEmpty) result.add((title: l10n.photosOutside, groups: [(label: null, icon: Icons.place_outlined, photos: outside)]));
+    return result;
+  }
+
+  /// Una sezione per partecipante (nell'ordine del viaggio), poi le foto di cui non si sa chi le ha caricate. In ogni
+  /// sezione le giornate in ordine, poi le foto fuori dalle date.
+  List<_Section> _byPerson(List<TripPhoto> photos) {
+    List<_Group> days(List<TripPhoto> mine) => [
+          for (final (i, day) in trip.days.indexed)
+            if (mine.where((p) => p.dayId == day.id).toList() case final inDay when inDay.isNotEmpty)
+              (label: l10n.dayHeading(i + 1, Fmt.longDate(day.date)), icon: Icons.calendar_today_outlined, photos: inDay),
+          if (mine.where((p) => p.dayId == null || !trip.days.any((d) => d.id == p.dayId)).toList() case final outside when outside.isNotEmpty)
+            (label: l10n.photosOutside, icon: Icons.calendar_today_outlined, photos: outside),
+        ];
+    final result = <_Section>[
+      for (final member in trip.members)
+        if (photos.where((p) => p.uploadedBy == member.userId).toList() case final mine when mine.isNotEmpty)
+          (title: member.displayName, groups: days(mine)),
+    ];
+    final unknown = photos.where((p) => !trip.members.any((m) => m.userId == p.uploadedBy)).toList();
+    if (unknown.isNotEmpty) result.add((title: l10n.photosUnknownPerson, groups: days(unknown)));
     return result;
   }
 
@@ -282,9 +337,15 @@ class _PhotosViewState extends ConsumerState<PhotosView> {
     return [
       if (taken != null) '${Fmt.shortDate(taken)}, ${Fmt.clock(taken.hour * 60 + taken.minute)}',
       ?stop?.name,
+      if (p.locationDerived) l10n.photosDerivedLocation,
     ].join(', ');
   }
 }
+
+/// Gruppo di foto in una sezione: una tappa o una giornata, con l'icona che lo distingue.
+typedef _Group = ({String? label, IconData icon, List<TripPhoto> photos});
+
+typedef _Section = ({String title, List<_Group> groups});
 
 /// Foto in attesa di invio: miniature dal telefono e "Invia ora" (es. dopo che Immich è tornato).
 class _PendingPhotos extends ConsumerWidget {

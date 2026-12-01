@@ -309,6 +309,10 @@ class TripsRepository {
     return TripPhotos.fromJson(response.data!, apiBaseUrl);
   }
 
+  /// Galleria delle foto per persona o per giornata: impostazione del viaggio, per tutto il gruppo.
+  Future<Trip> setPhotoGrouping(String tripId, {required bool byPerson}) async =>
+      _trip(await callApi(() => _dio.put('/api/trips/$tripId/photo-grouping', data: {'byPerson': byPerson})));
+
   /// Carica una foto o un video nell'album del viaggio (che il server crea al primo caricamento).
   Future<void> uploadPhoto(String tripId, {required List<int> bytes, required String fileName, DateTime? modifiedAt}) =>
       callApi(() => _dio.post('/api/trips/$tripId/photos',

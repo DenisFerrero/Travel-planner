@@ -60,6 +60,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<RainAlert> RainAlerts => Set<RainAlert>();
 
+    public DbSet<TripPhoto> TripPhotos => Set<TripPhoto>();
+
     public async Task UpsertRouteCacheAsync(RouteCacheEntry entry, CancellationToken cancellationToken = default) =>
         await Database.ExecuteSqlAsync($"""
             INSERT INTO route_cache (key, mode, provider, options, created_at)
@@ -78,6 +80,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasPostgresExtension("postgis");
+        modelBuilder.HasSequence<int>(Configurations.TripConfiguration.NumberSequence);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 }
