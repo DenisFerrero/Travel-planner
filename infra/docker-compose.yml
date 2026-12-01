@@ -65,6 +65,8 @@ services:
       # Ricerca dei luoghi: http://photon:2322 con il profilo "geocoding"; la riserva serve per i paesi non importati.
       Geocoding__PhotonBaseUrl: ${GEOCODING_URL:-https://photon.komoot.io}
       Geocoding__FallbackBaseUrl: ${GEOCODING_FALLBACK_URL:-https://photon.komoot.io}
+      # "Qui vicino": Overpass facoltativa per bagni, bancomat e parcheggi senza nome; vuota = solo Photon.
+      Nearby__OverpassUrl: ${NEARBY_OVERPASS_URL:-}
       # Meteo delle giornate: Open-Meteo pubblico o self-hosted; false = nessuna posizione esce dal server.
       Weather__Enabled: ${WEATHER_ENABLED:-true}
       Weather__BaseUrl: ${WEATHER_URL:-https://api.open-meteo.com}

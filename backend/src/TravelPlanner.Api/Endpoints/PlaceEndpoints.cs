@@ -110,6 +110,16 @@ public static class PlaceEndpoints
             return await Geocode(async () => await geocoder.ReverseAsync(lat, lon, http.RequestLanguage(), ct) is { } result ? Results.Ok(result) : Results.NotFound());
         });
 
+        // Cosa c'è qui vicino: categoria intorno a un punto; date e minute (ora locale) per sapere se è aperto.
+        geocoding.MapGet("/nearby", async (double lat, double lon, string? category, int? radius, DateOnly? date, int? minute,
+            NearbyService service, HttpContext http, CancellationToken ct) =>
+        {
+            if (!Enum.TryParse<NearbyCategory>(category, ignoreCase: true, out var parsed) || !Enum.IsDefined(parsed))
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["category"] = ["Categoria non prevista."] });
+            return await Geocode(async () =>
+                (await service.SearchAsync(lat, lon, parsed, radius, date, minute, http.RequestLanguage(), ct)).ToHttpResult());
+        });
+
         return app;
     }
 
