@@ -29,7 +29,7 @@ aggiornamenti in tempo reale, uso offline, notifiche in background su Android.
 |---|---|
 | Il tuo account non è abilitato a Travel Planner | la persona esiste in lldap ma non è nel gruppo `travel-planner` (né in `travel-planner-admin`) |
 | Il tuo account è stato bloccato dall'amministratore | account bloccato nella pagina **Utenti** di Travel Planner |
-| L'accesso è scaduto | pagina di Authelia lasciata aperta più di 10 minuti, o codice monouso già usato o scaduto |
+| L'accesso è scaduto | pagina di Authelia lasciata aperta più di 10 minuti, o codice monouso già usato o scaduto (sul web, se la sessione è ancora valida, un codice già usato rimasto nell'indirizzo viene ignorato) |
 | Il servizio di accesso non risponde | Authelia spenta o irraggiungibile dall'API |
 | Accesso non riuscito | risposta di Authelia non valida, oppure account senza email in lldap |
 
@@ -48,6 +48,7 @@ l'accesso proprio di lldap (utente `admin`, password in `infra/data/authelia/sec
 - L'account di Travel Planner nasce al **primo accesso**: solo dopo la persona compare nella pagina **Utenti** e può
   essere aggiunta ai viaggi.
 - Il **ruolo** segue i gruppi a ogni accesso: aggiungere o togliere `travel-planner-admin` vale dal successivo.
+  Cosa vedono amministratori e partecipanti dei viaggi: [Ruoli e visibilità](ruoli.md).
 - Nomi dei gruppi diversi: `OIDC_ACCESS_GROUP` e `OIDC_ADMIN_GROUP` in `.env.production`, poi
   `infra/scripts/authelia-setup.sh` e `deploy.sh`.
 
