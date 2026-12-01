@@ -127,8 +127,13 @@ void main() {
 
     expect(find.text('Sola lettura'), findsOneWidget);
     expect(find.text('Aggiungi tappa'), findsNothing);
-    expect(find.byTooltip('Azioni sulla tappa'), findsNothing);
     expect(find.byTooltip('Modifica giornata'), findsNothing);
+    // Dal menu della tappa solo le indicazioni.
+    await tester.tap(find.byTooltip('Azioni sulla tappa').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Naviga'), findsOneWidget);
+    expect(find.text('Modifica'), findsNothing);
+    expect(find.text('Rimuovi dalla giornata'), findsNothing);
   });
 
   testWidgets('il proprietario aggiunge un partecipante; email senza account rifiutata', (tester) async {

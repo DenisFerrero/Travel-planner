@@ -58,6 +58,12 @@ public static class TripEndpoints
         trips.MapPatch("/{id:guid}/days/{dayId:guid}", async (Guid id, Guid dayId, DayInput body, ClaimsPrincipal user, TripPlanService service, CancellationToken ct) =>
             (await service.UpdateDayAsync(user.GetUserId(), id, dayId, body, ct)).ToHttpResult());
 
+        trips.MapPut("/{id:guid}/days/{dayId:guid}/delay", async (Guid id, Guid dayId, DayDelayInput body, ClaimsPrincipal user, TripPlanService service, CancellationToken ct) =>
+            (await service.SetDelayAsync(user.GetUserId(), id, dayId, body, ct)).ToHttpResult());
+
+        trips.MapDelete("/{id:guid}/days/{dayId:guid}/delay", async (Guid id, Guid dayId, ClaimsPrincipal user, TripPlanService service, CancellationToken ct) =>
+            (await service.SetDelayAsync(user.GetUserId(), id, dayId, new DayDelayInput(null, 0), ct)).ToHttpResult());
+
         trips.MapPost("/{id:guid}/days/{dayId:guid}/stops", async (Guid id, Guid dayId, StopCreateInput body, ClaimsPrincipal user, TripPlanService service, CancellationToken ct) =>
             (await service.AddStopAsync(user.GetUserId(), id, dayId, body, ct)).ToHttpResult());
 

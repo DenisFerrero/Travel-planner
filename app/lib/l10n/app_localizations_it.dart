@@ -2894,4 +2894,139 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get deviceExactAllow => 'Orari precisi';
+
+  @override
+  String get tripSectionToday => 'Oggi';
+
+  @override
+  String get tripsInProgress => 'In corso';
+
+  @override
+  String todayHeading(String date) {
+    return 'Oggi, $date';
+  }
+
+  @override
+  String get todayNotInProgressTitle => 'Il viaggio non è in corso';
+
+  @override
+  String get todayNotInProgressBody =>
+      'Questa vista serve durante il viaggio, nelle sue date.';
+
+  @override
+  String get todayFreeTitle => 'Giornata libera';
+
+  @override
+  String get todayFreeBody => 'Oggi non ci sono tappe in programma.';
+
+  @override
+  String get todayFinishedTitle => 'Tappe di oggi finite';
+
+  @override
+  String todayFinishedBody(String name) {
+    return 'L\'ultima era $name.';
+  }
+
+  @override
+  String get todayYouAreAt => 'Siete qui';
+
+  @override
+  String todayUntil(String time) {
+    return 'fino alle $time';
+  }
+
+  @override
+  String get todayFirstStop => 'Prima tappa';
+
+  @override
+  String get todayNextStop => 'Prossima tappa';
+
+  @override
+  String todayLeaveAt(String time) {
+    return 'Partite alle $time';
+  }
+
+  @override
+  String todayArriveAt(String time) {
+    return 'arrivo alle $time';
+  }
+
+  @override
+  String todayLeaveIn(String duration) {
+    return 'tra $duration';
+  }
+
+  @override
+  String get todayLeaveNowHint => 'è ora di partire';
+
+  @override
+  String todayLeaveLate(String duration) {
+    return 'già $duration di ritardo';
+  }
+
+  @override
+  String get todayNavigate => 'Naviga';
+
+  @override
+  String get todayLeavingNow => 'Partiamo adesso';
+
+  @override
+  String get todayLate => 'Siamo in ritardo';
+
+  @override
+  String todayLateBy(int minutes) {
+    return '+$minutes min';
+  }
+
+  @override
+  String get todayLateOther => 'Altro…';
+
+  @override
+  String get todayLateDialogTitle => 'Di quanto siete in ritardo?';
+
+  @override
+  String get todayLateDialogLabel => 'Minuti di ritardo';
+
+  @override
+  String get todayOnTime => 'Siamo in orario';
+
+  @override
+  String get todayDelayUpdated => 'Orari aggiornati per tutto il gruppo.';
+
+  @override
+  String get todayRest => 'La giornata';
+
+  @override
+  String get todayOpenPlan => 'Programma';
+
+  @override
+  String todayBackAt(String place, String time) {
+    return 'Rientro a $place alle $time';
+  }
+
+  @override
+  String delayLate(String duration) {
+    return 'In ritardo di $duration';
+  }
+
+  @override
+  String delayEarly(String duration) {
+    return 'In anticipo di $duration';
+  }
+
+  @override
+  String delayHint(String stop) {
+    return 'Orari spostati per tutto il gruppo da $stop in poi.';
+  }
+
+  @override
+  String get navigateFailed => 'Non c\'è un\'app per le indicazioni.';
+
+  @override
+  String offlineDelaySet(String duration) {
+    return 'Ritardo di $duration';
+  }
+
+  @override
+  String get offlineDelayCleared => 'In orario';
 }

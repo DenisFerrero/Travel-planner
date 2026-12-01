@@ -2263,5 +2263,135 @@
   "devicePermissionDenied": "Android non permette all'app di mostrare notifiche.",
   "devicePermissionAllow": "Consenti",
   "deviceExactDenied": "Senza il permesso per gli orari precisi i promemoria possono arrivare con qualche minuto di ritardo.",
-  "deviceExactAllow": "Orari precisi"
+  "deviceExactAllow": "Orari precisi",
+  "tripSectionToday": "Oggi",
+  "tripsInProgress": "In corso",
+  "todayHeading": "Oggi, {date}",
+  "@todayHeading": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "todayNotInProgressTitle": "Il viaggio non è in corso",
+  "todayNotInProgressBody": "Questa vista serve durante il viaggio, nelle sue date.",
+  "todayFreeTitle": "Giornata libera",
+  "todayFreeBody": "Oggi non ci sono tappe in programma.",
+  "todayFinishedTitle": "Tappe di oggi finite",
+  "todayFinishedBody": "L'ultima era {name}.",
+  "@todayFinishedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "todayYouAreAt": "Siete qui",
+  "todayUntil": "fino alle {time}",
+  "@todayUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "todayFirstStop": "Prima tappa",
+  "todayNextStop": "Prossima tappa",
+  "todayLeaveAt": "Partite alle {time}",
+  "@todayLeaveAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "todayArriveAt": "arrivo alle {time}",
+  "@todayArriveAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLeaveIn": "tra {duration}",
+  "@todayLeaveIn": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLeaveNowHint": "è ora di partire",
+  "todayLeaveLate": "già {duration} di ritardo",
+  "@todayLeaveLate": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "todayNavigate": "Naviga",
+  "todayLeavingNow": "Partiamo adesso",
+  "todayLate": "Siamo in ritardo",
+  "todayLateBy": "+{minutes} min",
+  "@todayLateBy": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "todayLateOther": "Altro…",
+  "todayLateDialogTitle": "Di quanto siete in ritardo?",
+  "todayLateDialogLabel": "Minuti di ritardo",
+  "todayOnTime": "Siamo in orario",
+  "todayDelayUpdated": "Orari aggiornati per tutto il gruppo.",
+  "todayRest": "La giornata",
+  "todayOpenPlan": "Programma",
+  "todayBackAt": "Rientro a {place} alle {time}",
+  "@todayBackAt": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "delayLate": "In ritardo di {duration}",
+  "@delayLate": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "delayEarly": "In anticipo di {duration}",
+  "@delayEarly": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "delayHint": "Orari spostati per tutto il gruppo da {stop} in poi.",
+  "@delayHint": {
+    "placeholders": {
+      "stop": {
+        "type": "String"
+      }
+    }
+  },
+  "navigateFailed": "Non c'è un'app per le indicazioni.",
+  "offlineDelaySet": "Ritardo di {duration}",
+  "@offlineDelaySet": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineDelayCleared": "In orario"
 }

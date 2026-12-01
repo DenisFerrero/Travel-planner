@@ -11,11 +11,16 @@ public static class DaySchedule
     /// (si attende); se non lo si raggiunge in tempo si segnala il ritardo.
     /// </summary>
     /// <param name="travelMinutes">Tempo di spostamento verso ciascuna tappa successiva; assente = 0 (le tratte arrivano con M4).</param>
+    /// <param name="delay">
+    /// Ritardo del gruppo (M28): si arriva alla tappa <c>Index</c> e alle successive <c>Minutes</c> dopo il previsto. Le
+    /// tappe a orario fisso lo assorbono con l'attesa, se c'è, altrimenti mostrano il ritardo.
+    /// </param>
     public static IReadOnlyList<ScheduledStop> Compute(
         TimeOnly start,
         IReadOnlyList<(int DurationMinutes, TimeOnly? FixedTime)> stops,
         IReadOnlyList<int>? travelMinutes = null,
-        int startTravelMinutes = 0)
+        int startTravelMinutes = 0,
+        (int Index, int Minutes)? delay = null)
     {
         var result = new List<ScheduledStop>(stops.Count);
         // Con un punto di partenza (es. l'hotel) si arriva alla prima tappa dopo il primo spostamento.
@@ -24,6 +29,8 @@ public static class DaySchedule
         {
             if (i > 0 && travelMinutes is not null && i - 1 < travelMinutes.Count)
                 clock += travelMinutes[i - 1];
+            if (delay is { } shift && shift.Index == i)
+                clock = Math.Max(0, clock + shift.Minutes);
 
             var (duration, fixedTime) = stops[i];
             int wait = 0, late = 0;

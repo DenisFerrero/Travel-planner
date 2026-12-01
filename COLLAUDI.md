@@ -372,6 +372,29 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 - [ ] **C-286 Telefono vero.** Su un telefono Xiaomi/Samsung con l'ottimizzazione della batteria attiva, lasciare
   l'app chiusa per una notte. Annotare se e quando arrivano le notifiche.
 
+## 30. In viaggio 👥
+
+- [ ] **C-290 Scheda Oggi.** Durante un viaggio (o spostando le date di un viaggio di prova su oggi) aprire il
+  viaggio dal telefono. Atteso: si apre su "Oggi" con la tappa attuale o la prossima, l'ora in cui partire e il
+  conto alla rovescia che scende da solo; nell'elenco dei viaggi c'è "In corso".
+- [ ] **C-291 Fuso del viaggio.** Viaggio a Lisbona (o New York) con il telefono sull'ora italiana. Atteso: la
+  giornata e gli orari di "Oggi" seguono l'ora del luogo; il giorno dopo la mezzanotte locale cambia giornata.
+- [ ] **C-292 Naviga su Android.** Toccare "Naviga" con Google Maps e OsmAnd (o Organic Maps) installati.
+  Atteso: Android propone le app; quella scelta apre la tappa giusta con il suo nome.
+- [ ] **C-293 Naviga sul web.** Dal browser del computer e del telefono. Atteso: si aprono le indicazioni di Google
+  Maps verso la tappa, con il mezzo della tratta (a piedi, bici, auto, mezzi).
+- [ ] **C-294 Siamo in ritardo.** A indica +20 min; B ha il viaggio aperto. Atteso: in pochi secondi B vede
+  l'avviso e gli orari spostati, in "Oggi" e nel programma; una tappa a orario fisso resta alla sua ora (attesa
+  ridotta o avviso di ritardo).
+- [ ] **C-295 Partiamo adesso e Siamo in orario.** Restare in una tappa oltre l'orario, poi "Partiamo adesso";
+  infine "Siamo in orario". Atteso: gli orari ripartono da quel momento, poi tornano quelli del programma.
+- [ ] **C-296 Offline.** In modalità aereo indicare un ritardo. Atteso: orari spostati subito sul telefono, la
+  modifica in coda; al ritorno della rete arriva agli altri.
+- [ ] **C-297 Promemoria.** Con i promemoria accesi, prima della partenza indicare +30 min dalla prima tappa.
+  Atteso: il promemoria della partenza arriva 30 minuti più tardi.
+- [ ] **C-298 Sola lettura.** Da un partecipante in sola lettura. Atteso: "Oggi" e "Naviga" ci sono, "Siamo in
+  ritardo" e "Partiamo adesso" no; nel menu delle tappe c'è solo "Naviga".
+
 ---
 
 ## Esiti

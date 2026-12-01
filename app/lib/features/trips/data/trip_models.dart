@@ -332,6 +332,7 @@ class TripDay {
     this.end,
     this.startSetting = AnchorSetting.auto,
     this.endSetting = AnchorSetting.auto,
+    this.delay,
   });
 
   final String id;
@@ -351,6 +352,17 @@ class TripDay {
   final DayAnchor? end;
   final AnchorSetting startSetting;
   final AnchorSetting endSetting;
+
+  /// Ritardo del gruppo indicato durante il viaggio: gli orari delle tappe sono già spostati.
+  final DayDelay? delay;
+
+  /// Posizione della tappa da cui vale il ritardo; null senza ritardo.
+  int? get delayIndex {
+    final from = delay?.fromStopId;
+    if (from == null) return null;
+    final index = stops.indexWhere((s) => s.id == from);
+    return index < 0 ? null : index;
+  }
 
   /// Tratte della giornata, compresa quella finale verso il punto di arrivo.
   List<Leg> get legs => [for (final s in stops) ?s.leg, ?end?.leg];
@@ -374,7 +386,18 @@ class TripDay {
         end: json['end'] == null ? null : DayAnchor.fromJson(json['end'] as Map<String, dynamic>),
         startSetting: AnchorSetting.fromJson(json['startSetting'] as Map<String, dynamic>?),
         endSetting: AnchorSetting.fromJson(json['endSetting'] as Map<String, dynamic>?),
+        delay: json['delay'] == null ? null : DayDelay.fromJson(json['delay'] as Map<String, dynamic>),
       );
+}
+
+/// Ritardo del gruppo: dalla tappa [fromStopId] in poi si arriva [minutes] dopo il previsto (negativo = in anticipo).
+class DayDelay {
+  const DayDelay({required this.fromStopId, required this.minutes});
+
+  final String fromStopId;
+  final int minutes;
+
+  factory DayDelay.fromJson(Map<String, dynamic> json) => DayDelay(fromStopId: json['fromStopId'] as String, minutes: json['minutes'] as int);
 }
 
 class TripStop {

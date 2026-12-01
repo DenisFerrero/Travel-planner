@@ -120,7 +120,14 @@ public record TripDayDto(
     DayAnchorDto? Start,
     DayAnchorDto? End,
     DayAnchor StartSetting,
-    DayAnchor EndSetting);
+    DayAnchor EndSetting,
+    DayDelayDto? Delay = null);
+
+/// <summary>Ritardo del gruppo: dalla tappa <see cref="FromStopId"/> in poi gli orari sono spostati di <see cref="Minutes"/>.</summary>
+public record DayDelayDto(Guid FromStopId, int Minutes);
+
+/// <summary>Ritardo da indicare: tappa da cui vale e minuti rispetto al programma (0 = in orario).</summary>
+public record DayDelayInput(Guid? FromStopId, int? Minutes);
 
 /// <summary>
 /// Tappa con gli orari calcolati: <see cref="ArrivalMinute"/> e <see cref="DepartureMinute"/> sono minuti dalla

@@ -145,5 +145,7 @@
   "Una proposta deve conservare almeno due opzioni.": "A proposal must keep at least two options.",
   "Esiste già una proposta con questo identificativo.": "A proposal with this identifier already exists.",
   "questa proposta": "this proposal",
-  "Scegli per quanti giorni vale il link: {0}.": "Choose how many days the link lasts: {0}."
+  "Scegli per quanti giorni vale il link: {0}.": "Choose how many days the link lasts: {0}.",
+  "Il ritardo deve essere al massimo di 12 ore.": "The delay can be at most 12 hours.",
+  "La tappa non è in questa giornata.": "The stop is not in this day."
 }

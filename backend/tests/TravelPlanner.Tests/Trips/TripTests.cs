@@ -305,4 +305,42 @@ public class TripTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var changes = await client.GetFromJsonAsync<TripChangesDto>($"/api/trips/{trip.Id}/changes", ApiJson.Options);
         Assert.Equal(Enumerable.Range(1, 8).Select(v => (long)v), changes!.Changes.Select(c => c.Version));
     }
+
+    [Fact]
+    public async Task Delay_ShiftsTheFollowingStops_ForTheWholeGroup()
+    {
+        var (owner, _) = await factory.CreateUserAsync();
+        var (viewer, viewerUser) = await factory.CreateUserAsync();
+        var trip = await CreateTripAsync(owner);
+        await ReadTripAsync(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/members", new { email = viewerUser.Email, role = "Viewer" }));
+        await AddStopAsync(owner, trip, 0, Stop("Colosseo"));
+        await AddStopAsync(owner, trip, 0, Stop("Fori Imperiali"));
+        trip = await AddStopAsync(owner, trip, 0, Stop("Musei Capitolini", fixedTime: "13:00"));
+        var day = trip.Days[0];
+        var url = $"/api/trips/{trip.Id}/days/{day.Id}/delay";
+        var planned = day.Stops.Select(s => s.ArrivalMinute).ToList();
+
+        // Chi può solo vedere non indica il ritardo; la tappa deve essere della giornata.
+        Assert.Equal(HttpStatusCode.Forbidden, (await viewer.PutAsJsonAsync(url, new { fromStopId = day.Stops[1].Id, minutes = 20 })).StatusCode);
+        var wrong = await owner.PutAsJsonAsync(url, new { fromStopId = Guid.NewGuid(), minutes = 20 });
+        Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
+        Assert.Contains("fromStopId", await wrong.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PutAsJsonAsync(url, new { fromStopId = day.Stops[1].Id, minutes = 800 })).StatusCode);
+
+        trip = await ReadTripAsync(await owner.PutAsJsonAsync(url, new { fromStopId = day.Stops[1].Id, minutes = 20 }));
+        day = trip.Days[0];
+        Assert.Equal(new DayDelayDto(day.Stops[1].Id, 20), day.Delay);
+        Assert.Equal(planned[0], day.Stops[0].ArrivalMinute);
+        Assert.Equal(planned[1] + 20, day.Stops[1].ArrivalMinute);
+        // La tappa a orario fisso resta alle 13:00 (si aspetta meno).
+        Assert.Equal(planned[2], day.Stops[2].ArrivalMinute);
+
+        // Gli altri partecipanti vedono gli stessi orari.
+        var seen = await viewer.GetFromJsonAsync<TripDto>($"/api/trips/{trip.Id}", ApiJson.Options);
+        Assert.Equal(planned[1] + 20, seen!.Days[0].Stops[1].ArrivalMinute);
+
+        trip = await ReadTripAsync(await owner.DeleteAsync(url));
+        Assert.Null(trip.Days[0].Delay);
+        Assert.Equal(planned, trip.Days[0].Stops.Select(s => s.ArrivalMinute));
+    }
 }
