@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
 import '../application/trip_controller.dart';
 import '../data/trip_models.dart';
+import 'checklist_templates_view.dart';
 
 /// Liste condivise del viaggio: cose da fare e bagagli. Su schermi larghi una accanto all'altra.
 class ChecklistView extends StatefulWidget {
@@ -38,7 +39,14 @@ class _ChecklistViewState extends State<ChecklistView> {
                 alignment: Alignment.topCenter,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 640),
-                  child: _ChecklistColumn(trip: widget.trip, me: widget.me, kind: kind, showTitle: true),
+                  child: _ChecklistColumn(
+                    trip: widget.trip,
+                    me: widget.me,
+                    kind: kind,
+                    showTitle: true,
+                    // Le liste modello valgono per entrambe: il menu sta a destra, sul titolo dei bagagli.
+                    trailing: kind == ChecklistKind.values.last ? ChecklistTemplatesMenu(trip: widget.trip, showLabel: true) : null,
+                  ),
                 ),
               ),
             ),
@@ -51,23 +59,30 @@ class _ChecklistViewState extends State<ChecklistView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(compact ? 16 : 24, 16, compact ? 16 : 24, 0),
-          child: Align(
-            alignment: compact ? Alignment.center : Alignment.centerLeft,
-            child: SegmentedButton<ChecklistKind>(
-              key: const Key('checklist-kind'),
-              showSelectedIcon: false,
-              segments: [
-                for (final kind in ChecklistKind.values)
-                  ButtonSegment(
-                    value: kind,
-                    icon: Icon(kind == ChecklistKind.todo ? Icons.task_alt : Icons.luggage_outlined, size: 18),
-                    label: Text(kind.label),
+          padding: EdgeInsets.fromLTRB(compact ? 16 : 24, 16, compact ? 4 : 16, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SegmentedButton<ChecklistKind>(
+                    key: const Key('checklist-kind'),
+                    showSelectedIcon: false,
+                    segments: [
+                      for (final kind in ChecklistKind.values)
+                        ButtonSegment(
+                          value: kind,
+                          icon: Icon(kind == ChecklistKind.todo ? Icons.task_alt : Icons.luggage_outlined, size: 18),
+                          label: Text(kind.label),
+                        ),
+                    ],
+                    selected: {_kind},
+                    onSelectionChanged: (s) => setState(() => _kind = s.single),
                   ),
-              ],
-              selected: {_kind},
-              onSelectionChanged: (s) => setState(() => _kind = s.single),
-            ),
+                ),
+              ),
+              ChecklistTemplatesMenu(trip: widget.trip),
+            ],
           ),
         ),
         Expanded(child: _ChecklistColumn(key: ValueKey(_kind), trip: widget.trip, me: widget.me, kind: _kind, showTitle: false)),
@@ -78,12 +93,15 @@ class _ChecklistViewState extends State<ChecklistView> {
 
 /// Una lista: avanzamento, campo per aggiungere e voci riordinabili.
 class _ChecklistColumn extends ConsumerStatefulWidget {
-  const _ChecklistColumn({super.key, required this.trip, required this.me, required this.kind, required this.showTitle});
+  const _ChecklistColumn({super.key, required this.trip, required this.me, required this.kind, required this.showTitle, this.trailing});
 
   final Trip trip;
   final String? me;
   final ChecklistKind kind;
   final bool showTitle;
+
+  /// In fondo alla riga del titolo.
+  final Widget? trailing;
 
   @override
   ConsumerState<_ChecklistColumn> createState() => _ChecklistColumnState();
@@ -138,23 +156,38 @@ class _ChecklistColumnState extends ConsumerState<_ChecklistColumn> {
     final canEdit = trip.role.canEdit;
     final padding = compact ? 16.0 : 24.0;
 
+    Widget progress({bool ellipsis = false}) => Text(
+          l10n.checklistProgress(done, items.length),
+          key: Key('checklist-progress-${widget.kind.apiName}'),
+          maxLines: ellipsis ? 1 : null,
+          overflow: ellipsis ? TextOverflow.ellipsis : null,
+          style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+        );
+
     final header = Padding(
       padding: EdgeInsets.fromLTRB(padding, widget.showTitle ? 24 : 16, padding, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              if (widget.showTitle) ...[
-                Icon(widget.kind == ChecklistKind.todo ? Icons.task_alt : Icons.luggage_outlined, color: AppColors.water),
-                const SizedBox(width: 10),
-                Text(widget.kind.label, style: textTheme.titleLarge),
-                const SizedBox(width: 12),
+          ConstrainedBox(
+            // Stessa altezza nelle due colonne, anche dove c'è il pulsante delle liste modello.
+            constraints: BoxConstraints(minHeight: widget.showTitle ? 40 : 0),
+            child: Row(
+              children: [
+                if (widget.showTitle) ...[
+                  Icon(widget.kind == ChecklistKind.todo ? Icons.task_alt : Icons.luggage_outlined, color: AppColors.water),
+                  const SizedBox(width: 10),
+                  Text(widget.kind.label, style: textTheme.titleLarge),
+                  const SizedBox(width: 12),
+                ],
+                if (widget.trailing case final trailing?) ...[
+                  // Il pulsante resta intero: se manca spazio si accorcia l'avanzamento.
+                  Expanded(child: items.isEmpty ? const SizedBox.shrink() : progress(ellipsis: true)),
+                  trailing,
+                ] else if (items.isNotEmpty)
+                  progress(),
               ],
-              if (items.isNotEmpty)
-                Text(l10n.checklistProgress(done, items.length), key: Key('checklist-progress-${widget.kind.apiName}'),
-                    style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
-            ],
+            ),
           ),
           if (items.isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -198,6 +231,20 @@ class _ChecklistColumnState extends ConsumerState<_ChecklistColumn> {
                         ? l10n.checklistEmptyTodo
                         : l10n.checklistEmptyPacking,
                 style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+              ),
+            ),
+          if (items.isEmpty && canEdit)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: Key('checklist-use-template-${widget.kind.apiName}'),
+                  style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)),
+                  onPressed: () => showUseTemplateSheet(context, trip),
+                  icon: const Icon(Icons.bookmarks_outlined, size: 18),
+                  label: Text(l10n.templatesUse),
+                ),
               ),
             ),
         ],

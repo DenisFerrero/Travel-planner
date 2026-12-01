@@ -5919,6 +5919,222 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Non è stato possibile leggere il calendario in abbonamento.'**
   String get calendarFeedLoadFailed;
+
+  /// No description provided for @templatesTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Liste modello'**
+  String get templatesTitle;
+
+  /// No description provided for @templatesAccountLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Liste modello'**
+  String get templatesAccountLabel;
+
+  /// No description provided for @templatesManageButton.
+  ///
+  /// In it, this message translates to:
+  /// **'Gestisci le liste modello'**
+  String get templatesManageButton;
+
+  /// No description provided for @templatesUse.
+  ///
+  /// In it, this message translates to:
+  /// **'Usa una lista modello'**
+  String get templatesUse;
+
+  /// No description provided for @templatesSaveAs.
+  ///
+  /// In it, this message translates to:
+  /// **'Salva come lista modello'**
+  String get templatesSaveAs;
+
+  /// No description provided for @templatesUseHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Le voci che ci sono già nelle liste non si ripetono.'**
+  String get templatesUseHint;
+
+  /// No description provided for @templatesEmpty.
+  ///
+  /// In it, this message translates to:
+  /// **'Non hai ancora liste modello. Dalle liste di un viaggio scegli “Salva come lista modello”, oppure creane una nuova.'**
+  String get templatesEmpty;
+
+  /// No description provided for @templatesIntro.
+  ///
+  /// In it, this message translates to:
+  /// **'Liste da fare e bagagli da riusare: “Weekend in città”, “Montagna”, “Volo con bagaglio a mano”… Le vedi solo tu.'**
+  String get templatesIntro;
+
+  /// No description provided for @templatesTodoCount.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, one{1 cosa da fare} other{{count} cose da fare}}'**
+  String templatesTodoCount(int count);
+
+  /// No description provided for @templatesPackingCount.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, one{1 voce nei bagagli} other{{count} voci nei bagagli}}'**
+  String templatesPackingCount(int count);
+
+  /// No description provided for @templatesAllPresent.
+  ///
+  /// In it, this message translates to:
+  /// **'già tutte nelle liste'**
+  String get templatesAllPresent;
+
+  /// No description provided for @templatesApplied.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, one{Aggiunta 1 voce da “{name}”} other{Aggiunte {count} voci da “{name}”}}'**
+  String templatesApplied(int count, String name);
+
+  /// No description provided for @templatesNothingToAdd.
+  ///
+  /// In it, this message translates to:
+  /// **'Le voci di “{name}” sono già tutte nelle liste.'**
+  String templatesNothingToAdd(String name);
+
+  /// No description provided for @templatesName.
+  ///
+  /// In it, this message translates to:
+  /// **'Nome'**
+  String get templatesName;
+
+  /// No description provided for @templatesSaveLists.
+  ///
+  /// In it, this message translates to:
+  /// **'Liste da salvare'**
+  String get templatesSaveLists;
+
+  /// No description provided for @templatesSaveNote.
+  ///
+  /// In it, this message translates to:
+  /// **'Si salvano le voci con le note e “per ognuno”. Le scadenze diventano giorni prima della partenza; incaricati e spunte restano nel viaggio.'**
+  String get templatesSaveNote;
+
+  /// No description provided for @templatesReplace.
+  ///
+  /// In it, this message translates to:
+  /// **'Sostituisci'**
+  String get templatesReplace;
+
+  /// No description provided for @templatesReplaceHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Hai già una lista modello con questo nome: sarà sostituita.'**
+  String get templatesReplaceHint;
+
+  /// No description provided for @templatesSaved.
+  ///
+  /// In it, this message translates to:
+  /// **'Lista modello “{name}” salvata'**
+  String templatesSaved(String name);
+
+  /// No description provided for @templatesNew.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuovo modello'**
+  String get templatesNew;
+
+  /// No description provided for @templatesEdit.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica modello'**
+  String get templatesEdit;
+
+  /// No description provided for @templatesDelete.
+  ///
+  /// In it, this message translates to:
+  /// **'Elimina la lista modello'**
+  String get templatesDelete;
+
+  /// No description provided for @templatesDeleteConfirm.
+  ///
+  /// In it, this message translates to:
+  /// **'Eliminare la lista modello “{name}”? I viaggi in cui l\'hai usata non cambiano.'**
+  String templatesDeleteConfirm(String name);
+
+  /// No description provided for @templatesDeleted.
+  ///
+  /// In it, this message translates to:
+  /// **'Lista modello “{name}” eliminata'**
+  String templatesDeleted(String name);
+
+  /// No description provided for @templatesAddItem.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi una voce'**
+  String get templatesAddItem;
+
+  /// No description provided for @templatesNoItems.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna voce'**
+  String get templatesNoItems;
+
+  /// No description provided for @templatesDueDays.
+  ///
+  /// In it, this message translates to:
+  /// **'Scadenza: giorni prima della partenza'**
+  String get templatesDueDays;
+
+  /// No description provided for @templatesDueDaysHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Vuoto: nessuna scadenza. 0: il giorno della partenza. Negativo: durante il viaggio.'**
+  String get templatesDueDaysHint;
+
+  /// No description provided for @templatesDueBefore.
+  ///
+  /// In it, this message translates to:
+  /// **'{days, plural, =0{Scadenza il giorno della partenza} one{Scadenza 1 giorno prima della partenza} other{Scadenza {days} giorni prima della partenza}}'**
+  String templatesDueBefore(int days);
+
+  /// No description provided for @templatesDueAfter.
+  ///
+  /// In it, this message translates to:
+  /// **'{days, plural, one{Scadenza 1 giorno dopo la partenza} other{Scadenza {days} giorni dopo la partenza}}'**
+  String templatesDueAfter(int days);
+
+  /// No description provided for @templatesErrName.
+  ///
+  /// In it, this message translates to:
+  /// **'Scrivi il nome della lista modello.'**
+  String get templatesErrName;
+
+  /// No description provided for @templatesErrItems.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi almeno una voce.'**
+  String get templatesErrItems;
+
+  /// No description provided for @templatesErrLists.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli almeno una lista con delle voci.'**
+  String get templatesErrLists;
+
+  /// No description provided for @templatesErrDays.
+  ///
+  /// In it, this message translates to:
+  /// **'Indica un numero di giorni da -60 a 365.'**
+  String get templatesErrDays;
+
+  /// No description provided for @templatesLoadFailed.
+  ///
+  /// In it, this message translates to:
+  /// **'Non è stato possibile leggere le liste modello.'**
+  String get templatesLoadFailed;
+
+  /// No description provided for @offlineAddChecklistItems.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =0{Lista modello (nessuna voce nuova)} one{1 voce da una lista modello} other{{count} voci da una lista modello}}'**
+  String offlineAddChecklistItems(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -3830,4 +3830,176 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get calendarFeedLoadFailed =>
       'Couldn’t load the calendar subscription.';
+
+  @override
+  String get templatesTitle => 'Template lists';
+
+  @override
+  String get templatesAccountLabel => 'Templates';
+
+  @override
+  String get templatesManageButton => 'Manage template lists';
+
+  @override
+  String get templatesUse => 'Use a template list';
+
+  @override
+  String get templatesSaveAs => 'Save as template list';
+
+  @override
+  String get templatesUseHint =>
+      'Items already in the lists aren\'t added again.';
+
+  @override
+  String get templatesEmpty =>
+      'You have no template lists yet. From a trip\'s lists choose “Save as template list”, or create a new one.';
+
+  @override
+  String get templatesIntro =>
+      'To-do and packing lists to reuse: “City weekend”, “Mountains”, “Flight with hand luggage”… Only you can see them.';
+
+  @override
+  String templatesTodoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count to-dos',
+      one: '1 to-do',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String templatesPackingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count packing items',
+      one: '1 packing item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get templatesAllPresent => 'all already in the lists';
+
+  @override
+  String templatesApplied(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Added $count items from “$name”',
+      one: 'Added 1 item from “$name”',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String templatesNothingToAdd(String name) {
+    return 'The items of “$name” are already all in the lists.';
+  }
+
+  @override
+  String get templatesName => 'Name';
+
+  @override
+  String get templatesSaveLists => 'Lists to save';
+
+  @override
+  String get templatesSaveNote =>
+      'Items are saved with their notes and “for everyone”. Due dates become days before departure; assignees and ticks stay in the trip.';
+
+  @override
+  String get templatesReplace => 'Replace';
+
+  @override
+  String get templatesReplaceHint =>
+      'You already have a template list with this name: it will be replaced.';
+
+  @override
+  String templatesSaved(String name) {
+    return 'Template list “$name” saved';
+  }
+
+  @override
+  String get templatesNew => 'New template';
+
+  @override
+  String get templatesEdit => 'Edit template';
+
+  @override
+  String get templatesDelete => 'Delete template list';
+
+  @override
+  String templatesDeleteConfirm(String name) {
+    return 'Delete the template list “$name”? Trips where you used it don\'t change.';
+  }
+
+  @override
+  String templatesDeleted(String name) {
+    return 'Template list “$name” deleted';
+  }
+
+  @override
+  String get templatesAddItem => 'Add an item';
+
+  @override
+  String get templatesNoItems => 'No items';
+
+  @override
+  String get templatesDueDays => 'Due: days before departure';
+
+  @override
+  String get templatesDueDaysHint =>
+      'Empty: no due date. 0: departure day. Negative: during the trip.';
+
+  @override
+  String templatesDueBefore(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Due $days days before departure',
+      one: 'Due 1 day before departure',
+      zero: 'Due on departure day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String templatesDueAfter(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Due $days days after departure',
+      one: 'Due 1 day after departure',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get templatesErrName => 'Write the name of the template list.';
+
+  @override
+  String get templatesErrItems => 'Add at least one item.';
+
+  @override
+  String get templatesErrLists => 'Choose at least one list with items.';
+
+  @override
+  String get templatesErrDays => 'Enter a number of days from -60 to 365.';
+
+  @override
+  String get templatesLoadFailed => 'The template lists couldn\'t be loaded.';
+
+  @override
+  String offlineAddChecklistItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items from a template list',
+      one: '1 item from a template list',
+      zero: 'Template list (no new items)',
+    );
+    return '$_temp0';
+  }
 }

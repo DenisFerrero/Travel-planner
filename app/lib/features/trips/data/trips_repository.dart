@@ -158,6 +158,10 @@ class TripsRepository {
   Future<Trip> createChecklistItem(String tripId, ChecklistDraft draft, {String? id}) async =>
       _trip(await callApi(() => _dio.post('/api/trips/$tripId/checklist', data: {'id': id ?? newId(), ...draft.toJson()})));
 
+  /// Più voci insieme (es. da una lista modello), ognuna con il suo id: il server salta quelle che ci sono già.
+  Future<Trip> createChecklistItems(String tripId, List<ChecklistDraft> drafts) async => _trip(await callApi(
+      () => _dio.post('/api/trips/$tripId/checklist/batch', data: {'items': [for (final d in drafts) {'id': newId(), ...d.toJson()}]})));
+
   Future<Trip> updateChecklistItem(String tripId, String itemId, ChecklistDraft draft, {int? baseVersion}) async =>
       _trip(await callApi(() => _dio.put('/api/trips/$tripId/checklist/$itemId', data: {...draft.toJson(), 'baseVersion': ?baseVersion})));
 

@@ -3007,5 +3007,114 @@
   "calendarFeedRegenerateConfirm": "Fare un nuovo link? Quello di prima smette di funzionare: andrà sostituito in ogni calendario in cui l'hai aggiunto.",
   "calendarFeedRevokeConfirm": "Ritirare il link? I calendari in cui l'hai aggiunto smetteranno di aggiornarsi.",
   "calendarFeedOffline": "Per gestire il calendario in abbonamento serve la connessione.",
-  "calendarFeedLoadFailed": "Non è stato possibile leggere il calendario in abbonamento."
+  "calendarFeedLoadFailed": "Non è stato possibile leggere il calendario in abbonamento.",
+  "templatesTitle": "Liste modello",
+  "templatesAccountLabel": "Liste modello",
+  "templatesManageButton": "Gestisci le liste modello",
+  "templatesUse": "Usa una lista modello",
+  "templatesSaveAs": "Salva come lista modello",
+  "templatesUseHint": "Le voci che ci sono già nelle liste non si ripetono.",
+  "templatesEmpty": "Non hai ancora liste modello. Dalle liste di un viaggio scegli “Salva come lista modello”, oppure creane una nuova.",
+  "templatesIntro": "Liste da fare e bagagli da riusare: “Weekend in città”, “Montagna”, “Volo con bagaglio a mano”… Le vedi solo tu.",
+  "templatesTodoCount": "{count, plural, one{1 cosa da fare} other{{count} cose da fare}}",
+  "@templatesTodoCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "templatesPackingCount": "{count, plural, one{1 voce nei bagagli} other{{count} voci nei bagagli}}",
+  "@templatesPackingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "templatesAllPresent": "già tutte nelle liste",
+  "templatesApplied": "{count, plural, one{Aggiunta 1 voce da “{name}”} other{Aggiunte {count} voci da “{name}”}}",
+  "@templatesApplied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "templatesNothingToAdd": "Le voci di “{name}” sono già tutte nelle liste.",
+  "@templatesNothingToAdd": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "templatesName": "Nome",
+  "templatesSaveLists": "Liste da salvare",
+  "templatesSaveNote": "Si salvano le voci con le note e “per ognuno”. Le scadenze diventano giorni prima della partenza; incaricati e spunte restano nel viaggio.",
+  "templatesReplace": "Sostituisci",
+  "templatesReplaceHint": "Hai già una lista modello con questo nome: sarà sostituita.",
+  "templatesSaved": "Lista modello “{name}” salvata",
+  "@templatesSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "templatesNew": "Nuovo modello",
+  "templatesEdit": "Modifica modello",
+  "templatesDelete": "Elimina la lista modello",
+  "templatesDeleteConfirm": "Eliminare la lista modello “{name}”? I viaggi in cui l'hai usata non cambiano.",
+  "@templatesDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "templatesDeleted": "Lista modello “{name}” eliminata",
+  "@templatesDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "templatesAddItem": "Aggiungi una voce",
+  "templatesNoItems": "Nessuna voce",
+  "templatesDueDays": "Scadenza: giorni prima della partenza",
+  "templatesDueDaysHint": "Vuoto: nessuna scadenza. 0: il giorno della partenza. Negativo: durante il viaggio.",
+  "templatesDueBefore": "{days, plural, =0{Scadenza il giorno della partenza} one{Scadenza 1 giorno prima della partenza} other{Scadenza {days} giorni prima della partenza}}",
+  "@templatesDueBefore": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "templatesDueAfter": "{days, plural, one{Scadenza 1 giorno dopo la partenza} other{Scadenza {days} giorni dopo la partenza}}",
+  "@templatesDueAfter": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "templatesErrName": "Scrivi il nome della lista modello.",
+  "templatesErrItems": "Aggiungi almeno una voce.",
+  "templatesErrLists": "Scegli almeno una lista con delle voci.",
+  "templatesErrDays": "Indica un numero di giorni da -60 a 365.",
+  "templatesLoadFailed": "Non è stato possibile leggere le liste modello.",
+  "offlineAddChecklistItems": "{count, plural, =0{Lista modello (nessuna voce nuova)} one{1 voce da una lista modello} other{{count} voci da una lista modello}}",
+  "@offlineAddChecklistItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }
