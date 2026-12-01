@@ -533,6 +533,36 @@ Su un telefono Android con l'app installata e un viaggio di prova con la giornat
   l'ultimo widget con le notifiche spente, la sessione `android-background` risulta ritirata alla riapertura
   dell'app.
 
+## 36. Tema scuro
+
+Sul web e su un telefono Android, con un viaggio di prova completo (giornate con tappe e tratte, spese, documenti,
+diario, una mappa offline scaricata).
+
+- [ ] **C-350 Tema del dispositivo.** Con il tema *Dispositivo* (predefinito) passare il telefono, o il sistema
+  operativo per il web, da chiaro a scuro e viceversa con l'app aperta. Atteso: l'app cambia subito, senza
+  riavvio, e resta sulla stessa pagina.
+- [ ] **C-351 Scelta fissa.** Account → Tema → *Scuro* con il dispositivo in chiaro, chiudere e riaprire l'app.
+  Atteso: l'app riparte scura; con *Chiaro* resta chiara anche col dispositivo scuro.
+- [ ] **C-352 Leggibilità.** Nel tema scuro scorrere accesso, elenco dei viaggi, giornata, spese, budget,
+  documenti, liste, proposte, notifiche e account. Atteso: nessun testo scuro su fondo scuro, nessun riquadro
+  bianco abbagliante; pulsanti e campi riconoscibili (annotare le schermate da ritoccare).
+- [ ] **C-353 Dialoghi e fogli.** Aprire nuova spesa, modifica tappa, ottimizzazione, spostamenti, pernottamenti
+  e la conferma di un'eliminazione. Atteso: fondi scuri, numeri delle tappe e pulsanti pieni con testo bianco,
+  il pulsante rosso di conferma leggibile.
+- [ ] **C-354 Colori delle categorie.** Spese di categorie diverse e tratte a piedi, in bici e con i mezzi.
+  Atteso: icone e linee colorate distinguibili sul fondo scuro.
+- [ ] **C-355 Mappa vettoriale.** Con il basemap PMTiles del server aprire la mappa della giornata nel tema scuro.
+  Atteso: strade, acqua, parchi ed etichette dei luoghi leggibili; tappe e percorsi ben visibili sopra.
+- [ ] **C-356 Mappa offline.** In modalità aereo aprire la giornata con la mappa scaricata, nel tema scuro e poi
+  nel chiaro. Atteso: la mappa si vede in entrambi i temi senza riscaricarla.
+- [ ] **C-357 Tile raster.** Su un server configurato con tile raster (es. OpenStreetMap) aprire la mappa nel tema
+  scuro. Atteso: tile invertiti scuri, nomi leggibili; nel chiaro come prima.
+- [ ] **C-358 Pagina ricordo.** Aprire il link della pagina ricordo su un telefono col tema scuro e su un computer
+  col tema chiaro. Atteso: pagina scura (mappa compresa) nel primo caso e chiara nel secondo; il PDF esportato
+  dall'app resta chiaro.
+- [ ] **C-359 Lingua e tema insieme.** Cambiare lingua dall'account mentre l'app è scura, poi il tema mentre è
+  in inglese. Atteso: ogni cambio mantiene l'altra scelta; il widget Android segue il tema del telefono.
+
 ---
 
 ## Esiti
