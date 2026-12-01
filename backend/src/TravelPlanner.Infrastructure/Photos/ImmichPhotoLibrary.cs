@@ -153,6 +153,13 @@ public class ImmichPhotoLibrary(HttpClient http) : IPhotoLibrary
     public async Task<string> OwnUserIdAsync(CancellationToken ct = default) =>
         (await SendAsync<User>(HttpMethod.Get, "users/me", null, ct)).Id;
 
+    public async Task<PhotoServerStatus> ServerStatusAsync(CancellationToken ct = default)
+    {
+        var version = await SendAsync<ServerVersion>(HttpMethod.Get, "server/version", null, ct);
+        var me = await SendAsync<Me>(HttpMethod.Get, "users/me", null, ct);
+        return new PhotoServerStatus($"{version.Major}.{version.Minor}.{version.Patch}", me.Email, me.Name ?? "", me.IsAdmin);
+    }
+
     /// <summary>Crea i tag che mancano (con i livelli sopra) e restituisce gli id.</summary>
     private async Task<List<string>> UpsertTagsAsync(IReadOnlyCollection<string> tags, CancellationToken ct) =>
         [.. (await SendAsync<List<Tag>>(HttpMethod.Put, "tags", new { tags }, ct)).Select(t => t.Id)];
@@ -216,6 +223,10 @@ public class ImmichPhotoLibrary(HttpClient http) : IPhotoLibrary
     }
 
     private sealed record User(string Id, string Email);
+
+    private sealed record Me(string Id, string Email, string? Name, bool IsAdmin);
+
+    private sealed record ServerVersion(int Major, int Minor, int Patch);
 
     private sealed record AlbumUser(User User, string? Role);
 

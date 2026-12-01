@@ -8,6 +8,7 @@ using TravelPlanner.Api.Auth;
 using TravelPlanner.Api.Endpoints;
 using TravelPlanner.Api.Localization;
 using TravelPlanner.Api.Realtime;
+using TravelPlanner.Api.Status;
 using TravelPlanner.Application;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Realtime;
@@ -77,6 +78,14 @@ if (!builder.Environment.IsEnvironment("Testing"))
 }
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddTravelPlannerRateLimiting(builder.Configuration);
+// Pagina Stato del sistema: ogni controllo ha la sua attesa massima (Status:ProbeTimeout), il client solo un limite di sicurezza.
+builder.Services.Configure<StatusOptions>(builder.Configuration.GetSection(StatusOptions.SectionName));
+builder.Services.AddHttpClient(SystemStatusService.HttpClientName, client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(30);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("TravelPlanner/1.0");
+});
+builder.Services.AddScoped<SystemStatusService>();
 
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
 {
@@ -130,6 +139,7 @@ app.MapGet("/api/version", () => new { name = "TravelPlanner.Api", version = typ
 app.MapAuthEndpoints();
 app.MapMeEndpoints();
 app.MapAdminUserEndpoints();
+app.MapAdminStatusEndpoints();
 app.MapPlaceEndpoints();
 app.MapTripEndpoints();
 app.MapBudgetEndpoints();
