@@ -10,42 +10,40 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 
 ## Stato
 
-- Milestone M0–M34 completate e unite in `main`. Ultime, 2026-11-30: M14 esportazione, M15 notifiche, M16 saldi,
+- Milestone M0–M43 completate e unite in `main`. Ultime, 2026-11-30: M14 esportazione, M15 notifiche, M16 saldi,
   M17 meteo, M18 copia di viaggi e giornate, M19 foto con Immich, M20 spese divise per quote o importi, M21
   spagnolo, M22 foto complete, M23 liste da fare e bagagli, M24 budget previsto, M25 proposte e voti, M26 pagina
   ricordo condivisibile, M27 notifiche Android. 2026-12-01: M28 modalità In viaggio (scheda Oggi, Naviga, ritardo
   del gruppo), M29 spostamenti lunghi (voli, treni, traghetti, bus, fusi ricavati dalla posizione), M30 cambi
   delle valute dalla BCE, M31 importazione dei luoghi (Google Takeout, KML/KMZ, GPX), M32 diario e "ci siamo
   stati", M33 widget Android, M34 tema scuro.
-- M35 "Cosa c'è qui vicino" sul ramo `feature/m35-vicino`, da unire in `main` (Photon con filtro sui tag, Overpass
-  facoltativa con `Nearby:OverpassUrl`; posizione del telefono letta una volta, con `geolocator`).
-- M36 "Accesso con Authelia" sul ramo `feature/m36-authelia` (nato da M35), da unire in `main`: OpenID Connect con
+- M35 "Cosa c'è qui vicino" (unita in `main` il 2026-12-01): Photon con filtro sui tag, Overpass
+  facoltativa con `Nearby:OverpassUrl`; posizione del telefono letta una volta, con `geolocator`.
+- M36 "Accesso con Authelia" (unita in `main` il 2026-12-01): OpenID Connect con
   Authelia e lldap, accesso con codice email rimosso. Vedi `docs/accesso.md`.
-- M38 "Avviso pioggia" sul ramo `feature/m38-pioggia` (nato da M36), da unire in `main`: previsione oraria sulle
+- M38 "Avviso pioggia" (unita in `main` il 2026-12-01): previsione oraria sulle
   tappe all'aperto (`Stop.Outdoor` o categoria), notifica `RainExpected` dal servizio in background
   `RainAlertWorker` (una per giornata, tabella `rain_alerts`), scambio di due giornate (`POST .../days/{id}/swap`).
-- M39 "Calendario in abbonamento" sul ramo `feature/m39-calendario` (nato da M38), da unire in `main`: link personale
+- M39 "Calendario in abbonamento" (unita in `main` il 2026-12-01): link personale
   `/api/calendar/{utente}/{chiave}.ics` senza accesso, chiave = firma di id e `CalendarFeedVersion` (nessun segreto
   salvato), ETag/304, valido finché l'account è attivo e l'ultimo accesso è entro `Auth:CalendarFeedMaxIdle`.
-- M40 "Liste modello" sul ramo `feature/m40-liste-modello` (nato da M39), da unire in `main`: liste personali
+- M40 "Liste modello" (unita in `main` il 2026-12-01): liste personali
   (`checklist_templates`), applicate dall'app con `POST /api/trips/{id}/checklist/batch` (anche offline).
-- M37 "Foto organizzate e metadati" sul ramo `feature/m37-foto-metadati` (nato da M40), da unire in `main`:
+- M37 "Foto organizzate e metadati" (unita in `main` il 2026-12-01):
   `trips.number` (sequenza) dà il nome `<numero> - <nome>` ad album Immich e cartella degli allegati
   (`Receipt/`, `Documents/`); `TripFolderWorker` sposta i file e allinea album e metadati (`trip_photos`); sidecar
   XMP, tag `Travel Planner/...` e `Caricato da/...`; galleria per persona (`trips.photos_by_person`). Vedi
   `docs/foto.md`.
-- M41 "Stato del sistema" sul ramo `feature/m41-stato-sistema` (nato da M37), da unire in `main`: pagina per
+- M41 "Stato del sistema" (unita in `main` il 2026-12-01): pagina per
   l'amministratore (`GET /api/admin/status`), lavori periodici in `BackgroundJobMonitor`, `backup.sh` scrive
   `last-backup.json`.
-- M42 "Esporta i miei dati / elimina l'account" sul ramo `feature/m42-dati-account` (nato da M41), da unire in
-  `main`: archivio ZIP (`AccountExportService`, link firmato di 30 minuti) e `AccountDeletionService` (account
-  anonimizzato con `users.deleted_at`, viaggi passati a un altro proprietario, foto tenute o nel cestino di Immich,
+- M42 "Esporta i miei dati / elimina l'account" (unita in `main` il 2026-12-01): archivio ZIP
+  (`AccountExportService`, link firmato di 30 minuti) e `AccountDeletionService` (account anonimizzato con `users.deleted_at`, viaggi passati a un altro proprietario, foto tenute o nel cestino di Immich,
   `RevokedUsers` per gli access token). L'utente in lldap resta: un nuovo accesso crea un account vuoto, tranne se
   era bloccato. Vedi `docs/accesso.md#eliminare-un-account`.
-- `fix/c370-indirizzo-accesso-web` (nato da M42): sul web il `login_code` restava nell'indirizzo e ricaricando si
-  usciva. `docs/ruoli-e-allineamento` (nato dalla correzione): pagina `docs/ruoli.md` e documentazione allineata a
-  M35–M42. Da unire in `main` dopo M42.
-- M43 "Accesso con homelab-edge" sul ramo `feature/m43-homelab-edge`, da unire in `main`: Traefik, Authelia e lldap
+- Correzione C-370 (unita in `main` il 2026-12-01): sul web il `login_code` restava nell'indirizzo e ricaricando si
+  usciva. Pagina `docs/ruoli.md` e documentazione allineata a M35–M42 (unite in `main` il 2026-12-01).
+- M43 "Accesso con homelab-edge" (unita in `main` il 2026-12-01): Traefik, Authelia e lldap
   dal kit di homelab-edge (`infra/edge`, copia di `homelab-edge/kit`), standalone (`COMPOSE_PROFILES=standalone`) o
   dietro homelab-edge (`EDGE_EXTERNAL=true`); Caddy interno; "account non abilitato" anche su `access_denied`.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
