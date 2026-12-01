@@ -1,14 +1,14 @@
 using System.Security.Claims;
+using Microsoft.Extensions.Options;
 using TravelPlanner.Api.Auth;
-using TravelPlanner.Api.Localization;
 using TravelPlanner.Application.Auth;
+using TravelPlanner.Domain.Auth;
 
 namespace TravelPlanner.Api.Endpoints;
 
-public record OtpRequestBody(string? Email);
-
+/// <param name="Code">Codice monouso ricevuto dall'app al ritorno da Authelia ("login_code").</param>
 /// <param name="UseCookie">Client web: il refresh token viene messo in un cookie HttpOnly invece che nel body.</param>
-public record OtpVerifyBody(string? Email, string? Code, string? Device, bool UseCookie = false);
+public record LoginExchangeBody(string? Code, string? Device, bool UseCookie = false);
 
 /// <param name="RefreshToken">Se assente si usa il cookie (client web).</param>
 public record RefreshBody(string? RefreshToken, string? Device);
@@ -35,8 +35,11 @@ public static class AuthEndpoints
             .WithTags("Auth")
             .RequireRateLimiting(RateLimitPolicies.Auth);
 
-        group.MapPost("/otp/request", RequestOtp);
-        group.MapPost("/otp/verify", VerifyOtp);
+        // Accesso con Authelia: l'app apre /oidc/start nel browser, Authelia torna su /oidc/callback, che rimanda
+        // all'app con un codice monouso; l'app lo scambia con i token su /oidc/exchange. Nessun token negli indirizzi.
+        group.MapGet("/oidc/start", StartLogin);
+        group.MapGet("/oidc/callback", CompleteLogin);
+        group.MapPost("/oidc/exchange", ExchangeLoginCode);
         group.MapPost("/refresh", Refresh);
         group.MapPost("/logout", Logout);
         group.MapPost("/background", Background).RequireAuthorization();
@@ -44,24 +47,57 @@ public static class AuthEndpoints
         return app;
     }
 
-    private static async Task<IResult> RequestOtp(OtpRequestBody body, AuthService auth, HttpContext http, CancellationToken ct) =>
-        await auth.RequestOtpAsync(body.Email, http.RequestLanguage(), ct) switch
-        {
-            OtpRequestResult.Sent => Results.Accepted(),
-            OtpRequestResult.InvalidEmail => Results.ValidationProblem(
-                new Dictionary<string, string[]> { ["email"] = ["Indirizzo email non valido."] }),
-            OtpRequestResult.EmailFailed => Results.Problem(
-                title: "Non è stato possibile inviare l'email con il codice. Riprova tra qualche minuto.",
-                statusCode: StatusCodes.Status503ServiceUnavailable),
-            _ => Results.Problem(
-                title: "Troppe richieste di codice. Attendi prima di richiederne un altro.",
-                statusCode: StatusCodes.Status429TooManyRequests),
-        };
-
-    private static async Task<IResult> VerifyOtp(OtpVerifyBody body, AuthService auth, HttpContext http, CancellationToken ct)
+    /// <param name="target">"web" (predefinito) o "android".</param>
+    /// <param name="returnUrl">Pagina dell'app web a cui tornare: deve essere di un'origine ammessa.</param>
+    private static async Task<IResult> StartLogin(string? target, string? returnUrl, AuthService auth, IOptions<OidcOptions> oidc,
+        IConfiguration configuration, IHostEnvironment environment, CancellationToken ct)
     {
-        var result = await auth.VerifyOtpAsync(body.Email, body.Code, body.Device, ct);
-        return ToResponse(result, http, body.UseCookie);
+        LoginTarget app;
+        switch (target?.ToLowerInvariant())
+        {
+            case null or "" or "web":
+                app = LoginTarget.Web;
+                break;
+            case "android":
+                app = LoginTarget.Android;
+                break;
+            default:
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["target"] = ["Destinazione dell'accesso non valida."] });
+        }
+
+        if (app == LoginTarget.Web && !string.IsNullOrEmpty(returnUrl) && !IsAllowedReturnUrl(returnUrl, oidc.Value, configuration, environment))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["returnUrl"] = ["Indirizzo di ritorno non ammesso."] });
+
+        return Results.Redirect(await auth.StartLoginAsync(app, string.IsNullOrEmpty(returnUrl) ? null : returnUrl, ct));
+    }
+
+    private static async Task<IResult> CompleteLogin(string? state, string? code, string? error, AuthService auth, CancellationToken ct)
+    {
+        var redirect = await auth.CompleteLoginAsync(state, code, error, ct);
+        return redirect is null
+            ? Results.Problem(title: "Accesso non valido o scaduto. Riprova dall'app.", statusCode: StatusCodes.Status400BadRequest)
+            : Results.Redirect(redirect);
+    }
+
+    private static async Task<IResult> ExchangeLoginCode(LoginExchangeBody body, AuthService auth, HttpContext http, CancellationToken ct) =>
+        ToResponse(await auth.ExchangeLoginCodeAsync(body.Code, body.Device, ct), http, body.UseCookie);
+
+    /// <summary>
+    /// Ritorno solo verso l'app web: l'origine di Oidc:WebAppUrl o di Cors:AllowedOrigins (in sviluppo anche
+    /// localhost). Altrimenti l'endpoint farebbe da rimbalzo verso siti qualsiasi con un codice di accesso.
+    /// </summary>
+    internal static bool IsAllowedReturnUrl(string returnUrl, OidcOptions oidc, IConfiguration configuration, IHostEnvironment environment)
+    {
+        if (!Uri.TryCreate(returnUrl, UriKind.Absolute, out var uri) || uri.Scheme is not ("https" or "http") || !string.IsNullOrEmpty(uri.UserInfo))
+            return false;
+        if (environment.IsDevelopment() && uri.IsLoopback)
+            return true;
+        var origins = (configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? []).ToList();
+        if (!string.IsNullOrWhiteSpace(oidc.WebAppUrl))
+            origins.Add(oidc.WebAppUrl);
+        var origin = uri.GetLeftPart(UriPartial.Authority);
+        return origins.Any(o => Uri.TryCreate(o, UriKind.Absolute, out var allowed)
+            && string.Equals(allowed.GetLeftPart(UriPartial.Authority), origin, StringComparison.OrdinalIgnoreCase));
     }
 
     private static async Task<IResult> Refresh(RefreshBody? body, AuthService auth, HttpContext http, CancellationToken ct)
@@ -91,10 +127,8 @@ public static class AuthEndpoints
         {
             return result.Error switch
             {
-                AuthError.InvalidEmail => Results.ValidationProblem(
-                    new Dictionary<string, string[]> { ["email"] = ["Indirizzo email non valido."] }),
-                AuthError.InvalidOrExpiredCode => Results.Problem(
-                    title: "Codice non valido o scaduto.", statusCode: StatusCodes.Status401Unauthorized),
+                AuthError.InvalidLoginCode => Results.Problem(
+                    title: "Accesso non valido o scaduto. Riprova.", statusCode: StatusCodes.Status401Unauthorized),
                 _ => Results.Problem(
                     title: "Sessione non valida. Effettua di nuovo l'accesso.", statusCode: StatusCodes.Status401Unauthorized),
             };

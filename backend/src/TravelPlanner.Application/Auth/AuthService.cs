@@ -1,5 +1,6 @@
 using System.Buffers.Text;
 using System.Security.Cryptography;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -10,98 +11,151 @@ using TravelPlanner.Domain.Users;
 
 namespace TravelPlanner.Application.Auth;
 
+/// <summary>
+/// Accesso con Authelia e sessioni dell'app. Authelia verifica la persona (password, gruppi in lldap); l'API poi
+/// emette i propri token come prima (access token JWT e refresh token a rotazione), così refresh, sessione in
+/// background, SignalR e uso offline non cambiano.
+/// </summary>
 public class AuthService(
     IAppDbContext db,
-    IEmailSender emailSender,
+    IOidcClient oidc,
     ISecretHasher hasher,
     IAccessTokenIssuer accessTokenIssuer,
     IOptions<AuthOptions> options,
+    IOptions<OidcOptions> oidcOptions,
     TimeProvider clock,
     ILogger<AuthService> logger)
 {
     private readonly AuthOptions _options = options.Value;
+    private readonly OidcOptions _oidc = oidcOptions.Value;
 
-    /// <param name="language">Lingua dell'email ("it", "en" o "es"): quella in cui l'utente sta usando l'app.</param>
-    public async Task<OtpRequestResult> RequestOtpAsync(string? email, string language = "it", CancellationToken ct = default)
+    /// <summary>Prepara l'accesso: state, nonce e PKCE restano nel database, il browser va su Authelia.</summary>
+    /// <param name="returnUrl">Pagina dell'app web a cui tornare, già controllata dall'endpoint (solo web).</param>
+    public async Task<string> StartLoginAsync(LoginTarget target, string? returnUrl, CancellationToken ct = default)
     {
-        if (!EmailAddress.TryNormalize(email, out var normalized))
-            return OtpRequestResult.InvalidEmail;
-
-        // Solo gli account creati da un amministratore ricevono il codice. La risposta è la stessa
-        // anche per email non registrate, per non rivelare quali indirizzi hanno un account.
-        if (!await db.Users.AnyAsync(u => u.Email == normalized && u.IsActive, ct))
-            return OtpRequestResult.Sent;
-
         var now = clock.GetUtcNow();
-        var oneHourAgo = now.AddHours(-1);
-        var recent = await db.OtpCodes
-            .Where(c => c.Email == normalized && c.CreatedAt > oneHourAgo)
-            .Select(c => c.CreatedAt)
-            .ToListAsync(ct);
+        // Accessi mai conclusi o già usati: dopo un giorno non servono più a niente.
+        var stale = now.AddDays(-1);
+        await db.LoginRequests.Where(r => r.ExpiresAt < stale).ExecuteDeleteAsync(ct);
 
-        if (recent.Count >= _options.OtpMaxPerHour || recent.Any(createdAt => createdAt > now - _options.OtpResendCooldown))
-            return OtpRequestResult.Throttled;
-
-        var code = GenerateCode(_options.OtpLength);
-        var otp = new OtpCode
+        var state = RandomToken();
+        var nonce = RandomToken();
+        var verifier = RandomToken();
+        db.LoginRequests.Add(new LoginRequest
         {
-            Email = normalized,
-            CodeHash = hasher.Hash(code),
+            StateHash = hasher.Hash(state),
+            Nonce = nonce,
+            CodeVerifier = verifier,
+            Target = target,
+            ReturnUrl = target == LoginTarget.Web ? returnUrl : null,
             CreatedAt = now,
-            ExpiresAt = now + _options.OtpLifetime,
-        };
-        db.OtpCodes.Add(otp);
+            ExpiresAt = now + _oidc.LoginLifetime,
+        });
         await db.SaveChangesAsync(ct);
 
-        var minutes = (int)_options.OtpLifetime.TotalMinutes;
+        var challenge = Base64Url.EncodeToString(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
         try
         {
-            await emailSender.SendAsync(OtpEmail.Create(normalized, code, minutes, language), ct);
+            return await oidc.BuildAuthorizationUrlAsync(state, nonce, challenge, ct);
         }
-        catch (Exception e) when (e is not OperationCanceledException)
+        catch (OidcException e)
         {
-            // Il codice mai arrivato non conta per i limiti: l'utente può riprovare appena la posta torna a funzionare.
-            logger.LogError(e, "Invio del codice di accesso non riuscito");
-            db.OtpCodes.Remove(otp);
-            await db.SaveChangesAsync(CancellationToken.None);
-            return OtpRequestResult.EmailFailed;
+            // Authelia non risponde: si torna subito all'app, che lo dice invece di mostrare un errore del browser.
+            logger.LogError(e, "Authelia non raggiungibile");
+            return Redirect(target, returnUrl, error: LoginError.Unavailable);
         }
-
-        return OtpRequestResult.Sent;
     }
 
-    public async Task<AuthResult> VerifyOtpAsync(string? email, string? code, string? device, CancellationToken ct = default)
+    /// <summary>
+    /// Ritorno da Authelia: verifica la risposta, collega o crea l'utente e prepara un codice monouso per l'app.
+    /// Restituisce l'indirizzo dell'app (web o Android) con "login_code" o "login_error", oppure null se lo state
+    /// non è riconosciuto (non si sa dove tornare).
+    /// </summary>
+    public async Task<string?> CompleteLoginAsync(string? state, string? code, string? error, CancellationToken ct = default)
     {
-        if (!EmailAddress.TryNormalize(email, out var normalized))
-            return AuthResult.Failure(AuthError.InvalidEmail);
+        if (string.IsNullOrEmpty(state))
+            return null;
+        var now = clock.GetUtcNow();
+        var stateHash = hasher.Hash(state);
+        var request = await db.LoginRequests.FirstOrDefaultAsync(r => r.StateHash == stateHash, ct);
+        if (request is null)
+            return null;
+
+        // Lo state vale una volta sola, anche con due ritorni contemporanei (es. pagina ricaricata).
+        var claimed = await db.LoginRequests
+            .Where(r => r.Id == request.Id && r.CompletedAt == null && r.ExpiresAt > now)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.CompletedAt, now), ct);
+        if (claimed == 0)
+            return Redirect(request, error: LoginError.Expired);
+
+        if (!string.IsNullOrEmpty(error))
+            return Redirect(request, error: error == "access_denied" ? LoginError.Cancelled : LoginError.Failed);
+        if (string.IsNullOrEmpty(code))
+            return Redirect(request, error: LoginError.Failed);
+
+        OidcIdentity identity;
+        try
+        {
+            identity = await oidc.RedeemCodeAsync(code, request.CodeVerifier, request.Nonce, ct);
+        }
+        catch (OidcException e)
+        {
+            logger.LogWarning(e, "Risposta di Authelia non valida");
+            return Redirect(request, error: LoginError.Failed);
+        }
+
+        var isAdmin = identity.Groups.Contains(_oidc.AdminGroup, StringComparer.Ordinal);
+        if (!isAdmin && !identity.Groups.Contains(_oidc.AccessGroup, StringComparer.Ordinal))
+        {
+            logger.LogInformation("Accesso negato: {Subject} non è nel gruppo {Group}", identity.Subject, _oidc.AccessGroup);
+            return Redirect(request, error: LoginError.Unauthorized);
+        }
+        if (!EmailAddress.TryNormalize(identity.Email, out var email))
+        {
+            logger.LogWarning("Accesso senza email valida per {Subject}: impostarla in lldap", identity.Subject);
+            return Redirect(request, error: LoginError.Failed);
+        }
+
+        var user = await FindOrCreateUserAsync(identity, email, now, ct);
+        if (user is null)
+            return Redirect(request, error: LoginError.Failed);
+        if (!user.IsActive)
+            return Redirect(request, error: LoginError.Disabled);
+
+        user.Role = isAdmin ? UserRole.Admin : UserRole.User;
+        user.IdentityCheckedAt = now;
+        user.LastLoginAt = now;
+
+        var exchangeCode = RandomToken();
+        request.UserId = user.Id;
+        request.ExchangeCodeHash = hasher.Hash(exchangeCode);
+        request.ExpiresAt = now + _oidc.ExchangeCodeLifetime;
+        request.CompletedAt = now;
+        await db.SaveChangesAsync(ct);
+        return Redirect(request, code: exchangeCode);
+    }
+
+    /// <summary>L'app consegna il codice monouso ricevuto al ritorno e ottiene i propri token.</summary>
+    public async Task<AuthResult> ExchangeLoginCodeAsync(string? code, string? device, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+            return AuthResult.Failure(AuthError.InvalidLoginCode);
 
         var now = clock.GetUtcNow();
-        // Vale solo l'ultimo codice emesso: richiederne uno nuovo invalida i precedenti.
-        var otp = await db.OtpCodes
-            .Where(c => c.Email == normalized)
-            .OrderByDescending(c => c.CreatedAt)
-            .FirstOrDefaultAsync(ct);
+        var hash = hasher.Hash(code.Trim());
+        var request = await db.LoginRequests.FirstOrDefaultAsync(r => r.ExchangeCodeHash == hash, ct);
+        if (request?.UserId is not { } userId)
+            return AuthResult.Failure(AuthError.InvalidLoginCode);
 
-        if (otp is null || otp.ConsumedAt is not null || otp.ExpiresAt <= now || otp.Attempts >= _options.OtpMaxAttempts)
-            return AuthResult.Failure(AuthError.InvalidOrExpiredCode);
+        var claimed = await db.LoginRequests
+            .Where(r => r.Id == request.Id && r.ExchangedAt == null && r.ExpiresAt > now)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.ExchangedAt, now), ct);
+        if (claimed == 0)
+            return AuthResult.Failure(AuthError.InvalidLoginCode);
 
-        otp.Attempts++;
-        if (string.IsNullOrWhiteSpace(code) || !hasher.Verify(code.Trim(), otp.CodeHash))
-        {
-            await db.SaveChangesAsync(ct);
-            return AuthResult.Failure(AuthError.InvalidOrExpiredCode);
-        }
-
-        otp.ConsumedAt = now;
-
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == normalized && u.IsActive, ct);
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.IsActive, ct);
         if (user is null)
-        {
-            // Account disattivato dopo l'invio del codice.
-            await db.SaveChangesAsync(ct);
-            return AuthResult.Failure(AuthError.InvalidOrExpiredCode);
-        }
-        user.LastLoginAt = now;
+            return AuthResult.Failure(AuthError.InvalidLoginCode);
 
         var tokens = IssueTokens(user, device, now, out _);
         await db.SaveChangesAsync(ct);
@@ -131,7 +185,7 @@ public class AuthService(
             return AuthResult.Failure(AuthError.InvalidRefreshToken);
         }
 
-        if (!current.IsActive(now) || !current.User.IsActive)
+        if (!current.IsActive(now) || !current.User.IsActive || NeedsReauthentication(current.User, now))
             return AuthResult.Failure(AuthError.InvalidRefreshToken);
 
         var tokens = IssueTokens(current.User, device ?? current.Device, now, out var replacement);
@@ -168,9 +222,71 @@ public class AuthService(
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), ct);
     }
 
+    /// <summary>
+    /// Stesso utente di Authelia (claim "sub"), oppure, al primo accesso, l'account con la stessa email (utenti
+    /// delle versioni con accesso via email). L'email in lldap la decide l'amministratore: è lei a identificare la
+    /// persona anche se Authelia cambiasse identificativo (es. database di Authelia ricreato).
+    /// </summary>
+    private async Task<User?> FindOrCreateUserAsync(OidcIdentity identity, string email, DateTimeOffset now, CancellationToken ct)
+    {
+        var bySubject = await db.Users.FirstOrDefaultAsync(u => u.ExternalSubject == identity.Subject, ct);
+        var byEmail = bySubject?.Email == email ? bySubject : await db.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
+
+        if (bySubject is not null)
+        {
+            if (byEmail is not null && byEmail.Id != bySubject.Id)
+            {
+                logger.LogWarning("L'email {Email} di {Subject} è già di un altro account: accesso rifiutato", email, identity.Subject);
+                return null;
+            }
+            // Email cambiata in lldap: si aggiorna anche qui.
+            bySubject.Email = email;
+            return bySubject;
+        }
+
+        if (byEmail is not null)
+        {
+            if (byEmail.ExternalSubject is not null)
+                logger.LogWarning("Account {Email} ricollegato a un nuovo utente di Authelia ({Subject})", email, identity.Subject);
+            byEmail.ExternalSubject = identity.Subject;
+            return byEmail;
+        }
+
+        var name = identity.Name?.Trim();
+        var user = new User
+        {
+            Email = email,
+            DisplayName = string.IsNullOrEmpty(name) ? email.Split('@')[0] : name.Length > 80 ? name[..80] : name,
+            ExternalSubject = identity.Subject,
+            CreatedAt = now,
+        };
+        db.Users.Add(user);
+        return user;
+    }
+
+    private bool NeedsReauthentication(User user, DateTimeOffset now) =>
+        user.IdentityCheckedAt is not { } checkedAt || checkedAt + _options.ReauthenticateAfter <= now;
+
+    private string Redirect(LoginRequest request, string? code = null, LoginError? error = null) =>
+        Redirect(request.Target, request.ReturnUrl, code, error);
+
+    private string Redirect(LoginTarget app, string? returnUrl, string? code = null, LoginError? error = null)
+    {
+        var target = app == LoginTarget.Android
+            ? _oidc.AndroidRedirectUri
+            : returnUrl ?? _oidc.WebAppUrl ?? "/";
+        var parameter = code is not null
+            ? "login_code=" + Uri.EscapeDataString(code)
+            : "login_error=" + error.ToString()!.ToLowerInvariant();
+        // Il parametro va prima di un eventuale frammento (#/...), altrimenti finirebbe dentro il frammento.
+        var hash = target.IndexOf('#');
+        var (path, fragment) = hash < 0 ? (target, "") : (target[..hash], target[hash..]);
+        return path + (path.Contains('?') ? "&" : "?") + parameter + fragment;
+    }
+
     private AuthTokens IssueTokens(User user, string? device, DateTimeOffset now, out RefreshToken refresh)
     {
-        var rawRefreshToken = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
+        var rawRefreshToken = RandomToken();
         refresh = new RefreshToken
         {
             User = user,
@@ -185,6 +301,5 @@ public class AuthService(
         return new AuthTokens(access.Token, access.ExpiresAt, rawRefreshToken, refresh.ExpiresAt, user.ToDto());
     }
 
-    private static string GenerateCode(int length) =>
-        RandomNumberGenerator.GetInt32(0, (int)Math.Pow(10, length)).ToString($"D{length}");
+    private static string RandomToken() => Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
 }

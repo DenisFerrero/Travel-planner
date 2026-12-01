@@ -11,71 +11,6 @@ public class AuthFlowTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private readonly HttpClient _client = factory.CreateClient();
 
     [Fact]
-    public async Task Login_RegisteredUser_ReturnsProfile()
-    {
-        var email = await factory.RegisterUserAsync();
-
-        var auth = await factory.LoginAsync(_client, email.ToUpperInvariant());
-
-        Assert.False(string.IsNullOrEmpty(auth.AccessToken));
-        Assert.False(string.IsNullOrEmpty(auth.RefreshToken));
-        var me = await factory.CreateAuthenticatedClient(auth.AccessToken).GetFromJsonAsync<UserDto>("/api/me");
-        Assert.Equal(email, me!.Email);
-        Assert.Equal(email.Split('@')[0], me.DisplayName);
-        Assert.Equal("it", me.Locale);
-    }
-
-    [Fact]
-    public async Task RequestOtp_InvalidEmail_Returns400()
-    {
-        var response = await _client.PostAsJsonAsync("/api/auth/otp/request", new { email = "non-una-email" });
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.DoesNotContain(factory.Emails.Sent, m => m.To == "non-una-email");
-    }
-
-    [Fact]
-    public async Task RequestOtp_WithinCooldown_Returns429()
-    {
-        var email = await factory.RegisterUserAsync();
-        (await _client.PostAsJsonAsync("/api/auth/otp/request", new { email })).EnsureSuccessStatusCode();
-
-        var second = await _client.PostAsJsonAsync("/api/auth/otp/request", new { email });
-
-        Assert.Equal(HttpStatusCode.TooManyRequests, second.StatusCode);
-        Assert.Single(factory.Emails.Sent, m => m.To == email);
-    }
-
-    [Fact]
-    public async Task Verify_WrongCode_LocksAfterMaxAttempts()
-    {
-        var email = await factory.RegisterUserAsync();
-        (await _client.PostAsJsonAsync("/api/auth/otp/request", new { email })).EnsureSuccessStatusCode();
-        var code = factory.Emails.LastCodeFor(email);
-        var wrong = code == "000000" ? "111111" : "000000";
-
-        for (var i = 0; i < 5; i++)
-        {
-            var attempt = await _client.PostAsJsonAsync("/api/auth/otp/verify", new { email, code = wrong });
-            Assert.Equal(HttpStatusCode.Unauthorized, attempt.StatusCode);
-        }
-
-        var correct = await _client.PostAsJsonAsync("/api/auth/otp/verify", new { email, code });
-        Assert.Equal(HttpStatusCode.Unauthorized, correct.StatusCode);
-    }
-
-    [Fact]
-    public async Task Verify_CodeCannotBeReused()
-    {
-        var email = await factory.RegisterUserAsync();
-        await factory.LoginAsync(_client, email);
-
-        var again = await _client.PostAsJsonAsync("/api/auth/otp/verify", new { email, code = factory.Emails.LastCodeFor(email) });
-
-        Assert.Equal(HttpStatusCode.Unauthorized, again.StatusCode);
-    }
-
-    [Fact]
     public async Task Refresh_RotatesToken_AndReuseRevokesAllSessions()
     {
         var auth = await factory.LoginAsync(_client, await factory.RegisterUserAsync());
@@ -154,16 +89,15 @@ public class AuthFlowTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task CookieMode_RefreshTokenOnlyInHttpOnlyCookie()
     {
-        var email = await factory.RegisterUserAsync();
-        (await _client.PostAsJsonAsync("/api/auth/otp/request", new { email })).EnsureSuccessStatusCode();
+        var back = await factory.OidcLoginAsync(OidcUser.New("travel-planner"));
 
-        var verify = await _client.PostAsJsonAsync("/api/auth/otp/verify",
-            new { email, code = factory.Emails.LastCodeFor(email), useCookie = true });
-        verify.EnsureSuccessStatusCode();
+        var exchange = await _client.PostAsJsonAsync("/api/auth/oidc/exchange",
+            new { code = ApiFactory.QueryValue(back, "login_code"), useCookie = true });
+        exchange.EnsureSuccessStatusCode();
 
-        var body = (await verify.Content.ReadFromJsonAsync<AuthResponse>())!;
+        var body = (await exchange.Content.ReadFromJsonAsync<AuthResponse>())!;
         Assert.Null(body.RefreshToken);
-        var setCookie = Assert.Single(verify.Headers.GetValues("Set-Cookie"));
+        var setCookie = Assert.Single(exchange.Headers.GetValues("Set-Cookie"));
         Assert.StartsWith($"{AuthEndpoints.RefreshCookieName}=", setCookie);
         Assert.Contains("httponly", setCookie, StringComparison.OrdinalIgnoreCase);
 
