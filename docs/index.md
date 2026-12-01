@@ -32,18 +32,27 @@ pubblici. Il viaggio si modifica insieme in tempo reale e resta consultabile anc
 - **Percorsi reali** con Valhalla (piedi, bici, auto) e OpenTripPlanner (mezzi pubblici), facoltativi:
   senza, l'app usa tempi stimati e lo dice.
 - **Ottimizzazione** dell'ordine delle tappe con Google OR-Tools.
-- **Collaborazione** in tempo reale, con ruoli e gestione dei conflitti.
+- **Collaborazione** in tempo reale, con [ruoli](ruoli.md) e gestione dei conflitti; **proposte e voti** per
+  decidere insieme.
 - **Offline** su Android: viaggi, modifiche in coda e mappe scaricate.
-- **Spese e documenti** del viaggio, con i conti già pareggiati.
+- **Spese e documenti** del viaggio, con i conti già pareggiati, budget previsto, cambi della BCE e spese lette
+  dagli scontrini.
+- **Liste** da fare e dei bagagli, con **liste modello** da riusare in ogni viaggio.
+- **In viaggio**: la scheda Oggi, Naviga, il ritardo del gruppo, **Cosa c'è qui vicino**, il diario e il widget
+  Android.
 - **Foto** del viaggio in un album [Immich](foto.md) condiviso, ordinate per giornata e tappa.
 - **Duplica** un viaggio o copia una giornata per usarli come modello.
 - **Meteo** delle giornate dei prossimi 16 giorni; **avviso pioggia** ora per ora sulle tappe all'aperto, con una
   notifica al gruppo la sera prima e lo scambio con una giornata vicina senza pioggia.
-- **Esportazione** in PDF, calendario (.ics) e tracce GPX.
-- **Notifiche** nell'app sulle modifiche degli altri e sulle spese che ti riguardano.
+- **Esportazione** in PDF, calendario (.ics) e tracce GPX, **calendario in abbonamento** sempre aggiornato e
+  pagina ricordo da condividere.
+- **Notifiche** nell'app e sul telefono sulle modifiche degli altri e sulle spese che ti riguardano, senza servizi
+  push esterni.
 - **Italiano, inglese e spagnolo**, scelti dalla lingua del dispositivo o dall'account.
 - **Tema chiaro e scuro**, dal dispositivo o scelto nell'account, mappa compresa.
 - **Accesso unico con Authelia**, lo stesso per Travel Planner e le foto in Immich; utenti e gruppi in lldap.
+- **I tuoi dati**: esportazione in un archivio ZIP ed eliminazione dell'account; per gli amministratori la pagina
+  **Stato del sistema**.
 
 ## Da dove partire
 
