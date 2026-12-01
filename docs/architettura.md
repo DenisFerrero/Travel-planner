@@ -33,7 +33,7 @@ flowchart TB
 | `app/` | client Flutter: `lib/core` (API, offline, mappe, tema, lingue), `lib/features` (accesso, luoghi, viaggi, amministrazione) |
 | `backend/src/TravelPlanner.Domain` | entità e regole (orari, pernottamenti, orari di apertura) |
 | `backend/src/TravelPlanner.Application` | casi d'uso, validazione, ottimizzazione, permessi |
-| `backend/src/TravelPlanner.Infrastructure` | database, servizi di percorso, geocodifica, email, archivio file |
+| `backend/src/TravelPlanner.Infrastructure` | database, servizi di percorso, geocodifica, meteo, cambi, Immich, archivio file |
 | `backend/src/TravelPlanner.Api` | endpoint, hub SignalR, autenticazione, lingue delle risposte |
 | `infra/` | compose di sviluppo e produzione, Caddy, script per regioni, basemap e backup |
 | `docs/` | questo sito |
@@ -54,6 +54,13 @@ dell'`id_token` (`OidcClient`), gruppi per accesso e ruolo. Al ritorno rimanda a
 l'app scambia con i token dell'API: access token JWT di 15 minuti e refresh token a rotazione, gli stessi di prima.
 Così SignalR, offline e sessione in background non dipendono da Authelia; Authelia si ripassa al più tardi ogni
 30 giorni. Dettagli in [Accesso con Authelia](accesso.md).
+
+**Permessi.** Ogni viaggio ha i suoi ruoli (`TripRole`: `Viewer` < `Editor` < `Owner`); ogni modifica passa da
+`TripService.MutateAndLoadAsync` con il ruolo minimo richiesto, e chi non partecipa riceve 404 (il viaggio, per
+lui, non esiste). Le operazioni aperte a tutti i partecipanti (voti, diario, proposte, foto, spunte personali)
+controllano in più che la voce sia della persona. Le rotte di amministrazione (`/api/admin/...`) richiedono il
+ruolo `Admin` nel token (`AuthPolicies.Admin`), ricalcolato dai gruppi a ogni accesso. Tabella completa in
+[Ruoli e visibilità](ruoli.md).
 
 **Offline.** L'app salva le risposte del server in sembast (file privato su Android, IndexedDB sul web) e,
 senza rete, risponde con quelle. Le modifiche ammesse offline si applicano subito sul dispositivo (con gli stessi
@@ -185,6 +192,32 @@ salvarlo in chiaro; il database ne conserva solo l'hash, e rigenerare cambia il 
 cdnjs, con SRI e una Content-Security-Policy con nonce) sui tile raster configurati o su OpenStreetMap, e le foto
 con i link firmati di `PhotoService`. Risponde 404 per token sconosciuti o ritirati e 410 per quelli scaduti, con
 `noindex`, `no-store` e `Referrer-Policy: no-referrer`. La gestione è in `GET/PUT/DELETE /api/trips/{id}/memory`.
+
+**Cosa c'è qui vicino.** `GET /api/geocoding/nearby` (posizione, categoria, raggio di 800 m fino a 3 km, data e
+minuto di arrivo) chiede a `INearbyPlacesSource` i luoghi della categoria: Photon con il filtro sui tag
+OpenStreetMap e, se configurata (`Nearby:OverpassUrl`), Overpass. `NearbyService` unisce i risultati, calcola
+distanza, minuti a piedi stimati e apertura all'ora di arrivo dagli orari OpenStreetMap, con cache per zona di
+15 minuti. La posizione del telefono la legge l'app (`geolocator`) una volta, quando la si sceglie.
+
+**Calendario in abbonamento.** `CalendarFeedService` genera con `IcsWriter` un calendario con tutti i viaggi della
+persona, su `GET`/`HEAD /api/calendar/{userId}/{chiave}.ics` (senza accesso). La chiave è una firma di id e
+versione del link: `POST`/`DELETE /api/me/calendar` aumentano la versione, così il link precedente smette subito di
+valere, senza segreti nel database. Il link non vale per gli account bloccati o eliminati e quando l'ultimo
+accesso con Authelia è più vecchio di `Auth:CalendarFeedMaxIdle` (90 giorni). Risponde con `ETag` (304 se nulla è
+cambiato) e `REFRESH-INTERVAL` di un'ora.
+
+**Stato del sistema.** `SystemStatusService` (`GET /api/admin/status`, solo amministratori) controlla in
+parallelo, ognuno con un tempo massimo, database e migrazioni, disco, ultimo backup (`last-backup.json`),
+Authelia, lldap, i servizi esterni e i lavori periodici registrati da `BackgroundJobMonitor` (in memoria); il
+risultato si riusa per 30 secondi. Gli indirizzi mostrati non contengono mai credenziali.
+
+**Esportare i dati ed eliminare l'account.** `AccountExportService` scrive l'archivio ZIP mentre si scarica (niente
+file temporanei) da un link firmato valido 30 minuti (`POST /api/me/export/link`): JSON leggibili, i file caricati
+dalla persona nelle cartelle del viaggio e gli originali delle sue foto da Immich con il loro XMP.
+`AccountDeletionService` (`GET /api/me/deletion` per l'anteprima, `POST /api/me/delete`, e le stesse rotte sotto
+`/api/admin/users/{id}`) elimina i viaggi in cui la persona è sola, passa a un altro partecipante quelli di cui è
+unica proprietaria, rende anonima la riga dell'utente (`deleted_at`) per le spese condivise e revoca sessioni,
+sessioni in background e link del calendario; `RevokedUsers` rifiuta subito anche gli access token ancora validi.
 
 **Zone coperte.** Le regioni di `infra/regions` indicate in `REGIONS` sono lette dall'API (montate in `/regions`)
 e pubblicate in `GET /api/regions`; l'app confronta tappe e alloggi con i loro riquadri, anche offline.

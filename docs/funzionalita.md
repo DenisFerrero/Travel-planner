@@ -9,7 +9,8 @@ Sul web la sessione resta in un cookie HttpOnly, su Android nell'archivio sicuro
 [Accesso con Authelia](accesso.md).
 
 Nella pagina **Utenti** gli amministratori vedono chi è entrato, quando, con che ruolo, aprono la gestione degli
-utenti e possono bloccare un account: le sue sessioni si chiudono subito.
+utenti e possono bloccare un account: le sue sessioni si chiudono subito. I viaggi degli altri non li vedono: chi
+vede cosa è in [Ruoli e visibilità](ruoli.md).
 
 ### Stato del sistema
 
@@ -460,7 +461,8 @@ applica.
 
 ## Insieme, in tempo reale
 
-I partecipanti hanno un ruolo: proprietario, può modificare, può vedere. Chi ha il viaggio aperto vede subito le
+I partecipanti hanno un ruolo: proprietario, può modificare, può vedere (cosa può fare ciascuno in
+[Ruoli e visibilità](ruoli.md)). Chi ha il viaggio aperto vede subito le
 modifiche degli altri e dove si trovano (anello giallo, iniziali accanto alla giornata). Se due persone cambiano
 la stessa tappa, la seconda viene avvisata e vede i dati aggiornati prima di salvare di nuovo.
 
@@ -520,9 +522,11 @@ server se c'è qualcosa di nuovo. Nel browser questa sezione non c'è.
 L'app conserva sul dispositivo i viaggi aperti e quelli in programma. Senza rete:
 
 - viaggi, luoghi e tratte già calcolate restano consultabili;
-- i dettagli di tappe e giornate e le spese si modificano e partono al ritorno della rete; i conflitti con le
-  modifiche degli altri vengono elencati;
-- "ci siamo stati", voti e voci del diario si aggiungono e si cambiano anche offline;
+- i dettagli di tappe, giornate e spostamenti, il ritardo del gruppo, spese e budget si modificano e partono al
+  ritorno della rete; i conflitti con le modifiche degli altri vengono elencati;
+- liste (anche da una [lista modello](#liste-modello) già aperta una volta), proposte e voti, "ci siamo stati",
+  voti alle tappe e voci del diario si aggiungono e si cambiano anche offline;
+- le foto scelte restano in coda sul telefono e si caricano al ritorno della rete;
 - su Android la **mappa offline** del viaggio (vie intorno a tappe e alloggi) si scarica dal menu del viaggio;
 - la foto di uno scontrino resta sul telefono e si allega alla spesa al ritorno della rete.
 

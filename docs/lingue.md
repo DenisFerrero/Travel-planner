@@ -30,7 +30,7 @@ codice. Se la richiesta chiede l'inglese o lo spagnolo, l'API li traduce prima d
 chiave:
 
 ```json
-"Indirizzo email non valido.": "Invalid email address.",
+"Scegli una giornata del viaggio.": "Choose a day of the trip.",
 "Una giornata può avere al massimo {0} tappe.": "A day can have at most {0} stops.",
 ```
 
