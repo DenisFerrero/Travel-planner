@@ -169,7 +169,7 @@ class _MemberRow extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 18,
-            backgroundColor: AppColors.water,
+            backgroundColor: AppColors.waterFill,
             child: Text(
               member.initials,
               style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800),
@@ -201,7 +201,7 @@ class _MemberRow extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           roleLabel,
-                          const Icon(Icons.arrow_drop_down, color: AppColors.muted),
+                          Icon(Icons.arrow_drop_down, color: AppColors.muted),
                         ],
                       ),
                     ),

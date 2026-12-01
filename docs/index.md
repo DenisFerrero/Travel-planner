@@ -41,6 +41,7 @@ pubblici. Il viaggio si modifica insieme in tempo reale e resta consultabile anc
 - **Esportazione** in PDF, calendario (.ics) e tracce GPX.
 - **Notifiche** nell'app sulle modifiche degli altri e sulle spese che ti riguardano.
 - **Italiano, inglese e spagnolo**, scelti dalla lingua del dispositivo o dall'account.
+- **Tema chiaro e scuro**, dal dispositivo o scelto nell'account, mappa compresa.
 - **Accesso su invito**, senza password: un codice via email.
 
 ## Da dove partire

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/l10n.dart';
 import '../../core/offline/offline_store.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/theme_choice.dart';
 import '../../core/widgets/app_shell.dart';
 import '../../core/widgets/language.dart';
 import '../auth/application/auth_controller.dart';
@@ -25,7 +26,7 @@ class AccountScreen extends ConsumerWidget {
           actions: [
             TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.commonCancel)),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.errorFill),
               onPressed: () => Navigator.of(context).pop(true),
               child: Text(l10n.accountLogoutAnyway),
             ),
@@ -101,6 +102,35 @@ class AccountScreen extends ConsumerWidget {
                         ],
                         selected: {ref.watch(appLanguageProvider)},
                         onSelectionChanged: (s) => changeLanguage(ref, s.single),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 16,
+                    runSpacing: 8,
+                    children: [
+                      SizedBox(
+                        width: 110,
+                        child: Text(l10n.accountTheme, style: textTheme.bodyLarge?.copyWith(color: AppColors.muted)),
+                      ),
+                      SegmentedButton<AppThemeChoice>(
+                        showSelectedIcon: false,
+                        style: const ButtonStyle(
+                          visualDensity: VisualDensity.compact,
+                          padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6)),
+                        ),
+                        segments: [
+                          ButtonSegment(value: AppThemeChoice.system, label: Text(l10n.themeSystem)),
+                          ButtonSegment(value: AppThemeChoice.light, icon: const Icon(Icons.light_mode_outlined, size: 18), label: Text(l10n.themeLight)),
+                          ButtonSegment(value: AppThemeChoice.dark, icon: const Icon(Icons.dark_mode_outlined, size: 18), label: Text(l10n.themeDark)),
+                        ],
+                        selected: {ref.watch(appThemeProvider)},
+                        onSelectionChanged: (s) => ref.read(appThemeProvider.notifier).set(s.single),
                       ),
                     ],
                   ),

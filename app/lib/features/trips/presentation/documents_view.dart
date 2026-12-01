@@ -176,7 +176,7 @@ class _AttachmentTileState extends ConsumerState<_AttachmentTile> {
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.commonCancel)),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.errorFill),
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(l10n.commonDelete),
           ),
@@ -351,7 +351,7 @@ class _AttachmentDialogState extends ConsumerState<_AttachmentDialog> {
           children: [
             Row(
               children: [
-                const Icon(Icons.insert_drive_file_outlined, color: AppColors.water),
+                Icon(Icons.insert_drive_file_outlined, color: AppColors.water),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

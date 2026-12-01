@@ -13,9 +13,9 @@ import '../data/trips_repository.dart';
 /// Colore del mezzo, uguale in timeline e mappa.
 Color modeColor(TravelMode mode) => switch (mode) {
       TravelMode.walk => AppColors.water,
-      TravelMode.bike => const Color(0xFF4F8A3C),
+      TravelMode.bike => AppColors.adapt(const Color(0xFF4F8A3C)),
       TravelMode.car => AppColors.inkSoft,
-      TravelMode.transit => const Color(0xFFC07A00),
+      TravelMode.transit => AppColors.adapt(const Color(0xFFC07A00)),
     };
 
 String estimateExplanation(String? reason) => switch (reason) {
@@ -118,9 +118,9 @@ class LegRow extends StatelessWidget {
                         if (leg.isEstimate || leg.indicative)
                           Tooltip(
                             message: leg.isEstimate ? estimateExplanation(leg.estimateReason) : l10n.legIndicativeTimes,
-                            child: const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Icon(Icons.info_outline, size: 18, color: AppColors.muted)),
+                            child: Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Icon(Icons.info_outline, size: 18, color: AppColors.muted)),
                           ),
-                        if (onTap != null) const Icon(Icons.chevron_right, color: AppColors.muted),
+                        if (onTap != null) Icon(Icons.chevron_right, color: AppColors.muted),
                       ],
                     ),
                   ),
@@ -351,7 +351,7 @@ class _OptionTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: selected ? const Color(0xFFFBE3B0) : AppColors.surface,
+        color: selected ? AppColors.highlight : AppColors.surface,
         shape: RoundedRectangleBorder(
           side: BorderSide(color: selected ? AppColors.ink : AppColors.contour, width: selected ? 1.5 : 1),
           borderRadius: BorderRadius.circular(6),

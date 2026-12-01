@@ -241,7 +241,7 @@ class _PhotosViewState extends ConsumerState<PhotosView> {
                 if (g.$1 != null) ...[
                   const SizedBox(height: 10),
                   Row(children: [
-                    const Icon(Icons.place_outlined, size: 16, color: AppColors.muted),
+                    Icon(Icons.place_outlined, size: 16, color: AppColors.muted),
                     const SizedBox(width: 4),
                     Flexible(child: Text(g.$1!, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted), overflow: TextOverflow.ellipsis)),
                   ]),
@@ -313,7 +313,7 @@ class _PendingPhotos extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Icon(Icons.cloud_upload_outlined, size: 20, color: AppColors.water),
+            Icon(Icons.cloud_upload_outlined, size: 20, color: AppColors.water),
             const SizedBox(width: 8),
             Expanded(child: Text(l10n.photosPending(pending.length), style: textTheme.titleSmall)),
             TextButton(
@@ -412,7 +412,7 @@ class PhotoMap extends ConsumerWidget {
                             Image(
                               image: platform.image(p.thumbnailUrl),
                               fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined, color: AppColors.muted, size: 20),
+                              errorBuilder: (_, _, _) => Icon(Icons.broken_image_outlined, color: AppColors.muted, size: 20),
                             ),
                             if (p.isVideo) const Icon(Icons.play_circle_outline, color: Colors.white, size: 22),
                           ],
@@ -431,7 +431,7 @@ class PhotoMap extends ConsumerWidget {
               margin: const EdgeInsets.all(6),
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(color: AppColors.surface.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(4)),
-              child: Text(background, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+              child: Text(background, style: TextStyle(fontSize: 11, color: AppColors.muted)),
             ),
           ),
       ],
@@ -473,7 +473,7 @@ class _Grid extends ConsumerWidget {
                       Image(
                         image: platform.image(p.thumbnailUrl),
                         fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const ColoredBox(color: AppColors.contour, child: Icon(Icons.broken_image_outlined, color: AppColors.muted)),
+                        errorBuilder: (_, _, _) => ColoredBox(color: AppColors.contour, child: Icon(Icons.broken_image_outlined, color: AppColors.muted)),
                       ),
                       if (p.isVideo)
                         const Align(alignment: Alignment.center, child: Icon(Icons.play_circle_outline, color: Colors.white, size: 36)),

@@ -257,7 +257,7 @@ class _LinkCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.link, size: 20, color: AppColors.water),
+              Icon(Icons.link, size: 20, color: AppColors.water),
               const SizedBox(width: 8),
               // Riga intera per l'indirizzo: con le icone accanto sul telefono se ne leggeva solo l'inizio.
               Expanded(child: Text(link.url, maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.bodyMedium)),

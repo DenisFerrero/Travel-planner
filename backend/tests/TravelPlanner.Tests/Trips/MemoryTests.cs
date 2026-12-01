@@ -92,6 +92,9 @@ public partial class MemoryTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Contains("Mole Antonelliana", html);
         Assert.Contains("Museo Egizio", html);
         Assert.Contains("id=\"map\"", html);
+        // M34: segue il tema chiaro o scuro del dispositivo.
+        Assert.Contains("<meta name=\"color-scheme\" content=\"light dark\">", html);
+        Assert.Contains("@media (prefers-color-scheme: dark)", html);
         // Spese: il totale senza il rimborso, mai i conti tra le persone.
         Assert.Contains("84,50 €", html);
         Assert.DoesNotContain("30,00", html);

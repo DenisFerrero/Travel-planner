@@ -422,9 +422,9 @@ Future<TripDay?> showMoveStopDialog(BuildContext context, Trip trip, TripDay cur
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                 child: Row(
                   children: [
-                    SizedBox(width: 32, child: Text('${i + 1}', style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.muted))),
+                    SizedBox(width: 32, child: Text('${i + 1}', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.muted))),
                     Expanded(child: Text(Fmt.longDate(day.date) + (day.title == null ? '' : ', ${day.title}'))),
-                    Text(l10n.dayStopsLower(day.stops.length), style: const TextStyle(color: AppColors.muted)),
+                    Text(l10n.dayStopsLower(day.stops.length), style: TextStyle(color: AppColors.muted)),
                   ],
                 ),
               ),

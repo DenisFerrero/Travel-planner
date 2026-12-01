@@ -897,6 +897,107 @@ void main() {
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/es_proposals_$name.png'));
     });
+
+    // Tema scuro: dispositivo in tema scuro, stessi dati.
+    const dark = Brightness.dark;
+    goldenTest('login email scuro - $name', (tester) async {
+      await pumpApp(tester, size: size, brightness: dark);
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_login_email_$name.png'));
+    });
+
+    goldenTest('viaggi scuro - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), brightness: dark);
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_trips_$name.png'));
+    });
+
+    goldenTest('giornata scuro - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true), brightness: dark);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_trip_day_$name.png'));
+    });
+
+    if (size == mobileSize) {
+      goldenTest('mappa della giornata scuro - $name', (tester) async {
+        await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), brightness: dark);
+        await tester.tap(find.text('Roma in primavera'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Mappa'));
+        await tester.pumpAndSettle();
+        await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_trip_map_$name.png'));
+      });
+    }
+
+    goldenTest('modifica tappa scuro - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), brightness: dark);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Trattoria da Enzo'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Trattoria da Enzo'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_edit_stop_$name.png'));
+    });
+
+    goldenTest('spese scuro - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), brightness: dark,
+          trips: FakeTripsRepository(withHotel: true, withBudget: true, expensesUrl: 'https://tricount.com/tRomaPrimavera2027'));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(findSection('Spese'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_budget_$name.png'));
+    });
+
+    goldenTest('documenti scuro - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withBudget: true), brightness: dark);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(findSection(size == mobileSize ? 'Documenti' : 'Documenti (3)'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_documents_$name.png'));
+    });
+
+    goldenTest('oggi in viaggio scuro - $name', (tester) async {
+      final trips = FakeTripsRepository(withHotel: true);
+      await trips.setDelay('t-roma', 'd-1', fromStopId: 's-2', minutes: 15);
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: trips, brightness: dark,
+          overrides: [tripClockProvider.overrideWithValue(() => DateTime.utc(2027, 4, 10, 8, 5))]);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_today_$name.png'));
+      await unmountApp(tester);
+    });
+
+    goldenTest('diario e voti scuro - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withDiary: true), brightness: dark);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const Key('day-diary')), 200, scrollable: find.descendant(of: find.byType(ReorderableListView), matching: find.byType(Scrollable)).first);
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_trip_diary_$name.png'));
+    });
+
+    goldenTest('luoghi scuro - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), places: FakePlacesRepository(placeVisits: samplePlaceVisits), brightness: dark);
+      await tester.tap(find.text('Luoghi'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_places_$name.png'));
+    });
+
+    goldenTest('notifiche scuro - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), notifications: FakeNotificationsRepository(sample: true), brightness: dark);
+      await tester.tap(find.text('Notifiche'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_notifications_$name.png'));
+    });
+
+    goldenTest('account scuro - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), brightness: dark);
+      await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_account_$name.png'));
+    });
   }
 }
 

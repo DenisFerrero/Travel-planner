@@ -17,7 +17,7 @@ nell'archivio sicuro del telefono.
 </figure>
 <figure markdown>
 ![Account](screens/account_mobile.png){ .screen }
-<figcaption>Account e lingua</figcaption>
+<figcaption>Account, lingua e tema</figcaption>
 </figure>
 </div>
 
@@ -562,7 +562,8 @@ richiede la connessione; dopo una modifica al viaggio va esportato di nuovo.
 Per mostrare il viaggio a chi non usa l'app (i nonni, i colleghi, chi non è venuto), dal menu del viaggio
 **Pagina ricordo** crea un link a una pagina web in sola lettura: titolo e date, la mappa con le tappe numerate e i
 percorsi colorati per giornata, il programma giorno per giorno con orari e tratte, e le foto di ogni giornata.
-Si apre in qualsiasi browser, senza accesso e senza installare niente.
+Si apre in qualsiasi browser, senza accesso e senza installare niente, con i colori chiari o scuri secondo il tema
+del dispositivo di chi la guarda.
 
 La gestisce chi può modificare il viaggio, e si sceglie:
 
@@ -604,3 +605,34 @@ e l'email con il codice arrivano nella lingua scelta.
 <figcaption>La giornata in spagnolo</figcaption>
 </figure>
 </div>
+
+## Tema chiaro e scuro
+
+L'app segue il tema chiaro o scuro del dispositivo; dall'**Account** si sceglie **Tema**: *Dispositivo*, *Chiaro* o
+*Scuro*. La scelta resta sul dispositivo, come la lingua, e vale subito senza riavviare.
+
+Il tema scuro è la stessa mappa di notte: fondi verde-petrolio (mai nero puro), testi chiari con contrasto almeno
+AA, il giallo del sentiero per la giornata scelta e le evidenziazioni. Le categorie delle spese, i colori dei mezzi
+e quelli scelti per le giornate si schiariscono un po' per restare leggibili. La mappa vettoriale (anche quella
+scaricata per l'uso offline) usa colori notturni; le mappe a tile raster di un server esterno si vedono invertite.
+Il riquadro del marchio nella schermata di accesso resta uguale nei due temi.
+
+Anche la [pagina ricordo](#pagina-ricordo) e il widget Android seguono il tema del dispositivo di chi li guarda;
+il PDF esportato resta chiaro, pensato per la stampa.
+
+<div class="phones" markdown>
+<figure markdown>
+![Giornata nel tema scuro](screens/dark_trip_day_mobile.png){ .screen }
+<figcaption>La giornata nel tema scuro</figcaption>
+</figure>
+<figure markdown>
+![Mappa nel tema scuro](screens/dark_trip_map_mobile.png){ .screen }
+<figcaption>La mappa della giornata</figcaption>
+</figure>
+<figure markdown>
+![Oggi nel tema scuro](screens/dark_today_mobile.png){ .screen }
+<figcaption>In viaggio, scheda Oggi</figcaption>
+</figure>
+</div>
+
+![Spese nel tema scuro](screens/dark_budget_desktop.png){ .screen }

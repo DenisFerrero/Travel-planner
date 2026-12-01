@@ -63,7 +63,7 @@ class _CoverageNoticeState extends ConsumerState<CoverageNotice> {
         padding: EdgeInsets.fromLTRB(compact ? 16 : 24, 8, 4, 8),
         child: Row(
           children: [
-            const Icon(Icons.explore_off_outlined, size: 20, color: AppColors.ink),
+            Icon(Icons.explore_off_outlined, size: 20, color: AppColors.ink),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
