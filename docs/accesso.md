@@ -61,6 +61,10 @@ L'API emette le proprie sessioni, quindi togliere una persona dal gruppo in llda
   (`Auth:ReauthenticateAfter`); dopo, l'app chiede di entrare di nuovo e Authelia ricontrolla i gruppi. Chi non è
   più nel gruppo resta fuori.
 
+Il [calendario in abbonamento](funzionalita.md#calendario-in-abbonamento) si apre senza accesso: smette di
+funzionare subito con il blocco, altrimenti quando l'ultimo passaggio da Authelia è più vecchio di 90 giorni
+(`Auth:CalendarFeedMaxIdle`).
+
 Per un'uscita definitiva conviene fare entrambe le cose: blocco nell'app e rimozione (o disattivazione) in lldap,
 che vale anche per Immich.
 
