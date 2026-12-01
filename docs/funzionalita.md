@@ -2,18 +2,23 @@
 
 ## Accesso
 
-Gli account li crea un amministratore: chi non è invitato non riceve codici. Si entra con l'email e un codice di
-6 cifre che scade in 10 minuti, nella lingua dell'app. Sul web la sessione resta in un cookie HttpOnly, su Android
-nell'archivio sicuro del telefono.
+Si entra con un account unico, lo stesso delle foto in Immich: il pulsante **Accedi** apre la pagina di accesso
+(Authelia) nel browser e, inserita la password, si torna nell'app. Gli account li crea un amministratore nella
+pagina degli utenti (lldap) e li abilita con un gruppo; chi non è nel gruppo vede un messaggio chiaro e non entra.
+Sul web la sessione resta in un cookie HttpOnly, su Android nell'archivio sicuro del telefono. Dettagli in
+[Accesso con Authelia](accesso.md).
+
+Nella pagina **Utenti** gli amministratori vedono chi è entrato, quando, con che ruolo, aprono la gestione degli
+utenti e possono bloccare un account: le sue sessioni si chiudono subito.
 
 <div class="phones" markdown>
 <figure markdown>
-![Accesso](screens/login_email_mobile.png){ .screen }
+![Accesso](screens/login_mobile.png){ .screen }
 <figcaption>Accesso, con il cambio di lingua</figcaption>
 </figure>
 <figure markdown>
 ![Utenti](screens/admin_users_mobile.png){ .screen }
-<figcaption>Gestione degli utenti (amministratori)</figcaption>
+<figcaption>Account e blocco (amministratori)</figcaption>
 </figure>
 <figure markdown>
 ![Account](screens/account_mobile.png){ .screen }
@@ -622,7 +627,7 @@ non va rigenerata. Creare e gestire il link richiede la connessione.
 
 L'app usa la lingua del dispositivo se è italiano, inglese o spagnolo, altrimenti l'inglese; dalla schermata di
 accesso o dall'account si sceglie una lingua fissa. Date, numeri e importi seguono la lingua, e anche i messaggi del server
-e l'email con il codice arrivano nella lingua scelta.
+arrivano nella lingua scelta.
 
 <div class="phones" markdown>
 <figure markdown>

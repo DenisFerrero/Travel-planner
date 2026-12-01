@@ -3,7 +3,10 @@
 Ogni notte alle `BACKUP_HOUR` (fuso `TZ`) il servizio `backup` salva in `BACKUP_DIR`:
 
 - il dump del database, `db-AAAAMMGG-hhmmss.dump`;
-- l'archivio degli allegati, `attachments-AAAAMMGG-hhmmss.tar.gz`.
+- l'archivio degli allegati, `attachments-AAAAMMGG-hhmmss.tar.gz`;
+- l'archivio di Authelia e lldap, `authelia-AAAAMMGG-hhmmss.tar.gz`: utenti, gruppi e password cifrate (lldap),
+  sessioni di Authelia e i segreti, compresa la chiave che cifra il database di Authelia e quella che firma i token.
+  Contiene segreti: la copia fuori dalla VPS va cifrata (es. `restic`).
 
 Tiene `BACKUP_KEEP_DAYS` giorni (predefinito 14). Il backup avviene un'ora prima del controllo degli
 aggiornamenti di Watchtower, così prima di ogni migrazione del database c'è una copia recente.
@@ -21,11 +24,13 @@ docker compose -f infra/docker-compose.yml --env-file infra/.env.production run 
 ## Ripristino
 
 ```bash
-infra/scripts/restore.sh infra/backups/db-20270410-030000.dump infra/backups/attachments-20270410-030000.tar.gz
+infra/scripts/restore.sh infra/backups/db-20270410-030000.dump infra/backups/attachments-20270410-030000.tar.gz \
+  infra/backups/authelia-20270410-030000.tar.gz
 ```
 
-Lo script chiede conferma, ferma l'API, sostituisce database e allegati e la riavvia. L'archivio degli allegati è
-facoltativo: senza, si ripristina solo il database.
+Lo script chiede conferma, ferma l'API, sostituisce database, allegati e Authelia/lldap e la riavvia. Gli archivi
+sono facoltativi (si riconoscono dal nome): senza, si ripristina solo il database. Su una VPS con un altro dominio,
+dopo il ripristino rilanciare `infra/scripts/authelia-setup.sh` e `deploy.sh`.
 
 Se si ripristina un backup fatto con una versione precedente dell'app, fissare prima `IMAGE_TAG` a quella
 versione: all'avvio l'API più recente aggiornerebbe di nuovo lo schema.
