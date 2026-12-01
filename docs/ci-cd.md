@@ -14,7 +14,8 @@ Tre workflow GitHub Actions in `.github/workflows/`:
 `images` costruisce per **linux/amd64** e **linux/arm64** e pubblica su GitHub Container Registry:
 
 - `ghcr.io/denisferrero/travel-planner-api` (`backend/src/TravelPlanner.Api/Dockerfile`);
-- `ghcr.io/denisferrero/travel-planner-web` (`app/Dockerfile`: build Flutter e Caddy con `infra/Caddyfile`);
+- `ghcr.io/denisferrero/travel-planner-web` (`app/Dockerfile`: build Flutter e Caddy con `infra/Caddyfile`, server
+  interno dietro Traefik);
 - `ghcr.io/denisferrero/travel-planner-photon` (`infra/photon/Dockerfile`), con la versione di Photon come tag
   (es. `1.3.0`): il suo database dipende da quella, quindi non segue i tag dell'app.
 
