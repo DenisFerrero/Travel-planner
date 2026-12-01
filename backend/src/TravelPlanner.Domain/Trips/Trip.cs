@@ -192,6 +192,15 @@ public class Stop
     public DateTimeOffset? VisitedAt { get; set; }
 
     public Guid? VisitedByUserId { get; set; }
+
+    /// <summary>All'aperto, scelto a mano (la pioggia la rovina); null = dalla categoria, vedi <see cref="OutdoorByDefault"/>.</summary>
+    public bool? Outdoor { get; set; }
+
+    /// <summary>Tappa all'aperto: scelta a mano o ricavata dalla categoria.</summary>
+    public bool IsOutdoor => Outdoor ?? OutdoorByDefault(Category);
+
+    /// <summary>Parchi e panorami sono all'aperto; per il resto (es. un monumento) si sceglie sulla tappa.</summary>
+    public static bool OutdoorByDefault(PlaceCategory category) => category is PlaceCategory.Park or PlaceCategory.Viewpoint;
 }
 
 /// <summary>Voce del registro modifiche di un viaggio.</summary>

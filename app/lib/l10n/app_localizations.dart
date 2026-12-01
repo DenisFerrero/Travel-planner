@@ -5697,6 +5697,126 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Senza nome'**
   String get nearbyUnnamed;
+
+  /// No description provided for @weatherRainFrom.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{Pioggia dalle {time} sulla tappa all’aperto} other{Pioggia dalle {time} su {count} tappe all’aperto}}'**
+  String weatherRainFrom(int count, String time);
+
+  /// No description provided for @stopRain.
+  ///
+  /// In it, this message translates to:
+  /// **'Pioggia {percent}% dalle {time}'**
+  String stopRain(int percent, String time);
+
+  /// No description provided for @stopOutdoor.
+  ///
+  /// In it, this message translates to:
+  /// **'All’aperto'**
+  String get stopOutdoor;
+
+  /// No description provided for @stopOutdoorHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Serve per gli avvisi di pioggia. Parchi e panorami lo sono già.'**
+  String get stopOutdoorHint;
+
+  /// No description provided for @rainSheetTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Pioggia prevista'**
+  String get rainSheetTitle;
+
+  /// No description provided for @rainSheetStops.
+  ///
+  /// In it, this message translates to:
+  /// **'Tappe all’aperto sotto la pioggia'**
+  String get rainSheetStops;
+
+  /// No description provided for @rainSheetDryDays.
+  ///
+  /// In it, this message translates to:
+  /// **'Giornate vicine senza pioggia'**
+  String get rainSheetDryDays;
+
+  /// No description provided for @rainSheetNoDryDays.
+  ///
+  /// In it, this message translates to:
+  /// **'Nelle previsioni non ci sono giornate vicine senza pioggia. Puoi spostare le singole tappe dal loro menu.'**
+  String get rainSheetNoDryDays;
+
+  /// No description provided for @rainSheetSource.
+  ///
+  /// In it, this message translates to:
+  /// **'Previsione oraria nelle ore della visita, da {source}'**
+  String rainSheetSource(String source);
+
+  /// No description provided for @daySwap.
+  ///
+  /// In it, this message translates to:
+  /// **'Scambia con un’altra giornata'**
+  String get daySwap;
+
+  /// No description provided for @daySwapChoose.
+  ///
+  /// In it, this message translates to:
+  /// **'Con quale giornata?'**
+  String get daySwapChoose;
+
+  /// No description provided for @daySwapTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Scambiare le giornate?'**
+  String get daySwapTitle;
+
+  /// No description provided for @daySwapBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Il programma di {from} passa a {to} e viceversa: tappe, titolo, note e ora di partenza. Pernottamenti, spostamenti, diario e spese restano alla loro data.'**
+  String daySwapBody(String from, String to);
+
+  /// No description provided for @daySwapFixedTimes.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{Una tappa ha un orario fisso (una prenotazione?): controlla che valga anche nell’altro giorno.} other{{count} tappe hanno un orario fisso (prenotazioni?): controlla che valgano anche nell’altro giorno.}}'**
+  String daySwapFixedTimes(int count);
+
+  /// No description provided for @daySwapConfirm.
+  ///
+  /// In it, this message translates to:
+  /// **'Scambia'**
+  String get daySwapConfirm;
+
+  /// No description provided for @daySwapDone.
+  ///
+  /// In it, this message translates to:
+  /// **'Giornate scambiate'**
+  String get daySwapDone;
+
+  /// No description provided for @daySwapEmpty.
+  ///
+  /// In it, this message translates to:
+  /// **'Giornata libera'**
+  String get daySwapEmpty;
+
+  /// No description provided for @notifRainToday.
+  ///
+  /// In it, this message translates to:
+  /// **'oggi'**
+  String get notifRainToday;
+
+  /// No description provided for @notifRainTomorrow.
+  ///
+  /// In it, this message translates to:
+  /// **'domani'**
+  String get notifRainTomorrow;
+
+  /// No description provided for @notifRainExpected.
+  ///
+  /// In it, this message translates to:
+  /// **'Pioggia prevista {when} dalle {time}: {count, plural, =1{1 tappa all’aperto} other{{count} tappe all’aperto}}'**
+  String notifRainExpected(String when, String time, int count);
 }
 
 class _AppLocalizationsDelegate

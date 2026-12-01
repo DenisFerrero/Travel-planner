@@ -5,7 +5,7 @@ using TravelPlanner.Application.Weather;
 
 namespace TravelPlanner.Infrastructure.Weather;
 
-/// <summary>Previsioni giornaliere da Open-Meteo (https://open-meteo.com, dati CC BY 4.0).</summary>
+/// <summary>Previsioni giornaliere e orarie da Open-Meteo (https://open-meteo.com, dati CC BY 4.0).</summary>
 public class OpenMeteoWeatherProvider(HttpClient http) : IWeatherProvider
 {
     public async Task<IReadOnlyList<DailyWeather>> DailyAsync(double latitude, double longitude, DateOnly from, DateOnly to, string timeZone, CancellationToken ct = default)
@@ -35,12 +35,54 @@ public class OpenMeteoWeatherProvider(HttpClient http) : IWeatherProvider
         return days;
     }
 
+    public async Task<IReadOnlyList<HourlyWeather>> HourlyAsync(double latitude, double longitude, DateOnly from, DateOnly to, string timeZone, CancellationToken ct = default)
+    {
+        const string hourly = "precipitation_probability,precipitation,weather_code";
+        var url = FormattableString.Invariant(
+            $"v1/forecast?latitude={latitude:0.####}&longitude={longitude:0.####}&hourly={hourly}&timezone={Uri.EscapeDataString(timeZone)}&start_date={from:yyyy-MM-dd}&end_date={to:yyyy-MM-dd}");
+        var response = await http.GetFromJsonAsync<Response>(url, ct);
+        if (response?.Hourly is not { } h)
+            return [];
+
+        var hours = new List<HourlyWeather>();
+        for (var i = 0; i < h.Time.Count; i++)
+        {
+            // Ore senza dati (oltre l'orizzonte del modello): si saltano.
+            if (At(h.WeatherCode, i) is not { } code)
+                continue;
+            hours.Add(new HourlyWeather(
+                DateTime.ParseExact(h.Time[i], "yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture),
+                At(h.PrecipitationProbability, i) is { } p ? (int)Math.Round(p) : null,
+                At(h.Precipitation, i) ?? 0,
+                (int)code));
+        }
+        return hours;
+    }
+
     private static double? At(List<double?>? values, int i) => values is not null && i < values.Count ? values[i] : null;
 
     private sealed class Response
     {
         [JsonPropertyName("daily")]
         public Daily? Daily { get; set; }
+
+        [JsonPropertyName("hourly")]
+        public Hourly? Hourly { get; set; }
+    }
+
+    private sealed class Hourly
+    {
+        [JsonPropertyName("time")]
+        public List<string> Time { get; set; } = [];
+
+        [JsonPropertyName("precipitation_probability")]
+        public List<double?>? PrecipitationProbability { get; set; }
+
+        [JsonPropertyName("precipitation")]
+        public List<double?>? Precipitation { get; set; }
+
+        [JsonPropertyName("weather_code")]
+        public List<double?>? WeatherCode { get; set; }
     }
 
     private sealed class Daily

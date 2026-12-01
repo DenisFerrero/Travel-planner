@@ -25,6 +25,19 @@ String notificationText(AppNotification n) {
     NotificationKind.proposalAdded => l10n.notifProposalAdded(actor, subject),
     NotificationKind.proposalClosed => l10n.notifProposalClosed(actor, subject, n.detail ?? ''),
     NotificationKind.diaryAdded => l10n.notifDiaryAdded(actor, n.count),
+    NotificationKind.rainExpected => l10n.notifRainExpected(_rainDay(n), n.detail ?? '', n.count),
+  };
+}
+
+/// "oggi" o "domani" rispetto a quando è partito l'avviso, altrimenti la data (oggetto: yyyy-MM-dd).
+String _rainDay(AppNotification n) {
+  final date = DateTime.tryParse(n.subject ?? '');
+  if (date == null) return '';
+  final sent = DateTime(n.createdAt.year, n.createdAt.month, n.createdAt.day);
+  return switch (DateTime(date.year, date.month, date.day).difference(sent).inDays) {
+    0 => l10n.notifRainToday,
+    1 => l10n.notifRainTomorrow,
+    _ => Fmt.shortDate(date),
   };
 }
 
@@ -43,6 +56,8 @@ String notificationRoute(AppNotification n) {
     NotificationKind.attachmentAdded => '?section=${TripSection.documents.name}',
     NotificationKind.proposalAdded || NotificationKind.proposalClosed => '?section=${TripSection.proposals.name}',
     NotificationKind.tripChanged || NotificationKind.diaryAdded => '?section=${TripSection.plan.name}',
+    // Il programma della giornata con la pioggia.
+    NotificationKind.rainExpected => '?section=${TripSection.plan.name}&date=${n.subject}',
     _ => '',
   };
   return '/trips/${n.tripId}$section';

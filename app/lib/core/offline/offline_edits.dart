@@ -70,6 +70,7 @@ OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String
         ..['fixedTime'] = body['fixedTime']
         ..['notes'] = _clean(body['notes'])
         ..['openingHours'] = _clean(body['openingHours']);
+      if (body['outdoor'] case final bool outdoor) stop['outdoor'] = outdoor;
       // Gli orari di apertura si ricontrollano sul server.
       if (body['openingHours'] != null) stop['opening'] = null;
       reschedule(day);

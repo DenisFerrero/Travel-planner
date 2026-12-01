@@ -59,6 +59,8 @@ public interface IAppDbContext
 
     DbSet<ExchangeRate> ExchangeRates { get; }
 
+    DbSet<RainAlert> RainAlerts { get; }
+
     DatabaseFacade Database { get; }
 
     ChangeTracker ChangeTracker { get; }

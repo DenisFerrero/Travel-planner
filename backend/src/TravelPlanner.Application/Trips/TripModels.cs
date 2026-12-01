@@ -178,7 +178,8 @@ public record StopDto(
     int LateMinutes,
     LegDto? Leg,
     OpeningDto? Opening,
-    StopVisitDto? Visit = null);
+    StopVisitDto? Visit = null,
+    bool Outdoor = false);
 
 /// <summary>
 /// Confronto tra la visita e gli orari di apertura (presente solo se gli orari sono riconosciuti).
@@ -255,7 +256,12 @@ public record StopCreateInput(
     int? Position);
 
 /// <summary><see cref="OpeningHours"/> nel formato OpenStreetMap (es. "Tu-Su 09:00-19:00"); vuoto = nessun orario.</summary>
-public record StopUpdateInput(string? Name, int? DurationMinutes, string? FixedTime, string? Notes, string? OpeningHours = null, long? BaseVersion = null);
+/// <param name="Outdoor">Tappa all'aperto (per gli avvisi di pioggia); assente = invariato.</param>
+public record StopUpdateInput(string? Name, int? DurationMinutes, string? FixedTime, string? Notes, string? OpeningHours = null, long? BaseVersion = null,
+    bool? Outdoor = null);
+
+/// <summary>Giornata dello stesso viaggio con cui scambiare il programma.</summary>
+public record DaySwapInput(Guid? OtherDayId);
 
 /// <summary>Sposta una tappa: <see cref="DayId"/> assente = stessa giornata, <see cref="Position"/> assente = in fondo.</summary>
 public record StopMoveInput(Guid? DayId, int? Position);

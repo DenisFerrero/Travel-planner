@@ -67,7 +67,12 @@ passa a stime dichiarate come tali e riprova da sola; la ricerca dei luoghi ripi
 
 **Meteo.** `WeatherService` sceglie un punto per giornata (prima tappa, partenza, altrimenti la prima tappa del
 viaggio), raggruppa le giornate per zona e chiede a `IWeatherProvider` (Open-Meteo) un intervallo di date per
-zona, con cache in memoria. L'app tiene la risposta nella cache offline come le altre letture.
+zona, con cache in memoria. L'app tiene la risposta nella cache offline come le altre letture. Per le tappe
+all'aperto (`Stop.IsOutdoor`: la scelta sulla tappa o la categoria) calcola gli orari della giornata come per il
+programma e confronta le ore della visita con la previsione oraria della zona (`StopRain`). `RainAlertWorker`
+(servizio in background dell'API, spento nei test) chiama ogni 30 minuti `RainAlertService`, che scrive le
+notifiche `RainExpected` e segna la giornata in `rain_alerts` (chiave giornata e data: un avviso solo, anche con
+più istanze dell'API).
 
 **Importazione dei luoghi.** `PlaceFileReader` legge GeoJSON e CSV di Google Takeout, KML/KMZ e GPX (XML senza
 DTD, al massimo 10 MB e 2000 luoghi); `PlaceImportService` cerca con Photon i nomi senza coordinate (al massimo 50

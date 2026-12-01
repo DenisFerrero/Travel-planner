@@ -285,6 +285,16 @@ public class ExchangeRateConfiguration : IEntityTypeConfiguration<ExchangeRate>
     }
 }
 
+public class RainAlertConfiguration : IEntityTypeConfiguration<RainAlert>
+{
+    public void Configure(EntityTypeBuilder<RainAlert> builder)
+    {
+        builder.HasKey(a => new { a.DayId, a.Date });
+        builder.HasOne<TripDay>().WithMany().HasForeignKey(a => a.DayId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Trip>().WithMany().HasForeignKey(a => a.TripId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
 {
     public void Configure(EntityTypeBuilder<Notification> builder)

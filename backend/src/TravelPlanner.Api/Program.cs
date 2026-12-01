@@ -68,6 +68,9 @@ builder.Services.AddTravelPlannerAuthorization();
 builder.Services.AddSignalR().AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSingleton<PresenceTracker>();
 builder.Services.AddSingleton<ITripNotifier, SignalRTripNotifier>();
+// Nei test gli avvisi di pioggia si controllano chiamando il servizio, con l'orologio finto.
+if (!builder.Environment.IsEnvironment("Testing"))
+    builder.Services.AddHostedService<RainAlertWorker>();
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddTravelPlannerRateLimiting(builder.Configuration);
 

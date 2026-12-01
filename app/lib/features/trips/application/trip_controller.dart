@@ -41,6 +41,8 @@ class TripController extends AsyncNotifier<Trip> {
     try {
       state = AsyncData(await action(_repository));
       ref.invalidate(tripsProvider);
+      // La pioggia sulle tappe dipende dagli orari, che una modifica può cambiare.
+      ref.invalidate(tripWeatherProvider(tripId));
       return null;
     } on ApiException catch (e) {
       if (e.statusCode == 409) await reload();

@@ -42,12 +42,15 @@ enum TripSection { today, plan, budget, lists, proposals, documents, photos }
 
 /// Pianificazione di un viaggio: elenco delle giornate e percorso della giornata scelta, spese e documenti.
 class TripScreen extends ConsumerStatefulWidget {
-  const TripScreen({super.key, required this.tripId, this.initialSection});
+  const TripScreen({super.key, required this.tripId, this.initialSection, this.initialDate});
 
   final String tripId;
 
   /// Sezione da aprire; null = "Oggi" se il viaggio è in corso, altrimenti il programma.
   final TripSection? initialSection;
+
+  /// Giornata da mostrare (yyyy-MM-dd), es. quella di un avviso di pioggia; null = la prima.
+  final String? initialDate;
 
   @override
   ConsumerState<TripScreen> createState() => _TripScreenState();
@@ -65,8 +68,8 @@ class _TripScreenState extends ConsumerState<TripScreen> {
   /// Da questa larghezza mappa e tappe stanno affiancate.
   static const _mapPaneWidth = 1200.0;
 
-  TripDay _selectedDay(Trip trip) =>
-      trip.days.firstWhere((d) => d.id == _selectedDayId, orElse: () => trip.days.first);
+  TripDay _selectedDay(Trip trip) => trip.days.firstWhere((d) => d.id == _selectedDayId,
+      orElse: () => trip.days.firstWhere((d) => Fmt.isoDate(d.date) == widget.initialDate, orElse: () => trip.days.first));
 
   var _joined = false;
 
