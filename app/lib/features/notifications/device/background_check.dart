@@ -76,10 +76,12 @@ Future<void> runBackgroundCheck({
   final refreshToken = await session.read();
   if (refreshToken == null) return;
   final String accessToken;
+  final String userId;
   try {
     final renewed = await AuthRepository().refresh(refreshToken);
     await session.write(renewed.refreshToken);
     accessToken = renewed.accessToken;
+    userId = renewed.user.id;
   } on ApiException catch (e) {
     // Sessione revocata o scaduta: si smette finché l'app non ne chiede una nuova.
     if (e.statusCode == 401) await session.write(null);
@@ -95,6 +97,6 @@ Future<void> runBackgroundCheck({
     await notifier.showNew((await NotificationsRepository(dio).list()).items);
   }
   if (state.remindersEnabled) {
-    await notifier.syncReminders(await loadUpcomingTrips(TripsRepository(dio), clock()));
+    await notifier.syncReminders(await loadUpcomingTrips(TripsRepository(dio), clock()), userId: userId);
   }
 }

@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using TravelPlanner.Domain.Currencies;
 using TravelPlanner.Domain.Notifications;
 using TravelPlanner.Domain.Places;
 using TravelPlanner.Domain.Routing;
@@ -243,6 +244,17 @@ public class RouteCacheEntryConfiguration : IEntityTypeConfiguration<RouteCacheE
         builder.Property(e => e.Mode).HasConversion<string>().HasMaxLength(20);
         builder.Property(e => e.Provider).HasMaxLength(20);
         builder.Property(e => e.Options).HasColumnType("jsonb");
+    }
+}
+
+public class ExchangeRateConfiguration : IEntityTypeConfiguration<ExchangeRate>
+{
+    public void Configure(EntityTypeBuilder<ExchangeRate> builder)
+    {
+        builder.ToTable("exchange_rates");
+        builder.HasKey(r => new { r.Date, r.Currency });
+        builder.Property(r => r.Currency).HasMaxLength(3);
+        builder.Property(r => r.PerEuro).HasPrecision(18, 8);
     }
 }
 

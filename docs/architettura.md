@@ -59,6 +59,13 @@ passa a stime dichiarate come tali e riprova da sola; la ricerca dei luoghi ripi
 viaggio), raggruppa le giornate per zona e chiede a `IWeatherProvider` (Open-Meteo) un intervallo di date per
 zona, con cache in memoria. L'app tiene la risposta nella cache offline come le altre letture.
 
+**Cambi.** `ExchangeRateService` risponde a `GET /api/exchange-rates?from=&to=&date=` con il cambio dai file XML
+ufficiali della BCE (`IEcbRatesSource`): scarica il file più piccolo che contiene la data (ultimo giorno, ultimi 90
+giorni o storico completo, di cui tiene solo la settimana intorno alla data), salva i giorni mancanti nella tabella
+`exchange_rates` (unità per 1 euro) e incrocia le due valute passando dall'euro. Lo stesso file non si richiede prima
+di 3 ore (10 minuti dopo un errore); un errore o una valuta non pubblicata danno `available: false`, mai un errore.
+L'app salva l'ultimo cambio per coppia di valute per usarlo offline.
+
 **Foto.** `PhotoService` usa `IPhotoLibrary` (Immich con la chiave API di un utente di servizio): l'album del
 viaggio nasce al primo caricamento (`trips.photo_album_id`) ed è condiviso con gli account Immich dei partecipanti.
 L'elenco attribuisce giornata e tappa da ora locale e posizione dello scatto; miniature e originali passano

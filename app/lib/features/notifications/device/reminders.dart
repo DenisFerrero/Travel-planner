@@ -23,13 +23,14 @@ class Reminder {
 
 /// Promemoria dei prossimi giorni: [leadMinutes] prima della partenza di ogni giornata con tappe, prima di
 /// mettersi in strada verso le tappe a orario fisso (orario fisso meno la durata della tratta) e prima dell'ora in
-/// cui essere alla partenza di uno spostamento (a tutti: chi non viaggia può ignorarlo). Gli orari sono
+/// cui essere alla partenza di uno spostamento (solo se [userId] viaggia: passeggeri vuoti = tutti). Gli orari sono
 /// quelli del fuso del viaggio, così un viaggio a Lisbona suona all'ora giusta anche con il telefono ancora
 /// sull'ora italiana. Solo nel futuro, entro [horizon], al massimo [max] (Android limita gli allarmi per app).
 List<Reminder> computeReminders(
   List<Trip> trips, {
   required DateTime now,
   required int leadMinutes,
+  String? userId,
   Duration horizon = const Duration(days: 7),
   int max = 60,
 }) {
@@ -79,6 +80,7 @@ List<Reminder> computeReminders(
 
     // Spostamenti: per quando bisogna essere alla partenza (controlli e imbarco compresi), nel fuso di quel luogo.
     for (final transfer in trip.transfers) {
+      if (userId != null && transfer.passengerIds.isNotEmpty && !transfer.passengerIds.contains(userId)) continue;
       final [hour, minute] = transfer.departureTime.split(':').map(int.parse).toList();
       final d = transfer.departureDate;
       final departure = tz.TZDateTime(_location(transfer.departureTimeZone), d.year, d.month, d.day, hour, minute);

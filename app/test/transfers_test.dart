@@ -109,6 +109,19 @@ void main() {
       expect(flight.body, 'Volo TP 841: partenza alle 18:00');
     });
 
+    test('il promemoria dello spostamento arriva solo a chi viaggia', () {
+      final json = tripWithFlight();
+      ((json['transfers'] as List).single as Map<String, dynamic>)['passengerIds'] = ['u-anna'];
+      final trip = Trip.fromJson(json);
+      bool hasFlight(String? userId) => computeReminders([trip], now: DateTime.utc(2027, 4, 10, 6), leadMinutes: 30, userId: userId)
+          .any((r) => r.title.contains('Fiumicino'));
+      expect(hasFlight('u-anna'), isTrue);
+      expect(hasFlight('u-marco'), isFalse);
+      // Senza passeggeri indicati viaggiano tutti.
+      expect(computeReminders([Trip.fromJson(tripWithFlight())], now: DateTime.utc(2027, 4, 10, 6), leadMinutes: 30, userId: 'u-marco')
+          .any((r) => r.title.contains('Fiumicino')), isTrue);
+    });
+
     test('un documento collegato allo spostamento lo nomina', () {
       final trip = Trip.fromJson(tripWithFlight());
       final ticket = Attachment(
