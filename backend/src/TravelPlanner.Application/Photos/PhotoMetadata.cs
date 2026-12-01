@@ -72,6 +72,12 @@ public static class PhotoMetadata
     /// <summary>Tag del viaggio (radice di tutti i suoi tag): si elimina quando il viaggio cambia nome.</summary>
     public static string TripTag(string folder) => $"{RootTag}/{folder}";
 
+    /// <summary>Tag "Caricato da/&lt;nome&gt;" della persona in tutte le lingue (per eliminarli con il suo account).</summary>
+    public static IReadOnlyList<string> UploaderTags(string name) =>
+        TripFolders.TagSegment(name) is { Length: > 0 } person
+            ? [.. Languages.Values.Select(t => $"{TripFolders.TagSegment(t.UploadedBy)}/{person}")]
+            : [];
+
     public static PhotoDetails Details(PhotoContext photo)
     {
         var texts = For(photo.Language);

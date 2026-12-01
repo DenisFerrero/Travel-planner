@@ -29,6 +29,9 @@ public static class DependencyInjection
         services.AddScoped<AuthService>();
         services.AddScoped<UserProfileService>();
         services.AddScoped<UserAdminService>();
+        services.AddSingleton<RevokedUsers>();
+        services.AddScoped<AccountDeletionService>();
+        services.AddScoped<AccountExportService>();
         services.AddScoped<PlaceService>();
         services.AddScoped<PlaceImportService>();
         services.AddScoped<NearbyService>();

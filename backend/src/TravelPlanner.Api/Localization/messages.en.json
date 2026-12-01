@@ -191,5 +191,9 @@
   "Il nome è obbligatorio (massimo 80 caratteri).": "The name is required (at most 80 characters).",
   "Aggiungi almeno una voce al modello.": "Add at least one item to the template.",
   "Una lista modello può avere al massimo {0} voci.": "A template list can have at most {0} items.",
-  "La scadenza si indica solo per le cose da fare, da un anno prima della partenza a 60 giorni dopo.": "A due date is only for to-dos, from one year before departure to 60 days after."
+  "La scadenza si indica solo per le cose da fare, da un anno prima della partenza a 60 giorni dopo.": "A due date is only for to-dos, from one year before departure to 60 days after.",
+  "Scrivi il nome dell'account per confermare.": "Type the account name to confirm.",
+  "Il nuovo proprietario deve partecipare al viaggio.": "The new owner must take part in the trip.",
+  "Immich non risponde: le foto non si possono eliminare ora. Riprova più tardi, oppure tienile nell'album.": "Immich is not responding: the photos cannot be deleted now. Try again later, or keep them in the album.",
+  "Il tuo account si elimina dalla pagina Account.": "Your own account is deleted from the Account page."
 }

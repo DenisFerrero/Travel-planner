@@ -191,5 +191,9 @@
   "Il nome è obbligatorio (massimo 80 caratteri).": "El nombre es obligatorio (máximo 80 caracteres).",
   "Aggiungi almeno una voce al modello.": "Añade al menos un elemento a la plantilla.",
   "Una lista modello può avere al massimo {0} voci.": "Una lista plantilla puede tener como máximo {0} elementos.",
-  "La scadenza si indica solo per le cose da fare, da un anno prima della partenza a 60 giorni dopo.": "La fecha límite solo se indica para las tareas, desde un año antes de la salida hasta 60 días después."
+  "La scadenza si indica solo per le cose da fare, da un anno prima della partenza a 60 giorni dopo.": "La fecha límite solo se indica para las tareas, desde un año antes de la salida hasta 60 días después.",
+  "Scrivi il nome dell'account per confermare.": "Escribe el nombre de la cuenta para confirmar.",
+  "Il nuovo proprietario deve partecipare al viaggio.": "El nuevo propietario debe participar en el viaje.",
+  "Immich non risponde: le foto non si possono eliminare ora. Riprova più tardi, oppure tienile nell'album.": "Immich no responde: las fotos no se pueden eliminar ahora. Inténtalo más tarde o mantenlas en el álbum.",
+  "Il tuo account si elimina dalla pagina Account.": "Tu propia cuenta se elimina desde la página Cuenta."
 }
