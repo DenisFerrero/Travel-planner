@@ -700,6 +700,7 @@
   "memoryRenew": "Renovar la caducidad",
   "memoryKeepExpiry": "Sin cambios",
   "memoryCopy": "Copiar el enlace",
+  "memoryShare": "Compartir",
   "memoryCopied": "Enlace copiado.",
   "memoryOpen": "Abrir",
   "memoryRegenerate": "Enlace nuevo",

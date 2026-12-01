@@ -713,6 +713,7 @@
   "memoryRenew": "Renew expiry",
   "memoryKeepExpiry": "Unchanged",
   "memoryCopy": "Copy link",
+  "memoryShare": "Share",
   "memoryCopied": "Link copied.",
   "memoryOpen": "Open",
   "memoryRegenerate": "New link",

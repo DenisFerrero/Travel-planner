@@ -31,6 +31,20 @@ void main() {
     expect(find.byType(Badge), findsNothing);
   });
 
+  testWidgets('aprendo il viaggio le sue notifiche diventano lette anche se il numero non era ancora aggiornato', (tester) async {
+    // Come aprendo l'app da una notifica del telefono: il server ha notifiche nuove che l'app non ha ancora contato.
+    final notifications = FakeNotificationsRepository();
+    await pumpApp(tester, size: mobileSize, storage: FakeTokenStorage('refresh'), notifications: notifications);
+    expect(find.byType(Badge), findsNothing);
+    notifications.items.addAll(FakeNotificationsRepository(sample: true).items);
+
+    await tester.tap(find.text('Roma in primavera'));
+    await tester.pumpAndSettle();
+    expect(notifications.readRequests.single.tripId, 't-roma');
+    expect(notifications.items.where((n) => !n.read), isEmpty);
+    expect(find.byType(Badge), findsNothing);
+  });
+
   testWidgets('segna tutte come lette', (tester) async {
     final notifications = FakeNotificationsRepository(sample: true);
     await pumpApp(tester, size: desktopSize, storage: FakeTokenStorage('refresh'), notifications: notifications);

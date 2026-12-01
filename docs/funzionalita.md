@@ -371,8 +371,9 @@ spesa (si può anche non allegarla).
 
 Dal menu del viaggio, **Esporta** prepara tre file con il viaggio com'è in quel momento:
 
-- **Programma in PDF**: giornate con orari, tratte (mezzo, durata, distanza, linee), avvisi sugli orari, note e
-  pernottamenti; da stampare o tenere sul telefono.
+- **Programma in PDF**: giornate con orari, tratte (mezzo, durata, distanza, linee), avvisi sugli orari, note,
+  pernottamenti, le liste da fare e dei bagagli (con una casella per voce, da spuntare anche su carta) e il budget
+  previsto confrontato con le spese fin qui; da stampare o tenere sul telefono.
 - **Calendario (.ics)**: un evento per tappa, dall'arrivo alla partenza, e uno per ogni pernottamento; si importa
   in Google Calendar, Outlook o Apple Calendar. Gli orari sono nel fuso del viaggio.
 - **Tracce GPX**: tappe e pernottamenti come punti, una traccia per giornata con i percorsi delle tratte; si apre in

@@ -106,6 +106,23 @@ public class ExportTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Pdf_IncludesChecklistAndBudget()
+    {
+        var (owner, trip) = await TripAsync();
+        var me = trip.Members.Single().UserId;
+        var checklist = $"/api/trips/{trip.Id}/checklist";
+        await Read(await owner.PostAsJsonAsync(checklist, new { kind = "Todo", text = "Prenotare la Mole", assigneeUserId = me, dueDate = "2027-01-10" }));
+        trip = await Read(await owner.PostAsJsonAsync(checklist, new { kind = "Todo", text = "Comprare la Torino Card" }));
+        await Read(await owner.PutAsync($"{checklist}/{trip.Checklist.Single(i => i.Text == "Comprare la Torino Card").Id}/done/{me}", null));
+        await Read(await owner.PostAsJsonAsync(checklist, new { kind = "Packing", text = "Documento d'identità", perPerson = true, notes = "Anche la tessera sanitaria" }));
+        await Read(await owner.PutAsJsonAsync($"/api/trips/{trip.Id}/budget", new { total = 400m, categories = new[] { new { category = "Food", amount = 150m } } }));
+        await Read(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/expenses", new { description = "Bicerin", category = "Food", amount = 180m, paidByUserId = me }));
+
+        var bytes = await (await OpenAsync(await LinkAsync(owner, trip.Id, "pdf"))).Content.ReadAsByteArrayAsync();
+        Assert.Equal("%PDF", Encoding.ASCII.GetString(bytes, 0, 4));
+    }
+
+    [Fact]
     public async Task Links_AreOnlyForParticipants_AndCannotBeAltered()
     {
         var (owner, trip) = await TripAsync();
