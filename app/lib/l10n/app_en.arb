@@ -965,5 +965,22 @@
   "daySwapEmpty": "Free day",
   "notifRainToday": "today",
   "notifRainTomorrow": "tomorrow",
-  "notifRainExpected": "Rain expected {when} from {time}: {count, plural, =1{1 outdoor stop} other{{count} outdoor stops}}"
+  "notifRainExpected": "Rain expected {when} from {time}: {count, plural, =1{1 outdoor stop} other{{count} outdoor stops}}",
+  "calendarFeedTitle": "Calendar subscription",
+  "calendarFeedButton": "Calendar subscription",
+  "calendarFeedAccountLabel": "Calendar",
+  "calendarFeedExportHint": "All your trips, updated automatically when the plan changes",
+  "calendarFeedIntro": "A personal link to add once to the calendar on your phone or computer: your trips show up there and update automatically when the plan changes.",
+  "calendarFeedCreate": "Create link",
+  "calendarFeedGoogle": "Add to Google Calendar",
+  "calendarFeedOpen": "Open in calendar",
+  "calendarFeedHowTitle": "How to add it",
+  "calendarFeedHowGoogle": "Google Calendar: on a computer, Other calendars > + > From URL, then paste the link. The Android app can’t add it, but the calendar then shows up there too. Google refreshes it every few hours.",
+  "calendarFeedHowApple": "Apple Calendar: on a Mac File > New Calendar Subscription; on iPhone Settings > Calendar > Accounts > Add Account > Other > Add Subscribed Calendar.",
+  "calendarFeedHowOther": "Outlook: Add calendar > Subscribe from web. Thunderbird: New Calendar > On the Network, iCalendar format.",
+  "calendarFeedPrivacy": "Anyone with the link sees your trips without signing in: keep it to yourself and, if it ends up in the wrong hands, make a new link. It stops updating if your account is blocked or if you don’t sign in to the app for three months.",
+  "calendarFeedRegenerateConfirm": "Make a new link? The previous one stops working: you’ll need to replace it in every calendar you added it to.",
+  "calendarFeedRevokeConfirm": "Revoke the link? The calendars you added it to will stop updating.",
+  "calendarFeedOffline": "Managing the calendar subscription needs a connection.",
+  "calendarFeedLoadFailed": "Couldn’t load the calendar subscription."
 }

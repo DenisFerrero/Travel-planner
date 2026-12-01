@@ -631,6 +631,32 @@ richiede la connessione; dopo una modifica al viaggio va esportato di nuovo.
 
 ![Esporta](screens/export_mobile.png){ .screen }
 
+### Calendario in abbonamento
+
+Per non esportare di nuovo a ogni modifica: nella pagina **Account** (o da **Esporta**, ultima voce)
+**Calendario in abbonamento** → **Crea il link**. È un link personale con **tutti i viaggi a cui partecipi**, da
+aggiungere una volta al calendario: il calendario lo riscarica da solo e le modifiche al programma (tappe, orari,
+pernottamenti, spostamenti) arrivano senza fare nulla. Gli eventi sono gli stessi del file .ics, nella lingua del
+tuo account, con il nome del viaggio nella descrizione.
+
+- **Google Calendar**: **Aggiungi a Google Calendar** apre la pagina di Google che propone l'abbonamento; in
+  alternativa, dal computer, *Altri calendari* > **+** > *Da URL* e incolla il link. L'app di Google Calendar per
+  Android non permette di aggiungerlo, ma una volta aggiunto dal computer il calendario compare anche sul telefono.
+  Google lo riscarica quando vuole lui, di solito ogni poche ore: una modifica può metterci un po' ad arrivare.
+- **Apple Calendario**: **Apri nel calendario** (dal Mac), oppure *File* > *Nuovo abbonamento a calendario*; su
+  iPhone *Impostazioni* > *Calendario* > *Account* > *Aggiungi account* > *Altro* > *Aggiungi calendario*.
+- **Outlook**: *Aggiungi calendario* > *Sottoscrivi dal Web*. **Thunderbird**: *Nuovo calendario* > *Sulla rete*,
+  formato iCalendar.
+
+Il link funziona **senza entrare** (i calendari non sanno passare da Authelia), quindi chi lo ha vede i tuoi viaggi:
+tienilo per te. **Nuovo link** ne fa uno diverso e quello di prima smette subito di funzionare (va sostituito nei
+calendari); **Ritira il link** lo spegne. Smette di aggiornarsi anche se l'account viene bloccato dalla pagina
+**Utenti** o se non entri nell'app per **tre mesi** (chi è stato tolto dal gruppo in lldap non lo tiene per
+sempre): in quel caso riparte da solo, con lo stesso link, al primo accesso. Il server deve essere raggiungibile da
+Internet perché Google o Outlook possano scaricarlo.
+
+![Calendario in abbonamento](screens/calendar_feed_mobile.png){ .screen }
+
 ## Pagina ricordo
 
 Per mostrare il viaggio a chi non usa l'app (i nonni, i colleghi, chi non è venuto), dal menu del viaggio

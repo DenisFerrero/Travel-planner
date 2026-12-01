@@ -3769,4 +3769,65 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'Rain expected $when from $time: $_temp0';
   }
+
+  @override
+  String get calendarFeedTitle => 'Calendar subscription';
+
+  @override
+  String get calendarFeedButton => 'Calendar subscription';
+
+  @override
+  String get calendarFeedAccountLabel => 'Calendar';
+
+  @override
+  String get calendarFeedExportHint =>
+      'All your trips, updated automatically when the plan changes';
+
+  @override
+  String get calendarFeedIntro =>
+      'A personal link to add once to the calendar on your phone or computer: your trips show up there and update automatically when the plan changes.';
+
+  @override
+  String get calendarFeedCreate => 'Create link';
+
+  @override
+  String get calendarFeedGoogle => 'Add to Google Calendar';
+
+  @override
+  String get calendarFeedOpen => 'Open in calendar';
+
+  @override
+  String get calendarFeedHowTitle => 'How to add it';
+
+  @override
+  String get calendarFeedHowGoogle =>
+      'Google Calendar: on a computer, Other calendars > + > From URL, then paste the link. The Android app can’t add it, but the calendar then shows up there too. Google refreshes it every few hours.';
+
+  @override
+  String get calendarFeedHowApple =>
+      'Apple Calendar: on a Mac File > New Calendar Subscription; on iPhone Settings > Calendar > Accounts > Add Account > Other > Add Subscribed Calendar.';
+
+  @override
+  String get calendarFeedHowOther =>
+      'Outlook: Add calendar > Subscribe from web. Thunderbird: New Calendar > On the Network, iCalendar format.';
+
+  @override
+  String get calendarFeedPrivacy =>
+      'Anyone with the link sees your trips without signing in: keep it to yourself and, if it ends up in the wrong hands, make a new link. It stops updating if your account is blocked or if you don’t sign in to the app for three months.';
+
+  @override
+  String get calendarFeedRegenerateConfirm =>
+      'Make a new link? The previous one stops working: you’ll need to replace it in every calendar you added it to.';
+
+  @override
+  String get calendarFeedRevokeConfirm =>
+      'Revoke the link? The calendars you added it to will stop updating.';
+
+  @override
+  String get calendarFeedOffline =>
+      'Managing the calendar subscription needs a connection.';
+
+  @override
+  String get calendarFeedLoadFailed =>
+      'Couldn’t load the calendar subscription.';
 }
