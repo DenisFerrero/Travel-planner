@@ -26,6 +26,9 @@ cambiato durante la copia (`tar` esce con 1) vale comunque come backup riuscito.
 Tiene `BACKUP_KEEP_DAYS` giorni (predefinito 14). Il backup avviene un'ora prima del controllo degli
 aggiornamenti di Watchtower, così prima di ogni migrazione del database c'è una copia recente.
 
+Dopo l'[eliminazione di un account](accesso.md#eliminare-un-account) i suoi dati restano nei backup più vecchi
+finché non scadono: ripristinando uno di quei backup l'account torna com'era, e va eliminato di nuovo.
+
 !!! tip "Copia fuori dalla VPS"
     Un backup sulla stessa macchina non protegge da un guasto del disco o della VPS: copiare la cartella anche
     su uno storage esterno, ad esempio con `rclone` o `restic` da cron.
