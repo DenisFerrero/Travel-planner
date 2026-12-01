@@ -713,6 +713,22 @@ class AppLocalizationsIt extends AppLocalizations {
   String get photosOutside => 'Fuori dalle date del viaggio';
 
   @override
+  String get photosByDay => 'Per giornata';
+
+  @override
+  String get photosByPerson => 'Per persona';
+
+  @override
+  String get photosUnknownPerson => 'Altre foto';
+
+  @override
+  String get photosDerivedLocation => 'posizione della tappa';
+
+  @override
+  String get photosGroupingReadOnly =>
+      'Lo sceglie chi può modificare il viaggio';
+
+  @override
   String get photosOpenOriginal => 'Apri l’originale';
 
   @override
