@@ -115,6 +115,8 @@ void main() {
 
     await tester.tap(find.text('Account'));
     await tester.pumpAndSettle();
+    // Con le liste modello la pagina Account supera l'altezza del telefono.
+    await tester.ensureVisible(find.text('Esci'));
     await tester.tap(find.text('Esci'));
     await tester.pumpAndSettle();
 

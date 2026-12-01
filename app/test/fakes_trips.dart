@@ -836,6 +836,20 @@ class FakeTripsRepository implements TripsRepository {
   }
 
   @override
+  Future<Trip> createChecklistItems(String tripId, List<ChecklistDraft> drafts) async {
+    batches.add(drafts);
+    for (final draft in drafts) {
+      final item = FakeChecklistItem('c-new-${_nextId++}', draft.kind, draft.text)..position = _ofKind(draft.kind).length;
+      _apply(item, draft);
+      checklist.add(item);
+    }
+    return _changed();
+  }
+
+  /// Voci aggiunte in blocco (liste modello), una lista per richiesta.
+  final batches = <List<ChecklistDraft>>[];
+
+  @override
   Future<Trip> updateChecklistItem(String tripId, String itemId, ChecklistDraft draft, {int? baseVersion}) async {
     _apply(checklist.firstWhere((i) => i.id == itemId), draft);
     return _changed();

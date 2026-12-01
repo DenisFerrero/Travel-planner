@@ -19,8 +19,8 @@ class OfflineUnavailable implements Exception {
 /// Chiave della cache per un viaggio completo.
 String tripCacheKey(String tripId) => '/api/trips/$tripId';
 
-/// Letture che si conservano per l'uso offline (elenco e dettaglio dei viaggi, luoghi, collezioni).
-final _cacheable = RegExp(r'^/api/(trips(/[^/]+(/weather|/photos)?)?|places(/visits)?|collections|map|regions)$');
+/// Letture che si conservano per l'uso offline (elenco e dettaglio dei viaggi, luoghi, collezioni, liste modello).
+final _cacheable = RegExp(r'^/api/(trips(/[^/]+(/weather|/photos)?)?|places(/visits)?|collections|checklist-templates|map|regions)$');
 
 /// Extra delle richieste che inviano la coda offline: non vanno rimesse in coda.
 const outboxExtra = 'outbox';
