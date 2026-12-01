@@ -192,7 +192,7 @@ class _NotificationTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.contour))),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.contour))),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

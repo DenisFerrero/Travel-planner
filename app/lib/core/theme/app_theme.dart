@@ -1,18 +1,116 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Palette cartografica: inchiostro e carta come una mappa stampata, il sentiero come evidenziatore.
-abstract final class AppColors {
-  static const ink = Color(0xFF12343B);
-  static const inkSoft = Color(0xFF2A5059);
-  static const paper = Color(0xFFEEF2EF);
-  static const surface = Color(0xFFF8FAF8);
-  static const contour = Color(0xFFB9CBC4);
-  static const trail = Color(0xFFF2B134);
-  static const water = Color(0xFF2F7F8A);
-  static const error = Color(0xFFB3261E);
+/// Colori di un tema. Il chiaro è la palette cartografica: inchiostro e carta come una mappa stampata, il sentiero
+/// come evidenziatore; lo scuro è la stessa mappa di notte (fondi verde-petrolio, mai nero puro, testi chiari con
+/// contrasto almeno AA).
+class AppPalette {
+  const AppPalette({
+    required this.ink,
+    required this.inkSoft,
+    required this.inkFill,
+    required this.paper,
+    required this.surface,
+    required this.tint,
+    required this.contour,
+    required this.highlight,
+    required this.water,
+    required this.error,
+    required this.attention,
+    required this.muted,
+  });
+
+  /// Testi e icone principali.
+  final Color ink;
+  final Color inkSoft;
+
+  /// Fondo pieno con testo bianco sopra (pulsanti, numeri delle tappe, segnaposto): nel chiaro coincide con [ink].
+  final Color inkFill;
+
+  /// Sfondo delle pagine.
+  final Color paper;
+
+  /// Schede, dialoghi, campi.
+  final Color surface;
+
+  /// Fondo tenue di icone e riquadri secondari.
+  final Color tint;
+  final Color contour;
+
+  /// Selezione e evidenziazione (segmenti, giornata scelta, indicatore della navigazione).
+  final Color highlight;
+  final Color water;
+  final Color error;
   // Testo da guardare con attenzione ma non sbagliato (es. un importo letto dallo scontrino da controllare).
-  static const attention = Color(0xFF8C5E14);
-  static const muted = Color(0xFF55696D);
+  final Color attention;
+  final Color muted;
+
+  static const light = AppPalette(
+    ink: Color(0xFF12343B),
+    inkSoft: Color(0xFF2A5059),
+    inkFill: Color(0xFF12343B),
+    paper: Color(0xFFEEF2EF),
+    surface: Color(0xFFF8FAF8),
+    tint: Color(0xFFDDE8E4),
+    contour: Color(0xFFB9CBC4),
+    highlight: Color(0xFFFBE3B0),
+    water: Color(0xFF2F7F8A),
+    error: Color(0xFFB3261E),
+    attention: Color(0xFF8C5E14),
+    muted: Color(0xFF55696D),
+  );
+
+  static const dark = AppPalette(
+    ink: Color(0xFFE4EDE9),
+    inkSoft: Color(0xFFB9CCC7),
+    inkFill: Color(0xFF2A5E67),
+    paper: Color(0xFF0F1E21),
+    surface: Color(0xFF172A2E),
+    tint: Color(0xFF22383C),
+    contour: Color(0xFF3A5257),
+    highlight: Color(0xFF4A3A18),
+    water: Color(0xFF6CC0CA),
+    error: Color(0xFFF2948C),
+    attention: Color(0xFFE2B45E),
+    muted: Color(0xFF9DB1AF),
+  );
+}
+
+/// Colori del tema attuale. Globali come i testi (`l10n`): servono anche fuori dai widget, e cambiando tema l'app
+/// ricostruisce tutto l'albero (vedi TravelPlannerApp), quindi nessun colore resta indietro.
+abstract final class AppColors {
+  static AppPalette _palette = AppPalette.light;
+
+  static void applyBrightness(Brightness brightness) =>
+      _palette = brightness == Brightness.dark ? AppPalette.dark : AppPalette.light;
+
+  static bool get isDark => identical(_palette, AppPalette.dark);
+
+  static Color get ink => _palette.ink;
+  static Color get inkSoft => _palette.inkSoft;
+  static Color get inkFill => _palette.inkFill;
+  static Color get paper => _palette.paper;
+  static Color get surface => _palette.surface;
+  static Color get tint => _palette.tint;
+  static Color get contour => _palette.contour;
+  static Color get highlight => _palette.highlight;
+  static Color get water => _palette.water;
+  static Color get error => _palette.error;
+  static Color get attention => _palette.attention;
+  static Color get muted => _palette.muted;
+
+  /// Il sentiero è lo stesso nei due temi: sopra ci va sempre [onTrail].
+  static const trail = Color(0xFFF2B134);
+  static const onTrail = Color(0xFF12343B);
+
+  /// Acqua come fondo pieno (avatar, segnaposto degli alloggi) con testo o icone bianche, uguale nei due temi.
+  static const waterFill = Color(0xFF2F7F8A);
+
+  /// Fondo pieno degli avvisi distruttivi (es. "Esci comunque"), con testo bianco in entrambi i temi.
+  static const errorFill = Color(0xFFB3261E);
+
+  /// Un colore pensato per il fondo chiaro (categorie, mezzi, colori scelti dall'utente), schiarito nel tema scuro
+  /// perché resti leggibile sulle superfici scure.
+  static Color adapt(Color color) => isDark ? Color.lerp(color, Colors.white, 0.35)! : color;
 }
 
 abstract final class Breakpoints {
@@ -20,17 +118,21 @@ abstract final class Breakpoints {
   static const expanded = 1024.0;
 }
 
-ThemeData buildAppTheme() {
+ThemeData buildAppTheme([Brightness brightness = Brightness.light]) {
   const fontFamily = 'Overpass';
+  final dark = brightness == Brightness.dark;
+  final p = dark ? AppPalette.dark : AppPalette.light;
   final scheme = ColorScheme.fromSeed(
-    seedColor: AppColors.ink,
-    primary: AppColors.ink,
-    onPrimary: Colors.white,
-    secondary: AppColors.water,
+    seedColor: AppPalette.light.ink,
+    brightness: brightness,
+    // Nel tema scuro il colore principale dei controlli (interruttori, caselle) è l'acqua, chiara sul fondo scuro.
+    primary: dark ? p.water : p.ink,
+    onPrimary: dark ? p.paper : Colors.white,
+    secondary: p.water,
     tertiary: AppColors.trail,
-    error: AppColors.error,
-    surface: AppColors.surface,
-    onSurface: AppColors.ink,
+    error: p.error,
+    surface: p.surface,
+    onSurface: p.ink,
   );
 
   // Scala tipografica modulare (rapporto ~1,25) su base 16.
@@ -48,22 +150,22 @@ ThemeData buildAppTheme() {
 
   final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: fontFamily);
   return base.copyWith(
-    scaffoldBackgroundColor: AppColors.paper,
-    textTheme: base.textTheme.merge(textTheme).apply(bodyColor: AppColors.ink, displayColor: AppColors.ink),
+    scaffoldBackgroundColor: p.paper,
+    textTheme: base.textTheme.merge(textTheme).apply(bodyColor: p.ink, displayColor: p.ink),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: AppColors.surface,
+      fillColor: p.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: AppColors.contour)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: AppColors.contour)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: AppColors.ink, width: 2)),
-      errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: AppColors.error)),
-      focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: AppColors.error, width: 2)),
-      labelStyle: const TextStyle(color: AppColors.muted),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: p.contour)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: p.contour)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: p.ink, width: 2)),
+      errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: p.error)),
+      focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: p.error, width: 2)),
+      labelStyle: TextStyle(color: p.muted),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.ink,
+        backgroundColor: p.inkFill,
         foregroundColor: Colors.white,
         minimumSize: const Size(64, 52),
         padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -73,21 +175,21 @@ ThemeData buildAppTheme() {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.ink,
+        foregroundColor: p.ink,
         minimumSize: const Size(64, 48),
-        side: const BorderSide(color: AppColors.contour),
+        side: BorderSide(color: p.contour),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         textStyle: const TextStyle(fontFamily: fontFamily, fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: AppColors.water,
+        foregroundColor: p.water,
         textStyle: const TextStyle(fontFamily: fontFamily, fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: AppColors.ink,
+      backgroundColor: p.inkFill,
       foregroundColor: Colors.white,
       elevation: 2,
       focusElevation: 2,
@@ -97,37 +199,37 @@ ThemeData buildAppTheme() {
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
-        selectedBackgroundColor: const Color(0xFFFBE3B0),
-        selectedForegroundColor: AppColors.ink,
-        foregroundColor: AppColors.ink,
-        side: const BorderSide(color: AppColors.contour),
+        selectedBackgroundColor: p.highlight,
+        selectedForegroundColor: p.ink,
+        foregroundColor: p.ink,
+        side: BorderSide(color: p.contour),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         textStyle: const TextStyle(fontFamily: fontFamily, fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
-    dividerTheme: const DividerThemeData(color: AppColors.contour, space: 1, thickness: 1),
+    dividerTheme: DividerThemeData(color: p.contour, space: 1, thickness: 1),
     dialogTheme: DialogThemeData(
-      backgroundColor: AppColors.surface,
+      backgroundColor: p.surface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      titleTextStyle: const TextStyle(fontFamily: fontFamily, fontSize: 25, fontWeight: FontWeight.w800, color: AppColors.ink),
+      titleTextStyle: TextStyle(fontFamily: fontFamily, fontSize: 25, fontWeight: FontWeight.w800, color: p.ink),
     ),
-    navigationRailTheme: const NavigationRailThemeData(
-      backgroundColor: AppColors.surface,
-      indicatorColor: Color(0xFFFBE3B0),
-      selectedIconTheme: IconThemeData(color: AppColors.ink),
-      unselectedIconTheme: IconThemeData(color: AppColors.muted),
+    navigationRailTheme: NavigationRailThemeData(
+      backgroundColor: p.surface,
+      indicatorColor: p.highlight,
+      selectedIconTheme: IconThemeData(color: p.ink),
+      unselectedIconTheme: IconThemeData(color: p.muted),
     ),
-    navigationBarTheme: const NavigationBarThemeData(
-      backgroundColor: AppColors.surface,
-      indicatorColor: Color(0xFFFBE3B0),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: p.surface,
+      indicatorColor: p.highlight,
     ),
-    appBarTheme: const AppBarTheme(
-      backgroundColor: AppColors.paper,
-      foregroundColor: AppColors.ink,
+    appBarTheme: AppBarTheme(
+      backgroundColor: p.paper,
+      foregroundColor: p.ink,
       elevation: 0,
       scrolledUnderElevation: 0,
-      titleTextStyle: TextStyle(fontFamily: fontFamily, fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink),
+      titleTextStyle: TextStyle(fontFamily: fontFamily, fontSize: 20, fontWeight: FontWeight.w800, color: p.ink),
     ),
   );
 }

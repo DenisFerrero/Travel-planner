@@ -183,7 +183,7 @@ class _PlaceRow extends StatelessWidget {
           Container(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(color: const Color(0xFFDDE8E4), borderRadius: BorderRadius.circular(6)),
+            decoration: BoxDecoration(color: AppColors.tint, borderRadius: BorderRadius.circular(6)),
             child: Icon(place.category.icon, color: AppColors.ink, size: 22),
           ),
           const SizedBox(width: 14),
@@ -213,7 +213,7 @@ class _PlaceRow extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(tooltip: l10n.deleteNamed(place.name), onPressed: onDelete, icon: const Icon(Icons.delete_outline, color: AppColors.muted)),
+          IconButton(tooltip: l10n.deleteNamed(place.name), onPressed: onDelete, icon: Icon(Icons.delete_outline, color: AppColors.muted)),
         ],
       ),
     );
@@ -346,7 +346,7 @@ class _AddPlaceSheetState extends ConsumerState<AddPlaceSheet> {
                             subtitle: Text(r.address ?? r.category.label, maxLines: 1, overflow: TextOverflow.ellipsis),
                             trailing: _busyIndex == index
                                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                                : const Icon(Icons.bookmark_add_outlined, color: AppColors.ink),
+                                : Icon(Icons.bookmark_add_outlined, color: AppColors.ink),
                             onTap: () => _save(index, r),
                           );
                         },

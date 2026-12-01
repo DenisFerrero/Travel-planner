@@ -621,7 +621,7 @@ class _StopRow extends StatelessWidget {
                         height: 28,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: AppColors.ink,
+                          color: AppColors.inkFill,
                           shape: BoxShape.circle,
                           border: Border.all(color: AppColors.trail, width: 3),
                         ),
@@ -687,7 +687,7 @@ class _StopRow extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 6),
                   child: PopupMenuButton<_StopAction>(
                     tooltip: l10n.stopActions,
-                    icon: const Icon(Icons.more_vert, color: AppColors.muted),
+                    icon: Icon(Icons.more_vert, color: AppColors.muted),
                     onSelected: onAction,
                     itemBuilder: (_) => [
                       PopupMenuItem(value: _StopAction.navigate, child: Text(l10n.todayNavigate)),
@@ -710,7 +710,7 @@ class _StopRow extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
                       child: Tooltip(
                         message: l10n.dragToReorder,
-                        child: const Icon(Icons.drag_indicator, color: AppColors.muted),
+                        child: Icon(Icons.drag_indicator, color: AppColors.muted),
                       ),
                     ),
                   ),

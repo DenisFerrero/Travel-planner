@@ -9,6 +9,7 @@ import 'package:travel_planner/features/notifications/application/device_notific
 import 'package:travel_planner/features/notifications/application/unread_notifications.dart';
 import 'package:travel_planner/features/notifications/data/notifications_repository.dart';
 import 'package:travel_planner/features/notifications/presentation/notifications_screen.dart';
+import 'package:travel_planner/core/theme/app_theme.dart';
 import 'package:travel_planner/core/api/api_exception.dart';
 import 'package:travel_planner/core/offline/connectivity.dart';
 import 'package:travel_planner/core/offline/offline_store.dart';
@@ -163,6 +164,7 @@ Future<void> pumpApp(
   List<Override> overrides = const [],
   Locale locale = const Locale('it'),
   List<String>? savedLanguages,
+  Brightness brightness = Brightness.light,
 }) async {
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
@@ -170,6 +172,10 @@ Future<void> pumpApp(
   // I test cercano i testi in italiano: dispositivo in italiano salvo diversa indicazione.
   tester.platformDispatcher.localesTestValue = [locale];
   addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+  // Tema del dispositivo (l'app segue il dispositivo salvo scelta diversa); i colori globali tornano chiari dopo.
+  tester.platformDispatcher.platformBrightnessTestValue = brightness;
+  addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+  addTearDown(() => AppColors.applyBrightness(Brightness.light));
 
   await tester.pumpWidget(ProviderScope(
     overrides: [

@@ -233,7 +233,7 @@ class _NowCard extends StatelessWidget {
                     : OutlinedButton.icon(
                         key: const Key('today-visited'),
                         onPressed: () => onVisited!(false),
-                        icon: const Icon(Icons.check_circle, color: AppColors.water),
+                        icon: Icon(Icons.check_circle, color: AppColors.water),
                         label: Text(l10n.stopVisitedUndo),
                       )
               else if (stop.visit != null)
@@ -451,7 +451,7 @@ class _DelayBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.more_time, color: AppColors.attention),
+          Icon(Icons.more_time, color: AppColors.attention),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -504,7 +504,7 @@ class _RestRow extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis),
           ),
-          if (!done) IconButton(tooltip: l10n.todayNavigate, onPressed: onNavigate, icon: const Icon(Icons.navigation_outlined, size: 20, color: AppColors.water)),
+          if (!done) IconButton(tooltip: l10n.todayNavigate, onPressed: onNavigate, icon: Icon(Icons.navigation_outlined, size: 20, color: AppColors.water)),
           if (done) const SizedBox(height: 48),
         ],
       ),

@@ -17,8 +17,9 @@ class ContourPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final padding = compact ? 24.0 : 56.0;
+    // Il riquadro del marchio è lo stesso nei due temi: inchiostro della mappa stampata.
     return ColoredBox(
-      color: AppColors.ink,
+      color: AppPalette.light.ink,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -40,7 +41,7 @@ class ContourPanel extends StatelessWidget {
                   child: Text(
                     l10n.loginTagline,
                     style: (compact ? textTheme.bodyMedium : textTheme.titleLarge)
-                        ?.copyWith(color: AppColors.contour, fontWeight: FontWeight.w400),
+                        ?.copyWith(color: AppPalette.light.contour, fontWeight: FontWeight.w400),
                   ),
                 ),
               ],
@@ -99,7 +100,7 @@ class _ContourPainter extends CustomPainter {
     final ring = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
-      ..color = AppColors.ink;
+      ..color = AppPalette.light.ink;
     for (var i = 0; i < stops.length; i++) {
       final radius = (i == stops.length - 1 ? 10.0 : 7.0) * (compact ? 0.85 : 1);
       canvas.drawCircle(stops[i], radius, fill);

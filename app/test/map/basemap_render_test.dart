@@ -62,4 +62,12 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
   });
+
+  // Lo stile scuro (tool/dark_map_theme.py) cambia solo i colori: stessi livelli, nello stesso ordine.
+  testWidgets('M34: stile scuro della basemap con gli stessi livelli del chiaro', (tester) async {
+    final light = (await tester.runAsync(loadBasemapTheme))!;
+    final dark = (await tester.runAsync(() => loadBasemapTheme(dark: true)))!;
+    expect(dark.layers.map((l) => l.id), light.layers.map((l) => l.id));
+    expect(dark.layers, isNotEmpty);
+  });
 }

@@ -21,7 +21,7 @@ class _Destination {
 
   Widget iconOf(IconData data) => badge == 0
       ? Icon(data)
-      : Badge(label: Text(badge > 99 ? '99+' : '$badge'), backgroundColor: AppColors.trail, textColor: AppColors.ink, child: Icon(data));
+      : Badge(label: Text(badge > 99 ? '99+' : '$badge'), backgroundColor: AppColors.trail, textColor: AppColors.onTrail, child: Icon(data));
 }
 
 /// Navigazione principale: barra in basso su mobile, barra laterale su tablet e desktop.
@@ -75,7 +75,7 @@ class AppShell extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(8, 24, 8, 24),
               child: extended
                   ? Text('Travel Planner', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))
-                  : const Icon(Icons.route, color: AppColors.ink),
+                  : Icon(Icons.route, color: AppColors.ink),
             ),
             destinations: [
               for (final d in destinations)

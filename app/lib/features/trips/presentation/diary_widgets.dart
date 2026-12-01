@@ -268,7 +268,7 @@ class DayDiary extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.auto_stories_outlined, size: 20, color: AppColors.water),
+              Icon(Icons.auto_stories_outlined, size: 20, color: AppColors.water),
               const SizedBox(width: 8),
               Expanded(child: Text(l10n.diaryTitle, style: textTheme.titleMedium)),
               if (me != null)
@@ -326,7 +326,7 @@ class _DiaryEntryRow extends ConsumerWidget {
           if (mine)
             PopupMenuButton<bool>(
               tooltip: l10n.diaryEntryActions,
-              icon: const Icon(Icons.more_vert, size: 20, color: AppColors.muted),
+              icon: Icon(Icons.more_vert, size: 20, color: AppColors.muted),
               onSelected: (delete) async {
                 if (!delete) return showDiaryEntryDialog(context, tripId, entry.dayId, entry: entry);
                 final error = await _mutate(ref, tripId, (r) => r.deleteDiaryEntry(tripId, entry.id));

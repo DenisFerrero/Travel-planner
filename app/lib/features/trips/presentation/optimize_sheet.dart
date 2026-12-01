@@ -262,7 +262,7 @@ class _Verdict extends StatelessWidget {
     ];
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-      decoration: BoxDecoration(color: const Color(0xFFFBE3B0), borderRadius: BorderRadius.circular(6)),
+      decoration: BoxDecoration(color: AppColors.highlight, borderRadius: BorderRadius.circular(6)),
       child: Column(
         children: [
           for (final (label, before, after) in rows)
@@ -272,7 +272,7 @@ class _Verdict extends StatelessWidget {
                 children: [
                   Expanded(child: Text(label, style: textTheme.bodyMedium)),
                   Text(before, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted, decoration: TextDecoration.lineThrough)),
-                  const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Icon(Icons.arrow_forward, size: 16, color: AppColors.muted)),
+                  Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Icon(Icons.arrow_forward, size: 16, color: AppColors.muted)),
                   Text(after, style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
                 ],
               ),
@@ -309,8 +309,8 @@ class _ProposedStopRow extends StatelessWidget {
             width: 24,
             height: 24,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: moved ? AppColors.trail : AppColors.ink, shape: BoxShape.circle),
-            child: Text('${index + 1}', style: TextStyle(color: moved ? AppColors.ink : Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+            decoration: BoxDecoration(color: moved ? AppColors.trail : AppColors.inkFill, shape: BoxShape.circle),
+            child: Text('${index + 1}', style: TextStyle(color: moved ? AppColors.onTrail : Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
           ),
           const SizedBox(width: 10),
           Expanded(

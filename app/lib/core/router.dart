@@ -63,8 +63,8 @@ class _SplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: AppColors.ink,
+    return Scaffold(
+      backgroundColor: AppColors.inkFill,
       body: Center(child: CircularProgressIndicator(color: AppColors.trail)),
     );
   }
