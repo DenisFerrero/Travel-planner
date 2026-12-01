@@ -563,6 +563,37 @@ diario, una mappa offline scaricata).
 - [ ] **C-359 Lingua e tema insieme.** Cambiare lingua dall'account mentre l'app è scura, poi il tema mentre è
   in inglese. Atteso: ogni cambio mantiene l'altra scelta; il widget Android segue il tema del telefono.
 
+## 37. Cosa c'è qui vicino
+
+Sul web e su un telefono Android, con un viaggio in corso in una città (tappe e pernottamento), prima con la sola
+istanza pubblica di Photon, poi (dove indicato) con `NEARBY_OVERPASS_URL` impostata e con Photon self-hosted.
+
+- [ ] **C-360 Dalla tappa.** Menu di una tappa → *Qui vicino*. Atteso: "Intorno a …" con giorno e ora in cui si
+  lascia la tappa; ristoranti dal più vicino, con metri e minuti a piedi plausibili (confrontare un risultato con
+  la mappa).
+- [ ] **C-361 Categorie.** Provare tutte le categorie. Atteso: risultati coerenti (niente bar tra le farmacie);
+  bagni, bancomat e parcheggi pochi o assenti con il solo Photon (annotare quanti).
+- [ ] **C-362 Overpass.** Con `NEARBY_OVERPASS_URL` ripetere bagni, bancomat e parcheggi. Atteso: compaiono anche
+  quelli senza nome ("Bagno pubblico", "Bancomat"), senza doppioni di quelli già trovati da Photon.
+- [ ] **C-363 Overpass lenta o ferma.** Con un indirizzo Overpass sbagliato o saturo cercare i bagni. Atteso:
+  entro una quindicina di secondi i risultati di Photon, nessun errore.
+- [ ] **C-364 Aperto o chiuso.** Con Photon self-hosted (o Overpass) cercare ristoranti la sera e la mattina presto.
+  Atteso: "Aperto fino alle…", "Apre alle…", "Chiuso" corrispondenti agli orari su OpenStreetMap; *Solo aperti*
+  lascia solo gli aperti. Con il solo Photon pubblico: "Orari non noti" e il filtro spiega perché è vuoto.
+- [ ] **C-365 Aggiungi come tappa.** Da una tappa a metà giornata *Aggiungi dopo …* un bar. Atteso: il bar
+  compare subito dopo quella tappa per tutti i partecipanti, con le tratte ricalcolate, ed è anche tra i Luoghi.
+  Dalla partenza della giornata (hotel) diventa la prima tappa. Chi può solo vedere non ha l'azione.
+- [ ] **C-366 Oggi e Naviga.** Durante il viaggio, *Oggi* → *Qui vicino*. Atteso: intorno alla tappa attuale,
+  all'ora attuale del viaggio; *Naviga* apre le indicazioni a piedi verso il risultato.
+- [ ] **C-367 La mia posizione.** Sul telefono scegliere *La mia posizione*: la prima volta Android chiede il
+  permesso. Concedendo solo la posizione approssimativa: risultati comunque sensati? Negando: messaggio chiaro e
+  ricerca intorno alla tappa ancora possibile. Atteso: nessuna icona di posizione attiva dopo la ricerca
+  (nessun tracciamento) e niente posizione visibile agli altri partecipanti.
+- [ ] **C-368 Dai Luoghi.** Pagina *Luoghi* → *Qui vicino* (telefono e browser). Atteso: intorno a dove si è,
+  adesso; *Salva nei luoghi* aggiunge il luogo all'elenco; nessuna azione per le tappe.
+- [ ] **C-369 Offline.** In modalità aereo aprire *Qui vicino*. Atteso: "Sei offline: la ricerca dei luoghi vicini
+  richiede la connessione"; al ritorno della rete la ricerca parte da sola.
+
 ---
 
 ## Esiti

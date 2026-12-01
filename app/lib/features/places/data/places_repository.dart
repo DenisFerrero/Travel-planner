@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/formatting.dart';
+import 'nearby_models.dart';
 import 'place_models.dart';
 
 final placesRepositoryProvider = Provider<PlacesRepository>((ref) => PlacesRepository(ref.watch(apiClientProvider)));
@@ -89,6 +91,18 @@ class PlacesRepository {
           'lon': ?lon,
         }));
     return [for (final item in response.data as List) GeocodingResult.fromJson(item as Map<String, dynamic>)];
+  }
+
+  /// Luoghi di una categoria intorno a un punto, dal più vicino; con [date] e [minute] (ora locale) dice se sono aperti.
+  Future<List<NearbyPlace>> nearby(double lat, double lon, NearbyCategory category, {int? radius, DateTime? date, int? minute}) async {
+    final response = await callApi(() => _dio.get('/api/geocoding/nearby', queryParameters: {
+          'lat': lat,
+          'lon': lon,
+          'category': category.apiName,
+          'radius': ?radius,
+          if (date != null && minute != null) ...{'date': Fmt.isoDate(date), 'minute': minute},
+        }));
+    return [for (final item in response.data as List) NearbyPlace.fromJson(item as Map<String, dynamic>)];
   }
 }
 

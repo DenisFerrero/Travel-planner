@@ -8,6 +8,7 @@ import '../../../core/formatting.dart';
 import '../../../core/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
+import '../../places/presentation/nearby_sheet.dart';
 import '../application/navigation.dart';
 import '../application/trip_controller.dart';
 import '../application/trip_today.dart';
@@ -106,6 +107,27 @@ class _TodayViewState extends ConsumerState<TodayView> {
     if (minutes != null && minutes > 0) await _setDelay(day, index, delayAdding(day, index, minutes));
   }
 
+  /// "Qui vicino" adesso: intorno alla tappa in cui si è (o all'ultima lasciata, o alla partenza della giornata), con
+  /// la scelta di cercare intorno alla propria posizione. Ciò che si sceglie va subito dopo quella tappa.
+  Future<void> _nearby(TripDay day, TodayPlan plan, int minute) {
+    final trip = widget.trip;
+    final stop = plan.currentStop;
+    final start = day.start;
+    final reference = stop != null
+        ? NearbyReference(name: stop.name, latitude: stop.latitude, longitude: stop.longitude, date: day.date, minute: minute)
+        : start != null
+            ? NearbyReference(name: start.name, latitude: start.latitude, longitude: start.longitude, date: day.date, minute: minute)
+            : null;
+    return showNearbySheet(
+      context,
+      reference: reference,
+      target: trip.role.canEdit
+          ? NearbyStopTarget(tripId: trip.id, dayId: day.id, position: plan.current == null ? 0 : plan.current! + 1, afterName: stop?.name ?? start?.name)
+          : null,
+      timeZone: trip.timeZone,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final trip = widget.trip;
@@ -148,6 +170,16 @@ class _TodayViewState extends ConsumerState<TodayView> {
               onLeaveNow: canEdit && plan.next != null ? () => _setDelay(day, plan.next!, delayLeavingNow(day, plan.next!, now.minute)) : null,
               onLate: canEdit && plan.next != null ? (extra) => _setDelay(day, plan.next!, delayAdding(day, plan.next!, extra)) : null,
               onLateOther: canEdit && plan.next != null ? () => _askDelay(day, plan.next!) : null,
+            ),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                key: const Key('today-nearby'),
+                onPressed: () => _nearby(day, plan, now.minute),
+                icon: const Icon(Icons.travel_explore, size: 20),
+                label: Text(l10n.nearbyTitle),
+              ),
             ),
             if (day.transfers.where((t) => trip.transfer(t.transferId) != null).toList() case final transfers when transfers.isNotEmpty) ...[
               const SizedBox(height: 28),

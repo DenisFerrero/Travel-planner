@@ -16,6 +16,8 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   del gruppo), M29 spostamenti lunghi (voli, treni, traghetti, bus, fusi ricavati dalla posizione), M30 cambi
   delle valute dalla BCE, M31 importazione dei luoghi (Google Takeout, KML/KMZ, GPX), M32 diario e "ci siamo
   stati", M33 widget Android, M34 tema scuro.
+- M35 "Cosa c'è qui vicino" sul ramo `feature/m35-vicino`, da unire in `main` (Photon con filtro sui tag, Overpass
+  facoltativa con `Nearby:OverpassUrl`; posizione del telefono letta una volta, con `geolocator`).
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
