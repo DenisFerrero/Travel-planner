@@ -18,6 +18,23 @@ flutter build appbundle --release --dart-define=API_BASE_URL=https://viaggi.exam
 - Per gli amici senza Play Store basta l'APK: si condivide il file e si autorizza l'installazione da fonti
   sconosciute.
 
+## Accesso
+
+**Accedi** apre la pagina di Authelia in un Auth Tab di Chrome (o in una Custom Tab sui browser che non lo hanno)
+sopra l'app, con [flutter_web_auth_2](https://pub.dev/packages/flutter_web_auth_2). Dopo la password Authelia
+rimanda all'API, che riporta all'app con `travelplanner://auth?login_code=...`: l'indirizzo lo intercetta
+l'attività `CallbackActivity` registrata in `AndroidManifest.xml`. Il browser condivide la sessione di Authelia:
+se si è entrati da poco (anche in Immich) la password non viene chiesta di nuovo. Dettagli in
+[Accesso con Authelia](accesso.md).
+
+## Posizione
+
+`ACCESS_FINE_LOCATION` e `ACCESS_COARSE_LOCATION` servono solo a **La mia posizione** di
+[Cosa c'è qui vicino](funzionalita.md#cosa-ce-qui-vicino): l'app chiede il permesso la prima volta che la si
+sceglie e legge la posizione una volta ([geolocator](https://pub.dev/packages/geolocator)), mai in background.
+Negato il permesso, si cerca comunque intorno a tappe e pernottamenti. `ACCESS_MEDIA_LOCATION` serve invece a leggere il GPS delle
+foto (vedi [Foto con Immich](foto.md)).
+
 ## Lettura degli scontrini
 
 Scanner di documenti e riconoscimento del testo (Google ML Kit) sono quelli di Google Play services: l'app

@@ -8,6 +8,9 @@ Ogni notte alle `BACKUP_HOUR` (fuso `TZ`) il servizio `backup` salva in `BACKUP_
   sessioni di Authelia e i segreti, compresa la chiave che cifra il database di Authelia e quella che firma i token.
   Contiene segreti: la copia fuori dalla VPS va cifrata (es. `restic`).
 
+Le [foto](foto.md) non sono in questi archivi: stanno in Immich, che ha il suo backup (vedi
+[Foto con Immich](foto.md#backup)).
+
 Nell'archivio degli allegati ogni viaggio ha una cartella `<numero> - <nome del viaggio>` (lo stesso nome
 dell'album delle [foto](foto.md)), con `Receipt/` per gli scontrini (i file collegati a una spesa) e `Documents/`
 per tutti gli altri; ogni file tiene il suo nome con un pezzo del suo id, per esempio
