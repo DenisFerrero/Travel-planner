@@ -43,7 +43,7 @@
   "loginTagline": "Places, days and routes in a single plan.",
   "loginTitle": "Sign in",
   "loginHint": "Sign in with your Travel Planner account, the same one used for photos: the sign-in page opens and then you come back here.",
-  "loginInviteOnly": "Accounts are created by the administrator. If you don't have one, ask for an invite.",
+  "loginInviteOnly": "If you don't have an account yet, ask the administrator to create one.",
   "loginErrorUnauthorized": "Your account isn't enabled for Travel Planner. Ask the administrator to add you.",
   "loginErrorExpired": "The sign-in expired. Try again.",
   "loginErrorDisabled": "Your account has been blocked by the administrator.",
