@@ -56,6 +56,7 @@ public class TripFolderTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [InlineData(7, "  Lisbona...  ", "7 - Lisbona")]
     [InlineData(8, "<>|*", "8")]
     [InlineData(9, "Tōkyō 東京", "9 - Tōkyō 東京")]
+    [InlineData(10, "All'Elba & Capraia", "10 - All’Elba + Capraia")]
     public void FolderName_IsSafeOnEverySystem(int number, string name, string expected) =>
         Assert.Equal(expected, TripFolders.FolderName(number, name));
 
@@ -96,7 +97,7 @@ public class TripFolderTests(ApiFactory factory) : IClassFixture<ApiFactory>
         // Nuovo nome: la cartella segue, i file restano apribili.
         await Read(await owner.PutAsJsonAsync($"/api/trips/{trip.Id}", new { name = "Roma d'estate", startDate = "2027-04-10", endDate = "2027-04-12" }));
         await SyncAsync(trip.Id);
-        var renamed = $"{number} - Roma d'estate";
+        var renamed = $"{number} - Roma d’estate";
         Assert.StartsWith($"{renamed}/Receipt/scontrino (", await KeyAsync(receipt));
         Assert.True(File.Exists(PathOf(await KeyAsync(receipt))));
         Assert.False(Directory.Exists(PathOf(folder)));

@@ -60,7 +60,8 @@ public class ImmichPhotoLibrary(HttpClient http) : IPhotoLibrary
                 a.ExifInfo?.ExifImageWidth,
                 a.ExifInfo?.ExifImageHeight,
                 a.OriginalFileName,
-                a.OwnerId)));
+                a.OwnerId,
+                a.ExifInfo?.Description)));
             if (string.IsNullOrEmpty(result.Assets.NextPage) || result.Assets.Items.Count == 0)
                 return photos;
         }
@@ -107,15 +108,37 @@ public class ImmichPhotoLibrary(HttpClient http) : IPhotoLibrary
 
     public async Task UntagAsync(string photoId, IReadOnlyCollection<string> tags, CancellationToken ct = default)
     {
-        foreach (var id in await UpsertTagsAsync(tags, ct))
-            await SendAsync<JsonElement>(HttpMethod.Delete, $"tags/{id}/assets", new { ids = new[] { photoId } }, ct);
+        // Solo i tag che esistono: crearli per toglierli lascerebbe tag vuoti.
+        foreach (var tag in await ExistingTagsAsync(tags, ct))
+            await SendAsync<JsonElement>(HttpMethod.Delete, $"tags/{tag.Id}/assets", new { ids = new[] { photoId } }, ct);
+    }
+
+    public async Task<IReadOnlySet<string>> TaggedAsync(string albumId, string tag, CancellationToken ct = default)
+    {
+        var ids = new HashSet<string>();
+        if ((await ExistingTagsAsync([tag], ct)).FirstOrDefault() is not { } existing)
+            return ids;
+        // La ricerca per tag trova anche le foto con un tag sotto di lui.
+        for (var page = 1; ; page++)
+        {
+            var result = await SendAsync<SearchResult>(HttpMethod.Post, "search/metadata",
+                new { albumIds = new[] { albumId }, tagIds = new[] { existing.Id }, size = PageSize, page }, ct);
+            ids.UnionWith(result.Assets.Items.Select(a => a.Id));
+            if (string.IsNullOrEmpty(result.Assets.NextPage) || result.Assets.Items.Count == 0)
+                return ids;
+        }
     }
 
     public async Task DeleteTagsAsync(IReadOnlyCollection<string> tags, CancellationToken ct = default)
     {
-        var wanted = tags.ToHashSet(StringComparer.Ordinal);
-        foreach (var tag in (await SendAsync<List<Tag>>(HttpMethod.Get, "tags", null, ct)).Where(t => wanted.Contains(t.Value)))
+        foreach (var tag in await ExistingTagsAsync(tags, ct))
             await SendAsync<JsonElement>(HttpMethod.Delete, $"tags/{tag.Id}", null, ct);
+    }
+
+    private async Task<List<Tag>> ExistingTagsAsync(IReadOnlyCollection<string> tags, CancellationToken ct)
+    {
+        var wanted = tags.ToHashSet(StringComparer.Ordinal);
+        return [.. (await SendAsync<List<Tag>>(HttpMethod.Get, "tags", null, ct)).Where(t => wanted.Contains(t.Value))];
     }
 
     public Task RefreshAsync(IReadOnlyCollection<string> photoIds, CancellationToken ct = default) =>
@@ -199,7 +222,7 @@ public class ImmichPhotoLibrary(HttpClient http) : IPhotoLibrary
 
     private sealed record Tag(string Id, string Value);
 
-    private sealed record Exif(double? Latitude, double? Longitude, int? ExifImageWidth, int? ExifImageHeight);
+    private sealed record Exif(double? Latitude, double? Longitude, int? ExifImageWidth, int? ExifImageHeight, string? Description);
 
     private sealed record Asset(string Id, string Type, DateTimeOffset? LocalDateTime, Exif? ExifInfo, string? OriginalFileName, string? OwnerId);
 

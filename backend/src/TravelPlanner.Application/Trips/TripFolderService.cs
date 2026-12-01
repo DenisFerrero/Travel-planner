@@ -13,20 +13,29 @@ namespace TravelPlanner.Application.Trips;
 /// </summary>
 public class TripFolderQueue
 {
-    private readonly Channel<Guid> channel = Channel.CreateUnbounded<Guid>();
+    /// <summary>Attesa prima di ricontrollare le foto: Immich applica descrizione, tag e spostamenti in background.</summary>
+    public static readonly TimeSpan CheckDelay = TimeSpan.FromMinutes(1);
+
+    private readonly Channel<(Guid TripId, bool Check)> channel = Channel.CreateUnbounded<(Guid, bool)>();
     private readonly ConcurrentDictionary<Guid, byte> pending = new();
 
-    public void Enqueue(Guid tripId)
+    public void Enqueue(Guid tripId) => Add(tripId, false);
+
+    /// <summary>Ricontrollo dopo <see cref="CheckDelay"/>; non ne chiede un altro (poi c'è il giro completo).</summary>
+    public void CheckLater(Guid tripId) =>
+        _ = Task.Delay(CheckDelay).ContinueWith(_ => Add(tripId, true), TaskScheduler.Default);
+
+    public async ValueTask<(Guid TripId, bool Check)> DequeueAsync(CancellationToken ct)
     {
-        if (pending.TryAdd(tripId, 0))
-            channel.Writer.TryWrite(tripId);
+        var item = await channel.Reader.ReadAsync(ct);
+        pending.TryRemove(item.TripId, out _);
+        return item;
     }
 
-    public async ValueTask<Guid> DequeueAsync(CancellationToken ct)
+    private void Add(Guid tripId, bool check)
     {
-        var tripId = await channel.Reader.ReadAsync(ct);
-        pending.TryRemove(tripId, out _);
-        return tripId;
+        if (pending.TryAdd(tripId, 0))
+            channel.Writer.TryWrite((tripId, check));
     }
 }
 
@@ -37,9 +46,10 @@ public class TripFolderQueue
 /// file prima si sposta, poi si salva la nuova chiave; se il salvataggio non arriva, il giro dopo trova il file già
 /// al suo posto e salva soltanto.
 /// </summary>
-public class TripFolderService(IAppDbContext db, IFileStorage storage, PhotoService photos, ILogger<TripFolderService> logger)
+public class TripFolderService(IAppDbContext db, IFileStorage storage, PhotoService photos, TripFolderQueue queue, ILogger<TripFolderService> logger)
 {
-    public async Task SyncAsync(Guid tripId, CancellationToken ct = default)
+    /// <param name="check">Ricontrollo chiesto da un giro precedente: non ne chiede un altro.</param>
+    public async Task SyncAsync(Guid tripId, bool check = false, CancellationToken ct = default)
     {
         var trip = await db.Trips.AsNoTracking().Where(t => t.Id == tripId).Select(t => new { t.Number, t.Name }).FirstOrDefaultAsync(ct);
         if (trip is null)
@@ -63,7 +73,8 @@ public class TripFolderService(IAppDbContext db, IFileStorage storage, PhotoServ
 
         try
         {
-            await photos.SyncAsync(tripId, ct);
+            if (await photos.SyncAsync(tripId, ct) && !check)
+                queue.CheckLater(tripId);
         }
         catch (PhotoLibraryUnavailableException e)
         {
@@ -79,7 +90,7 @@ public class TripFolderService(IAppDbContext db, IFileStorage storage, PhotoServ
         {
             try
             {
-                await SyncAsync(id, ct);
+                await SyncAsync(id, ct: ct);
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {

@@ -29,6 +29,9 @@ public class FakePhotoLibrary : IPhotoLibrary, IMediaMetadataReader
         public string? Description { get; set; }
         public HashSet<string> Tags { get; } = [];
         public int Refreshes { get; set; }
+
+        /// <summary>Modifiche di descrizione o tag: in Immich ognuna riscrive il file XMP e rilegge i metadati.</summary>
+        public int Writes { get; set; }
     }
 
     public ConcurrentDictionary<string, Album> Albums { get; } = new();
@@ -45,6 +48,9 @@ public class FakePhotoLibrary : IPhotoLibrary, IMediaMetadataReader
     public HashSet<string> Users { get; } = [];
 
     public bool Fail { get; set; }
+
+    /// <summary>Il prossimo caricamento è un doppione di questa foto (Immich restituisce quella e ignora il file XMP).</summary>
+    public string? DuplicateOf { get; set; }
 
     public Task<string> CreateAlbumAsync(string name, string description, CancellationToken ct = default)
     {
@@ -72,7 +78,19 @@ public class FakePhotoLibrary : IPhotoLibrary, IMediaMetadataReader
     public Task<IReadOnlyList<LibraryPhoto>> ListAsync(string albumId, CancellationToken ct = default)
     {
         Check();
-        return Task.FromResult<IReadOnlyList<LibraryPhoto>>([.. Albums[albumId].Photos]);
+        lock (Albums[albumId].Photos)
+            return Task.FromResult<IReadOnlyList<LibraryPhoto>>(
+                [.. Albums[albumId].Photos.Select(p => p with { Description = Assets.TryGetValue(p.Id, out var a) ? a.Description : null })]);
+    }
+
+    public Task<IReadOnlySet<string>> TaggedAsync(string albumId, string tag, CancellationToken ct = default)
+    {
+        Check();
+        lock (Albums[albumId].Photos)
+        lock (AllTags)
+            return Task.FromResult<IReadOnlySet<string>>(Albums[albumId].Photos
+                .Where(p => Assets.TryGetValue(p.Id, out var a) && a.Tags.Any(t => t == tag || t.StartsWith(tag + "/", StringComparison.Ordinal)))
+                .Select(p => p.Id).ToHashSet());
     }
 
     public async Task<LibraryUpload> UploadAsync(string albumId, Stream content, string fileName, DateTimeOffset modifiedAt, string? sidecarXmp,
@@ -85,11 +103,36 @@ public class FakePhotoLibrary : IPhotoLibrary, IMediaMetadataReader
         // Come Immich: la posizione del file XMP vale se il file non ne ha.
         if (lat is null && sidecarXmp is not null && Coordinate(sidecarXmp, "GPSLatitude") is { } sidecarLat)
             (lat, lon) = (sidecarLat, Coordinate(sidecarXmp, "GPSLongitude"));
+        if (DuplicateOf is { } duplicate)
+        {
+            DuplicateOf = null;
+            var original = Albums.Values.SelectMany(a => a.Photos).First(p => p.Id == duplicate);
+            if (!Albums[albumId].Photos.Any(p => p.Id == duplicate))
+                AddToAlbum(albumId, original);
+            return new LibraryUpload(duplicate, true);
+        }
         var id = Guid.NewGuid().ToString();
-        Assets[id] = new Asset { Sidecar = sidecarXmp, Metadata = metadata };
+        // Come Immich: descrizione e tag dal file XMP.
+        var asset = new Asset { Sidecar = sidecarXmp, Metadata = metadata, Description = SidecarDescription(sidecarXmp) };
+        var tags = SidecarTags(sidecarXmp);
+        lock (AllTags)
+        {
+            asset.Tags.UnionWith(tags);
+            AllTags.UnionWith(tags);
+        }
+        Assets[id] = asset;
         AddToAlbum(albumId, new LibraryPhoto(id, fileName.EndsWith(".mp4"), takenAt, lat, lon, 4000, 3000, fileName, ServiceUserId));
         return new LibraryUpload(id, false);
     }
+
+    private static string? SidecarDescription(string? xmp) =>
+        xmp is null ? null : Regex.Match(xmp, @"<dc:description>\s*<rdf:Alt>\s*<rdf:li[^>]*>([^<]*)</rdf:li>") is { Success: true } m
+            ? System.Net.WebUtility.HtmlDecode(m.Groups[1].Value) : null;
+
+    private static List<string> SidecarTags(string? xmp) =>
+        xmp is null || Regex.Match(xmp, @"<digiKam:TagsList>(.*?)</digiKam:TagsList>", RegexOptions.Singleline) is not { Success: true } list
+            ? []
+            : [.. Regex.Matches(list.Groups[1].Value, @"<rdf:li>([^<]*)</rdf:li>").Select(m => System.Net.WebUtility.HtmlDecode(m.Groups[1].Value))];
 
     /// <summary>Foto aggiunta all'album dall'app Immich da un altro utente.</summary>
     public void AddToAlbum(string albumId, LibraryPhoto photo)
@@ -102,6 +145,7 @@ public class FakePhotoLibrary : IPhotoLibrary, IMediaMetadataReader
     {
         Check();
         Assets[photoId].Description = description;
+        Assets[photoId].Writes++;
         return Task.CompletedTask;
     }
 
@@ -112,6 +156,7 @@ public class FakePhotoLibrary : IPhotoLibrary, IMediaMetadataReader
         {
             AllTags.UnionWith(tags);
             Assets[photoId].Tags.UnionWith(tags);
+            Assets[photoId].Writes++;
         }
         return Task.CompletedTask;
     }
@@ -120,7 +165,10 @@ public class FakePhotoLibrary : IPhotoLibrary, IMediaMetadataReader
     {
         Check();
         lock (AllTags)
+        {
             Assets[photoId].Tags.ExceptWith(tags);
+            Assets[photoId].Writes++;
+        }
         return Task.CompletedTask;
     }
 
