@@ -6255,6 +6255,168 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'{key, select, version{Versione} commit{Commit} environment{Ambiente} startedAt{Avviata} runtime{Runtime} memory{Memoria usata} postgres{PostgreSQL} postgis{PostGIS} databaseSize{Dimensione} lastMigration{Ultima migrazione} pendingMigrations{Migrazioni in attesa} free{Spazio libero} total{Spazio totale} files{File dei viaggi} filesSize{Spazio dei file} lastBackup{Ultimo backup} backupSize{Dimensione dell’ultimo} backups{Backup conservati} url{Indirizzo} accounts{Account} blocked{Bloccati} recentLogins{Entrati negli ultimi 30 giorni} notLinked{Mai entrati con Authelia} sessions{Sessioni aperte} rainAlerts{Avvisi di pioggia} lastRates{Cambi più recenti} serviceUser{Utente di servizio} serviceUserAdmin{Utente di servizio amministratore} interval{Intervallo} lastRun{Ultimo giro} lastSuccess{Ultimo giro riuscito} alertsSent{Avvisi inviati nell’ultimo giro} tripsChecked{Viaggi controllati} ratesDays{Giorni di cambi scaricati} failures{Non riusciti} queue{Viaggi in coda} other{{key}}}'**
   String statusFact(String key);
+
+  /// No description provided for @accountDataLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'I tuoi dati'**
+  String get accountDataLabel;
+
+  /// No description provided for @accountExportButton.
+  ///
+  /// In it, this message translates to:
+  /// **'Esporta i miei dati'**
+  String get accountExportButton;
+
+  /// No description provided for @accountExportTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Esporta i miei dati'**
+  String get accountExportTitle;
+
+  /// No description provided for @accountExportBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Un archivio ZIP con il profilo, i luoghi salvati, le liste modello, le notifiche e i viaggi a cui partecipi (giornate, tappe, spese, liste, diario), in file JSON leggibili. Ci sono anche gli scontrini, i documenti e le foto originali che hai caricato tu. Con molte foto l\'archivio è grande e lo scaricamento può durare qualche minuto.'**
+  String get accountExportBody;
+
+  /// No description provided for @accountExportDownload.
+  ///
+  /// In it, this message translates to:
+  /// **'Scarica'**
+  String get accountExportDownload;
+
+  /// No description provided for @accountDeleteButton.
+  ///
+  /// In it, this message translates to:
+  /// **'Elimina l\'account'**
+  String get accountDeleteButton;
+
+  /// No description provided for @accountDeleteTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Eliminare l\'account?'**
+  String get accountDeleteTitle;
+
+  /// No description provided for @accountDeleteTitleOf.
+  ///
+  /// In it, this message translates to:
+  /// **'Eliminare l\'account di {name}?'**
+  String accountDeleteTitleOf(String name);
+
+  /// No description provided for @accountDeleteIntroSelf.
+  ///
+  /// In it, this message translates to:
+  /// **'L\'eliminazione non si può annullare. Se ti servono, prima esporta i tuoi dati.'**
+  String get accountDeleteIntroSelf;
+
+  /// No description provided for @accountDeleteIntroAdmin.
+  ///
+  /// In it, this message translates to:
+  /// **'Account {email}. L\'eliminazione non si può annullare: se servono, {name} può prima esportare i suoi dati dalla pagina Account.'**
+  String accountDeleteIntroAdmin(String name, String email);
+
+  /// No description provided for @accountDeleteTripsDeleted.
+  ///
+  /// In it, this message translates to:
+  /// **'Viaggi eliminati (non ci sono altri partecipanti)'**
+  String get accountDeleteTripsDeleted;
+
+  /// No description provided for @accountDeleteTripsHandOver.
+  ///
+  /// In it, this message translates to:
+  /// **'Viaggi che passano a un altro proprietario'**
+  String get accountDeleteTripsHandOver;
+
+  /// No description provided for @accountDeleteNewOwner.
+  ///
+  /// In it, this message translates to:
+  /// **'a {name}'**
+  String accountDeleteNewOwner(String name);
+
+  /// No description provided for @accountDeleteTripsLeft.
+  ///
+  /// In it, this message translates to:
+  /// **'Viaggi condivisi da lasciare'**
+  String get accountDeleteTripsLeft;
+
+  /// No description provided for @accountDeleteSharedData.
+  ///
+  /// In it, this message translates to:
+  /// **'Nei viaggi condivisi spese, documenti, liste e proposte restano al gruppo, con il nome “Account eliminato”. Diario e voti alle tappe si eliminano.'**
+  String get accountDeleteSharedData;
+
+  /// No description provided for @accountDeleteBalances.
+  ///
+  /// In it, this message translates to:
+  /// **'Saldi ancora aperti: dopo non si potranno più segnare come pagati'**
+  String get accountDeleteBalances;
+
+  /// No description provided for @accountDeletePhotos.
+  ///
+  /// In it, this message translates to:
+  /// **'Elimina anche {count, plural, =1{la foto caricata} other{le {count} foto caricate}} nei viaggi condivisi'**
+  String accountDeletePhotos(int count);
+
+  /// No description provided for @accountDeletePhotosKept.
+  ///
+  /// In it, this message translates to:
+  /// **'Se non le elimini restano nell\'album del viaggio, senza il nome di chi le ha caricate.'**
+  String get accountDeletePhotosKept;
+
+  /// No description provided for @accountDeletePhotosTrash.
+  ///
+  /// In it, this message translates to:
+  /// **'Vanno nel cestino di Immich, che si svuota da solo dopo qualche giorno.'**
+  String get accountDeletePhotosTrash;
+
+  /// No description provided for @accountDeleteAlsoTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Si eliminano anche'**
+  String get accountDeleteAlsoTitle;
+
+  /// No description provided for @accountDeleteAlso.
+  ///
+  /// In it, this message translates to:
+  /// **'{places, plural, =0{Liste modello} =1{Il luogo salvato, le liste modello} other{I {places} luoghi salvati, le liste modello}}, le notifiche e le sessioni aperte su tutti i dispositivi.'**
+  String accountDeleteAlso(int places);
+
+  /// No description provided for @accountDeleteLldapSelf.
+  ///
+  /// In it, this message translates to:
+  /// **'L\'utente di Authelia non si elimina: entrando di nuovo troveresti un account vuoto. Per togliere anche l\'accesso chiedi all\'amministratore.'**
+  String get accountDeleteLldapSelf;
+
+  /// No description provided for @accountDeleteLldapAdmin.
+  ///
+  /// In it, this message translates to:
+  /// **'L\'utente in lldap resta: per togliere anche l\'accesso toglilo dal gruppo {group} (Gestisci utenti), altrimenti entrando di nuovo troverà un account vuoto.'**
+  String accountDeleteLldapAdmin(String group);
+
+  /// No description provided for @accountDeleteConfirm.
+  ///
+  /// In it, this message translates to:
+  /// **'Per confermare scrivi “{name}”'**
+  String accountDeleteConfirm(String name);
+
+  /// No description provided for @accountDeleteOffline.
+  ///
+  /// In it, this message translates to:
+  /// **'Per eliminare l\'account serve la connessione.'**
+  String get accountDeleteOffline;
+
+  /// No description provided for @accountDeleted.
+  ///
+  /// In it, this message translates to:
+  /// **'Account di {name} eliminato.'**
+  String accountDeleted(String name);
+
+  /// No description provided for @accountDeletedName.
+  ///
+  /// In it, this message translates to:
+  /// **'Account eliminato'**
+  String get accountDeletedName;
 }
 
 class _AppLocalizationsDelegate

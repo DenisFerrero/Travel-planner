@@ -4187,4 +4187,124 @@ class AppLocalizationsEs extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String get accountDataLabel => 'Tus datos';
+
+  @override
+  String get accountExportButton => 'Exportar mis datos';
+
+  @override
+  String get accountExportTitle => 'Exportar mis datos';
+
+  @override
+  String get accountExportBody =>
+      'Un archivo ZIP con tu perfil, los lugares guardados, las listas modelo, las notificaciones y los viajes en los que participas (días, paradas, gastos, listas, diario), en archivos JSON legibles. También incluye los tickets, documentos y fotos originales que subiste. Con muchas fotos el archivo es grande y la descarga puede tardar unos minutos.';
+
+  @override
+  String get accountExportDownload => 'Descargar';
+
+  @override
+  String get accountDeleteButton => 'Eliminar la cuenta';
+
+  @override
+  String get accountDeleteTitle => '¿Eliminar la cuenta?';
+
+  @override
+  String accountDeleteTitleOf(String name) {
+    return '¿Eliminar la cuenta de $name?';
+  }
+
+  @override
+  String get accountDeleteIntroSelf =>
+      'La eliminación no se puede deshacer. Si los necesitas, exporta antes tus datos.';
+
+  @override
+  String accountDeleteIntroAdmin(String name, String email) {
+    return 'Cuenta $email. La eliminación no se puede deshacer: si hace falta, $name puede exportar antes sus datos desde la página Cuenta.';
+  }
+
+  @override
+  String get accountDeleteTripsDeleted =>
+      'Viajes eliminados (no hay otros participantes)';
+
+  @override
+  String get accountDeleteTripsHandOver =>
+      'Viajes que pasan a otro propietario';
+
+  @override
+  String accountDeleteNewOwner(String name) {
+    return 'a $name';
+  }
+
+  @override
+  String get accountDeleteTripsLeft => 'Viajes compartidos que se dejan';
+
+  @override
+  String get accountDeleteSharedData =>
+      'En los viajes compartidos los gastos, documentos, listas y propuestas se quedan con el grupo, con el nombre «Cuenta eliminada». El diario y las valoraciones de las paradas se eliminan.';
+
+  @override
+  String get accountDeleteBalances =>
+      'Saldos aún abiertos: después ya no se podrán marcar como pagados';
+
+  @override
+  String accountDeletePhotos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'las $count fotos subidas',
+      one: 'la foto subida',
+    );
+    return 'Eliminar también $_temp0 a los viajes compartidos';
+  }
+
+  @override
+  String get accountDeletePhotosKept =>
+      'Si no las eliminas se quedan en el álbum del viaje, sin el nombre de quien las subió.';
+
+  @override
+  String get accountDeletePhotosTrash =>
+      'Van a la papelera de Immich, que se vacía sola después de unos días.';
+
+  @override
+  String get accountDeleteAlsoTitle => 'También se eliminan';
+
+  @override
+  String accountDeleteAlso(int places) {
+    String _temp0 = intl.Intl.pluralLogic(
+      places,
+      locale: localeName,
+      other: 'Los $places lugares guardados, las listas modelo',
+      one: 'El lugar guardado, las listas modelo',
+      zero: 'Las listas modelo',
+    );
+    return '$_temp0, las notificaciones y las sesiones abiertas en todos los dispositivos.';
+  }
+
+  @override
+  String get accountDeleteLldapSelf =>
+      'El usuario de Authelia no se elimina: al volver a entrar encontrarías una cuenta vacía. Para quitar también el acceso, pídeselo al administrador.';
+
+  @override
+  String accountDeleteLldapAdmin(String group) {
+    return 'El usuario sigue en lldap: para quitar también el acceso, sácalo del grupo $group (Gestionar usuarios); si no, al volver a entrar encontrará una cuenta vacía.';
+  }
+
+  @override
+  String accountDeleteConfirm(String name) {
+    return 'Para confirmar escribe «$name»';
+  }
+
+  @override
+  String get accountDeleteOffline =>
+      'Para eliminar la cuenta hace falta conexión.';
+
+  @override
+  String accountDeleted(String name) {
+    return 'Cuenta de $name eliminada.';
+  }
+
+  @override
+  String get accountDeletedName => 'Cuenta eliminada';
 }

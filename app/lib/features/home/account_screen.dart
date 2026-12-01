@@ -11,6 +11,7 @@ import '../auth/application/auth_controller.dart';
 import '../notifications/application/device_notifications.dart';
 import '../notifications/presentation/device_notifications_section.dart';
 import '../trips/presentation/checklist_templates_view.dart';
+import 'account_deletion_dialog.dart';
 import 'calendar_feed_dialog.dart';
 
 class AccountScreen extends ConsumerWidget {
@@ -38,6 +39,11 @@ class AccountScreen extends ConsumerWidget {
       if (confirmed != true) return;
     }
     await ref.read(authControllerProvider.notifier).logout();
+  }
+
+  /// Eliminato l'account si esce, cancellando i dati sul dispositivo come con "Esci".
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    if (await showAccountDeletionDialog(context)) await ref.read(authControllerProvider.notifier).logout();
   }
 
   @override
@@ -179,6 +185,34 @@ class AccountScreen extends ConsumerWidget {
                   ),
                 ),
                 if (ref.watch(deviceNotificationsSupportedProvider)) ...[const Divider(), const DeviceNotificationsSection()],
+                const Divider(),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 16,
+                    runSpacing: 8,
+                    children: [
+                      SizedBox(
+                        width: 110,
+                        child: Text(l10n.accountDataLabel, style: textTheme.bodyLarge?.copyWith(color: AppColors.muted)),
+                      ),
+                      OutlinedButton.icon(
+                        key: const Key('account-export'),
+                        onPressed: () => showAccountExportDialog(context, ref),
+                        icon: const Icon(Icons.download_outlined, size: 18),
+                        label: Text(l10n.accountExportButton),
+                      ),
+                      OutlinedButton.icon(
+                        key: const Key('account-delete'),
+                        style: OutlinedButton.styleFrom(foregroundColor: AppColors.error),
+                        onPressed: () => _delete(context, ref),
+                        icon: const Icon(Icons.person_remove_outlined, size: 18),
+                        label: Text(l10n.accountDeleteButton),
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 32),
                 OutlinedButton.icon(onPressed: () => _logout(context, ref), icon: const Icon(Icons.logout), label: Text(l10n.accountLogout)),
               ],
