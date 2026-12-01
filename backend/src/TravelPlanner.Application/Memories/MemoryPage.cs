@@ -72,8 +72,9 @@ public static class MemoryPage
 
         body.Append($"<section><h2>{E(t.Program)}</h2>");
         var transfers = trip.Transfers.ToDictionary(x => x.Id);
+        var memories = settings.IncludeDiary ? new DayMemories(trip) : null;
         foreach (var (day, index) in days.Select((d, i) => (d, i)))
-            Day(body, day, index, settings, photosByDay.GetValueOrDefault(day.Id), transfers, t);
+            Day(body, day, index, settings, photosByDay.GetValueOrDefault(day.Id), transfers, memories, t);
         body.Append("</section>");
 
         if (settings.IncludePhotos && photos?.Where(p => p.DayId is null).ToList() is { Count: > 0 } other)
@@ -105,7 +106,7 @@ public static class MemoryPage
     /// posti e note restano nell'app.
     /// </summary>
     private static void Day(StringBuilder body, TripDayDto day, int index, TripMemory settings, List<PhotoDto>? photos,
-        Dictionary<Guid, TransferDto> transfers, MemoryTexts t)
+        Dictionary<Guid, TransferDto> transfers, DayMemories? memories, MemoryTexts t)
     {
         var color = DayColors[index % DayColors.Length];
         body.Append($"<article class=\"day\" style=\"--day:{color}\">");
@@ -135,6 +136,8 @@ public static class MemoryPage
                     body.Append($"<span class=\"address\">{E(stop.Address)}</span>");
                 if (settings.IncludeNotes && !string.IsNullOrWhiteSpace(stop.Notes))
                     body.Append($"<span class=\"notes\">{E(stop.Notes.Trim())}</span>");
+                if (memories is not null)
+                    StopMemories(body, stop, memories, t);
                 body.Append("</div></li>");
             }
             body.Append("</ol>");
@@ -142,9 +145,49 @@ public static class MemoryPage
         foreach (var x in dayTransfers.Where(x => !x.Arrival))
             body.Append($"<p class=\"transfer\">{E(t.Export.Route(transfers[x.TransferId]))} · {E(t.Export.Schedule(transfers[x.TransferId]))}</p>");
 
+        if (memories?.Diary[day.Id].ToList() is { Count: > 0 } entries)
+        {
+            body.Append($"<div class=\"diary\"><p class=\"diary-title\">{E(t.Diary)}</p>");
+            foreach (var entry in entries)
+                body.Append($"<p class=\"entry\">{E(entry.Text)}<span class=\"by\">{E(FirstName(entry.Author.DisplayName))}, {E(memories.Clock(entry.CreatedAt))}</span></p>");
+            body.Append("</div>");
+        }
+
         if (photos is { Count: > 0 })
             Photos(body, photos, t);
         body.Append("</article>");
+    }
+
+    /// <summary>Spunta "ci siamo stati", media dei voti e frasi (con il nome di battesimo) sotto la tappa.</summary>
+    private static void StopMemories(StringBuilder body, StopDto stop, DayMemories memories, MemoryTexts t)
+    {
+        var reviews = memories.Reviews[stop.Id].ToList();
+        if (t.Export.Memories(stop, [.. reviews.Select(r => r.Rating)]) is not { } summary)
+            return;
+        var stars = reviews.Count == 0 ? "" : $"<span class=\"stars\" aria-hidden=\"true\">{Stars(reviews.Average(r => r.Rating))}</span> ";
+        var check = stop.Visit is null ? "" : "<span class=\"check\" aria-hidden=\"true\">✓</span> ";
+        body.Append($"<span class=\"memories\">{check}{stars}{E(summary)}</span>");
+        foreach (var review in reviews.Where(r => r.Comment is not null))
+            body.Append($"<span class=\"comment\">“{E(review.Comment)}”<span class=\"by\"> – {E(FirstName(review.User.DisplayName))}</span></span>");
+    }
+
+    /// <summary>Stelle piene e vuote, arrotondate alla stella più vicina: es. "★★★★☆".</summary>
+    private static string Stars(double average)
+    {
+        var full = (int)Math.Round(average, MidpointRounding.AwayFromZero);
+        return new string('★', full) + new string('☆', 5 - full);
+    }
+
+    /// <summary>Voti e diario del viaggio raggruppati per tappa e giornata, con l'ora delle voci nel fuso del viaggio.</summary>
+    private sealed class DayMemories(TripDto trip)
+    {
+        private readonly TimeZoneInfo? _zone = TimeZoneInfo.TryFindSystemTimeZoneById(trip.TimeZone, out var zone) ? zone : null;
+
+        public ILookup<Guid, StopReviewDto> Reviews { get; } = (trip.Reviews ?? []).ToLookup(r => r.StopId);
+
+        public ILookup<Guid, DiaryEntryDto> Diary { get; } = (trip.Diary ?? []).OrderBy(e => e.CreatedAt).ToLookup(e => e.DayId);
+
+        public string Clock(DateTimeOffset at) => (_zone is null ? at : TimeZoneInfo.ConvertTime(at, _zone)).ToString("HH:mm", CultureInfo.InvariantCulture);
     }
 
     private static void Photos(StringBuilder body, List<PhotoDto> photos, MemoryTexts t)
@@ -275,6 +318,15 @@ public static class MemoryPage
             .day-label { margin: 0; color: {{Teal}}; font-weight: 600; display: flex; align-items: center; gap: 8px; }
             .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--day); flex: none; }
             .notes { display: block; color: {{Muted}}; white-space: pre-line; margin: 4px 0 0; }
+            .memories { display: block; color: {{Muted}}; font-size: 14px; margin-top: 2px; }
+            .memories .check { color: {{Teal}}; font-weight: 700; }
+            .memories .stars { color: {{Trail}}; letter-spacing: 1px; }
+            .comment { display: block; font-size: 14px; font-style: italic; margin-top: 2px; }
+            .by { font-style: normal; color: {{Muted}}; }
+            .diary { margin-top: 12px; padding-top: 8px; border-top: 1px dashed {{Contour}}; }
+            .diary-title { margin: 0 0 4px; font-weight: 600; color: {{Teal}}; }
+            .entry { margin: 6px 0 0; white-space: pre-line; }
+            .entry .by { display: block; font-size: 13px; }
             .stops { list-style: none; margin: 8px 0 0; padding: 0; }
             .stop { display: grid; grid-template-columns: 56px 26px 1fr; gap: 10px; align-items: start; padding: 8px 0; }
             .time { font-weight: 600; font-variant-numeric: tabular-nums; padding-top: 2px; }

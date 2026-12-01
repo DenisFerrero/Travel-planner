@@ -471,6 +471,38 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 - [ ] **C-329 Offline.** In modalità aereo toccare Importa luoghi. Atteso: "Serve la connessione…", il selettore
   dei file non si apre.
 
+## 34. Diario e ci siamo stati 👥
+
+Servono due persone nello stesso viaggio: Giulia (modifica) e Marco (sola lettura), su due dispositivi.
+
+- [ ] **C-330 Ci siamo stati.** Giulia apre "Voti e commenti" di una tappa e attiva "Ci siamo stati". Atteso: sul
+  dispositivo di Marco la tappa mostra "Ci siamo stati" senza ricaricare; nella scheda di Marco non c'è
+  l'interruttore, solo la spunta.
+- [ ] **C-331 Da Oggi.** Durante il viaggio, in Oggi, Giulia tocca "Ci siamo stati" sulla tappa in cui si trova.
+  Atteso: il pulsante diventa "Togli “ci siamo stati”"; nel programma la tappa è spuntata. Marco non vede il
+  pulsante ma può aprire "Voti e commenti".
+- [ ] **C-332 Voti di più persone.** Giulia dà 5 stelle con una frase, Marco 4 senza frase. Atteso: entrambi
+  vedono i due voti con il nome e la media "4,5 su 5 · 2 voti"; nella riga della tappa "4,5 (2)".
+- [ ] **C-333 Voto cambiato e tolto.** Marco cambia il suo voto in 2 e poi lo toglie. Atteso: la media segue
+  (3,5, poi 5,0 con 1 voto); Giulia non può cambiare né togliere il voto di Marco.
+- [ ] **C-334 Diario.** Entrambi scrivono una voce nel diario della stessa giornata. Atteso: le voci sono in ordine
+  di ora con nome di battesimo e ora; ognuno ha il menu (Modifica, Elimina) solo sulle proprie; una voce modificata
+  dice "modificata".
+- [ ] **C-335 Notifica del diario.** Marco scrive tre voci mentre Giulia non ha il viaggio aperto. Atteso: una sola
+  notifica "Marco ha scritto 3 voci nel diario" (anche sul telefono Android, entro il controllo periodico) che apre
+  il programma.
+- [ ] **C-336 Offline.** In modalità aereo Marco vota una tappa e scrive una voce nel diario; Giulia intanto
+  segna "Ci siamo stati". Atteso: le modifiche di Marco compaiono subito sul suo telefono e arrivano al ritorno
+  della rete senza doppioni; nessun conflitto segnalato.
+- [ ] **C-337 Luoghi.** Giulia ha il Colosseo tra i luoghi salvati e la tappa è votata. Atteso: in Luoghi e in
+  "Aggiungi tappa" il Colosseo mostra la media e "Ci siete stati: <mese anno>, <viaggio>". Una persona che non
+  partecipa al viaggio, con lo stesso luogo salvato, non vede né voti né viaggio.
+- [ ] **C-338 Pagina ricordo.** Creare la pagina ricordo senza "Diario e voti", poi attivarlo. Atteso: prima niente
+  spunte, voti né diario; dopo, spunte, stelle e media, frasi con il nome di battesimo e il diario sotto ogni
+  giornata con nome e ora nel fuso del viaggio. Mai cognomi né email.
+- [ ] **C-339 PDF e copia.** Esportare il PDF del programma e duplicare il viaggio. Atteso: nel PDF le tappe segnate
+  riportano "Ci siamo stati – 4,5 su 5 (2 voti)" in piccolo; la copia del viaggio non ha spunte, voti né diario.
+
 ---
 
 ## Esiti

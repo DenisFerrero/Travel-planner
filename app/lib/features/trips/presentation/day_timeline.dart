@@ -11,6 +11,7 @@ import '../data/trips_repository.dart';
 import '../data/weather_models.dart';
 import 'add_stop_sheet.dart';
 import 'copy_dialogs.dart';
+import 'diary_widgets.dart';
 import 'leg_widgets.dart';
 import 'lodgings_sheet.dart';
 import 'optimize_sheet.dart';
@@ -47,6 +48,8 @@ class DayTimeline extends ConsumerWidget {
         if (context.mounted) showMessage(context, error ?? l10n.stopRemoved(stop.name));
       case _StopAction.navigate:
         await navigateTo(context, ref, stop);
+      case _StopAction.memories:
+        await showStopMemoriesSheet(context, trip.id, stop.id);
     }
   }
 
@@ -130,6 +133,7 @@ class DayTimeline extends ConsumerWidget {
               ?departures,
             ],
           );
+    final diary = DayDiary(trip: trip, day: day);
     final addButton = canEdit
         ? Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -171,6 +175,7 @@ class DayTimeline extends ConsumerWidget {
                       )
                     : null,
               ),
+              diary,
             ],
           ),
         ),
@@ -189,7 +194,7 @@ class DayTimeline extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [header, if (startRow != null) ...[const SizedBox(height: 16), startRow]]),
           ),
-          footer: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [?endRows, addButton]),
+          footer: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [?endRows, addButton, diary]),
           itemCount: day.stops.length,
           onReorderItem: (oldIndex, newIndex) => _run(context, ref, (c) => c.reorderStop(day, oldIndex, newIndex)),
           itemBuilder: (context, index) {
@@ -197,6 +202,7 @@ class DayTimeline extends ConsumerWidget {
             return _StopRow(
               key: ValueKey(stop.id),
               stop: stop,
+              memories: stopMemoriesChips(trip, stop),
               index: index,
               // Con partenza e arrivo la linea del percorso continua oltre la prima e l'ultima tappa.
               isFirst: index == 0 && start == null,
@@ -540,12 +546,13 @@ class _TransferRow extends StatelessWidget {
   }
 }
 
-enum _StopAction { navigate, edit, move, remove }
+enum _StopAction { navigate, memories, edit, move, remove }
 
 class _StopRow extends StatelessWidget {
   const _StopRow({
     super.key,
     required this.stop,
+    required this.memories,
     required this.index,
     required this.isFirst,
     required this.isLast,
@@ -557,6 +564,9 @@ class _StopRow extends StatelessWidget {
   });
 
   final TripStop stop;
+
+  /// "Ci siamo stati" e media dei voti.
+  final List<Widget> memories;
   final int index;
   final bool isFirst;
   final bool isLast;
@@ -639,6 +649,7 @@ class _StopRow extends StatelessWidget {
                           InfoChip(icon: stop.category.icon, label: stop.category.label),
                           InfoChip(icon: Icons.hourglass_empty, label: Fmt.duration(stop.durationMinutes)),
                           if (stop.fixedTime != null) InfoChip(icon: Icons.push_pin_outlined, label: l10n.stopAt(stop.fixedTime!), color: AppColors.water),
+                          ...memories,
                         ],
                       ),
                       if (stop.opening case final opening? when opening.isProblem) ...[
@@ -680,6 +691,7 @@ class _StopRow extends StatelessWidget {
                     onSelected: onAction,
                     itemBuilder: (_) => [
                       PopupMenuItem(value: _StopAction.navigate, child: Text(l10n.todayNavigate)),
+                      PopupMenuItem(value: _StopAction.memories, child: Text(l10n.stopReviews)),
                       if (canEdit) ...[
                         PopupMenuItem(value: _StopAction.edit, child: Text(l10n.stopEdit)),
                         PopupMenuItem(value: _StopAction.move, child: Text(l10n.stopMove)),

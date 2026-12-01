@@ -585,6 +585,54 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.ToTable("checklist_items", (string)null);
                 });
 
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.DiaryEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("DayId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("day_id");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("text");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trip_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_diary_entries");
+
+                    b.HasIndex("DayId")
+                        .HasDatabaseName("ix_diary_entries_day_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_diary_entries_user_id");
+
+                    b.HasIndex("TripId", "DayId", "CreatedAt")
+                        .HasDatabaseName("ix_diary_entries_trip_id_day_id_created_at");
+
+                    b.ToTable("diary_entries", (string)null);
+                });
+
             modelBuilder.Entity("TravelPlanner.Domain.Trips.Expense", b =>
                 {
                     b.Property<Guid>("Id")
@@ -962,16 +1010,66 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnName("via")
                         .HasDefaultValueSql("'[]'::jsonb");
 
+                    b.Property<DateTimeOffset?>("VisitedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("visited_at");
+
+                    b.Property<Guid?>("VisitedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("visited_by_user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_stops");
 
                     b.HasIndex("PlaceId")
                         .HasDatabaseName("ix_stops_place_id");
 
+                    b.HasIndex("VisitedByUserId")
+                        .HasDatabaseName("ix_stops_visited_by_user_id");
+
                     b.HasIndex("DayId", "SortOrder")
                         .HasDatabaseName("ix_stops_day_id_sort_order");
 
                     b.ToTable("stops", (string)null);
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.StopReview", b =>
+                {
+                    b.Property<Guid>("StopId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("stop_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(280)
+                        .HasColumnType("character varying(280)")
+                        .HasColumnName("comment");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("integer")
+                        .HasColumnName("rating");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trip_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("StopId", "UserId")
+                        .HasName("pk_stop_reviews");
+
+                    b.HasIndex("TripId")
+                        .HasDatabaseName("ix_stop_reviews_trip_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_stop_reviews_user_id");
+
+                    b.ToTable("stop_reviews", (string)null);
                 });
 
             modelBuilder.Entity("TravelPlanner.Domain.Trips.Transfer", b =>
@@ -1328,6 +1426,10 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_at");
 
+                    b.Property<bool>("IncludeDiary")
+                        .HasColumnType("boolean")
+                        .HasColumnName("include_diary");
+
                     b.Property<bool>("IncludeExpenses")
                         .HasColumnType("boolean")
                         .HasColumnName("include_expenses");
@@ -1616,6 +1718,30 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_checklist_items_trips_trip_id");
                 });
 
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.DiaryEntry", b =>
+                {
+                    b.HasOne("TravelPlanner.Domain.Trips.TripDay", null)
+                        .WithMany()
+                        .HasForeignKey("DayId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_diary_entries_trip_days_day_id");
+
+                    b.HasOne("TravelPlanner.Domain.Trips.Trip", null)
+                        .WithMany("Diary")
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_diary_entries_trips_trip_id");
+
+                    b.HasOne("TravelPlanner.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_diary_entries_users_user_id");
+                });
+
             modelBuilder.Entity("TravelPlanner.Domain.Trips.Expense", b =>
                 {
                     b.HasOne("TravelPlanner.Domain.Users.User", null)
@@ -1736,6 +1862,36 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasForeignKey("PlaceId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_stops_places_place_id");
+
+                    b.HasOne("TravelPlanner.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("VisitedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_stops_users_visited_by_user_id");
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.StopReview", b =>
+                {
+                    b.HasOne("TravelPlanner.Domain.Trips.Stop", null)
+                        .WithMany()
+                        .HasForeignKey("StopId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_stop_reviews_stops_stop_id");
+
+                    b.HasOne("TravelPlanner.Domain.Trips.Trip", null)
+                        .WithMany("Reviews")
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_stop_reviews_trips_trip_id");
+
+                    b.HasOne("TravelPlanner.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_stop_reviews_users_user_id");
                 });
 
             modelBuilder.Entity("TravelPlanner.Domain.Trips.Transfer", b =>
@@ -1851,6 +2007,8 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Days");
 
+                    b.Navigation("Diary");
+
                     b.Navigation("Expenses");
 
                     b.Navigation("Lodgings");
@@ -1858,6 +2016,8 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.Navigation("Members");
 
                     b.Navigation("Proposals");
+
+                    b.Navigation("Reviews");
 
                     b.Navigation("Transfers");
                 });

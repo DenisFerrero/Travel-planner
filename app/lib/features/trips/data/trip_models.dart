@@ -4,11 +4,13 @@ import '../../../core/l10n.dart';
 import '../../places/data/place_models.dart';
 import 'budget_models.dart';
 import 'checklist_models.dart';
+import 'diary_models.dart';
 import 'proposal_models.dart';
 import 'transfer_models.dart';
 
 export 'budget_models.dart';
 export 'checklist_models.dart';
+export 'diary_models.dart';
 export 'proposal_models.dart';
 export 'transfer_models.dart';
 
@@ -121,6 +123,8 @@ class Trip {
     this.budget,
     this.proposals = const [],
     this.transfers = const [],
+    this.reviews = const [],
+    this.diary = const [],
     this.description,
   });
 
@@ -156,6 +160,20 @@ class Trip {
   /// Voli, treni, traghetti e bus, in ordine di partenza.
   final List<Transfer> transfers;
 
+  /// Voti personali alle tappe.
+  final List<StopReview> reviews;
+
+  /// Voci del diario delle giornate, dalla più vecchia.
+  final List<DiaryEntry> diary;
+
+  /// Voti di una tappa, dal più vecchio.
+  List<StopReview> reviewsOf(String stopId) => [for (final r in reviews) if (r.stopId == stopId) r];
+
+  RatingSummary? ratingOf(String stopId) => RatingSummary.of([for (final r in reviews) if (r.stopId == stopId) r.rating]);
+
+  /// Diario di una giornata, dalla voce più vecchia.
+  List<DiaryEntry> diaryOf(String dayId) => [for (final e in diary) if (e.dayId == dayId) e]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+
   Transfer? transfer(String? id) => id == null ? null : transfers.where((t) => t.id == id).firstOrNull;
 
   /// Voci di una lista, nell'ordine scelto.
@@ -184,6 +202,8 @@ class Trip {
         budget: json['budget'] == null ? null : TripBudget.fromJson(json['budget'] as Map<String, dynamic>),
         proposals: [for (final p in json['proposals'] as List? ?? const []) Proposal.fromJson(p as Map<String, dynamic>)],
         transfers: [for (final t in json['transfers'] as List? ?? const []) Transfer.fromJson(t as Map<String, dynamic>)],
+        reviews: [for (final r in json['reviews'] as List? ?? const []) StopReview.fromJson(r as Map<String, dynamic>)],
+        diary: [for (final e in json['diary'] as List? ?? const []) DiaryEntry.fromJson(e as Map<String, dynamic>)],
       );
 }
 
@@ -473,6 +493,7 @@ class TripStop {
     this.notes,
     this.leg,
     this.opening,
+    this.visit,
   });
 
   final String id;
@@ -500,10 +521,13 @@ class TripStop {
   /// Confronto con gli orari di apertura, se noti.
   final OpeningInfo? opening;
 
+  /// "Ci siamo stati", se il gruppo l'ha segnato.
+  final StopVisit? visit;
+
   TripStop withoutLeg() => TripStop(
         id: id, dayId: dayId, placeId: placeId, name: name, latitude: latitude, longitude: longitude, address: address, category: category,
         openingHours: openingHours, durationMinutes: durationMinutes, fixedTime: fixedTime, notes: notes, arrivalMinute: arrivalMinute,
-        departureMinute: departureMinute, waitMinutes: waitMinutes, lateMinutes: lateMinutes, opening: opening,
+        departureMinute: departureMinute, waitMinutes: waitMinutes, lateMinutes: lateMinutes, opening: opening, visit: visit,
       );
 
   factory TripStop.fromJson(Map<String, dynamic> json) => TripStop(
@@ -525,6 +549,7 @@ class TripStop {
         lateMinutes: json['lateMinutes'] as int,
         leg: json['leg'] == null ? null : Leg.fromJson(json['leg'] as Map<String, dynamic>),
         opening: json['opening'] == null ? null : OpeningInfo.fromJson(json['opening'] as Map<String, dynamic>),
+        visit: json['visit'] == null ? null : StopVisit.fromJson(json['visit'] as Map<String, dynamic>),
       );
 }
 

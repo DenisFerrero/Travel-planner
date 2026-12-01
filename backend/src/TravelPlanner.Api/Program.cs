@@ -128,6 +128,7 @@ app.MapPlaceEndpoints();
 app.MapTripEndpoints();
 app.MapBudgetEndpoints();
 app.MapChecklistEndpoints();
+app.MapDiaryEndpoints();
 app.MapProposalEndpoints();
 app.MapExportEndpoints();
 app.MapWeatherEndpoints();

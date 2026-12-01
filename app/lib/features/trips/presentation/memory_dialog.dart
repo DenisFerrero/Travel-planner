@@ -194,6 +194,7 @@ class _MemoryDialogState extends ConsumerState<_MemoryDialog> {
         option(l10n.memoryParticipants, l10n.memoryParticipantsHint, _options.includeParticipants, (v) => _options.copyWith(includeParticipants: v)),
         option(l10n.memoryExpenses, l10n.memoryExpensesHint, _options.includeExpenses, (v) => _options.copyWith(includeExpenses: v)),
         option(l10n.memoryNotes, l10n.memoryNotesHint, _options.includeNotes, (v) => _options.copyWith(includeNotes: v)),
+        option(l10n.memoryDiary, l10n.memoryDiaryHint, _options.includeDiary, (v) => _options.copyWith(includeDiary: v)),
         const SizedBox(height: 8),
         Text(offline ? l10n.memoryOffline : l10n.memoryPrivacy, style: muted),
       ];

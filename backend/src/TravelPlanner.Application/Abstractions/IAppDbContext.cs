@@ -42,6 +42,10 @@ public interface IAppDbContext
     DbSet<Attachment> Attachments { get; }
 
     DbSet<ChecklistItem> ChecklistItems { get; }
+
+    DbSet<StopReview> StopReviews { get; }
+
+    DbSet<DiaryEntry> DiaryEntries { get; }
     DbSet<Proposal> Proposals { get; }
     DbSet<ProposalOption> ProposalOptions { get; }
 

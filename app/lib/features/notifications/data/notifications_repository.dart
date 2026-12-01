@@ -21,7 +21,8 @@ enum NotificationKind {
   budgetAlmostReached('BudgetAlmostReached'),
   budgetExceeded('BudgetExceeded'),
   proposalAdded('ProposalAdded'),
-  proposalClosed('ProposalClosed');
+  proposalClosed('ProposalClosed'),
+  diaryAdded('DiaryAdded');
 
   const NotificationKind(this.apiName);
 

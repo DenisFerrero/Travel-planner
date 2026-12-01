@@ -48,6 +48,10 @@ public static class PlaceEndpoints
         places.MapPost("/import", async (PlaceImportInput body, ClaimsPrincipal user, PlaceImportService service, CancellationToken ct) =>
             (await service.ImportAsync(user.GetUserId(), body, ct)).ToHttpResult());
 
+        // Voti e viaggi dei luoghi salvati (dalle tappe visitate o votate dei viaggi a cui si partecipa).
+        places.MapGet("/visits", async (ClaimsPrincipal user, PlaceVisitService service, CancellationToken ct) =>
+            Results.Ok(await service.ListAsync(user.GetUserId(), ct)));
+
         places.MapGet("/{id:guid}", async (Guid id, ClaimsPrincipal user, PlaceService service, CancellationToken ct) =>
             await service.GetAsync(user.GetUserId(), id, ct) is { } place ? Results.Ok(place) : Results.NotFound());
 

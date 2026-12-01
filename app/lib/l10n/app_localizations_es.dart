@@ -3343,4 +3343,164 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get stopVisited => 'Estuvimos aquí';
+
+  @override
+  String get stopVisitedUndo => 'Quitar “estuvimos aquí”';
+
+  @override
+  String get stopVisitedHint => 'La marca vale para todo el grupo.';
+
+  @override
+  String stopVisitedBy(String name, String when) {
+    return 'Marcado por $name, $when';
+  }
+
+  @override
+  String get stopVisitedViewer =>
+      'Quien edita el viaje marca las paradas en las que habéis estado.';
+
+  @override
+  String get stopReviews => 'Votos y comentarios';
+
+  @override
+  String get reviewYours => 'Tu voto';
+
+  @override
+  String reviewStars(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count estrellas',
+      one: '1 estrella',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewComment => 'Una frase (opcional)';
+
+  @override
+  String get reviewRemove => 'Quitar el voto';
+
+  @override
+  String get reviewGroup => 'Votos del grupo';
+
+  @override
+  String get reviewNone => 'Nadie ha votado esta parada todavía.';
+
+  @override
+  String get reviewErrRating => 'Elige de 1 a 5 estrellas.';
+
+  @override
+  String get reviewSaved => 'Voto guardado';
+
+  @override
+  String ratingSummary(String average, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count votos',
+      one: '1 voto',
+    );
+    return '$average de 5 · $_temp0';
+  }
+
+  @override
+  String get diaryTitle => 'Diario';
+
+  @override
+  String get diaryWrite => 'Escribir en el diario';
+
+  @override
+  String get diaryEmpty => 'Nada todavía: ¿qué tal fue?';
+
+  @override
+  String get diaryNew => 'Nueva entrada del diario';
+
+  @override
+  String get diaryEdit => 'Editar la entrada';
+
+  @override
+  String get diaryText => '¿Qué tal fue?';
+
+  @override
+  String get diaryDelete => 'Eliminar la entrada';
+
+  @override
+  String get diaryDeleted => 'Entrada del diario eliminada';
+
+  @override
+  String get diaryErrText => 'Escribe algo.';
+
+  @override
+  String get diaryEdited => 'editada';
+
+  @override
+  String get diaryEntryActions => 'Acciones de la entrada';
+
+  @override
+  String placeVisitedIn(String when, String trip) {
+    return 'Ya estuvisteis: $when, $trip';
+  }
+
+  @override
+  String placeVisitedMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: ' y otros $count viajes',
+      one: ' y otro viaje',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get memoryDiary => 'Diario y votos';
+
+  @override
+  String get memoryDiaryHint =>
+      '“Estuvimos aquí”, media de votos, frases con el nombre de pila y diario de los días';
+
+  @override
+  String notifDiaryAdded(String actor, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ha escrito $count entradas en el diario',
+      one: 'ha escrito en el diario',
+    );
+    return '$actor $_temp0';
+  }
+
+  @override
+  String offlineVisitStop(String name) {
+    return '“$name”: estuvimos aquí';
+  }
+
+  @override
+  String offlineUnvisitStop(String name) {
+    return '“$name”: marca quitada';
+  }
+
+  @override
+  String offlineReviewStop(String name) {
+    return 'Voto a “$name”';
+  }
+
+  @override
+  String offlineDeleteReview(String name) {
+    return 'Voto quitado de “$name”';
+  }
+
+  @override
+  String get offlineNewDiaryEntry => 'Nueva entrada del diario';
+
+  @override
+  String get offlineEditDiaryEntry => 'Entrada del diario editada';
+
+  @override
+  String get offlineDeleteDiaryEntry => 'Entrada del diario eliminada';
 }
