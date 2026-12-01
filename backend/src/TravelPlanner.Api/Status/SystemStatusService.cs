@@ -188,17 +188,25 @@ public class SystemStatusService(
             facts.Add(new("files", attachmentCount.ToString(CultureInfo.InvariantCulture), StatusFactKind.Count));
             facts.Add(new("filesSize", attachmentBytes.ToString(CultureInfo.InvariantCulture), StatusFactKind.Bytes));
         }
-        var (level, state) = DiskLevel(space);
+        var (level, state) = DiskLevel(space, Options);
         return new StatusItemDto("storage", StatusGroup.Server, level, state, facts);
     }
 
-    private (StatusLevel, string) DiskLevel(StorageSpace? space)
+    private const long GiB = 1024L * 1024 * 1024;
+
+    /// <summary>
+    /// Rosso sotto <see cref="StatusOptions.DiskErrorPercent"/> se restano anche meno di 10 GB (su un disco grande il 2%
+    /// sono ancora molti GB), o comunque sotto 1 GB; giallo sotto <see cref="StatusOptions.DiskWarningPercent"/> o 2 GB.
+    /// </summary>
+    public static (StatusLevel Level, string State) DiskLevel(StorageSpace? space, StatusOptions options)
     {
         if (space is null || space.TotalBytes <= 0)
             return (StatusLevel.Warning, StatusStates.SpaceUnknown);
         var percent = space.FreeBytes * 100.0 / space.TotalBytes;
-        return percent < Options.DiskErrorPercent ? (StatusLevel.Error, StatusStates.DiskCritical)
-            : percent < Options.DiskWarningPercent ? (StatusLevel.Warning, StatusStates.DiskLow)
+        if (space.FreeBytes < GiB || (percent < options.DiskErrorPercent && space.FreeBytes < 10 * GiB))
+            return (StatusLevel.Error, StatusStates.DiskCritical);
+        return percent < options.DiskWarningPercent || space.FreeBytes < 2 * GiB
+            ? (StatusLevel.Warning, StatusStates.DiskLow)
             : (StatusLevel.Ok, StatusStates.Working);
     }
 
