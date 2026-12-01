@@ -189,7 +189,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginInviteOnly =>
-      'Accounts are created by the administrator. If you don\'t have one, ask for an invite.';
+      'If you don\'t have an account yet, ask the administrator to create one.';
 
   @override
   String get loginErrorUnauthorized =>

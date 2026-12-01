@@ -361,7 +361,7 @@ abstract class AppLocalizations {
   /// No description provided for @loginInviteOnly.
   ///
   /// In it, this message translates to:
-  /// **'Gli account sono creati dall\'amministratore. Se non ne hai uno, chiedi un invito.'**
+  /// **'Se non hai ancora un account, chiedi all\'amministratore di crearlo.'**
   String get loginInviteOnly;
 
   /// No description provided for @loginErrorUnauthorized.
