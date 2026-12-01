@@ -37,7 +37,8 @@ pubblici. Il viaggio si modifica insieme in tempo reale e resta consultabile anc
 - **Spese e documenti** del viaggio, con i conti già pareggiati.
 - **Foto** del viaggio in un album [Immich](foto.md) condiviso, ordinate per giornata e tappa.
 - **Duplica** un viaggio o copia una giornata per usarli come modello.
-- **Meteo** delle giornate dei prossimi 16 giorni, con l'avviso per le tappe all'aperto.
+- **Meteo** delle giornate dei prossimi 16 giorni; **avviso pioggia** ora per ora sulle tappe all'aperto, con una
+  notifica al gruppo la sera prima e lo scambio con una giornata vicina senza pioggia.
 - **Esportazione** in PDF, calendario (.ics) e tracce GPX.
 - **Notifiche** nell'app sulle modifiche degli altri e sulle spese che ti riguardano.
 - **Italiano, inglese e spagnolo**, scelti dalla lingua del dispositivo o dall'account.

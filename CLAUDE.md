@@ -21,6 +21,10 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   facoltativa con `Nearby:OverpassUrl`; posizione del telefono letta una volta, con `geolocator`).
 - M36 "Accesso con Authelia" sul ramo `feature/m36-authelia` (nato da M35), da unire in `main`: OpenID Connect con
   Authelia e lldap, accesso con codice email rimosso. Vedi `docs/accesso.md`.
+- M38 "Avviso pioggia" sul ramo `feature/m38-pioggia` (nato da M36), da unire in `main`: previsione oraria sulle
+  tappe all'aperto (`Stop.Outdoor` o categoria), notifica `RainExpected` dal servizio in background
+  `RainAlertWorker` (una per giornata, tabella `rain_alerts`), scambio di due giornate (`POST .../days/{id}/swap`).
+  M37 è riservata alle foto (struttura delle cartelle), in attesa della scelta dell'utente.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
@@ -49,6 +53,8 @@ Scelte da rispettare:
 - Offline con **sembast** (JSON) e un intercettore Dio con cache e coda; i file grandi (mappe offline, foto in coda)
   stanno in file nella cartella privata dell'app, non in sembast.
 - Meteo da Open-Meteo chiamato **dall'API** (mai dall'app), facoltativo (`Weather:Enabled`): senza risposta le giornate restano senza previsione.
+  Gli avvisi di pioggia li decide il server (`RainAlertService`, spento nei test: lì si chiama il servizio con
+  l'orologio finto); l'app mostra i segni dalla risposta di `/weather` (`rain` null = previsione oraria assente).
 - Cambi delle valute dai file XML della **BCE**, chiamati **dall'API** e salvati in `exchange_rates`, facoltativi
   (`ExchangeRates:Enabled`): senza risposta nessun suggerimento, il cambio si scrive a mano.
 - Foto in **Immich** (facoltativo, `Photos:Enabled`): l'API crea un album per viaggio con un utente di servizio e lo
