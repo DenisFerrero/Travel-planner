@@ -3775,4 +3775,65 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return 'Lluvia prevista $when desde las $time: $_temp0';
   }
+
+  @override
+  String get calendarFeedTitle => 'Suscripción de calendario';
+
+  @override
+  String get calendarFeedButton => 'Suscripción de calendario';
+
+  @override
+  String get calendarFeedAccountLabel => 'Calendario';
+
+  @override
+  String get calendarFeedExportHint =>
+      'Todos tus viajes, actualizados solos cuando cambia el programa';
+
+  @override
+  String get calendarFeedIntro =>
+      'Un enlace personal para añadir una vez al calendario del móvil o del ordenador: tus viajes aparecen allí y se actualizan solos cuando cambia el programa.';
+
+  @override
+  String get calendarFeedCreate => 'Crear el enlace';
+
+  @override
+  String get calendarFeedGoogle => 'Añadir a Google Calendar';
+
+  @override
+  String get calendarFeedOpen => 'Abrir en el calendario';
+
+  @override
+  String get calendarFeedHowTitle => 'Cómo se añade';
+
+  @override
+  String get calendarFeedHowGoogle =>
+      'Google Calendar: desde el ordenador, Otros calendarios > + > Desde URL, y pega el enlace. Desde la app de Android no se puede añadir, pero luego el calendario aparece también allí. Google lo actualiza cada pocas horas.';
+
+  @override
+  String get calendarFeedHowApple =>
+      'Calendario de Apple: en el Mac Archivo > Nueva suscripción a calendario; en el iPhone Ajustes > Calendario > Cuentas > Añadir cuenta > Otra > Añadir calendario suscrito.';
+
+  @override
+  String get calendarFeedHowOther =>
+      'Outlook: Agregar calendario > Suscribirse desde la web. Thunderbird: Nuevo calendario > En la red, formato iCalendar.';
+
+  @override
+  String get calendarFeedPrivacy =>
+      'Quien tenga el enlace ve tus viajes sin iniciar sesión: guárdalo para ti y, si acaba en malas manos, crea un enlace nuevo. Deja de actualizarse si la cuenta se bloquea o si no entras en la app durante tres meses.';
+
+  @override
+  String get calendarFeedRegenerateConfirm =>
+      '¿Crear un enlace nuevo? El anterior deja de funcionar: tendrás que sustituirlo en cada calendario en el que lo añadiste.';
+
+  @override
+  String get calendarFeedRevokeConfirm =>
+      '¿Retirar el enlace? Los calendarios en los que lo añadiste dejarán de actualizarse.';
+
+  @override
+  String get calendarFeedOffline =>
+      'Para gestionar la suscripción de calendario hace falta conexión.';
+
+  @override
+  String get calendarFeedLoadFailed =>
+      'No se ha podido leer la suscripción de calendario.';
 }
