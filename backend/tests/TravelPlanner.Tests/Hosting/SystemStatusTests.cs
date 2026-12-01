@@ -259,6 +259,22 @@ public class SystemStatusTests(StatusApiFactory factory) : IClassFixture<StatusA
     }
 
     [Theory]
+    [InlineData(50, 100, StatusLevel.Ok, "working")]
+    [InlineData(8, 100, StatusLevel.Warning, "diskLow")]
+    [InlineData(2, 100, StatusLevel.Error, "diskCritical")]
+    // Disco grande quasi pieno: 2% ma 19 GB liberi, solo giallo.
+    [InlineData(19, 988, StatusLevel.Warning, "diskLow")]
+    [InlineData(1.5, 20, StatusLevel.Warning, "diskLow")]
+    [InlineData(0.5, 4, StatusLevel.Error, "diskCritical")]
+    public void Disk_LevelsByPercentAndGigabytes(double freeGb, double totalGb, StatusLevel level, string state)
+    {
+        const double gb = 1024L * 1024 * 1024;
+        var space = new TravelPlanner.Application.Abstractions.StorageSpace((long)(freeGb * gb), (long)(totalGb * gb));
+        Assert.Equal((level, state), SystemStatusService.DiskLevel(space, new StatusOptions()));
+        Assert.Equal((StatusLevel.Warning, StatusStates.SpaceUnknown), SystemStatusService.DiskLevel(null, new StatusOptions()));
+    }
+
+    [Theory]
     [InlineData("https://utente:password@foto.example:8443/api/?key=segreto#x", "https://foto.example:8443/api")]
     [InlineData("http://photon:2322/", "http://photon:2322")]
     [InlineData("non un indirizzo", "")]

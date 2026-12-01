@@ -207,3 +207,8 @@ Content-Type: application/json
   { "id": "0193a1b2-0000-7000-8000-000000000001", "kind": "Todo", "text": "Prenotare il rifugio", "dueDate": "2027-03-01" },
   { "id": "0193a1b2-0000-7000-8000-000000000002", "kind": "Packing", "text": "Scarponi" }
 ] }
+
+### ---------- Stato del sistema (M41, solo amministratori) ----------
+# Senza refresh si riusa il controllo degli ultimi 30 secondi.
+GET {{host}}/api/admin/status?refresh=true
+Authorization: Bearer {{login.response.body.accessToken}}

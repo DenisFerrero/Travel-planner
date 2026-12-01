@@ -11,6 +11,7 @@ using TravelPlanner.Api.Realtime;
 using TravelPlanner.Api.Status;
 using TravelPlanner.Application;
 using TravelPlanner.Application.Abstractions;
+using TravelPlanner.Application.Common;
 using TravelPlanner.Application.Realtime;
 using TravelPlanner.Infrastructure;
 using TravelPlanner.Infrastructure.Persistence;
@@ -104,6 +105,8 @@ builder.Services.AddHealthChecks()
     .AddCheck<RoutingHealthCheck>("routing");
 
 var app = builder.Build();
+// Subito, non al primo uso: il suo orario di avvio dice se un lavoro periodico è in ritardo o non è ancora partito.
+app.Services.GetRequiredService<BackgroundJobMonitor>();
 
 if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {
