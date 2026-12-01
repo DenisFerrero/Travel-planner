@@ -21,8 +21,9 @@ class Reminder {
   final String tripId;
 }
 
-/// Promemoria dei prossimi giorni: [leadMinutes] prima della partenza di ogni giornata con tappe e prima di
-/// mettersi in strada verso le tappe a orario fisso (orario fisso meno la durata della tratta). Gli orari sono
+/// Promemoria dei prossimi giorni: [leadMinutes] prima della partenza di ogni giornata con tappe, prima di
+/// mettersi in strada verso le tappe a orario fisso (orario fisso meno la durata della tratta) e prima dell'ora in
+/// cui essere alla partenza di uno spostamento (a tutti: chi non viaggia può ignorarlo). Gli orari sono
 /// quelli del fuso del viaggio, così un viaggio a Lisbona suona all'ora giusta anche con il telefono ancora
 /// sull'ora italiana. Solo nel futuro, entro [horizon], al massimo [max] (Android limita gli allarmi per app).
 List<Reminder> computeReminders(
@@ -42,7 +43,7 @@ List<Reminder> computeReminders(
       tz.TZDateTime at(int minuteOfDay) => tz.TZDateTime(location, day.date.year, day.date.month, day.date.day).add(Duration(minutes: minuteOfDay));
 
       // Con il ritardo del gruppo dalla prima tappa ("partiamo più tardi") anche la partenza si sposta.
-      final start = _minutes(day.startTime) + (day.delayIndex == 0 ? day.delay!.minutes : 0);
+      final start = day.startMinute + (day.delayIndex == 0 ? day.delay!.minutes : 0);
       final place = day.start?.name;
       reminders.add(
         Reminder(
@@ -74,6 +75,24 @@ List<Reminder> computeReminders(
           ),
         );
       }
+    }
+
+    // Spostamenti: per quando bisogna essere alla partenza (controlli e imbarco compresi), nel fuso di quel luogo.
+    for (final transfer in trip.transfers) {
+      final [hour, minute] = transfer.departureTime.split(':').map(int.parse).toList();
+      final d = transfer.departureDate;
+      final departure = tz.TZDateTime(_location(transfer.departureTimeZone), d.year, d.month, d.day, hour, minute);
+      final beThere = departure.subtract(Duration(minutes: transfer.checkInMinutes));
+      reminders.add(
+        Reminder(
+          id: notificationIdOf('reminder:transfer:${transfer.id}'),
+          at: beThere.subtract(Duration(minutes: leadMinutes)),
+          title: l10n.reminderTransferTitle(leadMinutes, transfer.from.name),
+          body: l10n.reminderTransferBody(transfer.title, transfer.departureTime),
+          payload: payload,
+          tripId: trip.id,
+        ),
+      );
     }
   }
   final upcoming = [

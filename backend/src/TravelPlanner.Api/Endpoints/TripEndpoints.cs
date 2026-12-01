@@ -46,6 +46,13 @@ public static class TripEndpoints
         trips.MapDelete("/{id:guid}/members/{userId:guid}", async (Guid id, Guid userId, ClaimsPrincipal user, TripMemberService service, CancellationToken ct) =>
             (await service.RemoveAsync(user.GetUserId(), id, userId, ct)).ToHttpResult(_ => Results.NoContent()));
 
+        trips.MapPost("/{id:guid}/transfers", async (Guid id, TransferInput body, ClaimsPrincipal user, TransferService service, CancellationToken ct) =>
+            (await service.CreateAsync(user.GetUserId(), id, body, ct)).ToHttpResult());
+        trips.MapPut("/{id:guid}/transfers/{transferId:guid}", async (Guid id, Guid transferId, TransferInput body, ClaimsPrincipal user, TransferService service, CancellationToken ct) =>
+            (await service.UpdateAsync(user.GetUserId(), id, transferId, body, ct)).ToHttpResult());
+        trips.MapDelete("/{id:guid}/transfers/{transferId:guid}", async (Guid id, Guid transferId, ClaimsPrincipal user, TransferService service, CancellationToken ct) =>
+            (await service.DeleteAsync(user.GetUserId(), id, transferId, ct)).ToHttpResult());
+
         trips.MapPost("/{id:guid}/lodgings", async (Guid id, LodgingInput body, ClaimsPrincipal user, LodgingService service, CancellationToken ct) =>
             (await service.CreateAsync(user.GetUserId(), id, body, ct)).ToHttpResult());
 

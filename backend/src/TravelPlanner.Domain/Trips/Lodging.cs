@@ -57,21 +57,26 @@ public record DayAnchor(AnchorKind Kind, Guid? LodgingId = null, string? Name = 
     public static readonly DayAnchor Auto = new(AnchorKind.Auto);
 }
 
-/// <summary>Punto di partenza o arrivo effettivo della giornata.</summary>
-public record ResolvedAnchor(string Name, double Latitude, double Longitude, Guid? LodgingId, bool Suggested);
+/// <summary>Punto di partenza o arrivo effettivo della giornata; <see cref="TransferId"/>: luogo di uno spostamento.</summary>
+public record ResolvedAnchor(string Name, double Latitude, double Longitude, Guid? LodgingId, bool Suggested, Guid? TransferId = null);
 
 public static class DayAnchors
 {
     /// <summary>
-    /// Partenza consigliata: l'alloggio della notte precedente; il primo giorno, quello della sera stessa
-    /// (si parte da lì dopo aver lasciato i bagagli).
+    /// Partenza consigliata: il luogo d'arrivo di uno spostamento della giornata (stazione, aeroporto); altrimenti
+    /// l'alloggio della notte precedente e, il primo giorno, quello della sera stessa (si parte da lì dopo aver
+    /// lasciato i bagagli).
     /// </summary>
-    public static ResolvedAnchor? Start(TripDay day, IReadOnlyList<Lodging> lodgings) =>
-        Resolve(day.StartAnchor, lodgings, () => Night(lodgings, day.Date.AddDays(-1)) ?? Night(lodgings, day.Date));
+    public static ResolvedAnchor? Start(TripDay day, IReadOnlyList<Lodging> lodgings, DayTransferPlan? transfers = null) =>
+        transfers?.StartsFromTransfer(day) == true && transfers.Inbound!.Transfer is var t
+            ? new ResolvedAnchor(t.ToName, t.ToLocation.Y, t.ToLocation.X, null, true, t.Id)
+            : Resolve(day.StartAnchor, lodgings, () => Night(lodgings, day.Date.AddDays(-1)) ?? Night(lodgings, day.Date));
 
-    /// <summary>Arrivo consigliato: l'alloggio in cui si dorme quella notte.</summary>
-    public static ResolvedAnchor? End(TripDay day, IReadOnlyList<Lodging> lodgings) =>
-        Resolve(day.EndAnchor, lodgings, () => Night(lodgings, day.Date));
+    /// <summary>Arrivo consigliato: il luogo di partenza di uno spostamento della giornata, altrimenti l'alloggio in cui si dorme quella notte.</summary>
+    public static ResolvedAnchor? End(TripDay day, IReadOnlyList<Lodging> lodgings, DayTransferPlan? transfers = null) =>
+        transfers?.EndsAtTransfer(day) == true && transfers.Outbound!.Transfer is var t
+            ? new ResolvedAnchor(t.FromName, t.FromLocation.Y, t.FromLocation.X, null, true, t.Id)
+            : Resolve(day.EndAnchor, lodgings, () => Night(lodgings, day.Date));
 
     public static Lodging? Night(IReadOnlyList<Lodging> lodgings, DateOnly night) => lodgings.FirstOrDefault(l => l.CoversNight(night));
 

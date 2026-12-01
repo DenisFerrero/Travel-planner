@@ -2393,5 +2393,194 @@
       }
     }
   },
-  "offlineDelayCleared": "In orario"
+  "offlineDelayCleared": "In orario",
+  "transferFlight": "Volo",
+  "transferTrain": "Treno",
+  "transferFerry": "Traghetto",
+  "transferBus": "Bus",
+  "transferOther": "Altro mezzo",
+  "tripMenuTransfers": "Spostamenti",
+  "transfersIntro": "Voli, treni, traghetti e bus da una città all'altra. Nel programma la giornata finisce dove si parte e ricomincia dove si arriva.",
+  "transfersNone": "Ancora nessuno spostamento",
+  "transfersAdd": "Aggiungi spostamento",
+  "transferNew": "Nuovo spostamento",
+  "transferEdit": "Modifica spostamento",
+  "transferFrom": "Partenza da",
+  "transferTo": "Arrivo a",
+  "transferPickPlace": "Scegli il luogo",
+  "transferPickPlaceHint": "Stazione, aeroporto, porto…",
+  "transferWhereFrom": "Da dove si parte?",
+  "transferWhereTo": "Dove si arriva?",
+  "transferDepartureDay": "Giorno di partenza",
+  "transferDepartureTime": "Ora di partenza",
+  "transferArrivalDay": "Giorno di arrivo",
+  "transferArrivalTime": "Ora di arrivo",
+  "transferLocalTimes": "Orari locali di ciascun luogo, come sul biglietto: il fuso si ricava dalla posizione.",
+  "transferCarrier": "Compagnia",
+  "transferNumber": "Numero",
+  "transferBookingCode": "Codice di prenotazione",
+  "transferSeats": "Posti",
+  "transferNotes": "Note",
+  "transferPassengers": "Chi viaggia",
+  "transferPassengersHint": "Nessuno selezionato = tutti i partecipanti.",
+  "transferPlacesRequired": "Scegli da dove si parte e dove si arriva.",
+  "transferRemoved": "“{name}” rimosso dagli spostamenti.",
+  "@transferRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "transferRoute": "{from} – {to}",
+  "@transferRoute": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "transferWhen": "{date}, {departure} – {arrival}",
+  "@transferWhen": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "departure": {
+        "type": "String"
+      },
+      "arrival": {
+        "type": "String"
+      }
+    }
+  },
+  "transferDuration": "durata {duration}",
+  "@transferDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "transferLocalTime": "orari locali",
+  "transferDepartsAt": "Partenza alle {time}",
+  "@transferDepartsAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "transferArrivesAt": "Arrivo alle {time}",
+  "@transferArrivesAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "transferDepartureLabel": "Si parte",
+  "transferArrivalLabel": "Si arriva",
+  "transferBeThereBy": "Essere lì entro le {time}",
+  "@transferBeThereBy": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "transferLate": "Si arriva {duration} dopo l'ora consigliata per lo spostamento",
+  "@transferLate": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "transferBooking": "Prenotazione {code}",
+  "@transferBooking": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "transferSeatsValue": "Posti {seats}",
+  "@transferSeatsValue": {
+    "placeholders": {
+      "seats": {
+        "type": "String"
+      }
+    }
+  },
+  "transferTravellers": "Viaggiano: {names}",
+  "@transferTravellers": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "dayStartsAfterArrival": "Si comincia alle {time}, dopo l'arrivo",
+  "@dayStartsAfterArrival": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "anchorTransfer": "Luogo dello spostamento",
+  "docLinkTransfer": "Spostamento: {name}",
+  "@docLinkTransfer": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditTransfer": "Spostamento {from} – {to} modificato",
+  "@offlineEditTransfer": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderTransferTitle": "Tra {minutes} min bisogna essere a {place}",
+  "@reminderTransferTitle": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderTransferBody": "{transfer}: partenza alle {time}",
+  "@reminderTransferBody": {
+    "placeholders": {
+      "transfer": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "todayTransfers": "Spostamenti di oggi",
+  "todayTransferDirections": "Indicazioni per {place}",
+  "@todayTransferDirections": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  }
 }

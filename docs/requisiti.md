@@ -30,7 +30,7 @@ entrambe), un dominio con le porte 80 e 443 aperte e un server SMTP per i codici
 | Servizio | Serve per | RAM misurata (Torino) | Disco | Note |
 |---|---|---|---|---|
 | Caddy (web e HTTPS) | app web, certificati, basemap | ~30 MB | < 100 MB | sempre |
-| API (.NET) | tutto | ~150–300 MB | < 200 MB | sempre |
+| API (.NET) | tutto | ~150–300 MB | < 200 MB | sempre; i fusi orari degli spostamenti (GeoTimeZone, dati inclusi) aggiungono ~26 MB all'immagine e ~13 MB di RAM dopo il primo uso |
 | PostgreSQL + PostGIS | dati dei viaggi | ~50–200 MB | < 1 GB per un gruppo di amici | sempre |
 | Backup | copie notturne del database | trascurabile | qualche MB per copia | sempre |
 | Basemap PMTiles | mappa vettoriale propria | — (file servito da Caddy) | ~15 MB per una città, centinaia di MB per un paese | facoltativo, consigliato |

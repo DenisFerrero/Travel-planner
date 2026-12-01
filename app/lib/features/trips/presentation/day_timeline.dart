@@ -16,6 +16,7 @@ import 'lodgings_sheet.dart';
 import 'optimize_sheet.dart';
 import 'plan_dialogs.dart';
 import 'today_view.dart';
+import 'transfers_sheet.dart';
 
 /// Percorso della giornata: tappe in ordine con orari, collegate da una linea tratteggiata come su una mappa.
 class DayTimeline extends ConsumerWidget {
@@ -75,23 +76,58 @@ class DayTimeline extends ConsumerWidget {
     final onAnchorTap = canEdit ? () => showDayDialog(context, trip.id, day) : null;
     final start = day.start;
     final end = day.end;
-    final startRow = start == null
+    // Spostamenti: chi arriva oggi sta in cima, chi parte in fondo, dopo l'arrivo della giornata.
+    Widget? transferRows(bool arrival) {
+      final rows = [
+        for (final t in day.transfers)
+          if (t.arrival == arrival && trip.transfer(t.transferId) != null)
+            _TransferRow(
+              transfer: trip.transfer(t.transferId)!,
+              dayTransfer: t,
+              // Solo lo spostamento a cui finisce la giornata dice entro quando essere lì.
+              beThereBy: !arrival && end?.transferId == t.transferId ? day.latestEndMinute : null,
+              lateMinutes: !arrival && end?.transferId == t.transferId ? day.lateForTransfer : 0,
+              timeWidth: timeWidth,
+              lineWidth: lineWidth,
+              onTap: canEdit ? () => showTransferDialog(context, trip, transfer: trip.transfer(t.transferId)) : null,
+            ),
+      ];
+      return rows.isEmpty ? null : Column(mainAxisSize: MainAxisSize.min, children: rows);
+    }
+
+    final arrivals = transferRows(true);
+    final departures = transferRows(false);
+    final anchorStart = start == null
         ? null
         : _AnchorRow(
             anchor: start,
+            transfer: trip.transfer(start.transferId),
             isStart: true,
             connected: day.stops.isNotEmpty || end != null,
             timeWidth: timeWidth,
             lineWidth: lineWidth,
             onTap: onAnchorTap,
           );
-    final endRows = end == null
+    final startRow = arrivals == null && anchorStart == null
+        ? null
+        : Column(mainAxisSize: MainAxisSize.min, children: [?arrivals, ?anchorStart]);
+    final endRows = end == null && departures == null
         ? null
         : Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (end.leg case final leg?) LegRow(leg: leg, timeWidth: timeWidth, lineWidth: lineWidth),
-              _AnchorRow(anchor: end, isStart: false, connected: day.stops.isNotEmpty || start != null, timeWidth: timeWidth, lineWidth: lineWidth, onTap: onAnchorTap),
+              if (end?.leg case final leg?) LegRow(leg: leg, timeWidth: timeWidth, lineWidth: lineWidth),
+              if (end != null)
+                _AnchorRow(
+                  anchor: end,
+                  transfer: trip.transfer(end.transferId),
+                  isStart: false,
+                  connected: day.stops.isNotEmpty || start != null,
+                  timeWidth: timeWidth,
+                  lineWidth: lineWidth,
+                  onTap: onAnchorTap,
+                ),
+              ?departures,
             ],
           );
     final addButton = canEdit
@@ -262,7 +298,10 @@ class _DayHeader extends StatelessWidget {
                 message: l10n.delayHint(day.stops[day.delayIndex!].name),
                 child: InfoChip(key: const Key('day-delay'), icon: Icons.more_time, label: delayLabel(delay.minutes), color: AppColors.attention),
               ),
-            InfoChip(icon: Icons.schedule, label: l10n.dayStartsAt(day.startTime)),
+            if (day.startMinute > day.startMinuteChosen)
+              InfoChip(key: const Key('day-starts-after-arrival'), icon: Icons.schedule, label: l10n.dayStartsAfterArrival(Fmt.clock(day.startMinute)), color: AppColors.water)
+            else
+              InfoChip(icon: Icons.schedule, label: l10n.dayStartsAt(day.startTime)),
             InfoChip(icon: day.defaultMode.icon, label: l10n.dayDefaultMode(day.defaultMode.phrase)),
             if (end != null)
               InfoChip(icon: Icons.sports_score, label: '${day.end == null ? l10n.dayExpectedEnd(Fmt.clock(end)) : l10n.dayExpectedArrival(Fmt.clock(end))}${end >= 1440 ? l10n.nextDaySuffix(end ~/ 1440) : ''}'),
@@ -270,6 +309,14 @@ class _DayHeader extends StatelessWidget {
             if (legs.isNotEmpty) InfoChip(icon: Icons.route_outlined, label: '${l10n.dayTravelTime(Fmt.duration(travel))}${estimated == 0 ? '' : estimated == legs.length ? l10n.dayEstimatedSuffix : l10n.dayPartlyEstimatedSuffix}'),
             if (late > 0)
               InfoChip(icon: Icons.warning_amber_rounded, label: l10n.dayLate(late), color: AppColors.error),
+            if (day.lateForTransfer > 0)
+              InfoChip(
+                key: const Key('day-late-for-transfer'),
+                icon: Icons.warning_amber_rounded,
+                label: l10n.transferLate(Fmt.duration(day.lateForTransfer)),
+                color: AppColors.error,
+                wrap: true,
+              ),
             if (closed > 0)
               InfoChip(icon: Icons.door_front_door_outlined, label: l10n.dayClosed(closed), color: AppColors.error),
             if (outdoor > 0)
@@ -303,11 +350,22 @@ class _DayHeader extends StatelessWidget {
   }
 }
 
-/// Partenza o arrivo della giornata (alloggio o punto scelto), sulla stessa linea delle tappe.
+/// Partenza o arrivo della giornata (alloggio, punto scelto o luogo di uno spostamento), sulla stessa linea delle tappe.
 class _AnchorRow extends StatelessWidget {
-  const _AnchorRow({required this.anchor, required this.isStart, required this.connected, required this.timeWidth, required this.lineWidth, this.onTap});
+  const _AnchorRow({
+    required this.anchor,
+    required this.isStart,
+    required this.connected,
+    required this.timeWidth,
+    required this.lineWidth,
+    this.transfer,
+    this.onTap,
+  });
 
   final DayAnchor anchor;
+
+  /// Lo spostamento di cui è il luogo d'arrivo o di partenza.
+  final Transfer? transfer;
   final bool isStart;
 
   /// Se la linea del percorso continua verso le tappe (o verso l'altro punto).
@@ -319,11 +377,14 @@ class _AnchorRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final origin = anchor.suggested
-        ? l10n.anchorSuggested
-        : anchor.isLodging
-            ? l10n.anchorLodging
-            : l10n.anchorPoint;
+    final transfer = this.transfer;
+    final origin = transfer != null
+        ? l10n.anchorTransfer
+        : anchor.suggested
+            ? l10n.anchorSuggested
+            : anchor.isLodging
+                ? l10n.anchorLodging
+                : l10n.anchorPoint;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -347,7 +408,10 @@ class _AnchorRow extends StatelessWidget {
                   painter: _RouteLinePainter(isFirst: isStart || !connected, isLast: !isStart || !connected),
                   child: Align(
                     alignment: Alignment.topCenter,
-                    child: Padding(padding: const EdgeInsets.only(top: 12), child: LodgingMarker(custom: !anchor.isLodging)),
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: transfer != null ? TransferMarker(kind: transfer.kind) : LodgingMarker(custom: !anchor.isLodging),
+                    ),
                   ),
                 ),
               ),
@@ -360,7 +424,110 @@ class _AnchorRow extends StatelessWidget {
                       Text(isStart ? l10n.anchorStart : l10n.anchorEnd, style: textTheme.labelLarge?.copyWith(color: AppColors.water)),
                       Text(anchor.name, style: textTheme.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
                       const SizedBox(height: 2),
-                      InfoChip(icon: anchor.suggested ? Icons.auto_awesome_outlined : Icons.edit_location_alt_outlined, label: origin),
+                      InfoChip(icon: transfer != null ? transfer.kind.icon : anchor.suggested ? Icons.auto_awesome_outlined : Icons.edit_location_alt_outlined, label: origin),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Spostamento in partenza o in arrivo: un blocco a orario fisso nel programma, con gli orari locali dei due luoghi.
+class _TransferRow extends StatelessWidget {
+  const _TransferRow({
+    required this.transfer,
+    required this.dayTransfer,
+    required this.timeWidth,
+    required this.lineWidth,
+    this.beThereBy,
+    this.lateMinutes = 0,
+    this.onTap,
+  });
+
+  final Transfer transfer;
+  final DayTransfer dayTransfer;
+  final double timeWidth;
+  final double lineWidth;
+
+  /// Minuto entro cui essere alla partenza, per lo spostamento con cui finisce la giornata.
+  final int? beThereBy;
+  final int lateMinutes;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final arrival = dayTransfer.arrival;
+    final details = transferDetails(transfer);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: ValueKey('transfer-row-${transfer.id}'),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: timeWidth,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Text(
+                    Fmt.clock(arrival ? dayTransfer.arrivalMinute : dayTransfer.departureMinute),
+                    textAlign: TextAlign.end,
+                    style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: lineWidth,
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(padding: const EdgeInsets.only(top: 10), child: TransferMarker(kind: transfer.kind, size: 32)),
+                ),
+              ),
+              Expanded(
+                child: Container(
+                  margin: const EdgeInsets.fromLTRB(4, 6, 0, 8),
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                  decoration: BoxDecoration(
+                    color: AppColors.paper,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border(left: BorderSide(color: lateMinutes > 0 ? AppColors.error : AppColors.trail, width: 3)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${arrival ? l10n.transferArrivalLabel : l10n.transferDepartureLabel} · ${transfer.title}',
+                        style: textTheme.labelLarge?.copyWith(color: AppColors.water),
+                      ),
+                      Text(l10n.transferRoute(transfer.from.name, transfer.to.name), style: textTheme.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 14,
+                        runSpacing: 4,
+                        children: [
+                          InfoChip(icon: Icons.schedule, label: transferWhen(transfer)),
+                          InfoChip(icon: Icons.timelapse, label: l10n.transferDuration(Fmt.duration(transfer.durationMinutes))),
+                          if (transfer.crossesTimeZones) InfoChip(icon: Icons.public, label: l10n.transferLocalTime, color: AppColors.water),
+                          if (beThereBy case final by?) InfoChip(icon: Icons.login, label: l10n.transferBeThereBy(Fmt.clock(by)), color: AppColors.water),
+                        ],
+                      ),
+                      if (details.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(details, style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+                      ],
+                      if (lateMinutes > 0) ...[
+                        const SizedBox(height: 4),
+                        InfoChip(icon: Icons.warning_amber_rounded, label: l10n.transferLate(Fmt.duration(lateMinutes)), color: AppColors.error, wrap: true),
+                      ],
                     ],
                   ),
                 ),

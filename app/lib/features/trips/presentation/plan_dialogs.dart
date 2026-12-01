@@ -8,7 +8,7 @@ import '../application/trip_controller.dart';
 import '../data/trip_models.dart';
 import 'add_stop_sheet.dart';
 
-String _formatTime(TimeOfDay t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+String formatTime(TimeOfDay t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
 TimeOfDay? _parseTime(String? value) {
   final parts = value?.split(':');
@@ -16,7 +16,7 @@ TimeOfDay? _parseTime(String? value) {
   return TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1]));
 }
 
-Future<TimeOfDay?> _pickTime(BuildContext context, String? current, String help) => showTimePicker(
+Future<TimeOfDay?> pickTime(BuildContext context, String? current, String help) => showTimePicker(
       context: context,
       initialTime: _parseTime(current) ?? const TimeOfDay(hour: 9, minute: 0),
       helpText: help,
@@ -24,8 +24,8 @@ Future<TimeOfDay?> _pickTime(BuildContext context, String? current, String help)
     );
 
 /// Campo orario che apre il selettore; [onClear] mostra la croce per toglierlo.
-class _TimeField extends StatelessWidget {
-  const _TimeField({super.key, required this.label, required this.value, required this.onPick, this.onClear, this.helper});
+class TimeField extends StatelessWidget {
+  const TimeField({super.key, required this.label, required this.value, required this.onPick, this.onClear, this.helper});
 
   final String label;
   final String? value;
@@ -172,13 +172,13 @@ class _DayDialogState extends ConsumerState<_DayDialog> {
           decoration: InputDecoration(labelText: l10n.dayTitleField, hintText: l10n.dayTitleHint),
         ),
         const SizedBox(height: 16),
-        _TimeField(
+        TimeField(
           label: l10n.dayStartTime,
           value: _startTime,
           helper: l10n.dayStartTimeHelp,
           onPick: () async {
-            final picked = await _pickTime(context, _startTime, l10n.dayStartTime);
-            if (picked != null) setState(() => _startTime = _formatTime(picked));
+            final picked = await pickTime(context, _startTime, l10n.dayStartTime);
+            if (picked != null) setState(() => _startTime = formatTime(picked));
           },
         ),
         const SizedBox(height: 16),
@@ -380,14 +380,14 @@ class _StopDialogState extends ConsumerState<_StopDialog> {
           onChanged: (value) => setState(() => _duration = value ?? _duration),
         ),
         const SizedBox(height: 16),
-        _TimeField(
+        TimeField(
           key: const Key('fixed-time-field'),
           label: l10n.stopFixedTime,
           value: _fixedTime,
           helper: l10n.stopFixedTimeHelp,
           onPick: () async {
-            final picked = await _pickTime(context, _fixedTime, l10n.stopArrivalTime);
-            if (picked != null) setState(() => _fixedTime = _formatTime(picked));
+            final picked = await pickTime(context, _fixedTime, l10n.stopArrivalTime);
+            if (picked != null) setState(() => _fixedTime = formatTime(picked));
           },
           onClear: () => setState(() => _fixedTime = null),
         ),

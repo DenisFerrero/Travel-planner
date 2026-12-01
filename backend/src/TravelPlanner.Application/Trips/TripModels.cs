@@ -35,7 +35,8 @@ public record TripDto(
     List<AttachmentDto> Attachments,
     List<ChecklistItemDto> Checklist,
     TripBudget? Budget,
-    List<ProposalDto> Proposals);
+    List<ProposalDto> Proposals,
+    List<TransferDto> Transfers);
 
 /// <summary>Proposta da votare. <see cref="Winner"/>: opzione scelta alla chiusura; <see cref="StopId"/>: tappa creata da lei.</summary>
 public record ProposalDto(
@@ -100,14 +101,18 @@ public record LodgingDto(
 /// pernottamenti. <see cref="Minute"/>: partenza oppure arrivo previsto. <see cref="Leg"/>: per l'arrivo, la tratta
 /// dall'ultima tappa (la tratta verso la prima tappa sta nella tappa).
 /// </summary>
-public record DayAnchorDto(string Name, double Latitude, double Longitude, Guid? LodgingId, bool Suggested, int Minute, LegDto? Leg);
+/// <see cref="TransferId"/>: il punto è il luogo d'arrivo o di partenza di uno spostamento.
+public record DayAnchorDto(string Name, double Latitude, double Longitude, Guid? LodgingId, bool Suggested, int Minute, LegDto? Leg, Guid? TransferId = null);
 
 public record TripMemberDto(Guid UserId, string Email, string DisplayName, TripRole Role);
 
 /// <summary>Giornata. Gli orari sono "HH:mm" locali del viaggio.</summary>
 /// <summary>
 /// Giornata. Gli orari sono "HH:mm" locali del viaggio. <see cref="Start"/> e <see cref="End"/> sono i punti effettivi,
-/// <see cref="StartSetting"/> ed <see cref="EndSetting"/> le impostazioni scelte (Auto = consigliati dai pernottamenti).
+/// <see cref="StartSetting"/> ed <see cref="EndSetting"/> le impostazioni scelte (Auto = consigliati da pernottamenti e
+/// spostamenti). <see cref="Transfers"/>: spostamenti che partono o arrivano nella giornata. Se la giornata parte
+/// dall'arrivo di uno spostamento, gli orari partono da <see cref="EarliestStartMinute"/> quando è dopo l'ora scelta;
+/// se finisce alla partenza di uno spostamento, bisogna essere lì entro <see cref="LatestEndMinute"/>.
 /// </summary>
 public record TripDayDto(
     Guid Id,
@@ -121,7 +126,10 @@ public record TripDayDto(
     DayAnchorDto? End,
     DayAnchor StartSetting,
     DayAnchor EndSetting,
-    DayDelayDto? Delay = null);
+    DayDelayDto? Delay = null,
+    List<DayTransferDto>? Transfers = null,
+    int? EarliestStartMinute = null,
+    int? LatestEndMinute = null);
 
 /// <summary>Ritardo del gruppo: dalla tappa <see cref="FromStopId"/> in poi gli orari sono spostati di <see cref="Minutes"/>.</summary>
 public record DayDelayDto(Guid FromStopId, int Minutes);

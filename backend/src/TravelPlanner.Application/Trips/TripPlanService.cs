@@ -35,7 +35,8 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
                 return ServiceResult<bool>.Conflict(conflict);
 
             var lodgings = await LodgingsAsync(tripId, ct);
-            var startBefore = DayAnchors.Start(day, lodgings);
+            var transfers = await TransfersAsync(tripId, ct);
+            var startBefore = DayAnchors.Start(day, lodgings, DayTransfers.For(day, transfers));
             if (input.Start is not null || input.End is not null)
             {
                 var start = input.Start is null ? day.StartAnchor : await ParseAnchorAsync(userId, input.Start, lodgings, errors, "start", ct);
@@ -45,14 +46,14 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
                 day.StartAnchor = start!;
                 day.EndAnchor = end!;
             }
-            ResetFirstLegIfStartMoved(day, startBefore, lodgings);
-
             day.Title = Text.Clean(input.Title);
             day.Notes = Text.Clean(input.Notes);
             if (input.StartTime is not null)
                 day.StartTime = startTime;
             if (input.DefaultMode is { } mode)
                 day.DefaultMode = mode;
+            // Dopo l'ora: con uno spostamento la giornata può cominciare dall'arrivo o no a seconda dell'ora d'inizio.
+            ResetFirstLegIfStartMoved(day, startBefore, lodgings, DayTransfers.For(day, transfers));
             m.Upsert("daysettings", day.Id, new { day.Title, day.Notes, StartTime = Times.Format(day.StartTime), day.DefaultMode, day.StartAnchor, day.EndAnchor });
             await RecordDayAsync(m, day, ct);
             return ServiceResult<bool>.Ok(true);
@@ -320,15 +321,18 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
     });
 
     private async Task RecordDayAsync(TripMutation m, TripDay day, CancellationToken ct) =>
-        m.Upsert("day", day.Id, await dtos.DayAsync(day, await LodgingsAsync(day.TripId, ct), m.TimeZone, callProviders: false, ct));
+        m.Upsert("day", day.Id, await dtos.DayAsync(day, await LodgingsAsync(day.TripId, ct), await TransfersAsync(day.TripId, ct), m.TimeZone, callProviders: false, ct));
 
     private Task<List<Lodging>> LodgingsAsync(Guid tripId, CancellationToken ct) =>
         db.Lodgings.AsNoTracking().Where(l => l.TripId == tripId).ToListAsync(ct);
 
+    private Task<List<Transfer>> TransfersAsync(Guid tripId, CancellationToken ct) =>
+        db.Transfers.AsNoTracking().Where(t => t.TripId == tripId).ToListAsync(ct);
+
     /// <summary>La tratta verso la prima tappa parte dal punto di partenza: se questo si sposta, il percorso scelto non vale più.</summary>
-    internal static void ResetFirstLegIfStartMoved(TripDay day, ResolvedAnchor? before, IReadOnlyList<Lodging> lodgings)
+    internal static void ResetFirstLegIfStartMoved(TripDay day, ResolvedAnchor? before, IReadOnlyList<Lodging> lodgings, DayTransferPlan transfers)
     {
-        var after = DayAnchors.Start(day, lodgings);
+        var after = DayAnchors.Start(day, lodgings, transfers);
         if ((before?.Latitude, before?.Longitude) != (after?.Latitude, after?.Longitude) && day.Stops.MinBy(s => s.SortOrder) is { } first)
             ResetLeg(first);
     }

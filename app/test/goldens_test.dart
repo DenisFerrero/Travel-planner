@@ -203,6 +203,53 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/lodgings_$name.png'));
     });
 
+    goldenTest('spostamenti - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withTransfers: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Altre azioni'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Spostamenti').last);
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/transfers_$name.png'));
+    });
+
+    goldenTest('giornata dopo un treno - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withTransfers: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_day_transfer_arrival_$name.png'));
+    });
+
+    goldenTest('giornata che finisce con un volo - $name', (tester) async {
+      final trips = FakeTripsRepository(withHotel: true, withTransfers: true);
+      // Volo anticipato alle 14: la giornata finisce troppo tardi per essere all'aeroporto alle 12.
+      await trips.updateTransfer('t-roma', 'tr-2', TransferDraft(
+        kind: TransferKind.flight, number: 'TP 841', from: sampleFlight.from, to: sampleFlight.to,
+        departureDate: DateTime(2027, 4, 12), departureTime: '14:00', arrivalDate: DateTime(2027, 4, 12), arrivalTime: '15:35',
+        passengerIds: const ['u-admin', 'u-2'],
+      ));
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: trips);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(size == mobileSize ? '12' : 'lun 12 apr'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_day_transfer_departure_$name.png'));
+    });
+
+    goldenTest('modifica spostamento - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withTransfers: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Altre azioni'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Spostamenti').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Volo TP 841').last);
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/transfer_edit_$name.png'));
+    });
+
     goldenTest('conti chiusi - $name', (tester) async {
       final trips = FakeTripsRepository(withBudget: true);
       for (final s in BudgetSummary.of(await trips.get('t-roma')).settlements) {
@@ -662,6 +709,18 @@ void main() {
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/today_$name.png'));
+      await unmountApp(tester);
+    });
+
+    goldenTest('oggi con un volo - $name', (tester) async {
+      // Le 13:00 a Roma dell'ultimo giorno: il volo per Lisbona parte alle 18.
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withTransfers: true),
+          overrides: [tripClockProvider.overrideWithValue(() => DateTime.utc(2027, 4, 12, 11))]);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('today-transfer-tr-2')), 200, scrollable: find.byType(Scrollable).last);
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/today_transfer_$name.png'));
       await unmountApp(tester);
     });
 

@@ -101,8 +101,7 @@ int _readyMinute(TripStop stop) => stop.arrivalMinute - stop.waitMinutes;
 
 /// Orari della giornata come da programma, senza il ritardo: stesso calcolo a cascata del server, con le tratte note.
 List<int> plannedReadyMinutes(TripDay day) {
-  final parts = day.startTime.split(':').map(int.parse).toList();
-  var clock = parts[0] * 60 + parts[1];
+  var clock = day.startMinute;
   final result = <int>[];
   for (final (i, stop) in day.stops.indexed) {
     if (i > 0 || day.start != null) clock += stop.leg?.durationMinutes ?? 0;

@@ -31,7 +31,8 @@ public static class TripMappings
         attachments,
         checklist,
         trip.Budget,
-        proposals);
+        proposals,
+        trip.Transfers.OrderBy(t => t.DepartureAt).Select(t => t.ToDto()).ToList());
 
     public static LodgingDto ToDto(this Lodging l) =>
         new(l.Id, l.PlaceId, l.Name, l.Location.Y, l.Location.X, l.Address, l.CheckIn, l.Nights, l.CheckOut, l.Notes);
@@ -40,14 +41,18 @@ public static class TripMappings
         new(member.UserId, member.User.Email, member.User.DisplayName, member.Role);
 
     /// <param name="dayLegs">Tratte allineate alle tappe ordinate (la prima solo con un punto di partenza) e tratta finale.</param>
-    public static TripDayDto ToDto(this TripDay day, IReadOnlyList<Stop> orderedStops, DayLegs dayLegs, ResolvedAnchor? start, ResolvedAnchor? end)
+    /// <param name="transfers">Spostamenti della giornata: possono far partire gli orari più tardi dell'ora scelta.</param>
+    public static TripDayDto ToDto(this TripDay day, IReadOnlyList<Stop> orderedStops, DayLegs dayLegs, ResolvedAnchor? start, ResolvedAnchor? end,
+        DayTransferPlan? transfers = null)
     {
+        transfers ??= DayTransferPlan.None;
         var legs = dayLegs.Legs;
         var travel = legs.Skip(1).Select(l => l?.DurationMinutes ?? 0).ToList();
         var startTravel = legs.Count > 0 ? legs[0]?.DurationMinutes ?? 0 : 0;
         var delay = day.DelayFor(orderedStops);
-        var schedule = DaySchedule.Compute(day.StartTime, orderedStops.Select(s => (s.DurationMinutes, s.FixedTime)).ToList(), travel, startTravel, delay);
-        var startMinute = day.StartTime.Hour * 60 + day.StartTime.Minute;
+        var startTime = transfers.StartTime(day);
+        var schedule = DaySchedule.Compute(startTime, orderedStops.Select(s => (s.DurationMinutes, s.FixedTime)).ToList(), travel, startTravel, delay);
+        var startMinute = startTime.Hour * 60 + startTime.Minute;
         return new TripDayDto(
             day.Id,
             day.Date,
@@ -60,11 +65,14 @@ public static class TripMappings
             end is null ? null : Anchor(end, dayLegs.EndMinute, dayLegs.EndLeg),
             day.StartAnchor,
             day.EndAnchor,
-            delay is { } d ? new DayDelayDto(orderedStops[d.Index].Id, d.Minutes) : null);
+            delay is { } d ? new DayDelayDto(orderedStops[d.Index].Id, d.Minutes) : null,
+            transfers.Transfers.Select(t => new DayTransferDto(t.Transfer.Id, t.Arrival, t.DepartureMinute, t.ArrivalMinute)).ToList(),
+            transfers.StartsFromTransfer(day) ? transfers.EarliestStart : null,
+            transfers.EndsAtTransfer(day) ? transfers.LatestEnd : null);
     }
 
     private static DayAnchorDto Anchor(ResolvedAnchor a, int minute, LegDto? leg) =>
-        new(a.Name, a.Latitude, a.Longitude, a.LodgingId, a.Suggested, minute, leg);
+        new(a.Name, a.Latitude, a.Longitude, a.LodgingId, a.Suggested, minute, leg, a.TransferId);
 
     private static OpeningDto? Opening(Stop stop, DateOnly date, ScheduledStop time)
     {
@@ -111,12 +119,12 @@ public class TripDtoBuilder(LegPlanner legs, IAppDbContext db)
     {
         var days = new List<TripDayDto>();
         foreach (var day in trip.Days.OrderBy(d => d.Date))
-            days.Add(await DayAsync(day, trip.Lodgings, trip.TimeZone, callProviders, ct));
+            days.Add(await DayAsync(day, trip.Lodgings, trip.Transfers, trip.TimeZone, callProviders, ct));
 
         var people = await PeopleAsync(trip, ct);
         var expenses = trip.Expenses.OrderBy(e => e.CreatedAt).Select(e => ToDto(e, people)).ToList();
         var attachments = trip.Attachments.OrderBy(a => a.CreatedAt).Select(a => new AttachmentDto(
-            a.Id, a.FileName, a.ContentType, a.Size, a.DayId, a.StopId, a.LodgingId, a.ExpenseId, people(a.UploadedByUserId), a.CreatedAt)).ToList();
+            a.Id, a.FileName, a.ContentType, a.Size, a.DayId, a.StopId, a.LodgingId, a.ExpenseId, people(a.UploadedByUserId), a.CreatedAt, a.TransferId)).ToList();
         var checklist = trip.Checklist.OrderBy(i => i.Kind).ThenBy(i => i.SortOrder).Select(i => new ChecklistItemDto(
             i.Id, i.Kind, i.Text, i.Notes, i.AssigneeUserId is { } a ? people(a) : null, i.DueDate, i.PerPerson, i.SortOrder,
             i.DoneByUserId is { } d ? people(d) : null, i.DoneAt, i.CheckedBy.Select(people).ToList(), i.CreatedAt)).ToList();
@@ -152,13 +160,15 @@ public class TripDtoBuilder(LegPlanner legs, IAppDbContext db)
             : new PersonDto(id, former.GetValueOrDefault(id) ?? "Ex partecipante", false);
     }
 
-    public async Task<TripDayDto> DayAsync(TripDay day, IReadOnlyList<Lodging> lodgings, string timeZone, bool callProviders, CancellationToken ct = default)
+    public async Task<TripDayDto> DayAsync(TripDay day, IReadOnlyList<Lodging> lodgings, IReadOnlyList<Transfer> transfers, string timeZone, bool callProviders,
+        CancellationToken ct = default)
     {
         var stops = day.Stops.OrderBy(s => s.SortOrder).ToList();
-        var start = DayAnchors.Start(day, lodgings);
-        var end = DayAnchors.End(day, lodgings);
-        var planned = await legs.PlanDayAsync(day, stops, Point(start), Point(end), timeZone, callProviders, ct);
-        return day.ToDto(stops, planned, start, end);
+        var plan = DayTransfers.For(day, transfers);
+        var start = DayAnchors.Start(day, lodgings, plan);
+        var end = DayAnchors.End(day, lodgings, plan);
+        var planned = await legs.PlanDayAsync(day, stops, Point(start), Point(end), timeZone, callProviders, ct, plan.StartTime(day));
+        return day.ToDto(stops, planned, start, end, plan);
     }
 
     private static GeoPoint? Point(ResolvedAnchor? a) => a is null ? null : new GeoPoint(a.Latitude, a.Longitude);

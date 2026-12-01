@@ -4695,6 +4695,318 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'In orario'**
   String get offlineDelayCleared;
+
+  /// No description provided for @transferFlight.
+  ///
+  /// In it, this message translates to:
+  /// **'Volo'**
+  String get transferFlight;
+
+  /// No description provided for @transferTrain.
+  ///
+  /// In it, this message translates to:
+  /// **'Treno'**
+  String get transferTrain;
+
+  /// No description provided for @transferFerry.
+  ///
+  /// In it, this message translates to:
+  /// **'Traghetto'**
+  String get transferFerry;
+
+  /// No description provided for @transferBus.
+  ///
+  /// In it, this message translates to:
+  /// **'Bus'**
+  String get transferBus;
+
+  /// No description provided for @transferOther.
+  ///
+  /// In it, this message translates to:
+  /// **'Altro mezzo'**
+  String get transferOther;
+
+  /// No description provided for @tripMenuTransfers.
+  ///
+  /// In it, this message translates to:
+  /// **'Spostamenti'**
+  String get tripMenuTransfers;
+
+  /// No description provided for @transfersIntro.
+  ///
+  /// In it, this message translates to:
+  /// **'Voli, treni, traghetti e bus da una città all\'altra. Nel programma la giornata finisce dove si parte e ricomincia dove si arriva.'**
+  String get transfersIntro;
+
+  /// No description provided for @transfersNone.
+  ///
+  /// In it, this message translates to:
+  /// **'Ancora nessuno spostamento'**
+  String get transfersNone;
+
+  /// No description provided for @transfersAdd.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi spostamento'**
+  String get transfersAdd;
+
+  /// No description provided for @transferNew.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuovo spostamento'**
+  String get transferNew;
+
+  /// No description provided for @transferEdit.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica spostamento'**
+  String get transferEdit;
+
+  /// No description provided for @transferFrom.
+  ///
+  /// In it, this message translates to:
+  /// **'Partenza da'**
+  String get transferFrom;
+
+  /// No description provided for @transferTo.
+  ///
+  /// In it, this message translates to:
+  /// **'Arrivo a'**
+  String get transferTo;
+
+  /// No description provided for @transferPickPlace.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli il luogo'**
+  String get transferPickPlace;
+
+  /// No description provided for @transferPickPlaceHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Stazione, aeroporto, porto…'**
+  String get transferPickPlaceHint;
+
+  /// No description provided for @transferWhereFrom.
+  ///
+  /// In it, this message translates to:
+  /// **'Da dove si parte?'**
+  String get transferWhereFrom;
+
+  /// No description provided for @transferWhereTo.
+  ///
+  /// In it, this message translates to:
+  /// **'Dove si arriva?'**
+  String get transferWhereTo;
+
+  /// No description provided for @transferDepartureDay.
+  ///
+  /// In it, this message translates to:
+  /// **'Giorno di partenza'**
+  String get transferDepartureDay;
+
+  /// No description provided for @transferDepartureTime.
+  ///
+  /// In it, this message translates to:
+  /// **'Ora di partenza'**
+  String get transferDepartureTime;
+
+  /// No description provided for @transferArrivalDay.
+  ///
+  /// In it, this message translates to:
+  /// **'Giorno di arrivo'**
+  String get transferArrivalDay;
+
+  /// No description provided for @transferArrivalTime.
+  ///
+  /// In it, this message translates to:
+  /// **'Ora di arrivo'**
+  String get transferArrivalTime;
+
+  /// No description provided for @transferLocalTimes.
+  ///
+  /// In it, this message translates to:
+  /// **'Orari locali di ciascun luogo, come sul biglietto: il fuso si ricava dalla posizione.'**
+  String get transferLocalTimes;
+
+  /// No description provided for @transferCarrier.
+  ///
+  /// In it, this message translates to:
+  /// **'Compagnia'**
+  String get transferCarrier;
+
+  /// No description provided for @transferNumber.
+  ///
+  /// In it, this message translates to:
+  /// **'Numero'**
+  String get transferNumber;
+
+  /// No description provided for @transferBookingCode.
+  ///
+  /// In it, this message translates to:
+  /// **'Codice di prenotazione'**
+  String get transferBookingCode;
+
+  /// No description provided for @transferSeats.
+  ///
+  /// In it, this message translates to:
+  /// **'Posti'**
+  String get transferSeats;
+
+  /// No description provided for @transferNotes.
+  ///
+  /// In it, this message translates to:
+  /// **'Note'**
+  String get transferNotes;
+
+  /// No description provided for @transferPassengers.
+  ///
+  /// In it, this message translates to:
+  /// **'Chi viaggia'**
+  String get transferPassengers;
+
+  /// No description provided for @transferPassengersHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuno selezionato = tutti i partecipanti.'**
+  String get transferPassengersHint;
+
+  /// No description provided for @transferPlacesRequired.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli da dove si parte e dove si arriva.'**
+  String get transferPlacesRequired;
+
+  /// No description provided for @transferRemoved.
+  ///
+  /// In it, this message translates to:
+  /// **'“{name}” rimosso dagli spostamenti.'**
+  String transferRemoved(String name);
+
+  /// No description provided for @transferRoute.
+  ///
+  /// In it, this message translates to:
+  /// **'{from} – {to}'**
+  String transferRoute(String from, String to);
+
+  /// No description provided for @transferWhen.
+  ///
+  /// In it, this message translates to:
+  /// **'{date}, {departure} – {arrival}'**
+  String transferWhen(String date, String departure, String arrival);
+
+  /// No description provided for @transferDuration.
+  ///
+  /// In it, this message translates to:
+  /// **'durata {duration}'**
+  String transferDuration(String duration);
+
+  /// No description provided for @transferLocalTime.
+  ///
+  /// In it, this message translates to:
+  /// **'orari locali'**
+  String get transferLocalTime;
+
+  /// No description provided for @transferDepartsAt.
+  ///
+  /// In it, this message translates to:
+  /// **'Partenza alle {time}'**
+  String transferDepartsAt(String time);
+
+  /// No description provided for @transferArrivesAt.
+  ///
+  /// In it, this message translates to:
+  /// **'Arrivo alle {time}'**
+  String transferArrivesAt(String time);
+
+  /// No description provided for @transferDepartureLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Si parte'**
+  String get transferDepartureLabel;
+
+  /// No description provided for @transferArrivalLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Si arriva'**
+  String get transferArrivalLabel;
+
+  /// No description provided for @transferBeThereBy.
+  ///
+  /// In it, this message translates to:
+  /// **'Essere lì entro le {time}'**
+  String transferBeThereBy(String time);
+
+  /// No description provided for @transferLate.
+  ///
+  /// In it, this message translates to:
+  /// **'Si arriva {duration} dopo l\'ora consigliata per lo spostamento'**
+  String transferLate(String duration);
+
+  /// No description provided for @transferBooking.
+  ///
+  /// In it, this message translates to:
+  /// **'Prenotazione {code}'**
+  String transferBooking(String code);
+
+  /// No description provided for @transferSeatsValue.
+  ///
+  /// In it, this message translates to:
+  /// **'Posti {seats}'**
+  String transferSeatsValue(String seats);
+
+  /// No description provided for @transferTravellers.
+  ///
+  /// In it, this message translates to:
+  /// **'Viaggiano: {names}'**
+  String transferTravellers(String names);
+
+  /// No description provided for @dayStartsAfterArrival.
+  ///
+  /// In it, this message translates to:
+  /// **'Si comincia alle {time}, dopo l\'arrivo'**
+  String dayStartsAfterArrival(String time);
+
+  /// No description provided for @anchorTransfer.
+  ///
+  /// In it, this message translates to:
+  /// **'Luogo dello spostamento'**
+  String get anchorTransfer;
+
+  /// No description provided for @docLinkTransfer.
+  ///
+  /// In it, this message translates to:
+  /// **'Spostamento: {name}'**
+  String docLinkTransfer(String name);
+
+  /// No description provided for @offlineEditTransfer.
+  ///
+  /// In it, this message translates to:
+  /// **'Spostamento {from} – {to} modificato'**
+  String offlineEditTransfer(String from, String to);
+
+  /// No description provided for @reminderTransferTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Tra {minutes} min bisogna essere a {place}'**
+  String reminderTransferTitle(int minutes, String place);
+
+  /// No description provided for @reminderTransferBody.
+  ///
+  /// In it, this message translates to:
+  /// **'{transfer}: partenza alle {time}'**
+  String reminderTransferBody(String transfer, String time);
+
+  /// No description provided for @todayTransfers.
+  ///
+  /// In it, this message translates to:
+  /// **'Spostamenti di oggi'**
+  String get todayTransfers;
+
+  /// No description provided for @todayTransferDirections.
+  ///
+  /// In it, this message translates to:
+  /// **'Indicazioni per {place}'**
+  String todayTransferDirections(String place);
 }
 
 class _AppLocalizationsDelegate
