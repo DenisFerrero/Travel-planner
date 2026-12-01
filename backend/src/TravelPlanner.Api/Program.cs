@@ -130,6 +130,7 @@ app.MapPlaceEndpoints();
 app.MapTripEndpoints();
 app.MapBudgetEndpoints();
 app.MapChecklistEndpoints();
+app.MapChecklistTemplateEndpoints();
 app.MapDiaryEndpoints();
 app.MapProposalEndpoints();
 app.MapExportEndpoints();

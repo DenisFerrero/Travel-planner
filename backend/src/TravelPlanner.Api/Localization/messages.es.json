@@ -184,5 +184,12 @@
   "Non puoi bloccare il tuo account.": "No puedes bloquear tu propia cuenta.",
   "Nessun account attivo con questa email: la persona deve entrare almeno una volta in Travel Planner.": "No hay ninguna cuenta activa con este correo: la persona debe entrar en Travel Planner al menos una vez.",
   "Scegli un'altra giornata del viaggio.": "Elige otro día del viaje.",
-  "La giornata da scambiare non appartiene a questo viaggio.": "El día con el que intercambiar no pertenece a este viaje."
+  "La giornata da scambiare non appartiene a questo viaggio.": "El día con el que intercambiar no pertenece a este viaje.",
+  "Indica da 1 a {0} voci da aggiungere.": "Indica de 1 a {0} elementos para añadir.",
+  "Puoi avere al massimo {0} liste modello.": "Puedes tener como máximo {0} listas plantilla.",
+  "Hai già una lista modello con questo nome.": "Ya tienes una lista plantilla con este nombre.",
+  "Il nome è obbligatorio (massimo 80 caratteri).": "El nombre es obligatorio (máximo 80 caracteres).",
+  "Aggiungi almeno una voce al modello.": "Añade al menos un elemento a la plantilla.",
+  "Una lista modello può avere al massimo {0} voci.": "Una lista plantilla puede tener como máximo {0} elementos.",
+  "La scadenza si indica solo per le cose da fare, da un anno prima della partenza a 60 giorni dopo.": "La fecha límite solo se indica para las tareas, desde un año antes de la salida hasta 60 días después."
 }
