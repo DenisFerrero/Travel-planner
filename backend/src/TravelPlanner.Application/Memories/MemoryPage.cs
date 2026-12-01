@@ -290,15 +290,21 @@ public static class MemoryPage
             <meta name="viewport" content="width=device-width, initial-scale=1">
             <meta name="robots" content="noindex, nofollow">
             <meta name="referrer" content="no-referrer">
-            <meta name="color-scheme" content="light">
+            <meta name="color-scheme" content="light dark">
             <title>{{E(title)}} · Travel Planner</title>
             {{leaflet}}
             <style>
             @font-face { font-family: Overpass; font-weight: 400; src: url(/assets/assets/fonts/Overpass-Regular.ttf) format('truetype'); font-display: swap; }
             @font-face { font-family: Overpass; font-weight: 600; src: url(/assets/assets/fonts/Overpass-SemiBold.ttf) format('truetype'); font-display: swap; }
             @font-face { font-family: Overpass; font-weight: 800; src: url(/assets/assets/fonts/Overpass-ExtraBold.ttf) format('truetype'); font-display: swap; }
+            :root { --ink: {{Ink}}; --ink-fill: {{Ink}}; --paper: {{Paper}}; --surface: {{Surface}}; --contour: {{Contour}}; --muted: {{Muted}}; --teal: {{Teal}}; }
+            /* Tema scuro del dispositivo: le stesse tinte dell'app (AppPalette.dark); l'intestazione resta del marchio. */
+            @media (prefers-color-scheme: dark) {
+              :root { --ink: #E4EDE9; --ink-fill: #2A5E67; --paper: #0F1E21; --surface: #172A2E; --contour: #3A5257; --muted: #9DB1AF; --teal: #6CC0CA; }
+              .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.95) contrast(.9); }
+            }
             * { box-sizing: border-box; }
-            body { margin: 0; background: {{Paper}}; color: {{Ink}}; font: 16px/1.5 Overpass, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+            body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 Overpass, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
             .wrap { max-width: 860px; margin: 0 auto; padding: 0 16px; }
             .hero { background: {{Ink}}; color: #fff; border-bottom: 4px solid {{Trail}}; padding: 28px 0 24px; }
             .brand { margin: 0 0 6px; font-weight: 600; letter-spacing: .3px; color: {{Trail}}; font-size: 14px; }
@@ -310,46 +316,46 @@ public static class MemoryPage
             h2 { font-size: 22px; font-weight: 800; margin: 0 0 12px; }
             h3 { font-size: 20px; margin: 2px 0 8px; font-weight: 800; }
             .lead { font-size: 18px; margin-top: 28px; }
-            .muted { color: {{Muted}}; margin: 0; }
-            #map { height: min(60vh, 420px); border-radius: 12px; border: 1px solid {{Contour}}; background: {{Surface}}; }
+            .muted { color: var(--muted); margin: 0; }
+            #map { height: min(60vh, 420px); border-radius: 12px; border: 1px solid var(--contour); background: var(--surface); }
             .pin span { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font: 700 13px/1 Overpass, sans-serif; border: 2px solid {{Trail}}; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
-            .card, .day { background: {{Surface}}; border: 1px solid {{Contour}}; border-radius: 12px; padding: 16px; }
+            .card, .day { background: var(--surface); border: 1px solid var(--contour); border-radius: 12px; padding: 16px; }
             .day { margin-bottom: 16px; border-left: 4px solid var(--day); }
-            .day-label { margin: 0; color: {{Teal}}; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+            .day-label { margin: 0; color: var(--teal); font-weight: 600; display: flex; align-items: center; gap: 8px; }
             .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--day); flex: none; }
-            .notes { display: block; color: {{Muted}}; white-space: pre-line; margin: 4px 0 0; }
-            .memories { display: block; color: {{Muted}}; font-size: 14px; margin-top: 2px; }
-            .memories .check { color: {{Teal}}; font-weight: 700; }
+            .notes { display: block; color: var(--muted); white-space: pre-line; margin: 4px 0 0; }
+            .memories { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
+            .memories .check { color: var(--teal); font-weight: 700; }
             .memories .stars { color: {{Trail}}; letter-spacing: 1px; }
             .comment { display: block; font-size: 14px; font-style: italic; margin-top: 2px; }
-            .by { font-style: normal; color: {{Muted}}; }
-            .diary { margin-top: 12px; padding-top: 8px; border-top: 1px dashed {{Contour}}; }
-            .diary-title { margin: 0 0 4px; font-weight: 600; color: {{Teal}}; }
+            .by { font-style: normal; color: var(--muted); }
+            .diary { margin-top: 12px; padding-top: 8px; border-top: 1px dashed var(--contour); }
+            .diary-title { margin: 0 0 4px; font-weight: 600; color: var(--teal); }
             .entry { margin: 6px 0 0; white-space: pre-line; }
             .entry .by { display: block; font-size: 13px; }
             .stops { list-style: none; margin: 8px 0 0; padding: 0; }
             .stop { display: grid; grid-template-columns: 56px 26px 1fr; gap: 10px; align-items: start; padding: 8px 0; }
             .time { font-weight: 600; font-variant-numeric: tabular-nums; padding-top: 2px; }
-            .num { width: 26px; height: 26px; border-radius: 50%; background: {{Ink}}; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; border: 2px solid {{Trail}}; }
-            .name { color: {{Ink}}; font-weight: 600; font-size: 18px; text-decoration: none; }
+            .num { width: 26px; height: 26px; border-radius: 50%; background: var(--ink-fill); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; border: 2px solid {{Trail}}; }
+            .name { color: var(--ink); font-weight: 600; font-size: 18px; text-decoration: none; }
             .name:hover { text-decoration: underline; }
-            .address { display: block; color: {{Muted}}; font-size: 14px; }
-            .transfer { margin: 8px 0 0; padding: 6px 10px; border-left: 3px solid {{Trail}}; background: {{Paper}}; font-weight: 600; }
-            .leg { margin-left: 79px; padding: 2px 0 2px 12px; border-left: 2px dashed {{Contour}}; color: {{Muted}}; font-size: 14px; }
+            .address { display: block; color: var(--muted); font-size: 14px; }
+            .transfer { margin: 8px 0 0; padding: 6px 10px; border-left: 3px solid {{Trail}}; background: var(--paper); font-weight: 600; }
+            .leg { margin-left: 79px; padding: 2px 0 2px 12px; border-left: 2px dashed var(--contour); color: var(--muted); font-size: 14px; }
             .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; margin-top: 12px; }
-            .photos a { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-radius: 8px; background: {{Contour}}; }
+            .photos a { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-radius: 8px; background: var(--contour); }
             .photos img { width: 100%; height: 100%; object-fit: cover; display: block; }
             .photos a.video::after { content: '▶'; position: absolute; inset: auto 6px 6px auto; width: 26px; height: 26px; border-radius: 50%; background: rgba(18,52,59,.8); color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; }
             .total { font-size: 34px; font-weight: 800; margin: 0; }
             .categories { list-style: none; padding: 0; margin: 14px 0 0; }
             .categories li { display: grid; grid-template-columns: minmax(110px, 1fr) 2fr auto; gap: 12px; align-items: center; padding: 4px 0; }
-            .bar { height: 8px; background: {{Paper}}; border-radius: 4px; overflow: hidden; }
-            .bar i { display: block; height: 100%; background: {{Teal}}; border-radius: 4px; }
+            .bar { height: 8px; background: var(--paper); border-radius: 4px; overflow: hidden; }
+            .bar i { display: block; height: 100%; background: var(--teal); border-radius: 4px; }
             .amount { font-variant-numeric: tabular-nums; text-align: right; }
-            footer { color: {{Muted}}; font-size: 14px; padding-top: 16px; padding-bottom: 32px; }
+            footer { color: var(--muted); font-size: 14px; padding-top: 16px; padding-bottom: 32px; }
             footer p { margin: 4px 0; }
             .languages { display: flex; gap: 14px; }
-            .languages a { color: {{Teal}}; }
+            .languages a { color: var(--teal); }
             .languages span { font-weight: 600; }
             @media (max-width: 480px) {
               .stop { grid-template-columns: 46px 26px 1fr; gap: 8px; }
