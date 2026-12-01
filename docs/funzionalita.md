@@ -11,6 +11,26 @@ Sul web la sessione resta in un cookie HttpOnly, su Android nell'archivio sicuro
 Nella pagina **Utenti** gli amministratori vedono chi è entrato, quando, con che ruolo, aprono la gestione degli
 utenti e possono bloccare un account: le sue sessioni si chiudono subito.
 
+### Stato del sistema
+
+In cima alla pagina **Utenti** un riquadro riassume lo stato del server ("Tutto funziona", oppure "1 problema, 2
+avvisi") e apre la pagina **Stato del sistema**, solo per gli amministratori. Ogni voce ha un pallino verde
+(funziona), giallo (lento, in ritardo, quasi pieno), rosso (non risponde, non riuscito) o vuoto (disattivato o non
+configurato), con i dati utili e, se qualcosa non va, il dettaglio tecnico dell'errore:
+
+- **Server**: versione e commit dell'API, avvio e memoria usata; database con versioni di PostgreSQL e PostGIS,
+  dimensione e migrazioni in attesa; spazio libero per i file dei viaggi; età e dimensione dell'ultimo backup
+  notturno, o il messaggio se non è riuscito.
+- **Accesso**: Authelia (risponde e l'emittente è quello configurato) e lldap; numeri degli account (bloccati,
+  entrati negli ultimi 30 giorni, mai entrati con Authelia) e sessioni aperte.
+- **Servizi**: percorsi (Valhalla), mezzi pubblici (OpenTripPlanner), ricerca dei luoghi e la sua riserva (Photon),
+  Overpass, meteo, cambi della BCE (con il giorno dei cambi più recenti) e Immich (versione e utente di servizio).
+- **Lavori periodici**: avvisi di pioggia, cartelle e foto dei viaggi (con i viaggi in coda) e scaricamento dei
+  cambi, con l'ultimo giro e l'ultimo errore.
+
+I controlli partono tutti insieme e ognuno aspetta al più 5 secondi; il risultato si riusa per 30 secondi,
+**Ricontrolla** li rifà subito. Configurazione in [Produzione](produzione.md#stato-del-sistema).
+
 <div class="phones" markdown>
 <figure markdown>
 ![Accesso](screens/login_mobile.png){ .screen }
@@ -24,7 +44,13 @@ utenti e possono bloccare un account: le sue sessioni si chiudono subito.
 ![Account](screens/account_mobile.png){ .screen }
 <figcaption>Account, lingua e tema</figcaption>
 </figure>
+<figure markdown>
+![Stato del sistema](screens/system_status_mobile.png){ .screen }
+<figcaption>Stato del sistema (amministratori)</figcaption>
+</figure>
 </div>
+
+![Stato del sistema: servizi e lavori periodici](screens/system_status_services_desktop.png){ .screen }
 
 ## Luoghi
 

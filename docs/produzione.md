@@ -119,6 +119,26 @@ per tenere quella locale usare un tag che non esiste su GHCR (es. `IMAGE_TAG=loc
 - Un servizio esterno (Uptime Kuma, healthchecks.io…) può interrogare `/health/ready` e avvisare se smette di
   rispondere.
 
+## Stato del sistema
+
+Gli amministratori hanno nell'app la pagina [Stato del sistema](funzionalita.md#stato-del-sistema) (dalla pagina
+**Utenti**), servita da `GET /api/admin/status`. Il compose di produzione la configura già:
+
+- `Status__LldapUrl: http://lldap:17170`: lldap si controlla dentro la rete di Docker (`/health`), perché da fuori
+  la sua pagina è dietro Authelia. Senza, la voce mostra solo il link alla pagina degli utenti.
+- `Status__BackupDirectory: /backups`, con `BACKUP_DIR` montata in sola lettura nell'API: l'età dell'ultimo
+  `db-*.dump` (giallo oltre 26 ore, rosso oltre 52, `Status__BackupMaxAge`) e l'esito che `backup.sh` scrive in
+  `last-backup.json` (rosso se l'ultimo backup non è riuscito, con il messaggio di errore).
+- Spazio su disco della cartella degli allegati: giallo sotto il 10% libero o 2 GB, rosso sotto il 3% se restano
+  anche meno di 10 GB, o comunque sotto 1 GB (`Status__DiskWarningPercent`, `Status__DiskErrorPercent`).
+- Versione e commit dell'API arrivano dalla pipeline (`APP_VERSION`, `SOURCE_REVISION` nel Dockerfile); compilata
+  in locale con `deploy.sh --build` la versione è `0.0.0-locale`.
+
+Ogni controllo aspetta al più `Status__ProbeTimeout` (5 secondi), oltre `Status__SlowAfter` (2 secondi) un servizio
+è "lento"; il risultato si riusa per `Status__CacheDuration` (30 secondi). L'ultimo giro dei lavori periodici è
+tenuto in memoria: dopo un riavvio dell'API la pagina dice "non ancora eseguito" finché non ripartono. Negli
+indirizzi mostrati non ci sono mai credenziali, query o chiavi.
+
 ## Configurazione
 
 | Variabile | A cosa serve |
