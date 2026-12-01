@@ -5,7 +5,8 @@ I segreti si generano una volta sola in <cartella>/secrets e si riusano: rilanci
 configuration.yml (es. dopo aver cambiato dominio o SMTP). Chiavi e hash li produce l'immagine di Authelia.
 
 Uso: authelia_config.py [--dev] --data-dir <cartella>
-In produzione legge DOMAIN, AUTH_DOMAIN, PHOTOS_PUBLIC_URL, LDAP_BASE_DN e SMTP_* dall'ambiente (.env.production).
+In produzione legge DOMAIN, AUTH_DOMAIN, USERS_DOMAIN, PHOTOS_PUBLIC_URL, LDAP_BASE_DN, OIDC_ADMIN_GROUP e SMTP_*
+dall'ambiente (.env.production).
 """
 import argparse
 import hashlib
@@ -57,6 +58,10 @@ def indent(text: str, spaces: int) -> str:
     return "\n".join(pad + line for line in text.strip().splitlines())
 
 
+def cookies(entries: list[tuple[str, str]]) -> str:
+    return "\n".join(f"    - domain: '{domain}'\n      authelia_url: '{url}'" for domain, url in entries)
+
+
 def uri_list(uris: list[str]) -> str:
     return "\n".join(f"          - '{u}'" for u in uris)
 
@@ -96,14 +101,20 @@ def main() -> None:
 
     if args.dev:
         # In sviluppo Authelia serve da sé l'HTTPS (certificato autofirmato per localhost): niente Caddy davanti.
-        if not (sec / "tls.crt").exists():
+        # host.docker.internal: indirizzo con cui Immich, dentro Docker, raggiunge Authelia (e il browser pure).
+        sans = "localhost,127.0.0.1,host.docker.internal"
+        marker = sec / "tls.sans"
+        if not (sec / "tls.crt").exists() or not marker.exists() or marker.read_text(encoding="utf-8") != sans:
             docker("authelia", "crypto", "certificate", "rsa", "generate", "--common-name", "localhost",
-                   "--sans", "localhost,127.0.0.1", "--directory", "/keys",
+                   "--sans", sans, "--directory", "/keys",
                    "--file.private-key", "tls.key", "--file.certificate", "tls.crt", keys=sec)
+            marker.write_text(sans, encoding="utf-8")
         values["TLS_BLOCK"] = "  tls:\n    key: '/secrets/tls.key'\n    certificate: '/secrets/tls.crt'"
         # Authelia non accetta "localhost" come dominio del cookie (vuole un punto o un IP): si usa 127.0.0.1.
-        values["AUTH_URL"] = "https://127.0.0.1:9091"
-        values["COOKIE_DOMAIN"] = "127.0.0.1"
+        # Secondo dominio per Immich di sviluppo: il suo container non può usare 127.0.0.1 per arrivare ad Authelia.
+        values["COOKIES_BLOCK"] = cookies([("127.0.0.1", "https://127.0.0.1:9091"),
+                                           ("host.docker.internal", "https://host.docker.internal:9091")])
+        values["ACCESS_CONTROL_BLOCK"] = "  default_policy: one_factor"
         values["LDAP_BASE_DN"] = "dc=travelplanner,dc=local"
         values["NOTIFIER_BLOCK"] = (
             "  smtp:\n    address: 'smtp://mailpit:1025'\n    sender: 'Travel Planner <accesso@travelplanner.local>'\n"
@@ -128,9 +139,13 @@ def main() -> None:
         if user:
             notifier += [f"    username: '{user}'", f"    password: '{password}'"]
         values["TLS_BLOCK"] = ""
-        values["AUTH_URL"] = f"https://{auth_domain}"
-        # Il cookie vale per il dominio principale e i sottodomini (auth., foto., ...): un solo accesso per tutti.
-        values["COOKIE_DOMAIN"] = os.environ.get("AUTH_COOKIE_DOMAIN", "").strip() or domain
+        users_domain = os.environ.get("USERS_DOMAIN", "").strip() or f"utenti.{domain}"
+        admin_group = os.environ.get("OIDC_ADMIN_GROUP", "").strip() or "travel-planner-admin"
+        # Il cookie vale per il dominio principale e i sottodomini (auth., foto., utenti.): un solo accesso per tutti.
+        values["COOKIES_BLOCK"] = cookies([(os.environ.get("AUTH_COOKIE_DOMAIN", "").strip() or domain, f"https://{auth_domain}")])
+        values["ACCESS_CONTROL_BLOCK"] = (
+            "  default_policy: deny\n  rules:\n"
+            f"    - domain: '{users_domain}'\n      policy: one_factor\n      subject: ['group:{admin_group}']")
         values["LDAP_BASE_DN"] = os.environ.get("LDAP_BASE_DN", "").strip() or "dc=travelplanner,dc=local"
         values["NOTIFIER_BLOCK"] = "\n".join(notifier)
         tp_redirects = [f"https://{domain}/api/auth/oidc/callback"]
@@ -145,6 +160,13 @@ def main() -> None:
         text = text.replace("{{" + key + "}}", value)
     if "{{" in text:
         sys.exit("Segnaposto non sostituiti nel modello: " + ", ".join(sorted({p.split('}}')[0] for p in text.split('{{')[1:]})))
+    if not args.dev:
+        # Cartella dei segreti chiusa agli altri utenti della VPS; i file montati singolarmente nei container che
+        # non girano come root (API, lldap) devono però essere leggibili dal loro utente.
+        sec.chmod(0o700)
+        for name in ["oidc_client_travel_planner", "lldap_admin_password", "lldap_jwt_secret", "lldap_key_seed"]:
+            (sec / name).chmod(0o644)
+
     out = conf / "configuration.yml"
     out.write_text(text, encoding="utf-8")
     out.chmod(0o600)

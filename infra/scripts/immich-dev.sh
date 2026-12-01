@@ -3,7 +3,9 @@
 #   1. crea l'amministratore di Immich, che fa da utente di servizio (viaggi@travelplanner.local);
 #   2. crea in Immich gli utenti con le email del database di sviluppo, così gli album si condividono anche lì;
 #   3. crea una chiave API e la salva nei segreti utente dell'API (dotnet user-secrets, fuori dal repository)
-#      insieme a Photos:Enabled e Photos:BaseUrl.
+#      insieme a Photos:Enabled e Photos:BaseUrl;
+#   4. se c'è l'Authelia di sviluppo (infra/scripts/auth-dev.sh), attiva in Immich l'accesso con OpenID Connect:
+#      pulsante "Accedi con Authelia", stessi utenti di Travel Planner, collegati per email.
 # Si può rilanciare: utenti già presenti restano, la chiave API viene sostituita.
 #
 #   docker compose -f infra/docker-compose.dev.yml --env-file infra/.env --profile photos up -d
@@ -58,6 +60,34 @@ KEY=$(curl -sf "${AUTH[@]}" -X POST "$URL/api/api-keys" -d '{"name":"travel-plan
 dotnet user-secrets set "Photos:Enabled" "true" --project "$API_PROJECT" >/dev/null
 dotnet user-secrets set "Photos:BaseUrl" "$URL" --project "$API_PROJECT" >/dev/null
 dotnet user-secrets set "Photos:ApiKey" "$KEY" --project "$API_PROJECT" >/dev/null
+
+# 4. Accesso con Authelia. Immich (nel container) e il browser raggiungono Authelia allo stesso indirizzo,
+#    host.docker.internal:9091, che è anche l'issuer dei token.
+AUTHELIA_SECRET="$ROOT/infra/data/authelia-dev/secrets/oidc_client_immich"
+if [ -f "$AUTHELIA_SECRET" ]; then
+  ISSUER="${IMMICH_OAUTH_ISSUER:-https://host.docker.internal:9091}"
+  curl -sf "${AUTH[@]}" "$URL/api/system-config" | python -c "
+import json, sys
+config = json.load(sys.stdin)
+oauth = config['oauth']
+oauth.update({
+    'enabled': True,
+    'issuerUrl': sys.argv[1],
+    'clientId': 'immich',
+    'clientSecret': open(sys.argv[2], encoding='utf-8').read().strip(),
+    'scope': 'openid email profile',
+    'buttonText': 'Accedi con Authelia',
+    'autoRegister': True,
+    'autoLaunch': False,
+    'mobileOverrideEnabled': False,
+})
+# Authelia vuole il segreto nel corpo della richiesta (client_secret_post), se questa versione di Immich lo chiede.
+if 'tokenEndpointAuthMethod' in oauth:
+    oauth['tokenEndpointAuthMethod'] = 'client_secret_post'
+print(json.dumps(config))
+" "$ISSUER" "$AUTHELIA_SECRET" | curl -sf -o /dev/null "${AUTH[@]}" -X PUT "$URL/api/system-config" -d @-
+  echo "Accesso con Authelia attivo in Immich (issuer $ISSUER)."
+fi
 
 echo "Foto attive nell'API di sviluppo (segreti utente di TravelPlanner.Api): riavviare l'API."
 echo "Immich: $URL, accesso come $SERVICE_EMAIL o con le email dei partecipanti, password $PASSWORD."

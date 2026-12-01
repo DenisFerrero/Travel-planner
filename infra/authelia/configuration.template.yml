@@ -31,8 +31,10 @@ authentication_backend:
     user: 'uid=admin,ou=people,{{LDAP_BASE_DN}}'
     password: '{{LDAP_ADMIN_PASSWORD}}'
 
+# Protezione delle pagine dietro Caddy (forward_auth): in produzione solo la pagina degli utenti (lldap), per gli
+# amministratori. Travel Planner e Immich usano OpenID Connect e la authorization_policy dei client.
 access_control:
-  default_policy: one_factor
+{{ACCESS_CONTROL_BLOCK}}
 
 session:
   secret: '{{SESSION_SECRET}}'
@@ -41,8 +43,7 @@ session:
   inactivity: '12 hours'
   remember_me: '1 month'
   cookies:
-    - domain: '{{COOKIE_DOMAIN}}'
-      authelia_url: '{{AUTH_URL}}'
+{{COOKIES_BLOCK}}
 
 regulation:
   max_retries: 5

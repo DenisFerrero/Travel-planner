@@ -128,10 +128,16 @@ services:
       DB_DATABASE_NAME: immich
       REDIS_HOSTNAME: immich-redis
       IMMICH_MACHINE_LEARNING_ENABLED: "false"
+      # Accesso con Authelia di sviluppo (infra/scripts/immich-dev.sh): il certificato autofirmato è fidato e
+      # host.docker.internal porta ad Authelia sulla macchina di sviluppo.
+      NODE_EXTRA_CA_CERTS: /authelia/tls.crt
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "2283:2283"
     volumes:
       - ./data/immich/library:/data
+      - ./data/authelia-dev/secrets/tls.crt:/authelia/tls.crt:ro
     depends_on:
       immich-redis:
         condition: service_healthy

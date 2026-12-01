@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Pubblica o aggiorna l'installazione di produzione: scarica le immagini di app web e API da GitHub Container
-# Registry e avvia i servizi (le migrazioni del database partono da sole). Dopo, gli aggiornamenti li fa Watchtower.
+# Registry e avvia i servizi, Authelia e lldap compresi (le migrazioni del database partono da sole). Dopo, gli
+# aggiornamenti li fa Watchtower. La prima volta serve infra/scripts/authelia-setup.sh.
 # Uso: infra/scripts/deploy.sh [--build] [--routing] [--geocoding]
 #   --build      compila le immagini in locale dai sorgenti invece di scaricarle (es. modifiche non pubblicate)
 #   --routing    avvia anche Valhalla e OpenTripPlanner
@@ -31,6 +32,11 @@ set -a
 # shellcheck disable=SC1090
 source "$ENV_FILE"
 set +a
+
+if [[ ! -f "$ROOT/infra/data/authelia/config/configuration.yml" ]]; then
+  echo "Manca la configurazione dell'accesso: esegui prima infra/scripts/authelia-setup.sh." >&2
+  exit 1
+fi
 
 case "${BACKUP_DIR:-./backups}" in
   /*) mkdir -p "$BACKUP_DIR" ;;

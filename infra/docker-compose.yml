@@ -1,4 +1,5 @@
 # Produzione su VPS: Caddy (HTTPS automatico) davanti ad app web e API, Postgres/PostGIS, backup notturni.
+# Accesso con Authelia (OpenID Connect) e utenti in lldap: configurazione e segreti da infra/scripts/authelia-setup.sh.
 # Valhalla e OpenTripPlanner sono facoltativi (profilo "routing"): senza, l'API usa tempi stimati.
 # Photon, la ricerca dei luoghi self-hosted, pure (profilo "geocoding"): senza, si usa l'istanza pubblica.
 #
@@ -6,6 +7,7 @@
 # rilascio) e Watchtower le aggiorna da solo. Con `deploy.sh --build` si compilano invece in locale dai sorgenti.
 #
 #   cp infra/.env.production.example infra/.env.production   # e compilarlo
+#   infra/scripts/authelia-setup.sh
 #   infra/scripts/deploy.sh
 #
 # Vedi infra/README.md, sezione "Produzione".
@@ -28,6 +30,14 @@ services:
     environment:
       DOMAIN: ${DOMAIN:?Imposta DOMAIN in .env.production}
       ACME_EMAIL: ${ACME_EMAIL:?Imposta ACME_EMAIL in .env.production}
+      AUTH_DOMAIN: ${AUTH_DOMAIN:-auth.${DOMAIN}}
+      USERS_DOMAIN: ${USERS_DOMAIN:-utenti.${DOMAIN}}
+    networks:
+      default:
+        # L'API parla con Authelia con il suo indirizzo pubblico (deve coincidere con l'issuer dei token): dentro
+        # la rete di Docker quel nome porta direttamente a Caddy, senza uscire e rientrare dal router.
+        aliases:
+          - ${AUTH_DOMAIN:-auth.${DOMAIN}}
     volumes:
       # Basemap vettoriale (infra/scripts/build-basemap.sh); la cartella può restare vuota.
       - ./data/tiles:/srv/tiles:ro
@@ -35,6 +45,8 @@ services:
       - caddy-config:/config
     depends_on:
       - api
+      - authelia
+      - lldap
 
   api:
     image: ${IMAGE_REGISTRY:-ghcr.io/denisferrero}/travel-planner-api:${IMAGE_TAG:-latest}
@@ -48,13 +60,15 @@ services:
       ConnectionStrings__Default: Host=postgres;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Imposta JWT_SIGNING_KEY}
       Security__HashPepper: ${HASH_PEPPER:?Imposta HASH_PEPPER}
-      Auth__BootstrapAdmins__0: ${ADMIN_EMAIL:?Imposta ADMIN_EMAIL}
-      Smtp__Host: ${SMTP_HOST:?Imposta SMTP_HOST}
-      Smtp__Port: ${SMTP_PORT:-587}
-      Smtp__Username: ${SMTP_USERNAME:-}
-      Smtp__Password: ${SMTP_PASSWORD:-}
-      Smtp__FromAddress: ${SMTP_FROM:?Imposta SMTP_FROM}
-      # Dietro Caddy: IP reale del client (limiti sulle richieste di codice) e schema https.
+      # Accesso con Authelia: chi entra lo decidono i gruppi in lldap (docs/accesso.md).
+      Oidc__Authority: https://${AUTH_DOMAIN:-auth.${DOMAIN}}
+      Oidc__RedirectUri: https://${DOMAIN}/api/auth/oidc/callback
+      Oidc__WebAppUrl: https://${DOMAIN}
+      Oidc__ClientSecretFile: /run/secrets/oidc_client_travel_planner
+      Oidc__AccessGroup: ${OIDC_ACCESS_GROUP:-travel-planner}
+      Oidc__AdminGroup: ${OIDC_ADMIN_GROUP:-travel-planner-admin}
+      Oidc__UsersAdminUrl: https://${USERS_DOMAIN:-utenti.${DOMAIN}}
+      # Dietro Caddy: IP reale del client (limiti sulle richieste di accesso) e schema https.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       Routing__Valhalla__Enabled: ${VALHALLA_ENABLED:-false}
       Routing__Transit__Enabled: ${TRANSIT_ENABLED:-false}
@@ -84,9 +98,45 @@ services:
     volumes:
       - attachments:/data/attachments
       - ./regions:/regions:ro
+      - ./data/authelia/secrets/oidc_client_travel_planner:/run/secrets/oidc_client_travel_planner:ro
     depends_on:
       postgres:
         condition: service_healthy
+
+  # Fornitore OpenID Connect per Travel Planner e Immich: pagina di accesso su https://AUTH_DOMAIN, servita da Caddy.
+  # Sessioni e consensi in SQLite (data/authelia/config), utenti e gruppi in lldap.
+  authelia:
+    image: authelia/authelia:4.39.28
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Europe/Rome}
+    volumes:
+      - ./data/authelia/config:/config
+    depends_on:
+      - lldap
+
+  # Utenti e gruppi (gruppi travel-planner e travel-planner-admin): pagina web su https://USERS_DOMAIN, dietro
+  # Authelia e solo per gli amministratori, poi con l'accesso proprio di lldap (utente "admin").
+  lldap:
+    image: lldap/lldap:v0.6.3-alpine
+    restart: unless-stopped
+    environment:
+      UID: ${LLDAP_UID:-1000}
+      GID: ${LLDAP_GID:-1000}
+      TZ: ${TZ:-Europe/Rome}
+      LLDAP_LDAP_BASE_DN: ${LDAP_BASE_DN:-dc=travelplanner,dc=local}
+      LLDAP_HTTP_URL: https://${USERS_DOMAIN:-utenti.${DOMAIN}}
+      LLDAP_LDAP_USER_PASS_FILE: /run/secrets/lldap_admin_password
+      LLDAP_JWT_SECRET_FILE: /run/secrets/lldap_jwt_secret
+      LLDAP_KEY_SEED_FILE: /run/secrets/lldap_key_seed
+    # Solo sulla VPS (script di preparazione, tunnel SSH): da fuori si passa da Caddy e Authelia.
+    ports:
+      - "127.0.0.1:17170:17170"
+    volumes:
+      - ./data/authelia/lldap:/data
+      - ./data/authelia/secrets/lldap_admin_password:/run/secrets/lldap_admin_password:ro
+      - ./data/authelia/secrets/lldap_jwt_secret:/run/secrets/lldap_jwt_secret:ro
+      - ./data/authelia/secrets/lldap_key_seed:/run/secrets/lldap_key_seed:ro
 
   postgres:
     image: postgis/postgis:17-3.5
@@ -102,7 +152,8 @@ services:
       interval: 10s
       retries: 10
 
-  # Ogni notte: dump del database e archivio degli allegati in BACKUP_DIR, tenuti BACKUP_KEEP_DAYS giorni.
+  # Ogni notte: dump del database, archivio degli allegati e dei dati di Authelia e lldap (utenti, sessioni,
+  # segreti) in BACKUP_DIR, tenuti BACKUP_KEEP_DAYS giorni.
   # Backup immediato: docker compose ... run --rm backup now
   backup:
     image: postgis/postgis:17-3.5
@@ -120,6 +171,7 @@ services:
       - ./backup:/backup:ro
       - ${BACKUP_DIR:-./backups}:/backups
       - attachments:/data/attachments:ro
+      - ./data/authelia:/data/authelia:ro
     depends_on:
       postgres:
         condition: service_healthy
