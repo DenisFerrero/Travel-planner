@@ -54,7 +54,8 @@ coordinate, si riordinano e si spostano tra giornate (`/stops/{id}/move`). Gli o
 dall'ora di partenza della giornata; una tappa con orario fisso non inizia prima di quell'ora e, se non si
 arriva in tempo, il ritardo viene segnalato. Tra una tappa e l'altra il tempo di spostamento viene dalla tratta.
 
-Partecipanti e ruoli: proprietario (gestisce partecipanti, elimina il viaggio), può modificare, può vedere.
+Partecipanti e ruoli: proprietario (gestisce partecipanti, elimina il viaggio), può modificare, può vedere
+(dettagli in `docs/ruoli.md`).
 Si aggiungono solo persone che hanno già un account. Ogni modifica incrementa la versione del viaggio e
 finisce nel registro `/api/trips/{id}/changes?since=N`, base per il realtime (M6) e l'offline (M7).
 
@@ -165,7 +166,8 @@ Nella schermata del viaggio le sezioni **Programma**, **Spese** e **Documenti**.
   Le spese create dal client hanno un id generato sul dispositivo: se la coda offline le reinvia non si duplicano.
 - **Documenti**: PDF, immagini (JPG, PNG, WEBP, GIF, HEIC) e testo fino a 20 MB (`Attachments:MaxBytes`),
   collegabili a una giornata, una tappa, un pernottamento o una spesa. Il tipo si ricava dall'estensione e il nome
-  del file si ripulisce. I file stanno nella cartella `Storage:RootPath` (in produzione un volume Docker); si
+  del file si ripulisce. I file stanno nella cartella `Storage:RootPath` (in produzione un volume Docker), in una cartella
+  per viaggio `<numero> - <nome>/` con `Receipt/` (scontrini) e `Documents/`, che segue il nome del viaggio; si
   aprono con un link firmato valido 10 minuti (`Attachments:LinkLifetime`), così il browser li apre in una nuova
   scheda senza token. Eliminando il viaggio si eliminano anche i suoi file.
 - **Tricount**: chi usa Tricount (o un altro gestore di spese) può collegare il link di condivisione del tricount

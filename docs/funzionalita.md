@@ -522,9 +522,11 @@ server se c'è qualcosa di nuovo. Nel browser questa sezione non c'è.
 L'app conserva sul dispositivo i viaggi aperti e quelli in programma. Senza rete:
 
 - viaggi, luoghi e tratte già calcolate restano consultabili;
-- i dettagli di tappe e giornate e le spese si modificano e partono al ritorno della rete; i conflitti con le
-  modifiche degli altri vengono elencati;
-- "ci siamo stati", voti e voci del diario si aggiungono e si cambiano anche offline;
+- i dettagli di tappe, giornate e spostamenti, il ritardo del gruppo, spese e budget si modificano e partono al
+  ritorno della rete; i conflitti con le modifiche degli altri vengono elencati;
+- liste (anche da una [lista modello](#liste-modello) già aperta una volta), proposte e voti, "ci siamo stati",
+  voti alle tappe e voci del diario si aggiungono e si cambiano anche offline;
+- le foto scelte restano in coda sul telefono e si caricano al ritorno della rete;
 - su Android la **mappa offline** del viaggio (vie intorno a tappe e alloggi) si scarica dal menu del viaggio;
 - la foto di uno scontrino resta sul telefono e si allega alla spesa al ritorno della rete.
 

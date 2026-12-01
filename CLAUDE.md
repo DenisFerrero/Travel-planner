@@ -42,6 +42,9 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   anonimizzato con `users.deleted_at`, viaggi passati a un altro proprietario, foto tenute o nel cestino di Immich,
   `RevokedUsers` per gli access token). L'utente in lldap resta: un nuovo accesso crea un account vuoto, tranne se
   era bloccato. Vedi `docs/accesso.md#eliminare-un-account`.
+- `fix/c370-indirizzo-accesso-web` (nato da M42): sul web il `login_code` restava nell'indirizzo e ricaricando si
+  usciva. `docs/ruoli-e-allineamento` (nato dalla correzione): pagina `docs/ruoli.md` e documentazione allineata a
+  M35–M42. Da unire in `main` dopo M42.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.

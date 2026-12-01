@@ -6,7 +6,11 @@ Su una VPS con Docker, tutto sullo stesso dominio:
 flowchart LR
   user([Browser e telefoni]) -->|HTTPS| web
   subgraph VPS
-    web["travel-planner-web<br/>Caddy + app web"] -->|/api, /hubs| api[travel-planner-api]
+    web["travel-planner-web<br/>Caddy + app web"] -->|/api, /hubs, /r| api[travel-planner-api]
+    web -->|auth.dominio| authelia[Authelia]
+    web -->|utenti.dominio| lldap[lldap]
+    authelia --> lldap
+    api -->|OpenID Connect| authelia
     api --> db[(Postgres + PostGIS)]
     backup[backup notturno] --> db
     watchtower[Watchtower] -.->|nuove immagini| web
@@ -19,6 +23,8 @@ flowchart LR
 - **travel-planner-web**: Caddy con l'app web già compilata. Ottiene e rinnova da solo il certificato HTTPS
   (Let's Encrypt), serve l'app, il basemap delle mappe e inoltra `/api` e `/hubs` all'API.
 - **travel-planner-api**: l'API .NET; all'avvio aggiorna lo schema del database.
+- **Authelia** e **lldap**: pagina di accesso su `auth.<dominio>` e utenti e gruppi su `utenti.<dominio>`
+  ([Accesso con Authelia](accesso.md)), sempre attivi.
 - **Watchtower** controlla ogni notte se ci sono nuove immagini e riavvia solo app web e API.
 
 Entrambe le immagini sono pubblicate dalla [pipeline](ci-cd.md) su `ghcr.io/denisferrero/`, per amd64 e arm64.
@@ -148,6 +154,7 @@ indirizzi mostrati non ci sono mai credenziali, query o chiavi.
 | `JWT_SIGNING_KEY`, `HASH_PEPPER` | segreti dell'API (almeno 32 caratteri, diversi) |
 | `AUTH_DOMAIN`, `USERS_DOMAIN` | pagina di accesso (Authelia) e gestione utenti (lldap); vuoti = `auth.` e `utenti.` del dominio ([Accesso](accesso.md)) |
 | `OIDC_ACCESS_GROUP`, `OIDC_ADMIN_GROUP`, `LDAP_BASE_DN` | gruppi di lldap di chi entra e degli amministratori |
+| `LLDAP_UID`, `LLDAP_GID` | utente e gruppo con cui lldap scrive i suoi file (predefiniti 1000) |
 | `FIRST_ADMIN_USER`, `FIRST_ADMIN_EMAIL`, `FIRST_ADMIN_NAME` | primo amministratore, creato da `authelia-setup.sh` |
 | `SMTP_*` | email di Authelia (password dimenticata) |
 | `IMAGE_REGISTRY`, `IMAGE_TAG`, `WATCHTOWER_SCHEDULE` | immagini e aggiornamenti |
