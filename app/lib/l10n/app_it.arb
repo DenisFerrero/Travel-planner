@@ -3121,5 +3121,76 @@
         "type": "int"
       }
     }
+  },
+  "statusTitle": "Stato del sistema",
+  "statusRecheck": "Ricontrolla",
+  "statusAllGood": "Tutto funziona",
+  "statusUnavailable": "Stato del sistema non disponibile",
+  "statusUsersCardHint": "Servizi, spazio su disco, backup e lavori periodici",
+  "statusYes": "Sì",
+  "statusNo": "No",
+  "statusProblems": "{count, plural, =1{1 problema} other{{count} problemi}}",
+  "@statusProblems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statusWarnings": "{count, plural, =1{1 avviso} other{{count} avvisi}}",
+  "@statusWarnings": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statusCheckedAt": "Controllato alle {time}",
+  "@statusCheckedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "statusLatency": "{ms} ms",
+  "@statusLatency": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "statusGroup": "{group, select, server{Server} access{Accesso} services{Servizi} jobs{Lavori periodici} other{{group}}}",
+  "@statusGroup": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "statusItem": "{key, select, api{API di Travel Planner} database{Database} storage{Spazio per i file} backup{Backup notturno} authelia{Authelia (accesso)} lldap{lldap (utenti e gruppi)} users{Account} valhalla{Percorsi (Valhalla)} otp{Mezzi pubblici (OpenTripPlanner)} photon{Ricerca dei luoghi (Photon)} photonFallback{Ricerca di riserva (Photon)} overpass{Qui vicino (Overpass)} weather{Meteo (Open-Meteo)} exchangeRates{Cambi (BCE)} immich{Foto (Immich)} rainJob{Avvisi di pioggia} folderJob{Cartelle e foto dei viaggi} ratesJob{Scaricamento dei cambi} other{{key}}}",
+  "@statusItem": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "statusState": "{state, select, working{Funziona} disabled{Disattivato} notConfigured{Non configurato} unreachable{Non raggiungibile} timeout{Nessuna risposta in tempo} httpError{Risponde con un errore} slow{Risponde lentamente} issuerMismatch{L’emittente non corrisponde all’indirizzo configurato: l’accesso non funziona} linkOnly{Non controllato: c’è solo il link alla sua pagina} pendingMigrations{Aggiornamenti del database in attesa} diskLow{Spazio quasi esaurito} diskCritical{Spazio esaurito o quasi: i caricamenti possono non riuscire} spaceUnknown{Spazio libero non leggibile} backupOld{L’ultimo backup è vecchio} backupMissing{Nessun backup trovato} backupFailed{L’ultimo backup non è riuscito} notRunYet{Non ancora eseguito dall’avvio} jobLate{Fermo: non gira da troppo tempo} jobFailed{L’ultimo giro ha dato errori} other{Stato sconosciuto}}",
+  "@statusState": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "statusFact": "{key, select, version{Versione} commit{Commit} environment{Ambiente} startedAt{Avviata} runtime{Runtime} memory{Memoria usata} postgres{PostgreSQL} postgis{PostGIS} databaseSize{Dimensione} lastMigration{Ultima migrazione} pendingMigrations{Migrazioni in attesa} free{Spazio libero} total{Spazio totale} files{File dei viaggi} filesSize{Spazio dei file} lastBackup{Ultimo backup} backupSize{Dimensione dell’ultimo} backups{Backup conservati} url{Indirizzo} accounts{Account} blocked{Bloccati} recentLogins{Entrati negli ultimi 30 giorni} notLinked{Mai entrati con Authelia} sessions{Sessioni aperte} rainAlerts{Avvisi di pioggia} lastRates{Cambi più recenti} serviceUser{Utente di servizio} serviceUserAdmin{Utente di servizio amministratore} interval{Intervallo} lastRun{Ultimo giro} lastSuccess{Ultimo giro riuscito} alertsSent{Avvisi inviati nell’ultimo giro} tripsChecked{Viaggi controllati} ratesDays{Giorni di cambi scaricati} failures{Non riusciti} queue{Viaggi in coda} other{{key}}}",
+  "@statusFact": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
   }
 }

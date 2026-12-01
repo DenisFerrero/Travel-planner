@@ -62,6 +62,7 @@ public partial class ExchangeRateService(
     IMemoryCache cache,
     IOptions<ExchangeRateOptions> options,
     TimeProvider clock,
+    BackgroundJobMonitor monitor,
     ILogger<ExchangeRateService> logger)
 {
     public const string Source = "BCE";
@@ -143,9 +144,11 @@ public partial class ExchangeRateService(
         {
             logger.LogWarning(e, "Cambi BCE non disponibili ({Period})", period);
             cache.Set(key, false, options.Value.RetryAfterFailure);
+            monitor.Failed(BackgroundJob.ExchangeRates, e);
             return;
         }
         cache.Set(key, true, options.Value.RefreshInterval);
+        monitor.Report(BackgroundJob.ExchangeRates, count: days.Count);
 
         // Dallo storico completo servono solo i giorni intorno alla data chiesta.
         if (period == EcbPeriod.All)

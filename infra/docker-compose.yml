@@ -97,9 +97,13 @@ services:
       # Zone coperte, mostrate dall'app (GET /api/regions): i file di infra/regions indicati in REGIONS.
       Regions__Directory: /regions
       Regions__Active: ${REGIONS:-}
+      # Pagina Stato del sistema (solo amministratori): lldap raggiunto dentro la rete di Docker, backup in sola lettura.
+      Status__LldapUrl: http://lldap:17170
+      Status__BackupDirectory: /backups
     volumes:
       - attachments:/data/attachments
       - ./regions:/regions:ro
+      - ${BACKUP_DIR:-./backups}:/backups:ro
       - ./data/authelia/secrets/oidc_client_travel_planner:/run/secrets/oidc_client_travel_planner:ro
     depends_on:
       postgres:

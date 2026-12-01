@@ -34,6 +34,9 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   (`Receipt/`, `Documents/`); `TripFolderWorker` sposta i file e allinea album e metadati (`trip_photos`); sidecar
   XMP, tag `Travel Planner/...` e `Caricato da/...`; galleria per persona (`trips.photos_by_person`). Vedi
   `docs/foto.md`.
+- M41 "Stato del sistema" sul ramo `feature/m41-stato-sistema` (nato da M37), da unire in `main`: pagina per
+  l'amministratore (`GET /api/admin/status`), lavori periodici in `BackgroundJobMonitor`, `backup.sh` scrive
+  `last-backup.json`.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.

@@ -18,6 +18,11 @@ file, quindi un backup preso durante uno spostamento si ripristina comunque: al 
 quello che non è nella cartella giusta. Backup e ripristino copiano la cartella degli allegati intera, quindi non
 dipendono da questa struttura.
 
+Alla fine di ogni backup, riuscito o no, `backup.sh` scrive l'esito in `BACKUP_DIR/last-backup.json`: la pagina
+[Stato del sistema](produzione.md#stato-del-sistema) mostra l'età dell'ultimo backup e, se l'ultimo non è riuscito,
+il messaggio di errore (es. `pg_dump: ... password authentication failed`). Un archivio degli allegati con un file
+cambiato durante la copia (`tar` esce con 1) vale comunque come backup riuscito.
+
 Tiene `BACKUP_KEEP_DAYS` giorni (predefinito 14). Il backup avviene un'ora prima del controllo degli
 aggiornamenti di Watchtower, così prima di ogni migrazione del database c'è una copia recente.
 

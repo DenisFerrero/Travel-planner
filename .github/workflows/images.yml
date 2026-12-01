@@ -72,6 +72,10 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          # Versione e commit nella pagina Stato del sistema dell'API (l'immagine web li ignora).
+          build-args: |
+            APP_VERSION=${{ steps.meta.outputs.version }}
+            SOURCE_REVISION=${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
 

@@ -16,6 +16,7 @@ import 'package:travel_planner/core/offline/offline_store.dart';
 import 'package:travel_planner/core/widgets/language.dart';
 import 'package:travel_planner/features/trips/presentation/map_background.dart';
 import 'package:travel_planner/features/admin/admin_users_repository.dart';
+import 'package:travel_planner/features/admin/system_status_repository.dart';
 import 'package:travel_planner/features/auth/application/auth_controller.dart';
 import 'package:travel_planner/features/auth/data/auth_models.dart';
 import 'package:travel_planner/features/auth/data/auth_repository.dart';
@@ -30,6 +31,7 @@ import 'package:travel_planner/features/trips/data/trips_repository.dart';
 import 'package:travel_planner/main.dart';
 
 import 'fakes_notifications.dart';
+import 'fakes_status.dart';
 import 'fake_realtime.dart';
 import 'fakes_trips.dart';
 
@@ -271,6 +273,7 @@ Future<void> pumpApp(
   FakeTokenStorage? storage,
   FakeLoginBrowser? loginBrowser,
   FakeAdminUsersRepository? adminUsers,
+  FakeSystemStatusRepository? systemStatus,
   FakeCalendarFeedRepository? calendarFeed,
   FakeChecklistTemplatesRepository? templates,
   FakeTripsRepository? trips,
@@ -301,6 +304,7 @@ Future<void> pumpApp(
       tokenStorageProvider.overrideWithValue(storage ?? FakeTokenStorage()),
       loginBrowserProvider.overrideWithValue(loginBrowser ?? FakeLoginBrowser()),
       adminUsersRepositoryProvider.overrideWithValue(adminUsers ?? FakeAdminUsersRepository()),
+      systemStatusRepositoryProvider.overrideWithValue(systemStatus ?? FakeSystemStatusRepository()),
       calendarFeedRepositoryProvider.overrideWithValue(calendarFeed ?? FakeCalendarFeedRepository()),
       checklistTemplatesRepositoryProvider.overrideWithValue(templates ?? FakeChecklistTemplatesRepository()),
       tripsRepositoryProvider.overrideWithValue(trips ?? FakeTripsRepository()),

@@ -9,9 +9,12 @@ import '../../features/trips/presentation/offline_bar.dart';
 import '../theme/app_theme.dart';
 
 class _Destination {
-  const _Destination(this.path, this.label, this.icon, this.selectedIcon, {this.badge = 0});
+  const _Destination(this.path, this.label, this.icon, this.selectedIcon, {this.badge = 0, String? match}) : match = match ?? path;
 
   final String path;
+
+  /// Inizio dei percorsi in cui la voce resta selezionata (es. "/admin" per Utenti e Stato del sistema).
+  final String match;
   final String label;
   final IconData icon;
   final IconData selectedIcon;
@@ -40,10 +43,10 @@ class AppShell extends ConsumerWidget {
       _Destination('/trips', l10n.navTrips, Icons.map_outlined, Icons.map),
       _Destination('/places', l10n.navPlaces, Icons.bookmark_border, Icons.bookmark),
       _Destination('/notifications', l10n.navNotifications, Icons.notifications_none, Icons.notifications, badge: unread),
-      if (isAdmin) _Destination('/admin/users', l10n.navUsers, Icons.group_outlined, Icons.group),
+      if (isAdmin) _Destination('/admin/users', l10n.navUsers, Icons.group_outlined, Icons.group, match: '/admin'),
       _Destination('/account', l10n.navAccount, Icons.person_outline, Icons.person),
     ];
-    final selected = destinations.indexWhere((d) => location.startsWith(d.path)).clamp(0, destinations.length - 1);
+    final selected = destinations.indexWhere((d) => location.startsWith(d.match)).clamp(0, destinations.length - 1);
     void onSelect(int index) => context.go(destinations[index].path);
 
     final width = MediaQuery.sizeOf(context).width;
