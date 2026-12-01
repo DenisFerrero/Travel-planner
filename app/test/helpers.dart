@@ -23,6 +23,8 @@ import 'package:travel_planner/features/auth/data/login_browser.dart';
 import 'package:travel_planner/features/auth/data/token_storage.dart';
 import 'package:travel_planner/features/home/calendar_feed_repository.dart';
 import 'package:travel_planner/features/places/data/places_repository.dart';
+import 'package:travel_planner/features/trips/data/checklist_templates.dart';
+import 'package:travel_planner/features/trips/data/trip_models.dart' show ChecklistKind;
 import 'package:travel_planner/features/trips/data/trip_realtime.dart';
 import 'package:travel_planner/features/trips/data/trips_repository.dart';
 import 'package:travel_planner/main.dart';
@@ -145,6 +147,66 @@ class FakeAdminUsersRepository implements AdminUsersRepository {
   }
 }
 
+/// Liste modello in memoria; con [sample] due liste, "Montagna" e "Weekend in città".
+class FakeChecklistTemplatesRepository implements ChecklistTemplatesRepository {
+  FakeChecklistTemplatesRepository({bool sample = false}) {
+    if (sample) {
+      templates.addAll([
+        const ChecklistTemplate(id: 'tpl-1', name: 'Montagna', items: [
+          ChecklistTemplateItem(kind: ChecklistKind.todo, text: 'Prenotare il rifugio', dueDaysBefore: 30),
+          ChecklistTemplateItem(kind: ChecklistKind.packing, text: 'Scarponi', notes: 'Già impermeabilizzati'),
+          ChecklistTemplateItem(kind: ChecklistKind.packing, text: 'Documento d’identità', perPerson: true),
+        ]),
+        const ChecklistTemplate(id: 'tpl-2', name: 'Weekend in città', items: [
+          ChecklistTemplateItem(kind: ChecklistKind.packing, text: 'Scarpe comode'),
+          ChecklistTemplateItem(kind: ChecklistKind.packing, text: 'Caricabatterie portatile'),
+        ]),
+      ]);
+    }
+  }
+
+  final templates = <ChecklistTemplate>[];
+  final calls = <String>[];
+  var _next = 1;
+
+  void _sort() => templates.sort((a, b) => a.name.compareTo(b.name));
+
+  void _checkName(String name, String? exceptId) {
+    if (templates.any((t) => t.name.toLowerCase() == name.trim().toLowerCase() && t.id != exceptId)) {
+      throw ApiException('Hai già una lista modello con questo nome.', statusCode: 409);
+    }
+  }
+
+  @override
+  Future<List<ChecklistTemplate>> list() async => [...templates];
+
+  @override
+  Future<ChecklistTemplate> create(String name, List<ChecklistTemplateItem> items) async {
+    calls.add('create $name');
+    _checkName(name, null);
+    final template = ChecklistTemplate(id: 'tpl-new-${_next++}', name: name.trim(), items: items);
+    templates.add(template);
+    _sort();
+    return template;
+  }
+
+  @override
+  Future<ChecklistTemplate> update(String id, String name, List<ChecklistTemplateItem> items) async {
+    calls.add('update $name');
+    _checkName(name, id);
+    final template = ChecklistTemplate(id: id, name: name.trim(), items: items);
+    templates[templates.indexWhere((t) => t.id == id)] = template;
+    _sort();
+    return template;
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    calls.add('delete $id');
+    templates.removeWhere((t) => t.id == id);
+  }
+}
+
 /// Calendario in abbonamento in memoria: ogni nuovo link ha un numero diverso, come una chiave nuova.
 class FakeCalendarFeedRepository implements CalendarFeedRepository {
   FakeCalendarFeedRepository({bool existing = false}) : _version = existing ? 1 : 0, _enabled = existing;
@@ -210,6 +272,7 @@ Future<void> pumpApp(
   FakeLoginBrowser? loginBrowser,
   FakeAdminUsersRepository? adminUsers,
   FakeCalendarFeedRepository? calendarFeed,
+  FakeChecklistTemplatesRepository? templates,
   FakeTripsRepository? trips,
   FakePlacesRepository? places,
   FakeTripRealtime? realtime,
@@ -239,6 +302,7 @@ Future<void> pumpApp(
       loginBrowserProvider.overrideWithValue(loginBrowser ?? FakeLoginBrowser()),
       adminUsersRepositoryProvider.overrideWithValue(adminUsers ?? FakeAdminUsersRepository()),
       calendarFeedRepositoryProvider.overrideWithValue(calendarFeed ?? FakeCalendarFeedRepository()),
+      checklistTemplatesRepositoryProvider.overrideWithValue(templates ?? FakeChecklistTemplatesRepository()),
       tripsRepositoryProvider.overrideWithValue(trips ?? FakeTripsRepository()),
       placesRepositoryProvider.overrideWithValue(places ?? FakePlacesRepository()),
       tripRealtimeProvider.overrideWithValue(realtime ?? FakeTripRealtime()),

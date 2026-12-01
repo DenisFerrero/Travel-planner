@@ -3837,4 +3837,177 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get calendarFeedLoadFailed =>
       'Non è stato possibile leggere il calendario in abbonamento.';
+
+  @override
+  String get templatesTitle => 'Liste modello';
+
+  @override
+  String get templatesAccountLabel => 'Liste modello';
+
+  @override
+  String get templatesManageButton => 'Gestisci le liste modello';
+
+  @override
+  String get templatesUse => 'Usa una lista modello';
+
+  @override
+  String get templatesSaveAs => 'Salva come lista modello';
+
+  @override
+  String get templatesUseHint =>
+      'Le voci che ci sono già nelle liste non si ripetono.';
+
+  @override
+  String get templatesEmpty =>
+      'Non hai ancora liste modello. Dalle liste di un viaggio scegli “Salva come lista modello”, oppure creane una nuova.';
+
+  @override
+  String get templatesIntro =>
+      'Liste da fare e bagagli da riusare: “Weekend in città”, “Montagna”, “Volo con bagaglio a mano”… Le vedi solo tu.';
+
+  @override
+  String templatesTodoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cose da fare',
+      one: '1 cosa da fare',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String templatesPackingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count voci nei bagagli',
+      one: '1 voce nei bagagli',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get templatesAllPresent => 'già tutte nelle liste';
+
+  @override
+  String templatesApplied(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Aggiunte $count voci da “$name”',
+      one: 'Aggiunta 1 voce da “$name”',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String templatesNothingToAdd(String name) {
+    return 'Le voci di “$name” sono già tutte nelle liste.';
+  }
+
+  @override
+  String get templatesName => 'Nome';
+
+  @override
+  String get templatesSaveLists => 'Liste da salvare';
+
+  @override
+  String get templatesSaveNote =>
+      'Si salvano le voci con le note e “per ognuno”. Le scadenze diventano giorni prima della partenza; incaricati e spunte restano nel viaggio.';
+
+  @override
+  String get templatesReplace => 'Sostituisci';
+
+  @override
+  String get templatesReplaceHint =>
+      'Hai già una lista modello con questo nome: sarà sostituita.';
+
+  @override
+  String templatesSaved(String name) {
+    return 'Lista modello “$name” salvata';
+  }
+
+  @override
+  String get templatesNew => 'Nuovo modello';
+
+  @override
+  String get templatesEdit => 'Modifica modello';
+
+  @override
+  String get templatesDelete => 'Elimina la lista modello';
+
+  @override
+  String templatesDeleteConfirm(String name) {
+    return 'Eliminare la lista modello “$name”? I viaggi in cui l\'hai usata non cambiano.';
+  }
+
+  @override
+  String templatesDeleted(String name) {
+    return 'Lista modello “$name” eliminata';
+  }
+
+  @override
+  String get templatesAddItem => 'Aggiungi una voce';
+
+  @override
+  String get templatesNoItems => 'Nessuna voce';
+
+  @override
+  String get templatesDueDays => 'Scadenza: giorni prima della partenza';
+
+  @override
+  String get templatesDueDaysHint =>
+      'Vuoto: nessuna scadenza. 0: il giorno della partenza. Negativo: durante il viaggio.';
+
+  @override
+  String templatesDueBefore(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Scadenza $days giorni prima della partenza',
+      one: 'Scadenza 1 giorno prima della partenza',
+      zero: 'Scadenza il giorno della partenza',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String templatesDueAfter(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Scadenza $days giorni dopo la partenza',
+      one: 'Scadenza 1 giorno dopo la partenza',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get templatesErrName => 'Scrivi il nome della lista modello.';
+
+  @override
+  String get templatesErrItems => 'Aggiungi almeno una voce.';
+
+  @override
+  String get templatesErrLists => 'Scegli almeno una lista con delle voci.';
+
+  @override
+  String get templatesErrDays => 'Indica un numero di giorni da -60 a 365.';
+
+  @override
+  String get templatesLoadFailed =>
+      'Non è stato possibile leggere le liste modello.';
+
+  @override
+  String offlineAddChecklistItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count voci da una lista modello',
+      one: '1 voce da una lista modello',
+      zero: 'Lista modello (nessuna voce nuova)',
+    );
+    return '$_temp0';
+  }
 }

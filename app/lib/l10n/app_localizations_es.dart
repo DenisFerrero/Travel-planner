@@ -3836,4 +3836,177 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get calendarFeedLoadFailed =>
       'No se ha podido leer la suscripción de calendario.';
+
+  @override
+  String get templatesTitle => 'Listas plantilla';
+
+  @override
+  String get templatesAccountLabel => 'Plantillas';
+
+  @override
+  String get templatesManageButton => 'Gestionar las listas plantilla';
+
+  @override
+  String get templatesUse => 'Usar una lista plantilla';
+
+  @override
+  String get templatesSaveAs => 'Guardar como lista plantilla';
+
+  @override
+  String get templatesUseHint =>
+      'Los elementos que ya están en las listas no se repiten.';
+
+  @override
+  String get templatesEmpty =>
+      'Aún no tienes listas plantilla. Desde las listas de un viaje elige «Guardar como lista plantilla» o crea una nueva.';
+
+  @override
+  String get templatesIntro =>
+      'Listas de tareas y de maleta para reutilizar: «Fin de semana en la ciudad», «Montaña», «Vuelo con equipaje de mano»… Solo las ves tú.';
+
+  @override
+  String templatesTodoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tareas',
+      one: '1 tarea',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String templatesPackingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cosas para la maleta',
+      one: '1 cosa para la maleta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get templatesAllPresent => 'ya están todas en las listas';
+
+  @override
+  String templatesApplied(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Añadidos $count elementos de «$name»',
+      one: 'Añadido 1 elemento de «$name»',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String templatesNothingToAdd(String name) {
+    return 'Los elementos de «$name» ya están todos en las listas.';
+  }
+
+  @override
+  String get templatesName => 'Nombre';
+
+  @override
+  String get templatesSaveLists => 'Listas que guardar';
+
+  @override
+  String get templatesSaveNote =>
+      'Se guardan los elementos con sus notas y «para cada uno». Las fechas límite pasan a ser días antes de la salida; los encargados y las marcas se quedan en el viaje.';
+
+  @override
+  String get templatesReplace => 'Sustituir';
+
+  @override
+  String get templatesReplaceHint =>
+      'Ya tienes una lista plantilla con este nombre: se sustituirá.';
+
+  @override
+  String templatesSaved(String name) {
+    return 'Lista plantilla «$name» guardada';
+  }
+
+  @override
+  String get templatesNew => 'Nueva plantilla';
+
+  @override
+  String get templatesEdit => 'Editar plantilla';
+
+  @override
+  String get templatesDelete => 'Eliminar la lista plantilla';
+
+  @override
+  String templatesDeleteConfirm(String name) {
+    return '¿Eliminar la lista plantilla «$name»? Los viajes en los que la usaste no cambian.';
+  }
+
+  @override
+  String templatesDeleted(String name) {
+    return 'Lista plantilla «$name» eliminada';
+  }
+
+  @override
+  String get templatesAddItem => 'Añadir un elemento';
+
+  @override
+  String get templatesNoItems => 'Ningún elemento';
+
+  @override
+  String get templatesDueDays => 'Fecha límite: días antes de la salida';
+
+  @override
+  String get templatesDueDaysHint =>
+      'Vacío: sin fecha límite. 0: el día de la salida. Negativo: durante el viaje.';
+
+  @override
+  String templatesDueBefore(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Vence $days días antes de la salida',
+      one: 'Vence 1 día antes de la salida',
+      zero: 'Vence el día de la salida',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String templatesDueAfter(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Vence $days días después de la salida',
+      one: 'Vence 1 día después de la salida',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get templatesErrName => 'Escribe el nombre de la lista plantilla.';
+
+  @override
+  String get templatesErrItems => 'Añade al menos un elemento.';
+
+  @override
+  String get templatesErrLists => 'Elige al menos una lista con elementos.';
+
+  @override
+  String get templatesErrDays => 'Indica un número de días de -60 a 365.';
+
+  @override
+  String get templatesLoadFailed =>
+      'No se han podido cargar las listas plantilla.';
+
+  @override
+  String offlineAddChecklistItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count elementos de una lista plantilla',
+      one: '1 elemento de una lista plantilla',
+      zero: 'Lista plantilla (ningún elemento nuevo)',
+    );
+    return '$_temp0';
+  }
 }

@@ -185,3 +185,25 @@ GET {{host}}{{calendar.response.body.url}}
 ### Ritira il link
 DELETE {{host}}/api/me/calendar
 Authorization: Bearer {{login.response.body.accessToken}}
+
+### Liste modello (M40): nuova lista personale (scadenza delle cose da fare in giorni prima della partenza)
+# @name template
+POST {{host}}/api/checklist-templates
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{ "name": "Montagna", "items": [
+  { "kind": "Todo", "text": "Prenotare il rifugio", "dueDaysBefore": 30 },
+  { "kind": "Packing", "text": "Scarponi", "notes": "Già impermeabilizzati" },
+  { "kind": "Packing", "text": "Documento d'identità", "perPerson": true }
+] }
+
+### Applicare il modello: l'app manda le voci con gli id generati da lei; quelle già nelle liste si saltano
+POST {{host}}/api/trips/{{trip.response.body.id}}/checklist/batch
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{ "items": [
+  { "id": "0193a1b2-0000-7000-8000-000000000001", "kind": "Todo", "text": "Prenotare il rifugio", "dueDate": "2027-03-01" },
+  { "id": "0193a1b2-0000-7000-8000-000000000002", "kind": "Packing", "text": "Scarponi" }
+] }
