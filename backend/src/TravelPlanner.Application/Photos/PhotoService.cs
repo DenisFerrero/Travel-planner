@@ -108,8 +108,14 @@ public interface IPhotoLibrary
     /// <summary>Id dell'utente di servizio.</summary>
     Task<string> OwnUserIdAsync(CancellationToken ct = default);
 
+    /// <summary>Versione di Immich e utente di servizio, per la pagina Stato del sistema.</summary>
+    Task<PhotoServerStatus> ServerStatusAsync(CancellationToken ct = default);
+
     Task<LibraryFile?> OpenAsync(string photoId, PhotoSize size, CancellationToken ct = default);
 }
+
+/// <summary>Versione di Immich (es. "3.4.2") e utente di servizio a cui appartengono gli album dei viaggi.</summary>
+public record PhotoServerStatus(string Version, string UserEmail, string UserName, bool UserIsAdmin);
 
 public class PhotoLibraryUnavailableException(string message, Exception? inner = null) : Exception(message, inner);
 

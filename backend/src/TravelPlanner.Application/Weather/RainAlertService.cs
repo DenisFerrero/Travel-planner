@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using TravelPlanner.Application.Abstractions;
+using TravelPlanner.Application.Common;
 using TravelPlanner.Application.Realtime;
 using TravelPlanner.Application.Trips;
 using TravelPlanner.Domain.Notifications;
@@ -19,6 +20,7 @@ public class RainAlertService(
     ITripNotifier notifier,
     IOptions<WeatherOptions> options,
     TimeProvider clock,
+    BackgroundJobMonitor monitor,
     ILogger<RainAlertService> logger)
 {
     public static readonly TimeOnly EveningFrom = new(18, 0);
@@ -42,6 +44,8 @@ public class RainAlertService(
             .ToListAsync(ct);
 
         var sent = 0;
+        var failures = 0;
+        string? lastError = null;
         foreach (var tripId in trips)
         {
             try
@@ -54,8 +58,11 @@ public class RainAlertService(
                 // Un viaggio che non si riesce a controllare non blocca gli altri.
                 logger.LogWarning(e, "Controllo della pioggia non riuscito per il viaggio {TripId}", tripId);
                 db.ChangeTracker.Clear();
+                failures++;
+                lastError = e.Message;
             }
         }
+        monitor.Report(BackgroundJob.RainAlerts, failures, lastError, sent);
         return sent;
     }
 

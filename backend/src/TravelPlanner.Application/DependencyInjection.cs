@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using TravelPlanner.Application.Auth;
+using TravelPlanner.Application.Common;
 using TravelPlanner.Application.Exports;
 using TravelPlanner.Application.Memories;
 using TravelPlanner.Application.Photos;
@@ -24,6 +25,7 @@ public static class DependencyInjection
         services.Configure<AuthOptions>(configuration.GetSection(AuthOptions.SectionName));
         services.Configure<OidcOptions>(configuration.GetSection(OidcOptions.SectionName));
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<BackgroundJobMonitor>();
         services.AddScoped<AuthService>();
         services.AddScoped<UserProfileService>();
         services.AddScoped<UserAdminService>();

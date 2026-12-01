@@ -229,6 +229,12 @@ public class FakePhotoLibrary : IPhotoLibrary, IMediaMetadataReader
             return Task.FromResult<IReadOnlyDictionary<string, string>>(Users.ToDictionary(e => "u-" + e, e => e));
     }
 
+    public Task<PhotoServerStatus> ServerStatusAsync(CancellationToken ct = default)
+    {
+        Check();
+        return Task.FromResult(new PhotoServerStatus("3.4.2", "travel-planner@foto.example", "Travel Planner", false));
+    }
+
     public Task<string> OwnUserIdAsync(CancellationToken ct = default)
     {
         Check();

@@ -16,6 +16,8 @@ public class LocalFileStorage(IOptions<StorageOptions> options) : IFileStorage
 {
     private string Root => Path.GetFullPath(options.Value.RootPath);
 
+    public StorageSpace? Space() => DiskSpace.Of(Root);
+
     private string PathOf(string key)
     {
         var path = Path.GetFullPath(Path.Combine(Root, key));
@@ -79,5 +81,27 @@ public class LocalFileStorage(IOptions<StorageOptions> options) : IFileStorage
         if (Directory.Exists(path))
             Directory.Delete(path, recursive: true);
         return Task.CompletedTask;
+    }
+}
+
+/// <summary>Spazio del disco che contiene una cartella (anche un volume Docker montato).</summary>
+public static class DiskSpace
+{
+    public static StorageSpace? Of(string path)
+    {
+        try
+        {
+            // La cartella può non esistere ancora (nessun file caricato): conta il disco della prima che esiste.
+            var existing = Path.GetFullPath(path);
+            while (!Directory.Exists(existing) && Path.GetDirectoryName(existing) is { } parent)
+                existing = parent;
+            // Su Windows DriveInfo vuole la radice ("C:\"); su Linux legge il file system di qualunque cartella.
+            var drive = new DriveInfo(OperatingSystem.IsWindows() ? Path.GetPathRoot(existing)! : existing);
+            return new StorageSpace(drive.AvailableFreeSpace, drive.TotalSize);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
     }
 }

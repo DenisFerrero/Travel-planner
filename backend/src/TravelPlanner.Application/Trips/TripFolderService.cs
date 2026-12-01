@@ -3,6 +3,7 @@ using System.Threading.Channels;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using TravelPlanner.Application.Abstractions;
+using TravelPlanner.Application.Common;
 using TravelPlanner.Application.Photos;
 
 namespace TravelPlanner.Application.Trips;
@@ -21,6 +22,9 @@ public class TripFolderQueue
 
     private readonly Channel<(Guid TripId, int Check)> channel = Channel.CreateUnbounded<(Guid, int)>();
     private readonly ConcurrentDictionary<Guid, byte> pending = new();
+
+    /// <summary>Viaggi in attesa di essere allineati (pagina Stato del sistema).</summary>
+    public int Pending => pending.Count;
 
     public void Enqueue(Guid tripId) => Add(tripId, 0);
 
@@ -53,11 +57,16 @@ public class TripFolderQueue
 /// file prima si sposta, poi si salva la nuova chiave; se il salvataggio non arriva, il giro dopo trova il file già
 /// al suo posto e salva soltanto.
 /// </summary>
-public class TripFolderService(IAppDbContext db, IFileStorage storage, PhotoService photos, TripFolderQueue queue, ILogger<TripFolderService> logger)
+public class TripFolderService(IAppDbContext db, IFileStorage storage, PhotoService photos, TripFolderQueue queue, BackgroundJobMonitor monitor,
+    ILogger<TripFolderService> logger)
 {
+    /// <summary>Errore dell'album delle foto nell'ultimo <see cref="SyncAsync"/> (Immich non raggiungibile), per il giro completo.</summary>
+    private PhotoLibraryUnavailableException? _photoError;
+
     /// <param name="check">Numero del ricontrollo chiesto da un giro precedente (0 dopo una modifica).</param>
     public async Task SyncAsync(Guid tripId, int check = 0, CancellationToken ct = default)
     {
+        _photoError = null;
         var trip = await db.Trips.AsNoTracking().Where(t => t.Id == tripId).Select(t => new { t.Number, t.Name }).FirstOrDefaultAsync(ct);
         if (trip is null)
             return;
@@ -86,6 +95,7 @@ public class TripFolderService(IAppDbContext db, IFileStorage storage, PhotoServ
         catch (PhotoLibraryUnavailableException e)
         {
             logger.LogWarning(e, "Album delle foto del viaggio {TripId} non allineato: si riprova più tardi", tripId);
+            _photoError = e;
         }
     }
 
@@ -93,17 +103,27 @@ public class TripFolderService(IAppDbContext db, IFileStorage storage, PhotoServ
     public async Task<int> SyncAllAsync(CancellationToken ct = default)
     {
         var ids = await db.Trips.AsNoTracking().OrderBy(t => t.Number).Select(t => t.Id).ToListAsync(ct);
+        var failures = 0;
+        string? lastError = null;
         foreach (var id in ids)
         {
             try
             {
                 await SyncAsync(id, ct: ct);
+                if (_photoError is { } photoError)
+                {
+                    failures++;
+                    lastError = photoError.InnerException?.Message ?? photoError.Message;
+                }
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
                 logger.LogWarning(e, "Cartella del viaggio {TripId} non allineata", id);
+                failures++;
+                lastError = e.Message;
             }
         }
+        monitor.Report(BackgroundJob.TripFolders, failures, lastError, ids.Count);
         return ids.Count;
     }
 }
