@@ -10,6 +10,7 @@ import '../../core/widgets/language.dart';
 import '../auth/application/auth_controller.dart';
 import '../notifications/application/device_notifications.dart';
 import '../notifications/presentation/device_notifications_section.dart';
+import 'calendar_feed_dialog.dart';
 
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
@@ -131,6 +132,26 @@ class AccountScreen extends ConsumerWidget {
                         ],
                         selected: {ref.watch(appThemeProvider)},
                         onSelectionChanged: (s) => ref.read(appThemeProvider.notifier).set(s.single),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 16,
+                    runSpacing: 8,
+                    children: [
+                      SizedBox(
+                        width: 110,
+                        child: Text(l10n.calendarFeedAccountLabel, style: textTheme.bodyLarge?.copyWith(color: AppColors.muted)),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => showCalendarFeedDialog(context),
+                        icon: const Icon(Icons.event_repeat_outlined, size: 18),
+                        label: Text(l10n.calendarFeedButton),
                       ),
                     ],
                   ),

@@ -6,6 +6,7 @@ import '../../../core/l10n.dart';
 import '../../../core/offline/connectivity.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
+import '../../home/calendar_feed_dialog.dart';
 import '../data/trip_models.dart';
 import '../data/trips_repository.dart';
 import 'documents_view.dart';
@@ -74,6 +75,20 @@ class _ExportDialogState extends ConsumerState<_ExportDialog> {
               option('pdf', Icons.picture_as_pdf_outlined, l10n.exportPdf, l10n.exportPdfHint),
               option('ics', Icons.event_outlined, l10n.exportCalendar, l10n.exportCalendarHint),
               option('gpx', Icons.route_outlined, l10n.exportGpx, l10n.exportGpxHint),
+              // Tutti i viaggi, sempre aggiornati: si gestisce in una finestra a parte (anche dalla pagina Account).
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                enabled: !offline && _opening == null,
+                leading: Icon(Icons.event_repeat_outlined, color: AppColors.water),
+                title: Text(l10n.calendarFeedTitle),
+                subtitle: Text(l10n.calendarFeedExportHint),
+                trailing: const Icon(Icons.chevron_right, size: 20),
+                onTap: () {
+                  // Il contesto di questa finestra sparisce con la chiusura: la nuova si apre da quello del Navigator.
+                  final navigator = Navigator.of(context)..pop();
+                  showCalendarFeedDialog(navigator.context);
+                },
+              ),
               const SizedBox(height: 8),
               Text(offline ? l10n.exportOffline : l10n.exportNote, style: muted),
             ],

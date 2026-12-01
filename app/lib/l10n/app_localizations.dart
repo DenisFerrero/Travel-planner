@@ -5817,6 +5817,108 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Pioggia prevista {when} dalle {time}: {count, plural, =1{1 tappa all’aperto} other{{count} tappe all’aperto}}'**
   String notifRainExpected(String when, String time, int count);
+
+  /// No description provided for @calendarFeedTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Calendario in abbonamento'**
+  String get calendarFeedTitle;
+
+  /// No description provided for @calendarFeedButton.
+  ///
+  /// In it, this message translates to:
+  /// **'Calendario in abbonamento'**
+  String get calendarFeedButton;
+
+  /// No description provided for @calendarFeedAccountLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Calendario'**
+  String get calendarFeedAccountLabel;
+
+  /// No description provided for @calendarFeedExportHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutti i tuoi viaggi, aggiornati da soli quando cambia il programma'**
+  String get calendarFeedExportHint;
+
+  /// No description provided for @calendarFeedIntro.
+  ///
+  /// In it, this message translates to:
+  /// **'Un link personale da aggiungere una volta al calendario del telefono o del computer: i tuoi viaggi compaiono lì e si aggiornano da soli quando cambia il programma.'**
+  String get calendarFeedIntro;
+
+  /// No description provided for @calendarFeedCreate.
+  ///
+  /// In it, this message translates to:
+  /// **'Crea il link'**
+  String get calendarFeedCreate;
+
+  /// No description provided for @calendarFeedGoogle.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi a Google Calendar'**
+  String get calendarFeedGoogle;
+
+  /// No description provided for @calendarFeedOpen.
+  ///
+  /// In it, this message translates to:
+  /// **'Apri nel calendario'**
+  String get calendarFeedOpen;
+
+  /// No description provided for @calendarFeedHowTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Come si aggiunge'**
+  String get calendarFeedHowTitle;
+
+  /// No description provided for @calendarFeedHowGoogle.
+  ///
+  /// In it, this message translates to:
+  /// **'Google Calendar: dal computer, Altri calendari > + > Da URL, poi incolla il link. Dall\'app per Android non si può aggiungere, ma poi il calendario compare anche lì. Google lo aggiorna ogni qualche ora.'**
+  String get calendarFeedHowGoogle;
+
+  /// No description provided for @calendarFeedHowApple.
+  ///
+  /// In it, this message translates to:
+  /// **'Apple Calendario: sul Mac File > Nuovo abbonamento a calendario; su iPhone Impostazioni > Calendario > Account > Aggiungi account > Altro > Aggiungi calendario.'**
+  String get calendarFeedHowApple;
+
+  /// No description provided for @calendarFeedHowOther.
+  ///
+  /// In it, this message translates to:
+  /// **'Outlook: Aggiungi calendario > Sottoscrivi dal Web. Thunderbird: Nuovo calendario > Sulla rete, formato iCalendar.'**
+  String get calendarFeedHowOther;
+
+  /// No description provided for @calendarFeedPrivacy.
+  ///
+  /// In it, this message translates to:
+  /// **'Chi ha il link vede i tuoi viaggi senza entrare: tienilo per te e, se finisce in mani sbagliate, fai un nuovo link. Smette di aggiornarsi se l\'account viene bloccato o se non entri nell\'app per tre mesi.'**
+  String get calendarFeedPrivacy;
+
+  /// No description provided for @calendarFeedRegenerateConfirm.
+  ///
+  /// In it, this message translates to:
+  /// **'Fare un nuovo link? Quello di prima smette di funzionare: andrà sostituito in ogni calendario in cui l\'hai aggiunto.'**
+  String get calendarFeedRegenerateConfirm;
+
+  /// No description provided for @calendarFeedRevokeConfirm.
+  ///
+  /// In it, this message translates to:
+  /// **'Ritirare il link? I calendari in cui l\'hai aggiunto smetteranno di aggiornarsi.'**
+  String get calendarFeedRevokeConfirm;
+
+  /// No description provided for @calendarFeedOffline.
+  ///
+  /// In it, this message translates to:
+  /// **'Per gestire il calendario in abbonamento serve la connessione.'**
+  String get calendarFeedOffline;
+
+  /// No description provided for @calendarFeedLoadFailed.
+  ///
+  /// In it, this message translates to:
+  /// **'Non è stato possibile leggere il calendario in abbonamento.'**
+  String get calendarFeedLoadFailed;
 }
 
 class _AppLocalizationsDelegate

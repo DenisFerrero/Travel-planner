@@ -25,6 +25,9 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   tappe all'aperto (`Stop.Outdoor` o categoria), notifica `RainExpected` dal servizio in background
   `RainAlertWorker` (una per giornata, tabella `rain_alerts`), scambio di due giornate (`POST .../days/{id}/swap`).
   M37 è riservata alle foto (struttura delle cartelle), in attesa della scelta dell'utente.
+- M39 "Calendario in abbonamento" sul ramo `feature/m39-calendario` (nato da M38), da unire in `main`: link personale
+  `/api/calendar/{utente}/{chiave}.ics` senza accesso, chiave = firma di id e `CalendarFeedVersion` (nessun segreto
+  salvato), ETag/304, valido finché l'account è attivo e l'ultimo accesso è entro `Auth:CalendarFeedMaxIdle`.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.

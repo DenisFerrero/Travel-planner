@@ -310,6 +310,8 @@ void main() {
       expect(find.text('Notifiche sul telefono'), findsOneWidget);
       expect(store.state.language, 'it');
 
+      // Sul telefono la sezione è sotto il calendario in abbonamento: si scorre.
+      await tester.ensureVisible(find.byKey(const Key('device-group')));
       await tester.tap(find.byKey(const Key('device-group')));
       await tester.pumpAndSettle();
       expect(store.state.groupEnabled, isTrue);
@@ -336,6 +338,7 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('device-group')));
       await tester.tap(find.byKey(const Key('device-group')));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('device-reminders')));
       await tester.tap(find.byKey(const Key('device-reminders')));
       await tester.pumpAndSettle();
       expect(scheduler.registered, isFalse);

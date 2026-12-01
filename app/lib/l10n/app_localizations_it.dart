@@ -3776,4 +3776,65 @@ class AppLocalizationsIt extends AppLocalizations {
     );
     return 'Pioggia prevista $when dalle $time: $_temp0';
   }
+
+  @override
+  String get calendarFeedTitle => 'Calendario in abbonamento';
+
+  @override
+  String get calendarFeedButton => 'Calendario in abbonamento';
+
+  @override
+  String get calendarFeedAccountLabel => 'Calendario';
+
+  @override
+  String get calendarFeedExportHint =>
+      'Tutti i tuoi viaggi, aggiornati da soli quando cambia il programma';
+
+  @override
+  String get calendarFeedIntro =>
+      'Un link personale da aggiungere una volta al calendario del telefono o del computer: i tuoi viaggi compaiono lì e si aggiornano da soli quando cambia il programma.';
+
+  @override
+  String get calendarFeedCreate => 'Crea il link';
+
+  @override
+  String get calendarFeedGoogle => 'Aggiungi a Google Calendar';
+
+  @override
+  String get calendarFeedOpen => 'Apri nel calendario';
+
+  @override
+  String get calendarFeedHowTitle => 'Come si aggiunge';
+
+  @override
+  String get calendarFeedHowGoogle =>
+      'Google Calendar: dal computer, Altri calendari > + > Da URL, poi incolla il link. Dall\'app per Android non si può aggiungere, ma poi il calendario compare anche lì. Google lo aggiorna ogni qualche ora.';
+
+  @override
+  String get calendarFeedHowApple =>
+      'Apple Calendario: sul Mac File > Nuovo abbonamento a calendario; su iPhone Impostazioni > Calendario > Account > Aggiungi account > Altro > Aggiungi calendario.';
+
+  @override
+  String get calendarFeedHowOther =>
+      'Outlook: Aggiungi calendario > Sottoscrivi dal Web. Thunderbird: Nuovo calendario > Sulla rete, formato iCalendar.';
+
+  @override
+  String get calendarFeedPrivacy =>
+      'Chi ha il link vede i tuoi viaggi senza entrare: tienilo per te e, se finisce in mani sbagliate, fai un nuovo link. Smette di aggiornarsi se l\'account viene bloccato o se non entri nell\'app per tre mesi.';
+
+  @override
+  String get calendarFeedRegenerateConfirm =>
+      'Fare un nuovo link? Quello di prima smette di funzionare: andrà sostituito in ogni calendario in cui l\'hai aggiunto.';
+
+  @override
+  String get calendarFeedRevokeConfirm =>
+      'Ritirare il link? I calendari in cui l\'hai aggiunto smetteranno di aggiornarsi.';
+
+  @override
+  String get calendarFeedOffline =>
+      'Per gestire il calendario in abbonamento serve la connessione.';
+
+  @override
+  String get calendarFeedLoadFailed =>
+      'Non è stato possibile leggere il calendario in abbonamento.';
 }

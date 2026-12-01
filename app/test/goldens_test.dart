@@ -814,6 +814,15 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/account_$name.png'));
     });
 
+    goldenTest('calendario in abbonamento - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), calendarFeed: FakeCalendarFeedRepository(existing: true));
+      await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Calendario in abbonamento'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/calendar_feed_$name.png'));
+    });
+
     // Sull'app Android: le notifiche del telefono, con i promemoria accesi e senza il permesso per gli orari precisi.
     goldenTest('account con le notifiche del telefono - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), overrides: [
@@ -1017,6 +1026,15 @@ void main() {
       await tester.tap(find.text('Account'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_account_$name.png'));
+    });
+
+    goldenTest('calendario in abbonamento scuro - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), calendarFeed: FakeCalendarFeedRepository(existing: true), brightness: dark);
+      await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Calendario in abbonamento'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_calendar_feed_$name.png'));
     });
   }
 }

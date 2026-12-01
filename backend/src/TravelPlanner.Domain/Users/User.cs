@@ -31,6 +31,14 @@ public class User
     /// <summary>Ultimo accesso con Authelia, cioè l'ultima volta che gruppi ed email sono stati verificati.</summary>
     public DateTimeOffset? IdentityCheckedAt { get; set; }
 
+    /// <summary>
+    /// Calendario in abbonamento: la chiave del link è una firma di id e versione, così non si salva nessun segreto.
+    /// Rigenerare o ritirare il link aumenta la versione e il link di prima smette di funzionare.
+    /// </summary>
+    public int CalendarFeedVersion { get; set; }
+
+    public bool CalendarFeedEnabled { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset? LastLoginAt { get; set; }

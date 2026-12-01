@@ -662,6 +662,35 @@ del gruppo accese e un giorno di pioggia vero (oppure `Weather__RainProbability`
   `Weather__RainAlerts=false`. Atteso: nessuna notifica di pioggia; con `RainAlerts=false` i segni sulle tappe
   restano.
 
+## 40. Calendario in abbonamento
+
+Server raggiungibile da Internet (per Google e Outlook), un account Google, se possibile un Mac o un iPhone e
+Thunderbird. Un viaggio con tappe, un pernottamento e uno spostamento; per C-394 due persone.
+
+- [ ] **C-390 Crea e aggiungi a Google.** *Account* > *Calendario in abbonamento* > *Crea il link* > *Aggiungi a
+  Google Calendar*. Atteso: Google propone il calendario "Travel Planner"; dopo averlo aggiunto compaiono le tappe
+  agli orari giusti (fuso del viaggio), i pernottamenti come eventi di più giorni, gli spostamenti con gli orari di
+  partenza e arrivo; nella descrizione il nome del viaggio. Lo stesso calendario compare nell'app Google Calendar
+  del telefono.
+- [ ] **C-391 Si aggiorna da solo.** Spostare una tappa di un'ora e aggiungerne un'altra. Atteso: entro qualche ora
+  (Google) o al successivo aggiornamento (Apple, Thunderbird: forzarlo) l'evento si sposta e il nuovo compare,
+  senza doppioni.
+- [ ] **C-392 Apple, Outlook, Thunderbird.** Dal Mac *Apri nel calendario*; poi il link incollato in Outlook
+  (*Sottoscrivi dal Web*) e in Thunderbird (*Sulla rete*). Atteso: stessi eventi; con la lingua dell'account in
+  inglese testi in inglese ("Stay: ...").
+- [ ] **C-393 Copia e Condividi.** Sul telefono Android *Copia il link* e *Condividi*. Atteso: il link `https://...ics`
+  è negli appunti o nel menu di condivisione; aperto nel browser scarica il file.
+- [ ] **C-394 Viaggi di altri.** Una seconda persona aggiunge il primo utente a un suo viaggio come "può vedere",
+  e ne ha un altro tutto suo. Atteso: nel calendario del primo compare il viaggio condiviso, non l'altro.
+- [ ] **C-395 Nuovo link e ritiro.** *Nuovo link* (con conferma), poi *Ritira il link*. Atteso: dopo il nuovo link
+  il calendario con quello vecchio smette di aggiornarsi (il vecchio link dà "non trovato"); dopo il ritiro
+  nessuno dei due funziona e la finestra propone di nuovo *Crea il link*.
+- [ ] **C-396 Account bloccato.** Bloccare l'utente dalla pagina *Utenti*, poi riattivarlo. Atteso: bloccato, il
+  link dà "non trovato"; riattivato, funziona di nuovo lo stesso link.
+- [ ] **C-397 Proxy e cache.** `curl -I https://<dominio>/api/calendar/...ics` e poi la stessa richiesta con
+  `If-None-Match` uguale all'`ETag` ricevuto. Atteso: `200` con `text/calendar`, poi `304`; dietro un proxy diverso
+  da Caddy il link risponde lo stesso.
+
 ---
 
 ## Esiti

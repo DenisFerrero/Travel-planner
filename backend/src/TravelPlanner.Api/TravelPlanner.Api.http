@@ -173,3 +173,15 @@ Biglietto di prova
 ### Documenti: link temporaneo per aprirlo nel browser
 POST {{host}}/api/trips/{{trip.response.body.id}}/attachments/{{attachment.response.body.attachments[0].id}}/link
 Authorization: Bearer {{login.response.body.accessToken}}
+
+### Calendario in abbonamento (M39): crea o rigenera il link personale (quello di prima smette di funzionare)
+# @name calendar
+POST {{host}}/api/me/calendar
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### Il calendario come lo scarica Google Calendar: senza token, la chiave nel percorso
+GET {{host}}{{calendar.response.body.url}}
+
+### Ritira il link
+DELETE {{host}}/api/me/calendar
+Authorization: Bearer {{login.response.body.accessToken}}
