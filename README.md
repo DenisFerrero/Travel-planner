@@ -179,7 +179,8 @@ Nella schermata del viaggio le sezioni **Programma**, **Spese** e **Documenti**.
 
 Deploy su VPS con Docker: immagini pubblicate su GitHub Container Registry dalla pipeline `images`
 (test, poi `ghcr.io/denisferrero/travel-planner-api` e `-web` per amd64/arm64), aggiornate da Watchtower;
-Caddy con HTTPS, backup notturni, regioni di percorso. Vedi [infra/README.md](infra/README.md#produzione).
+Traefik con HTTPS e Caddy interno, Authelia e lldap del kit di homelab-edge (da soli o in comune con gli altri
+servizi del server), backup notturni, regioni di percorso. Vedi [infra/README.md](infra/README.md#produzione).
 
 ### Android
 

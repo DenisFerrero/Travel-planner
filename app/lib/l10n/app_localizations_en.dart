@@ -4091,6 +4091,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'database': 'Database',
       'storage': 'File storage',
       'backup': 'Nightly backup',
+      'accessBackup': 'Sign-in backup',
       'authelia': 'Authelia (sign-in)',
       'lldap': 'lldap (users and groups)',
       'users': 'Accounts',

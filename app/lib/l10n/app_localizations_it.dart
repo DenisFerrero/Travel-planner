@@ -4100,6 +4100,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'database': 'Database',
       'storage': 'Spazio per i file',
       'backup': 'Backup notturno',
+      'accessBackup': 'Backup dell’accesso',
       'authelia': 'Authelia (accesso)',
       'lldap': 'lldap (utenti e gruppi)',
       'users': 'Account',

@@ -2,14 +2,15 @@
 
 ```bash
 cp infra/.env.example infra/.env
-docker compose -f infra/docker-compose.dev.yml --env-file infra/.env up -d          # Postgres, Mailpit, lldap, Authelia
-infra/scripts/auth-dev.sh    # configurazione di Authelia, utenti di prova (password travelplanner-dev)
+docker compose -f infra/docker-compose.dev.yml --env-file infra/.env up -d          # Postgres/PostGIS
+infra/scripts/auth-dev.sh    # Authelia, lldap e Mailpit del kit, utenti di prova (password travelplanner-dev)
 ```
 
-Accesso di sviluppo: Authelia su https://127.0.0.1:9091 (certificato autofirmato da accettare una volta nel
-browser), utenti e gruppi in lldap su http://localhost:17170, email di Authelia in Mailpit (http://localhost:8025).
-Utenti di prova: `amministratore` (amministratore), `bea` (utente), `ospite` (senza gruppo: non entra).
-L'API di sviluppo legge il segreto del client e il certificato da `infra/data/authelia-dev/secrets`.
+Accesso di sviluppo (kit di homelab-edge in `infra/edge`, dati in `infra/edge/data/dev`): Authelia su
+https://127.0.0.1:9091 (certificato autofirmato da accettare una volta nel browser), utenti e gruppi in lldap su
+http://localhost:17170, email di Authelia in Mailpit (http://localhost:8026). Utenti di prova: `amministratore`
+(amministratore), `bea` (utente), `ospite` (senza gruppo: Authelia non lo fa entrare). L'API di sviluppo legge il
+segreto del client e il certificato da `infra/edge/data/dev/secrets`.
 
 ## Percorsi: Valhalla e OpenTripPlanner (facoltativi)
 
@@ -68,17 +69,20 @@ Lo script di provisioning per regioni configurabili (`regions.yml`) arriva in M9
 
 ## Produzione
 
-Su una VPS con Docker: l'immagine `travel-planner-web` (Caddy con HTTPS automatico e l'app web già compilata)
-serve l'app e, sotto `/api` e `/hubs`, l'API (`travel-planner-api`), tutto sullo stesso dominio. Le due immagini
+Su una VPS con Docker: **Traefik** riceve l'HTTPS (certificati Let's Encrypt automatici) e passa il dominio
+all'immagine `travel-planner-web` (Caddy interno con l'app web già compilata), che serve l'app e, sotto `/api`,
+`/hubs`, `/health` e `/r`, l'API (`travel-planner-api`), tutto sullo stesso dominio. Le due immagini
 le pubblica la pipeline `images` su `ghcr.io/denisferrero/` (amd64 e arm64) e **Watchtower** le aggiorna ogni
 notte alle 4:00. Postgres/PostGIS e gli allegati stanno in volumi Docker; un servizio fa i backup ogni notte alle 3:00.
 Valhalla e OTP restano facoltativi. L'accesso passa da **Authelia** (OpenID Connect, `auth.<dominio>`) con utenti e
-gruppi in **lldap** (`utenti.<dominio>`), sempre attivi. Guida completa: `docs/produzione.md` e `docs/accesso.md`.
+gruppi in **lldap** (`utenti.<dominio>`), sempre attivi. Traefik, Authelia e lldap sono il kit di homelab-edge
+(`infra/edge`): con `COMPOSE_PROFILES=standalone` li avvia questo compose, con `EDGE_EXTERNAL=true` si usano quelli
+di homelab-edge già avviati sul server (stesse etichette). Guida completa: `docs/produzione.md` e `docs/accesso.md`.
 
 ### Prima installazione
 
-1. Puntare il DNS del dominio e dei sottodomini `auth.` e `utenti.` (record A/AAAA) sulla VPS e aprire le porte
-   80 e 443.
+1. Puntare il DNS del dominio e dei sottodomini `auth.` e `utenti.` (record A/AAAA) sulla VPS e aprire la porta
+   443 (la 80 serve solo a rimandare su HTTPS).
 2. Configurare:
    ```bash
    cp infra/.env.production.example infra/.env.production
@@ -87,7 +91,8 @@ gruppi in **lldap** (`utenti.<dominio>`), sempre attivi. Guida completa: `docs/p
    Servono anche un server SMTP reale (con SPF/DKIM sul dominio: Authelia manda le email per impostare la
    password) e i dati del primo amministratore (`FIRST_ADMIN_*`).
    L'API non parte se mancano o se sono rimasti i segreti di sviluppo: il motivo è nei log.
-3. Preparare l'accesso (segreti e configurazione di Authelia, gruppi e primo amministratore in lldap):
+3. Preparare l'accesso (standalone: segreti e configurazione di Authelia, gruppi e primo amministratore in lldap,
+   avvio di Traefik, Authelia e lldap; dietro homelab-edge si usa il suo `kit/setup.sh`):
    ```bash
    infra/scripts/authelia-setup.sh
    ```
@@ -111,25 +116,29 @@ Se i pacchetti su GHCR sono privati: `docker login ghcr.io` sulla VPS e il volum
 
 - `https://<dominio>/health/live`: il processo risponde; `/health/ready`: anche il database;
   `/health`: tutto, compresi i servizi di percorso (`Degraded` se spenti, non un errore).
-- Log in JSON, una riga per evento: `docker compose -f infra/docker-compose.yml --env-file infra/.env.production logs -f api caddy`.
+- Log in JSON, una riga per evento: `docker compose -f infra/docker-compose.yml --env-file infra/.env.production logs -f api caddy`
+  (in standalone anche `traefik authelia lldap`).
 - Un servizio esterno (es. Uptime Kuma, healthchecks.io) può interrogare `/health/ready` e avvisare se smette di rispondere.
 
 ### Backup e ripristino
 
 Ogni notte alle `BACKUP_HOUR` il servizio `backup` salva in `BACKUP_DIR` il dump del database (`db-*.dump`),
-l'archivio degli allegati (`attachments-*.tar.gz`) e quello di Authelia e lldap (`authelia-*.tar.gz`: utenti, gruppi,
-sessioni e i segreti, compresa la chiave che cifra il database di Authelia); tiene `BACKUP_KEEP_DAYS` giorni. Copiare la cartella anche
+e l'archivio degli allegati (`attachments-*.tar.gz`); tiene `BACKUP_KEEP_DAYS` giorni. Authelia e lldap hanno il
+backup del kit (`edge-backup`, archivi `edge-*.tar.gz` in `infra/edge/backups`; dietro homelab-edge quello di
+homelab-edge). Copiare la cartella anche
 fuori dalla VPS (es. `rclone` o `restic` verso uno storage esterno): un backup sulla stessa macchina non protegge
 da un guasto del disco.
 
 ```bash
 docker compose -f infra/docker-compose.yml --env-file infra/.env.production run --rm backup now   # backup immediato
-infra/scripts/restore.sh infra/backups/db-20270410-030000.dump infra/backups/attachments-20270410-030000.tar.gz \
-  infra/backups/authelia-20270410-030000.tar.gz
+infra/scripts/restore.sh infra/backups/db-20270410-030000.dump infra/backups/attachments-20270410-030000.tar.gz
+EDGE_ENV_FILE=infra/.env.production EDGE_COMPOSE_FILE=infra/docker-compose.yml \
+  infra/edge/restore.sh infra/edge/backups/edge-20270410-030000.tar.gz                              # accesso
 ```
 
-Il ripristino chiede conferma, ferma l'API, sostituisce database, allegati e (se indicato) Authelia e lldap e la
-riavvia. Su una VPS con un altro dominio, rilanciare poi `infra/scripts/authelia-setup.sh`.
+Il ripristino chiede conferma, ferma l'API, sostituisce database e allegati e la riavvia; quello dell'accesso ferma
+Authelia e lldap e sposta da parte i dati attuali. Su una VPS con un altro dominio, rilanciare poi
+`infra/scripts/authelia-setup.sh`.
 
 ### Percorsi reali per una o più regioni
 

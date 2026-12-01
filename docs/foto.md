@@ -149,17 +149,20 @@ In sviluppo le stesse impostazioni sono `Photos__Enabled`, `Photos__BaseUrl`, `P
 
 ## Accesso a Immich con Authelia
 
-Authelia ([Accesso con Authelia](accesso.md)) ha già un client OpenID Connect per Immich, con gli indirizzi di
-ritorno di `PHOTOS_PUBLIC_URL` (vuoto = `https://foto.<dominio>`) e dell'app mobile. In Immich, come amministratore,
-*Amministrazione → Impostazioni → Autenticazione OAuth*:
+Authelia ([Accesso con Authelia](accesso.md)) ha un client OpenID Connect per Immich, con gli indirizzi di
+ritorno di `IMMICH_HOST` (`https://foto.<dominio>`) e dell'app mobile: dietro homelab-edge lo dichiara homelab-edge,
+in standalone `infra/edge/immich.toml`, da aggiungere a `EDGE_SERVICES` (`edge/service.toml,edge/immich.toml`) e poi
+`infra/scripts/authelia-setup.sh`. Chi è nel gruppo `immich` entra; chi è anche in `immich-admin` è amministratore
+di Immich. In Immich, come amministratore, *Amministrazione → Impostazioni → Autenticazione OAuth*:
 
 | Campo | Valore |
 |---|---|
 | Abilita | sì |
-| Issuer URL | `https://auth.<dominio>` (`AUTH_DOMAIN`) |
+| Issuer URL | `https://auth.<dominio>` (`AUTH_HOST`) |
 | Client ID | `immich` |
-| Client Secret | il contenuto di `infra/data/authelia/secrets/oidc_client_immich` |
-| Scope | `openid email profile` |
+| Client Secret | il contenuto di `infra/edge/data/prod/secrets/oidc_client_immich` (dietro homelab-edge: `kit/edge.py secrets --show` lì) |
+| Scope | `openid email profile immich` |
+| Role Claim | `immich_role` (amministratore chi è in `immich-admin`) |
 | Metodo di autenticazione del token (se presente) | `client_secret_post` |
 | Testo del pulsante | per esempio `Accedi con Authelia` |
 | Registrazione automatica | sì: l'utente Immich nasce al primo accesso |

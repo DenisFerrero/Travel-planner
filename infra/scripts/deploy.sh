@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Pubblica o aggiorna l'installazione di produzione: scarica le immagini di app web e API da GitHub Container
-# Registry e avvia i servizi, Authelia e lldap compresi (le migrazioni del database partono da sole). Dopo, gli
-# aggiornamenti li fa Watchtower. La prima volta serve infra/scripts/authelia-setup.sh.
+# Registry e avvia i servizi (le migrazioni del database partono da sole); in standalone anche Traefik, Authelia e
+# lldap del kit (infra/edge). Dopo, gli aggiornamenti li fa Watchtower. La prima volta, in standalone, serve
+# infra/scripts/authelia-setup.sh; dietro homelab-edge, Travel Planner va aggiunto lì (docs/accesso.md).
 # Uso: infra/scripts/deploy.sh [--build] [--routing] [--geocoding]
 #   --build      compila le immagini in locale dai sorgenti invece di scaricarle (es. modifiche non pubblicate)
 #   --routing    avvia anche Valhalla e OpenTripPlanner
@@ -32,8 +33,18 @@ set -a
 # shellcheck disable=SC1090
 source "$ENV_FILE"
 set +a
+# I profili scritti con --profile sostituirebbero COMPOSE_PROFILES del .env (es. "standalone"): si sommano.
+IFS=',' read -ra env_profiles <<< "${COMPOSE_PROFILES:-}"
+for profile in "${env_profiles[@]}"; do
+  [[ -n "$profile" ]] && profiles+=(--profile "$profile")
+done
 
-if [[ ! -f "$ROOT/infra/data/authelia/config/configuration.yml" ]]; then
+if [[ "${EDGE_EXTERNAL:-false}" == "true" ]]; then
+  if ! docker network inspect edge >/dev/null 2>&1; then
+    echo "EDGE_EXTERNAL=true ma la rete edge non c'è: avvia prima homelab-edge (kit/setup.sh)." >&2
+    exit 1
+  fi
+elif [[ ! -f "$ROOT/infra/edge/data/prod/authelia/configuration.yml" ]]; then
   echo "Manca la configurazione dell'accesso: esegui prima infra/scripts/authelia-setup.sh." >&2
   exit 1
 fi
@@ -61,5 +72,5 @@ for _ in $(seq 1 30); do
   fi
   sleep 5
 done
-echo "L'API non risponde ancora su https://$DOMAIN/health/ready. Controlla: ${COMPOSE[*]} logs api caddy" >&2
+echo "L'API non risponde ancora su https://$DOMAIN/health/ready. Controlla: ${COMPOSE[*]} logs api caddy traefik" >&2
 exit 1

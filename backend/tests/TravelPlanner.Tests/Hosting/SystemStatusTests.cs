@@ -20,6 +20,7 @@ public class StatusApiFactory : ApiFactory
 
     /// <summary>Dentro la cartella degli allegati, così si cancella con lei alla fine.</summary>
     public string BackupDirectory => Path.Combine(StorageRoot, "backups");
+    public string AccessBackupDirectory => Path.Combine(StorageRoot, "access-backups");
 
     public FakeStatusEndpoints Endpoints { get; } = new();
 
@@ -27,6 +28,7 @@ public class StatusApiFactory : ApiFactory
     {
         base.ConfigureWebHost(builder);
         builder.UseSetting("Status:BackupDirectory", BackupDirectory);
+        builder.UseSetting("Status:AccessBackupDirectory", AccessBackupDirectory);
         builder.UseSetting("Status:LldapUrl", "http://lldap.test:17170");
         builder.UseSetting("Status:ProbeTimeout", "00:00:02");
         builder.UseSetting("Status:SlowAfter", "00:00:01");
@@ -99,8 +101,8 @@ public class SystemStatusTests(StatusApiFactory factory) : IClassFixture<StatusA
         var status = (await response.Content.ReadFromJsonAsync<SystemStatusDto>(ApiJson.Options))!;
 
         Assert.Equal(
-            ["api", "database", "storage", "backup", "authelia", "lldap", "users", "valhalla", "otp", "photon", "photonFallback", "overpass",
-                "weather", "exchangeRates", "immich", "rainJob", "folderJob", "ratesJob"],
+            ["api", "database", "storage", "backup", "authelia", "lldap", "users", "accessBackup", "valhalla", "otp", "photon",
+                "photonFallback", "overpass", "weather", "exchangeRates", "immich", "rainJob", "folderJob", "ratesJob"],
             status.Items.Select(i => i.Key));
         Assert.DoesNotContain(StatusApiFactory.ImmichApiKey, json);
         Assert.DoesNotContain(FakeOidcProvider.ClientSecret, json);
@@ -196,7 +198,7 @@ public class SystemStatusTests(StatusApiFactory factory) : IClassFixture<StatusA
         var now = factory.Clock.GetUtcNow();
         void Write(string stamp, TimeSpan age)
         {
-            foreach (var (name, bytes) in new[] { ($"db-{stamp}.dump", 1000), ($"attachments-{stamp}.tar.gz", 2000), ($"authelia-{stamp}.tar.gz", 300) })
+            foreach (var (name, bytes) in new[] { ($"db-{stamp}.dump", 1000), ($"attachments-{stamp}.tar.gz", 2000) })
             {
                 var path = Path.Combine(factory.BackupDirectory, name);
                 File.WriteAllBytes(path, new byte[bytes]);
@@ -208,7 +210,7 @@ public class SystemStatusTests(StatusApiFactory factory) : IClassFixture<StatusA
         Write("20261201-030000", TimeSpan.FromHours(3));
         var fresh = Item(await StatusAsync(admin), "backup");
         Assert.Equal((StatusLevel.Ok, StatusStates.Working), (fresh.Level, fresh.State));
-        Assert.Equal("3300", Fact(fresh, "backupSize"));
+        Assert.Equal("3000", Fact(fresh, "backupSize"));
         Assert.Equal("2", Fact(fresh, "backups"));
 
         File.SetLastWriteTimeUtc(Path.Combine(factory.BackupDirectory, "db-20261201-030000.dump"), (now - TimeSpan.FromHours(30)).UtcDateTime);
@@ -220,6 +222,32 @@ public class SystemStatusTests(StatusApiFactory factory) : IClassFixture<StatusA
             $$"""{"time":"{{now:yyyy-MM-ddTHH:mm:sszzz}}","ok":false,"error":"pg_dump: connessione rifiutata"}""");
         var failed = Item(await StatusAsync(admin), "backup");
         Assert.Equal((StatusLevel.Error, StatusStates.BackupFailed, "pg_dump: connessione rifiutata"), (failed.Level, failed.State, failed.Error));
+    }
+
+    [Fact]
+    public async Task AccessBackup_ReadsTheEdgeKitArchives()
+    {
+        var admin = await AdminAsync();
+        Directory.CreateDirectory(factory.AccessBackupDirectory);
+        foreach (var file in Directory.GetFiles(factory.AccessBackupDirectory))
+            File.Delete(file);
+
+        var missing = Item(await StatusAsync(admin), "accessBackup");
+        Assert.Equal((StatusGroup.Access, StatusLevel.Error, StatusStates.BackupMissing), (missing.Group, missing.Level, missing.State));
+
+        // Il backup del kit di homelab-edge: edge-<data>.tar.gz e lo stesso last-backup.json di backup.sh.
+        var now = factory.Clock.GetUtcNow();
+        var path = Path.Combine(factory.AccessBackupDirectory, "edge-20261201-030000.tar.gz");
+        File.WriteAllBytes(path, new byte[500]);
+        File.SetLastWriteTimeUtc(path, (now - TimeSpan.FromHours(2)).UtcDateTime);
+        var fresh = Item(await StatusAsync(admin), "accessBackup");
+        Assert.Equal((StatusLevel.Ok, StatusStates.Working), (fresh.Level, fresh.State));
+        Assert.Equal(("500", "1"), (Fact(fresh, "backupSize"), Fact(fresh, "backups")));
+
+        await File.WriteAllTextAsync(Path.Combine(factory.AccessBackupDirectory, SystemStatusService.BackupStatusFile),
+            $$"""{"time":"{{now:yyyy-MM-ddTHH:mm:sszzz}}","ok":false,"error":"lldap: database bloccato"}""");
+        var failed = Item(await StatusAsync(admin), "accessBackup");
+        Assert.Equal((StatusLevel.Error, StatusStates.BackupFailed, "lldap: database bloccato"), (failed.Level, failed.State, failed.Error));
     }
 
     [Fact]

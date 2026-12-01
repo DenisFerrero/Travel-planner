@@ -215,15 +215,16 @@ public class OidcLoginTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Cancelled_GoesBackToTheApp()
+    public async Task DeniedByAuthelia_GoesBackToTheAppAsNotAuthorized()
     {
+        // Authelia rifiuta chi non è nel gruppo del servizio prima ancora di tornare a Travel Planner.
         var browser = factory.CreateBrowser();
         var start = await browser.GetAsync("/api/auth/oidc/start?returnUrl=" + Uri.EscapeDataString(ApiFactory.WebAppUrl + "/#/accedi"));
 
         var back = await browser.GetAsync(FakeOidcProvider.Deny(start.Headers.Location!.ToString()));
 
         // Il parametro va prima del frammento usato dal router dell'app web.
-        Assert.Equal($"{ApiFactory.WebAppUrl}/?login_error=cancelled#/accedi", back.Headers.Location!.ToString());
+        Assert.Equal($"{ApiFactory.WebAppUrl}/?login_error=unauthorized#/accedi", back.Headers.Location!.ToString());
     }
 
     [Fact]

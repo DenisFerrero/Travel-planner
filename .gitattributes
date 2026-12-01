@@ -5,3 +5,4 @@ infra/Caddyfile text eol=lf
 infra/**/*.env text eol=lf
 infra/*.example text eol=lf
 infra/Caddyfile.tiles-dev text eol=lf
+infra/edge/** text eol=lf

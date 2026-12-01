@@ -1,64 +1,37 @@
 #!/usr/bin/env bash
-# Prepara l'accesso di produzione (Authelia + lldap) in infra/data/authelia:
-#   1. genera segreti, chiavi e la configurazione di Authelia (dominio, SMTP e gruppi da .env.production);
-#   2. avvia lldap e crea i gruppi di Travel Planner;
-#   3. se in .env.production ci sono FIRST_ADMIN_USER e FIRST_ADMIN_EMAIL, crea il primo amministratore e chiede la
-#      sua password (vuota = la imposterà da sé con "Password dimenticata?" sulla pagina di accesso).
-# Si può rilanciare (es. dopo aver cambiato dominio o SMTP): segreti, utenti e gruppi esistenti restano.
+# Prepara o aggiorna l'accesso di produzione in modalità standalone (Traefik, Authelia e lldap del kit di
+# homelab-edge, infra/edge): segreti e configurazione in infra/edge/data/prod, gruppi in lldap, primo amministratore
+# (FIRST_ADMIN_* in .env.production). Si può rilanciare: segreti, utenti, passkey e gruppi esistenti restano.
+# Dietro homelab-edge (EDGE_EXTERNAL=true) non serve: Travel Planner si aggiunge lì (docs/accesso.md).
+#
+# Installazioni fino alla M42 (Authelia e lldap in infra/data/authelia, Caddy sulle porte 80 e 443): la prima volta
+# lo script ferma i vecchi servizi e sposta i dati nel kit, così utenti, password, passkey e segreti restano.
 # Poi: infra/scripts/deploy.sh. Vedi docs/accesso.md.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-ENV_FILE="${ENV_FILE:-$ROOT/infra/.env.production}"
-DATA="$ROOT/infra/data/authelia"
-COMPOSE=(docker compose -f "$ROOT/infra/docker-compose.yml" --env-file "$ENV_FILE")
-PY="$(command -v python3 || command -v python)"
+export EDGE_ENV_FILE="${ENV_FILE:-$ROOT/infra/.env.production}"
+export EDGE_COMPOSE_FILE="$ROOT/infra/docker-compose.yml"
+OLD="$ROOT/infra/data/authelia"
+NEW="$ROOT/infra/edge/data/prod"
 
-if [[ ! -f "$ENV_FILE" ]]; then
-  echo "Manca $ENV_FILE: copia infra/.env.production.example e compilalo." >&2
+if [[ ! -f "$EDGE_ENV_FILE" ]]; then
+  echo "Manca $EDGE_ENV_FILE: copia infra/.env.production.example e compilalo." >&2
   exit 1
 fi
-set -a
-# shellcheck disable=SC1090
-source "$ENV_FILE"
-set +a
 
-ACCESS_GROUP="${OIDC_ACCESS_GROUP:-travel-planner}"
-ADMIN_GROUP="${OIDC_ADMIN_GROUP:-travel-planner-admin}"
+PY="$(command -v python3 || command -v python)"
+external="$("$PY" "$ROOT/infra/edge/edge.py" get EDGE_EXTERNAL false)"
 
-"$PY" "$ROOT/infra/scripts/authelia_config.py" --data-dir "$DATA"
-mkdir -p "$DATA/lldap"
-
-echo "Avvio lldap..."
-"${COMPOSE[@]}" up -d lldap
-container="$("${COMPOSE[@]}" ps -q lldap)"
-
-users=()
-if [[ -n "${FIRST_ADMIN_USER:-}" && -n "${FIRST_ADMIN_EMAIL:-}" ]]; then
-  users+=(--user "$FIRST_ADMIN_USER:$FIRST_ADMIN_EMAIL:${FIRST_ADMIN_NAME:-$FIRST_ADMIN_USER}:$ACCESS_GROUP,$ADMIN_GROUP")
-fi
-password_args=()
-if [[ ${#users[@]} -gt 0 && -t 0 ]]; then
-  read -r -s -p "Password per $FIRST_ADMIN_USER (invio per impostarla dopo via email): " password
-  echo
-  if [[ -n "$password" ]]; then
-    password_args=(--password "$password" --container "$container")
-  fi
+if [[ "$external" != "true" && -d "$OLD/secrets" && ! -d "$NEW/secrets" ]]; then
+  echo "Sposto l'accesso di prima ($OLD) nel kit ($NEW)..."
+  # Database SQLite fermi durante la copia; Caddy libera le porte 80 e 443 per Traefik.
+  docker compose -f "$EDGE_COMPOSE_FILE" --env-file "$EDGE_ENV_FILE" --profile standalone stop caddy authelia lldap || true
+  mkdir -p "$NEW/authelia"
+  cp -a "$OLD/secrets" "$NEW/secrets"
+  if [[ -d "$OLD/lldap" ]]; then cp -a "$OLD/lldap" "$NEW/lldap"; fi
+  if [[ -f "$OLD/config/db.sqlite3" ]]; then cp -a "$OLD/config/db.sqlite3" "$NEW/authelia/db.sqlite3"; fi
+  echo "Fatto. I dati di prima restano in $OLD: cancellarli dopo aver verificato l'accesso."
 fi
 
-# lldap è pubblicato solo su 127.0.0.1:17170 della VPS.
-"$PY" "$ROOT/infra/scripts/lldap_users.py" --url http://127.0.0.1:17170 \
-  --admin-password-file "$DATA/secrets/lldap_admin_password" \
-  --group "$ACCESS_GROUP" --group "$ADMIN_GROUP" "${users[@]}" "${password_args[@]}"
-
-# Authelia già avviata: rilegge la configurazione.
-if [[ -n "$("${COMPOSE[@]}" ps -q authelia 2>/dev/null)" ]]; then
-  "${COMPOSE[@]}" restart authelia >/dev/null
-fi
-
-echo
-echo "Accesso pronto. Dopo deploy.sh:"
-echo "  pagina di accesso:  https://${AUTH_DOMAIN:-auth.$DOMAIN}"
-echo "  utenti e gruppi:    https://${USERS_DOMAIN:-utenti.$DOMAIN} (amministratori; poi utente lldap \"admin\","
-echo "                      password in $DATA/secrets/lldap_admin_password)"
-echo "  segreto del client Immich (docs/foto.md): $DATA/secrets/oidc_client_immich"
+exec "$ROOT/infra/edge/setup.sh"
