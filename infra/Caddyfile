@@ -45,3 +45,39 @@
 		format json
 	}
 }
+
+# Pagina di accesso di Authelia (OpenID Connect per Travel Planner e Immich). Anche il suo certificato si ottiene
+# da solo: il DNS di AUTH_DOMAIN deve puntare alla VPS come quello del dominio principale.
+{$AUTH_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy authelia:9091
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+	log {
+		output stdout
+		format json
+	}
+}
+
+# Gestione di utenti e gruppi (lldap): prima Authelia, che la apre solo al gruppo degli amministratori, poi
+# l'accesso proprio di lldap (utente "admin", password in infra/data/authelia/secrets/lldap_admin_password).
+{$USERS_DOMAIN} {
+	encode zstd gzip
+	forward_auth authelia:9091 {
+		uri /api/authz/forward-auth
+		copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
+	}
+	reverse_proxy lldap:17170
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+	log {
+		output stdout
+		format json
+	}
+}
