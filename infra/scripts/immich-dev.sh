@@ -5,7 +5,8 @@
 #   3. crea una chiave API e la salva nei segreti utente dell'API (dotnet user-secrets, fuori dal repository)
 #      insieme a Photos:Enabled e Photos:BaseUrl;
 #   4. se c'è l'Authelia di sviluppo (infra/scripts/auth-dev.sh), attiva in Immich l'accesso con OpenID Connect:
-#      pulsante "Accedi con Authelia", stessi utenti di Travel Planner, collegati per email.
+#      pulsante "Accedi con Authelia", stessi utenti di Travel Planner, collegati per email;
+#   5. attiva il modello di archiviazione con la cartella dell'album (vedi docs/foto.md).
 # Si può rilanciare: utenti già presenti restano, la chiave API viene sostituita.
 #
 #   docker compose -f infra/docker-compose.dev.yml --env-file infra/.env --profile photos up -d
@@ -88,6 +89,19 @@ print(json.dumps(config))
 " "$ISSUER" "$AUTHELIA_SECRET" | curl -sf -o /dev/null "${AUTH[@]}" -X PUT "$URL/api/system-config" -d @-
   echo "Accesso con Authelia attivo in Immich (issuer $ISSUER)."
 fi
+
+# 5. Modello di archiviazione: le foto di un album nella cartella dell'album ("12 - Roma in primavera"), le altre per
+#    data, come consigliato in docs/foto.md.
+curl -sf "${AUTH[@]}" "$URL/api/system-config" | python -c "
+import json, sys
+config = json.load(sys.stdin)
+config['storageTemplate'].update({
+    'enabled': True,
+    'template': '{{#if album}}{{album}}{{else}}{{y}}/{{y}}-{{MM}}-{{dd}}{{/if}}/{{filename}}',
+})
+print(json.dumps(config))
+" | curl -sf -o /dev/null "${AUTH[@]}" -X PUT "$URL/api/system-config" -d @-
+echo "Modello di archiviazione attivo: cartella dell'album, altrimenti per data."
 
 echo "Foto attive nell'API di sviluppo (segreti utente di TravelPlanner.Api): riavviare l'API."
 echo "Immich: $URL, accesso come $SERVICE_EMAIL o con le email dei partecipanti, password $PASSWORD."

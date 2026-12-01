@@ -718,6 +718,50 @@ nuovo, il telefono Android; per C-405 una seconda persona.
 - [ ] **C-406 Sola lettura.** Con il ruolo "può vedere". Atteso: nel menu manca *Usa una lista modello*, ma si
   possono salvare le liste del viaggio come lista modello propria.
 
+## 42. Foto organizzate e metadati 👥
+
+Immich in produzione con il modello di archiviazione attivo e un'etichetta di archiviazione per l'utente di servizio
+(vedi [docs/foto.md](docs/foto.md#cartella-dellalbum-nella-libreria-di-immich)), un viaggio con giornate e tappe e
+già qualche foto e documento caricati prima dell'aggiornamento, due telefoni Android (uno con il ruolo "può
+vedere" per C-416), accesso alla cartella della libreria di Immich e a quella degli allegati sul server.
+
+- [ ] **C-410 Aggiornamento.** Installare la versione con la M37. Atteso: entro un minuto dall'avvio gli album dei
+  viaggi si chiamano `<numero> - <nome>` (numeri in ordine di creazione dei viaggi); entro qualche minuto i file
+  delle foto sono in `library/<etichetta>/<numero> - <nome>/` e hanno descrizione e tag (le foto caricate prima
+  stanno sotto *Altre foto* nella divisione per persona); i documenti già caricati sono passati da
+  `trips/<id>/` a `<numero> - <nome>/Receipt|Documents/` e si aprono ancora.
+- [ ] **C-411 Utente di servizio senza diritti.** Verificare che l'utente di servizio non sia amministratore di
+  Immich e caricare una foto. Atteso: caricamento, tag, descrizione e spostamento nella cartella dell'album
+  funzionano lo stesso; nei log dell'API nessun 403 da Immich.
+- [ ] **C-412 Metadati di una foto.** Caricare dall'app una foto con il GPS, scattata durante una tappa. Atteso: in
+  Immich la descrizione è `<viaggio> · <data> · <tappa>`, i tag `Travel Planner/<numero> - <viaggio>/<data>/<tappa>`
+  e `Caricato da/<nome>`; data, ora e posizione sono quelle dello scatto; accanto al file c'è il `.xmp` con gli id
+  del viaggio. Il partecipante, aprendo la foto nell'album condiviso, vede tag e descrizione.
+- [ ] **C-413 Foto senza GPS.** Una foto senza posizione (es. screenshot rinominato o foto con il GPS tolto) con
+  data durante la visita a una tappa, e una fuori da ogni visita. Atteso: la prima è sulla mappa di Immich alla
+  tappa, con l'ora giusta (non spostata di un'ora), e l'app dice "posizione della tappa"; la seconda è solo nella
+  giornata, senza posizione.
+- [ ] **C-414 Rinomina del viaggio.** Rinominare un viaggio con foto e documenti, con un apostrofo e un `&` nel nome
+  (es. "Langhe & Roero d'autunno"). Atteso: entro qualche secondo la cartella dei documenti è
+  `<numero> - Langhe + Roero d’autunno`; entro 3 minuti l'album ha il nome nuovo, i file sono nella cartella
+  nuova (senza `&#x27;`), tag e descrizioni hanno il nome nuovo e i tag del nome vecchio non ci sono più. Guardando
+  ogni 30 secondi, nessuna foto resta senza descrizione, tag, data o posizione.
+- [ ] **C-415 Rinomina di una tappa e foto spostate di giorno.** Rinominare una tappa con foto. Atteso: entro 3
+  minuti tag e descrizione delle sue foto hanno il nome nuovo e il tag vecchio è tolto dalle foto.
+- [ ] **C-416 Divisione per persona.** Caricare foto da entrambi i telefoni, poi chi organizza sceglie *Per
+  persona*. Atteso: sull'altro telefono la galleria si divide allo stesso modo (una sezione per persona, nell'ordine
+  dei partecipanti, divisa per giornate); chi può solo vedere non può cambiare la scelta (suggerimento "Lo sceglie
+  chi può modificare il viaggio"); sul telefono il pulsante sta accanto ad *Aggiungi foto*.
+- [ ] **C-417 Scontrini e documenti.** Allegare uno scontrino a una spesa, un biglietto a uno spostamento, un file
+  con `:` e `?` nel nome; poi scollegare lo scontrino dalla spesa. Atteso: sul server
+  `<numero> - <nome>/Receipt/scontrino (xxxxxxxx).jpg` e `Documents/...` con i nomi puliti; scollegato, lo scontrino
+  passa in `Documents/`; eliminando il viaggio la cartella sparisce.
+- [ ] **C-418 Backup e ripristino.** Backup immediato, poi ripristino su un'installazione di prova. Atteso: documenti
+  e scontrini si aprono, nelle cartelle dei viaggi; nessun file rimesso a posto al primo avvio.
+- [ ] **C-419 Foto dall'app Immich.** Il partecipante aggiunge all'album una foto dall'app Immich. Atteso: in Travel
+  Planner compare sotto il suo nome nella divisione per persona; in Immich resta senza descrizione né tag di Travel
+  Planner, nella sua cartella.
+
 ---
 
 ## Esiti
@@ -749,3 +793,7 @@ nuovo, il telefono Android; per C-405 una seconda persona.
 | 2026-11-30 | C-281 | corretto | Con l'app in background la spesa di Bea arriva come notifica entro un minuto, in inglese come l'app. Toccandola si apriva il programma: ora le spese aprono le Spese e i documenti i Documenti (anche dall'elenco delle notifiche). |
 | 2026-11-30 | C-282 | ok (emulatore) | Processo chiuso e segno di vita scaduto, lavoro forzato con `cmd jobscheduler run -f -n androidx.work.systemjobscheduler`: arriva solo la spesa nuova (quella già vista no); il tocco avvia l'app sulle Spese del viaggio. Ritardi reali di Android e telefono vero da provare. |
 | 2026-11-30 | C-283 | ok (emulatore) | Partenza alle 18:55 e tappa a orario fisso alle 19:09 (12 min a piedi): promemoria alle 18:25 e 18:27 con anticipo 30, testi "Setting off in 30 min" e "Leave for Museo Egizio in 30 min". |
+| 2026-12-01 | C-410 (sviluppo) | ok | Immich 3.4.2 di sviluppo, utente di servizio amministratore (solo in sviluppo): all'avvio gli album di due viaggi rinominati in `5 - …` e `7 - …`, foto adottate con descrizione e tag e spostate nella cartella dell'album; un file salvato in `trips/<id>/` spostato in `Documents/` e la cartella vecchia tolta. |
+| 2026-12-01 | C-412, C-413 (sviluppo) | corretto | Descrizione, tag e posizione ricavata giuste, ora non spostata. Mettendo descrizione e tag anche via API subito dopo il caricamento Immich ne perdeva alcuni (due letture dei metadati insieme mentre sposta il file): ora al caricamento bastano il file XMP e un ricontrollo dopo un minuto. |
+| 2026-12-01 | C-414, C-415 (sviluppo) | corretto | Con più modifiche per foto nello stesso giro (anche eliminare un tag riscrive l'XMP) Immich perdeva descrizione, tag, data e posizione di alcune foto e lasciava file `.xmp_exiftool_tmp`; l'apostrofo diventava `&#x27;` nel percorso. Ora una modifica per foto a giro e controllo dello stato reale: due rinomine del viaggio e una della tappa osservate ogni 15 s per 5 minuti, nessuna perdita; foto rovinate prima della correzione riparate (tranne l'ora di una foto senza GPS, persa con il suo XMP). |
+| 2026-12-01 | C-417 (sviluppo) | ok | Viaggio "Prova M37: Torino": `11 - Prova M37 Torino/Receipt/scontrino bar (…).jpg` e `Documents/Biglietto treno (…).pdf`, seguiti in quattro rinomine (`d’inverno`, `+ dintorni`); eliminando il viaggio la cartella sparisce. |

@@ -262,6 +262,14 @@ all'album.
 
 - **Mappa**: il pulsante accanto ad *Apri in Immich* mostra sulla mappa le foto con la posizione dello scatto;
   toccandone una si apre a tutto schermo.
+- **Per giornata o per persona**: la galleria si divide per giornata e tappa oppure per chi ha caricato le foto
+  (una sezione per partecipante, divisa per giornate; in fondo *Altre foto*, quelle di cui non si sa chi le ha
+  caricate). La scelta vale per tutto il gruppo e la fa chi può modificare il viaggio; sul telefono è il pulsante
+  con le persone accanto ad *Aggiungi foto*.
+- **Album in ordine**: in Immich l'album si chiama come il viaggio, con il suo numero davanti
+  (`12 - Roma in primavera`), e si rinomina con il viaggio. Ogni foto caricata dall'app ha una descrizione
+  (viaggio, giornata, tappa) e i tag `Travel Planner/…` e `Caricato da/<nome>`. Una foto senza GPS scattata
+  durante una visita prende la posizione della tappa, e lo dice ("posizione della tappa"). Vedi [Foto](foto.md).
 - **Senza rete**: le foto scelte restano sul telefono, in attesa di invio (si vedono in cima alla scheda), e
   partono da sole al ritorno della rete; *Invia ora* riprova subito, per esempio dopo che Immich è tornato
   disponibile. Una foto rifiutata dal server (formato non ammesso, troppo grande) si scarta e viene segnalata.
@@ -272,6 +280,10 @@ all'album.
 <figure markdown>
 ![Foto del viaggio](screens/photos_mobile.png){ .screen }
 <figcaption>Foto per giornata e tappa</figcaption>
+</figure>
+<figure markdown>
+![Foto per persona](screens/photos_by_person_mobile.png){ .screen }
+<figcaption>Foto divise per persona</figcaption>
 </figure>
 <figure markdown>
 ![Mappa delle foto](screens/photos_map_mobile.png){ .screen }
