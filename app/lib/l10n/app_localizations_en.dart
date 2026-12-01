@@ -3497,4 +3497,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineDeleteDiaryEntry => 'Diary entry deleted';
+
+  @override
+  String get widgetSignedOut => 'Sign in to see your trips';
+
+  @override
+  String get widgetOpenApp => 'Tap to open the app';
+
+  @override
+  String get widgetNextTrip => 'Next trip';
+
+  @override
+  String get widgetTomorrow => 'tomorrow';
+
+  @override
+  String widgetInDays(int days) {
+    return 'in $days days';
+  }
+
+  @override
+  String get widgetNoTrips => 'No trips planned';
+
+  @override
+  String widgetThen(String name) {
+    return 'Then $name';
+  }
+
+  @override
+  String get widgetTimeDeparts => 'departs';
+
+  @override
+  String get widgetTimeUntil => 'until';
+
+  @override
+  String get widgetTimeLeave => 'leave';
+
+  @override
+  String get widgetTimeArrive => 'arrive';
 }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_label">Travel Planner</string>
+    <string name="widget_description">La próxima parada de hoy y cuándo salir, o tu próximo viaje</string>
+    <string name="widget_open_app">Abrir Travel Planner</string>
+    <string name="widget_preview_title">Coliseo</string>
+    <string name="widget_preview_detail">12 min a pie, llegada a las 10:47</string>
+    <string name="widget_preview_time">10:35</string>
+    <string name="widget_preview_time_label">salida</string>
+</resources>

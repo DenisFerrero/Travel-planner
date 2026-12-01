@@ -9,6 +9,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/l10n.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../home_widget/home_widget_store.dart';
 import '../../trips/data/trips_repository.dart';
 import '../data/notifications_repository.dart';
 import 'device_notifier.dart';
@@ -62,6 +63,7 @@ Future<void> runBackgroundCheck({
   DeviceNotificationsStore? store,
   BackgroundSession? session,
   LocalNotifications? notifications,
+  HomeWidgetStore? widgetStore,
   DateTime Function() clock = DateTime.now,
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -69,7 +71,7 @@ Future<void> runBackgroundCheck({
   store ??= FileDeviceNotificationsStore();
   session ??= SecureBackgroundSession();
   final state = await store.load();
-  if (!state.anyEnabled) return;
+  if (!state.needsBackground) return;
   if (state.aliveAt case final alive? when clock().difference(alive) < aliveWindow) return;
 
   applyLocale(Locale(state.language));
@@ -99,4 +101,6 @@ Future<void> runBackgroundCheck({
   if (state.remindersEnabled) {
     await notifier.syncReminders(await loadUpcomingTrips(TripsRepository(dio), clock()), userId: userId);
   }
+  // Il widget rilegge il file da solo (al cambio di voce o ogni mezz'ora): da qui non si può chiedergli di ridisegnarsi.
+  if (state.widgetActive) await writeHomeWidget(TripsRepository(dio), widgetStore ?? FileHomeWidgetStore(), clock());
 }
