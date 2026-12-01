@@ -6,6 +6,7 @@ import 'package:travel_planner/core/map/regions.dart';
 import 'package:travel_planner/core/api/api_exception.dart';
 import 'package:travel_planner/features/places/data/place_models.dart';
 import 'package:travel_planner/features/places/data/places_repository.dart';
+import 'package:travel_planner/features/trips/data/exchange_rate_models.dart';
 import 'package:travel_planner/features/trips/data/memory_models.dart';
 import 'package:travel_planner/features/trips/data/photo_models.dart';
 import 'package:travel_planner/features/trips/data/trip_models.dart';
@@ -299,6 +300,21 @@ class FakeTripsRepository implements TripsRepository {
 
   @override
   Future<TripWeather> weather(String tripId) async => forecast;
+
+  /// Cambi BCE finti: 1 CHF = 1,06383 EUR, del giorno prima della data chiesta; [exchangeRateFails] = senza rete.
+  final exchangeRateRequests = <(String, String, DateTime)>[];
+  bool exchangeRateFails = false;
+
+  /// Data fissa del cambio (per i golden); null = il giorno prima di quello chiesto.
+  DateTime? exchangeRateDate;
+
+  @override
+  Future<ExchangeRateSuggestion?> exchangeRate(String from, String to, DateTime date) async {
+    exchangeRateRequests.add((from, to, date));
+    if (exchangeRateFails) throw ApiException('offline');
+    if (from != 'CHF' || to != 'EUR') return null;
+    return ExchangeRateSuggestion(from: from, to: to, rate: 1.06383, date: exchangeRateDate ?? date.subtract(const Duration(days: 1)));
+  }
 
   /// Album restituito dal server finto (foto spente per impostazione predefinita).
   TripPhotos album;

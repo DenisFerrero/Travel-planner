@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using TravelPlanner.Domain.Auth;
+using TravelPlanner.Domain.Currencies;
 using TravelPlanner.Domain.Notifications;
 using TravelPlanner.Domain.Places;
 using TravelPlanner.Domain.Routing;
@@ -51,6 +52,8 @@ public interface IAppDbContext
     DbSet<RouteCacheEntry> RouteCache { get; }
 
     DbSet<Notification> Notifications { get; }
+
+    DbSet<ExchangeRate> ExchangeRates { get; }
 
     DatabaseFacade Database { get; }
 

@@ -16,6 +16,8 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   sopra `fix/rifiniture-m23-m27` (liste e budget nel PDF, Condividi della pagina ricordo, contatore delle notifiche).
 - M29 spostamenti lunghi (voli, treni, traghetti, bus tra città, con orari locali e fusi ricavati dalla
   posizione) sul ramo `feature/m29-spostamenti`, da unire.
+- M30 cambi delle valute proposti dalla BCE (e promemoria degli spostamenti solo a chi viaggia) sul ramo
+  `feature/m30-cambi`, da unire.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
@@ -38,6 +40,8 @@ Scelte da rispettare:
 - Offline con **sembast** (JSON) e un intercettore Dio con cache e coda; i file grandi (mappe offline, foto in coda)
   stanno in file nella cartella privata dell'app, non in sembast.
 - Meteo da Open-Meteo chiamato **dall'API** (mai dall'app), facoltativo (`Weather:Enabled`): senza risposta le giornate restano senza previsione.
+- Cambi delle valute dai file XML della **BCE**, chiamati **dall'API** e salvati in `exchange_rates`, facoltativi
+  (`ExchangeRates:Enabled`): senza risposta nessun suggerimento, il cambio si scrive a mano.
 - Foto in **Immich** (facoltativo, `Photos:Enabled`): l'API crea un album per viaggio con un utente di servizio e lo
   condivide per email; l'app passa sempre dall'API (link firmati), mai direttamente da Immich.
 - Configurazione della mappa servita dall'API (`GET /api/map`): l'app non si ricompila per cambiarla.

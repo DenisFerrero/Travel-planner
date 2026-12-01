@@ -14,6 +14,7 @@ using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Auth;
 using TravelPlanner.Application.Users;
 using TravelPlanner.Application.Photos;
+using TravelPlanner.Application.ExchangeRates;
 using TravelPlanner.Application.Weather;
 using TravelPlanner.Domain.Users;
 
@@ -59,6 +60,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<IWeatherProvider>(Weather);
             services.RemoveAll<IPhotoLibrary>();
             services.AddSingleton<IPhotoLibrary>(Photos);
+            services.RemoveAll<IEcbRatesSource>();
+            services.AddSingleton<IEcbRatesSource>(ExchangeRates);
         });
     }
 
@@ -67,6 +70,10 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public FakeWeatherProvider Weather { get; } = new();
 
     public FakePhotoLibrary Photos { get; } = new();
+
+    public FakeEcbRatesSource ExchangeRates => _exchangeRates ??= new FakeEcbRatesSource(Clock);
+
+    private FakeEcbRatesSource? _exchangeRates;
 
     /// <summary>Registra un nuovo utente, effettua l'accesso e restituisce un client autenticato.</summary>
     public async Task<HttpClient> CreateUserClientAsync()

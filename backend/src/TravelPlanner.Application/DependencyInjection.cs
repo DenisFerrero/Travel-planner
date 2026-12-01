@@ -13,6 +13,7 @@ using TravelPlanner.Application.Realtime;
 using TravelPlanner.Application.Routing;
 using TravelPlanner.Application.Trips;
 using TravelPlanner.Application.Users;
+using TravelPlanner.Application.ExchangeRates;
 
 namespace TravelPlanner.Application;
 
@@ -53,6 +54,8 @@ public static class DependencyInjection
         services.Configure<WeatherOptions>(configuration.GetSection(WeatherOptions.SectionName));
         services.AddMemoryCache();
         services.AddScoped<WeatherService>();
+        services.Configure<ExchangeRateOptions>(configuration.GetSection(ExchangeRateOptions.SectionName));
+        services.AddScoped<ExchangeRateService>();
         services.Configure<AttachmentOptions>(configuration.GetSection(AttachmentOptions.SectionName));
         services.Configure<OptimizationOptions>(configuration.GetSection(OptimizationOptions.SectionName));
         services.AddScoped<DayOptimizer>();

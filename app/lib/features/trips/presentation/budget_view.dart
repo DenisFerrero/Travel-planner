@@ -15,6 +15,8 @@ import '../../auth/application/auth_controller.dart';
 import '../application/budget.dart';
 import '../application/offline_sync.dart';
 import '../application/trip_controller.dart';
+import '../data/exchange_rate_models.dart';
+import '../data/exchange_rates.dart';
 import '../data/trip_models.dart';
 import '../receipts/receipt_parser.dart';
 import '../receipts/receipt_scanner.dart';
@@ -934,6 +936,9 @@ int? parseCents(String text) {
   return (double.parse(t) * 100).round();
 }
 
+/// Cambio per il campo, con la virgola dove si usa: "1,06383".
+String _formatRate(double rate) => rate.toString().replaceAll('.', currentLanguage != 'en' ? ',' : '.');
+
 double? _parseRate(String text) {
   final t = text.trim().replaceAll(',', '.');
   final value = double.tryParse(t);
@@ -971,8 +976,33 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
         : (_read?.totalCents == null ? null : formatCentsInput(_read!.totalCents!)),
   );
   late final _rate = TextEditingController(
-    text: widget.expense == null || widget.expense!.currency == widget.trip.currency ? null : widget.expense!.exchangeRate.toString().replaceAll('.', currentLanguage != 'en' ? ',' : '.'),
+    text: widget.expense == null || widget.expense!.currency == widget.trip.currency ? null : _formatRate(widget.expense!.exchangeRate),
   );
+
+  /// Cambio suggerito (BCE) e il testo con cui ha riempito il campo: finché il campo è vuoto o ha ancora quel
+  /// testo, cambiando valuta o giornata il suggerimento si aggiorna; scritto a mano, resta com'è.
+  ExchangeRateSuggestion? _suggestion;
+  String? _suggestedText;
+  var _suggestRequest = 0;
+
+  bool get _rateFromSuggestion => _rate.text.trim().isEmpty || _rate.text == _suggestedText;
+
+  /// Data per il cambio: la giornata scelta, altrimenti quella dello scontrino o della spesa, altrimenti oggi.
+  DateTime get _expenseDate =>
+      widget.trip.days.where((d) => d.id == _dayId).firstOrNull?.date ?? _read?.date ?? widget.expense?.createdAt ?? DateTime.now();
+
+  Future<void> _suggestRate() async {
+    final currency = _currency;
+    if (currency == widget.trip.currency || !_rateFromSuggestion) return;
+    final request = ++_suggestRequest;
+    final suggestion = await ref.read(exchangeRatesProvider).suggest(currency, widget.trip.currency, _expenseDate);
+    if (!mounted || request != _suggestRequest || currency != _currency || !_rateFromSuggestion) return;
+    setState(() {
+      _suggestion = suggestion;
+      _suggestedText = suggestion == null ? null : _formatRate(suggestion.rate);
+      _rate.text = _suggestedText ?? '';
+    });
+  }
   late final _notes = TextEditingController(text: widget.expense?.notes);
   late var _category = widget.expense?.category ?? _read?.category ?? ExpenseCategory.food;
   late var _currency = widget.expense?.currency ?? _read?.currency ?? widget.trip.currency;
@@ -1056,6 +1086,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
     };
     _paidBy = widget.expense?.paidBy.userId ?? (widget.trip.members.any((m) => m.userId == me) ? me : null);
     if (_split.isEmpty) _split.addAll(widget.trip.members.map((m) => m.userId));
+    _suggestRate();
   }
 
   @override
@@ -1202,6 +1233,15 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
     ];
   }
 
+  /// Sotto il cambio: da dove viene il suggerimento (BCE, o l'ultimo noto senza rete) e l'importo convertito.
+  String _rateHelp(String? preview) {
+    final suggestion = _suggestion;
+    if (suggestion == null || _rate.text != _suggestedText) return preview == null ? l10n.expenseRateHelp : l10n.expenseRateEquals(preview);
+    final date = '${suggestion.date.day} ${Fmt.monthShort(suggestion.date.month)}';
+    final source = suggestion.offline ? l10n.expenseRateEcbOffline(date) : l10n.expenseRateEcb(date);
+    return preview == null ? source : l10n.expenseRateEcbEquals(source, preview);
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -1269,7 +1309,17 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
                   initialValue: _currency,
                   decoration: InputDecoration(labelText: l10n.expenseCurrency),
                   items: [for (final c in currencies) DropdownMenuItem(value: c, child: Text(c))],
-                  onChanged: (c) => setState(() => _currency = c!),
+                  onChanged: (c) {
+                    setState(() {
+                      // Il suggerimento della valuta di prima non vale per la nuova.
+                      if (_rateFromSuggestion) {
+                        _rate.clear();
+                        _suggestion = null;
+                      }
+                      _currency = c!;
+                    });
+                    _suggestRate();
+                  },
                 ),
               ),
             ],
@@ -1284,7 +1334,8 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
               decoration: InputDecoration(
                 labelText: l10n.expenseRate(_currency, trip.currency),
                 errorText: _fieldErrors['rate'],
-                helperText: preview == null ? l10n.expenseRateHelp : l10n.expenseRateEquals(preview),
+                helperText: _rateHelp(preview),
+                helperStyle: _suggestion?.offline == true && _rate.text == _suggestedText ? const TextStyle(color: AppColors.attention) : null,
               ),
             ),
           ],
@@ -1374,10 +1425,13 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
               DropdownMenuItem(value: null, child: Text(l10n.docWholeTrip)),
               for (final (i, d) in trip.days.indexed) DropdownMenuItem(value: d.id, child: Text(l10n.docLinkDay(i + 1, Fmt.shortDate(d.date)))),
             ],
-            onChanged: (id) => setState(() {
-              _dayId = id;
-              if (trip.days.where((d) => d.id == id).firstOrNull?.stops.every((s) => s.id != _stopId) ?? true) _stopId = null;
-            }),
+            onChanged: (id) {
+              setState(() {
+                _dayId = id;
+                if (trip.days.where((d) => d.id == id).firstOrNull?.stops.every((s) => s.id != _stopId) ?? true) _stopId = null;
+              });
+              _suggestRate();
+            },
           ),
           if (day != null && day.stops.isNotEmpty) ...[
             const SizedBox(height: 16),

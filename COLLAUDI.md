@@ -415,13 +415,36 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
   l'orario. Atteso: la prima modifica va in coda e parte al ritorno della rete; la seconda chiede la rete.
 - [ ] **C-307 Oggi e promemoria.** Il giorno di un volo, con i promemoria accesi. Atteso: in "Oggi" la scheda
   del volo con l'ora in cui essere all'aeroporto e "Indicazioni per…" che apre la navigazione; il promemoria
-  arriva prima dell'ora dei controlli.
+  arriva prima dell'ora dei controlli, e non arriva a chi non è tra i passeggeri.
 - [ ] **C-308 Esportazioni.** Esportare PDF e calendario, e aprire la pagina ricordo. Atteso: il PDF ha il volo
   nella giornata e nella sezione "Spostamenti"; nel calendario l'evento è all'ora giusta anche con fusi diversi;
   la pagina ricordo mostra il volo senza codice di prenotazione né posti.
 - [ ] **C-309 Date e copia.** Spostare le date del viaggio di un giorno, poi duplicarlo. Atteso: gli spostamenti
   si spostano con le date; nella copia ci sono senza prenotazioni, posti e chi viaggia. Allegare un biglietto
   allo spostamento dalla scheda Documenti: l'etichetta lo nomina.
+
+## 32. Cambi delle valute
+
+- [ ] **C-310 Cambio proposto.** In un viaggio in euro, nuova spesa in CHF senza giornata. Atteso: il cambio si
+  compila da solo con "Cambio BCE del …" (l'ultimo giorno lavorativo, dopo le 16 quello di oggi) e l'importo in
+  euro; il valore coincide con quello sul sito della BCE (1 / cambio CHF).
+- [ ] **C-311 Giornata e fine settimana.** Scegliere come giornata un sabato del viaggio. Atteso: il cambio diventa
+  quello del venerdì prima; scegliendo una giornata futura, quello più recente.
+- [ ] **C-312 Valuta incrociata.** Viaggio in CHF, spesa in USD. Atteso: cambio USD→CHF calcolato passando
+  dall'euro (USD e CHF della stessa data).
+- [ ] **C-313 Correggere.** Scrivere a mano un altro cambio, poi cambiare giornata. Atteso: il cambio scritto
+  resta; la spesa salvata tiene il cambio scritto e, riaperta, non viene ricompilata.
+- [ ] **C-314 Valuta non pubblicata.** Spesa in ARS o VND. Atteso: nessun suggerimento, il campo resta da
+  compilare come prima, nessun errore.
+- [ ] **C-315 Senza rete.** Dopo aver fatto almeno una spesa in CHF, modalità aereo e nuova spesa in CHF. Atteso:
+  il cambio di prima con "Ultimo cambio BCE noto … (senza rete)" in ocra; in una valuta mai usata il campo
+  resta vuoto.
+- [ ] **C-316 Scontrino.** Leggere uno scontrino in franchi svizzeri. Atteso: valuta CHF riconosciuta e cambio
+  della data dello scontrino già compilato.
+- [ ] **C-317 Spento.** Con `EXCHANGE_RATES_ENABLED=false` (o la BCE irraggiungibile). Atteso: nessun
+  suggerimento, le spese si salvano come prima.
+- [ ] **C-318 Data vecchia.** Spesa di un viaggio di più di tre mesi fa, giornata scelta. Atteso: il cambio di
+  quel giorno (lo storico si scarica una volta, qualche secondo in più la prima volta).
 
 ---
 

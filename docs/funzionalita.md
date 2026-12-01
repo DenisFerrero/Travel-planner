@@ -81,8 +81,8 @@ scelta. Uno spostamento che parte e arriva lo stesso giorno prima dell'ora d'ini
 la chiude.
 
 Gli spostamenti compaiono anche in **Oggi** (con l'ora in cui essere alla partenza, la prenotazione e le
-indicazioni per arrivarci), nei **promemoria** sul telefono (per essere alla partenza in tempo, a tutti i
-partecipanti), nel **PDF** e nel **calendario**. Cambiando le date del viaggio si spostano con lui; uno che
+indicazioni per arrivarci), nei **promemoria** sul telefono (per essere alla partenza in tempo, solo a chi
+viaggia), nel **PDF** e nel **calendario**. Cambiando le date del viaggio si spostano con lui; uno che
 finirebbe dopo la fine del viaggio viene tolto. Senza rete si cambiano solo i dettagli (compagnia, numero,
 prenotazione, posti, chi viaggia, note); luoghi, orari, aggiunte ed eliminazioni richiedono la connessione.
 
@@ -262,7 +262,7 @@ suo:
   precedente. Riaprendo l'app spariscono dalla tendina e restano nella voce Notifiche.
 - **Promemoria delle tappe**: un avviso prima della partenza di ogni giornata con tappe e prima di partire per
   ogni tappa a orario fisso (contando la tratta), e prima dell'ora in cui essere alla partenza di uno
-  [spostamento](#spostamenti-tra-citta), con 15, 30 o 60 minuti di anticipo. Gli orari sono quelli
+  [spostamento](#spostamenti-tra-citta) in cui si viaggia, con 15, 30 o 60 minuti di anticipo. Gli orari sono quelli
   del fuso del viaggio. Si preparano per i 7 giorni successivi e si aggiornano quando il programma cambia (anche
   per il ritardo indicato prima della partenza), a ogni apertura dell'app e dopo il riavvio del telefono.
 
@@ -360,6 +360,15 @@ richiede la connessione (si calcolano le tratte). Duplicando il viaggio le propo
 
 Spese con categoria, valuta (con il cambio), chi ha pagato e tra chi si divide; il riepilogo calcola i saldi e i
 pagamenti che pareggiano i conti, anche offline. Chi usa Tricount può collegare il tricount del gruppo.
+
+**Cambio proposto.** Scegliendo una valuta diversa da quella del viaggio, il cambio si compila da solo con quello
+di riferimento della **Banca Centrale Europea** per la data della spesa (la giornata scelta, altrimenti la data
+dello scontrino o oggi; per sabati e festivi l'ultimo giorno lavorativo prima), con sotto "Cambio BCE del 9 apr:
+pari a 26,49 €". Si può correggere: un cambio scritto a mano non viene più toccato, e quello salvato con la spesa
+non cambia anche se la BCE lo aggiorna. Cambiando valuta o giornata il suggerimento si aggiorna. Senza rete si usa
+l'ultimo cambio ricevuto per la stessa coppia di valute, segnalato come tale; se non c'è, il cambio si scrive a
+mano. La BCE pubblica circa 30 valute (dollaro, sterlina, franco svizzero, yen, corone, zloty, fiorino…): per le
+altre il cambio resta da scrivere. Chi installa può spegnere i suggerimenti (`EXCHANGE_RATES_ENABLED=false`).
 
 Una spesa si divide in tre modi, scelti sotto *Divisa tra*:
 

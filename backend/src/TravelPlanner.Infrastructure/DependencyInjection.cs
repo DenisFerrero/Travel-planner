@@ -18,6 +18,8 @@ using TravelPlanner.Application.Weather;
 using TravelPlanner.Infrastructure.Weather;
 using TravelPlanner.Application.Photos;
 using TravelPlanner.Infrastructure.Photos;
+using TravelPlanner.Application.ExchangeRates;
+using TravelPlanner.Infrastructure.ExchangeRates;
 
 namespace TravelPlanner.Infrastructure;
 
@@ -78,6 +80,15 @@ public static class DependencyInjection
         services.AddHttpClient<IWeatherProvider, OpenMeteoWeatherProvider>((sp, http) =>
         {
             var options = sp.GetRequiredService<IOptions<WeatherOptions>>().Value;
+            http.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
+            http.Timeout = options.Timeout;
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("TravelPlanner/1.0");
+        });
+
+        // Cambi di riferimento BCE (ExchangeRates:BaseUrl); ExchangeRates:Enabled=false li spegne.
+        services.AddHttpClient<IEcbRatesSource, EcbRatesSource>((sp, http) =>
+        {
+            var options = sp.GetRequiredService<IOptions<ExchangeRateOptions>>().Value;
             http.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
             http.Timeout = options.Timeout;
             http.DefaultRequestHeaders.UserAgent.ParseAdd("TravelPlanner/1.0");
