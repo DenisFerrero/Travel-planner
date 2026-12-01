@@ -153,7 +153,7 @@ class DeviceNotificationsController extends Notifier<DeviceNotificationsView> {
     });
 
     final settings = (await _store.load());
-    if (settings.anyEnabled) await _applyBackground(settings);
+    if (settings.needsBackground) await _applyBackground(settings);
     await syncReminders();
     await _notifier.clearShown();
     if (await _notifications.launchRoute() case final route?) _open(route);
@@ -271,12 +271,23 @@ class DeviceNotificationsController extends Notifier<DeviceNotificationsView> {
     await _applyBackground(settings);
   }
 
-  /// Con almeno una scelta accesa serve il controllo periodico con la sua sessione; con tutto spento si chiudono.
+  /// Widget aggiunto o tolto dalla schermata principale: con un widget il controllo in background serve anche con
+  /// le notifiche spente, per tenerlo aggiornato ad app chiusa.
+  Future<void> setWidgetActive(bool active) async {
+    final settings = await _store.load();
+    if (settings.widgetActive == active) return;
+    final updated = settings.copyWith(widgetActive: active);
+    await _store.save(updated);
+    await _applyBackground(updated);
+  }
+
+  /// Con almeno una scelta accesa (o un widget) serve il controllo periodico con la sua sessione; con tutto spento si
+  /// chiudono.
   Future<void> _applyBackground(DeviceNotificationsState settings) async {
     final session = ref.read(backgroundSessionProvider);
     final scheduler = ref.read(backgroundSchedulerProvider);
     try {
-      if (settings.anyEnabled) {
+      if (settings.needsBackground) {
         if (await session.read() == null) {
           final token = await ref.read(backgroundSessionIssuerProvider)();
           if (token != null) await session.write(token);
@@ -306,7 +317,7 @@ class DeviceNotificationsController extends Notifier<DeviceNotificationsView> {
   /// Uscendo dall'account: niente più notifiche né promemoria su questo telefono, scelte azzerate.
   Future<void> _signedOut() async {
     final settings = await _store.load();
-    if (!settings.anyEnabled && settings.reminderIds.isEmpty && settings.shownGroupIds.isEmpty) return;
+    if (!settings.needsBackground && settings.reminderIds.isEmpty && settings.shownGroupIds.isEmpty) return;
     await _notifier.clearAll();
     await _store.save(const DeviceNotificationsState());
     try {

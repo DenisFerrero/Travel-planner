@@ -20,9 +20,16 @@ import java.util.concurrent.Executors
  * attraverso i normali picker. A Dart arrivano nome, data del file e contenuto.
  *
  * Condivisione di un testo (canale travel_planner/share) con il menu di sistema, verso le app installate.
+ *
+ * Widget della schermata principale (canale travel_planner/widget, vedi TripWidgetProvider): ridisegno dopo che
+ * l'app ha scritto i dati, numero di widget presenti e rotta del widget toccato.
  */
 class MainActivity : FlutterActivity() {
     private var pending: MethodChannel.Result? = null
+    private var widgetChannel: MethodChannel? = null
+
+    /** Rotta del widget che ha avviato l'app, letta una volta sola da Dart. */
+    private var launchRoute: String? = null
     private val io = Executors.newSingleThreadExecutor()
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -39,6 +46,23 @@ class MainActivity : FlutterActivity() {
                 openPicker()
             }
         }
+        launchRoute = routeOf(intent)
+        widgetChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "travel_planner/widget").apply {
+            setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "refresh" -> {
+                        TripWidgetProvider.refreshAll(applicationContext)
+                        result.success(null)
+                    }
+                    "installed" -> result.success(TripWidgetProvider.ids(applicationContext).size)
+                    "launchRoute" -> {
+                        result.success(launchRoute)
+                        launchRoute = null
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "travel_planner/share").setMethodCallHandler { call, result ->
             if (call.method != "text") return@setMethodCallHandler result.notImplemented()
             val send = Intent(Intent.ACTION_SEND).apply {
@@ -49,6 +73,15 @@ class MainActivity : FlutterActivity() {
             result.success(runCatching { startActivity(Intent.createChooser(send, call.argument<String>("subject"))) }.isSuccess)
         }
     }
+
+    // Tocco sul widget con l'app già aperta.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        routeOf(intent)?.let { widgetChannel?.invokeMethod("open", it) }
+    }
+
+    private fun routeOf(intent: Intent?): String? =
+        intent?.takeIf { it.action == ACTION_OPEN_ROUTE }?.getStringExtra(EXTRA_ROUTE)?.takeIf { it.startsWith("/") }
 
     // Anche se il permesso è negato si sceglie lo stesso: le foto arrivano senza posizione.
     @Deprecated("Deprecated in Java")
@@ -107,6 +140,8 @@ class MainActivity : FlutterActivity() {
     }.getOrElse { contentResolver.openInputStream(uri)!! }
 
     companion object {
+        const val ACTION_OPEN_ROUTE = "it.travelplanner.travel_planner.OPEN_ROUTE"
+        const val EXTRA_ROUTE = "route"
         private const val PICK_REQUEST = 4210
         private const val PERMISSION_REQUEST = 4211
     }

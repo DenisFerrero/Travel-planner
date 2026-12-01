@@ -881,5 +881,16 @@
   "offlineDeleteReview": "Voto quitado de “{name}”",
   "offlineNewDiaryEntry": "Nueva entrada del diario",
   "offlineEditDiaryEntry": "Entrada del diario editada",
-  "offlineDeleteDiaryEntry": "Entrada del diario eliminada"
+  "offlineDeleteDiaryEntry": "Entrada del diario eliminada",
+  "widgetSignedOut": "Inicia sesión para ver tus viajes",
+  "widgetOpenApp": "Toca para abrir la app",
+  "widgetNextTrip": "Próximo viaje",
+  "widgetTomorrow": "mañana",
+  "widgetInDays": "dentro de {days} días",
+  "widgetNoTrips": "Ningún viaje previsto",
+  "widgetThen": "Luego {name}",
+  "widgetTimeDeparts": "sale",
+  "widgetTimeUntil": "hasta las",
+  "widgetTimeLeave": "salida",
+  "widgetTimeArrive": "llegada"
 }

@@ -165,6 +165,25 @@ modifica parte al ritorno della connessione. Solo chi può modificare il viaggio
 </figure>
 </div>
 
+### Widget sulla schermata principale
+
+Su Android il widget **Travel Planner** mostra la stessa cosa della scheda Oggi senza aprire l'app: durante il
+viaggio la prossima tappa con l'ora in cui partire e la tratta (o la tappa in cui siete e la successiva), gli
+spostamenti del giorno con l'ora in cui essere alla partenza e, in volo o in treno, l'ora d'arrivo; fuori dalle
+date del viaggio il prossimo viaggio con i giorni che mancano. Il ritardo del gruppo sposta anche gli orari del
+widget. Toccandolo si apre il viaggio. Se due viaggi si sovrappongono conta quello con qualcosa in programma oggi.
+
+Si aggiunge tenendo premuto sulla schermata principale → **Widget** → **Travel Planner**. Di base occupa 4×2
+celle; si può restringere fino a una sola riga (2×1), dove restano viaggio, tappa e ora. I testi sono nella
+lingua dell'app, i colori seguono il tema chiaro o scuro del telefono.
+
+Il widget si aggiorna quando si esce dall'app, quando un altro partecipante cambia il viaggio mentre l'app è
+aperta e, con l'app chiusa, con il controllo periodico delle notifiche (ogni 15 minuti o più, vedi
+[Notifiche sul telefono](#notifiche-sul-telefono)), che con un widget resta attivo anche con le notifiche spente.
+Gli orari della giornata sono calcolati in anticipo: il passaggio da una tappa all'altra avviene da solo, anche
+senza rete. Uscendo dall'account il widget invita ad accedere; se l'app non si apre da più di una settimana
+invita ad aprirla.
+
 ### Diario e "ci siamo stati"
 
 Durante e dopo il viaggio il gruppo tiene traccia di com'è andata:
