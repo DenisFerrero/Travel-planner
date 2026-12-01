@@ -234,6 +234,9 @@ public class AuthService(
 
         if (bySubject is not null)
         {
+            // Account bloccato e poi eliminato: resta com'è (anonimo e disattivato), l'accesso è rifiutato.
+            if (bySubject.DeletedAt is not null)
+                return bySubject;
             if (byEmail is not null && byEmail.Id != bySubject.Id)
             {
                 logger.LogWarning("L'email {Email} di {Subject} è già di un altro account: accesso rifiutato", email, identity.Subject);

@@ -200,7 +200,14 @@ class _AccountDeletionDialogState extends ConsumerState<_AccountDeletionDialog> 
               ),
             section(l10n.accountDeleteAlsoTitle, [Text(l10n.accountDeleteAlso(preview.places), style: textTheme.bodyMedium)]),
             const SizedBox(height: 12),
-            Text(_self ? l10n.accountDeleteLldapSelf : l10n.accountDeleteLldapAdmin(preview.accessGroup), style: muted),
+            Text(
+              _self
+                  ? l10n.accountDeleteLldapSelf
+                  : preview.blocked
+                      ? l10n.accountDeleteLldapBlocked
+                      : l10n.accountDeleteLldapAdmin(preview.accessGroup),
+              style: muted,
+            ),
             const SizedBox(height: 16),
             TextField(
               key: const Key('delete-confirmation'),

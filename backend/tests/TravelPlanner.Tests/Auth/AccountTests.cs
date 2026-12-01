@@ -261,6 +261,28 @@ public class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.DoesNotContain(list!.Users, u => u.Id == annaId);
     }
 
+    [Fact]
+    public async Task DeletingABlockedAccount_KeepsTheBlock()
+    {
+        var admin = await factory.LoginAsync(factory.CreateClient(), await factory.RegisterUserAsync(role: UserRole.Admin));
+        var adminClient = factory.CreateAuthenticatedClient(admin.AccessToken);
+        var (_, annaId, annaIdentity) = await PersonAsync("Anna");
+
+        Assert.False((await Read<AccountDeletionPreviewDto>(await adminClient.GetAsync($"/api/admin/users/{annaId}/deletion"))).Blocked);
+        (await adminClient.PatchAsJsonAsync($"/api/admin/users/{annaId}", new { isActive = false })).EnsureSuccessStatusCode();
+        Assert.True((await Read<AccountDeletionPreviewDto>(await adminClient.GetAsync($"/api/admin/users/{annaId}/deletion"))).Blocked);
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await adminClient.PostAsJsonAsync($"/api/admin/users/{annaId}/delete", new { confirmation = "Anna" })).StatusCode);
+
+        // Ancora nel gruppo di lldap, ma bloccata: niente account nuovo, e quello eliminato resta anonimo.
+        Assert.Equal("disabled", ApiFactory.QueryValue(await factory.OidcLoginAsync(annaIdentity), "login_error"));
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
+        Assert.False(await db.Users.AnyAsync(u => u.Email == annaIdentity.Email));
+        var tombstone = await db.Users.AsNoTracking().SingleAsync(u => u.Id == annaId);
+        Assert.Equal((User.DeletedName, false), (tombstone.DisplayName, tombstone.IsActive));
+    }
+
     private async Task<int> NumberAsync(Guid tripId)
     {
         using var scope = factory.Services.CreateScope();

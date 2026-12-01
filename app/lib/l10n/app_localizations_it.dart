@@ -4295,6 +4295,10 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get accountDeleteLldapBlocked =>
+      'L\'account è bloccato e resta bloccato: con lo stesso utente di Authelia non si potrà più entrare, nemmeno con un account nuovo. Per riammettere la persona serve un nuovo utente in lldap.';
+
+  @override
   String accountDeleteConfirm(String name) {
     return 'Per confermare scrivi “$name”';
   }

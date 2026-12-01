@@ -3261,6 +3261,7 @@
       }
     }
   },
+  "accountDeleteLldapBlocked": "L'account è bloccato e resta bloccato: con lo stesso utente di Authelia non si potrà più entrare, nemmeno con un account nuovo. Per riammettere la persona serve un nuovo utente in lldap.",
   "accountDeleteConfirm": "Per confermare scrivi “{name}”",
   "@accountDeleteConfirm": {
     "placeholders": {

@@ -124,4 +124,16 @@ void main() {
     // L'amministratore resta dentro.
     expect(find.byType(LoginScreen), findsNothing);
   });
+
+  testWidgets('eliminando un account bloccato si avvisa che il blocco resta', (tester) async {
+    final accountData = FakeAccountDataRepository(
+        preview: const AccountDeletionPreview(displayName: 'Marco Rossi', email: 'marco.rossi@example.com', blocked: true));
+    await pumpApp(tester, size: desktopSize, storage: FakeTokenStorage('refresh'), accountData: accountData);
+    await tester.tap(find.text('Utenti'));
+    await tester.pumpAndSettle();
+
+    await tapVisible(tester, find.byKey(const Key('delete-u-2')));
+    expect(find.textContaining('resta bloccato'), findsOneWidget);
+    expect(find.textContaining('toglilo dal gruppo'), findsNothing);
+  });
 }

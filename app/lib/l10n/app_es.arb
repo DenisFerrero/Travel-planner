@@ -1049,6 +1049,7 @@
   "accountDeleteAlso": "{places, plural, =0{Las listas modelo} =1{El lugar guardado, las listas modelo} other{Los {places} lugares guardados, las listas modelo}}, las notificaciones y las sesiones abiertas en todos los dispositivos.",
   "accountDeleteLldapSelf": "El usuario de Authelia no se elimina: al volver a entrar encontrarías una cuenta vacía. Para quitar también el acceso, pídeselo al administrador.",
   "accountDeleteLldapAdmin": "El usuario sigue en lldap: para quitar también el acceso, sácalo del grupo {group} (Gestionar usuarios); si no, al volver a entrar encontrará una cuenta vacía.",
+  "accountDeleteLldapBlocked": "La cuenta está bloqueada y sigue bloqueada: con el mismo usuario de Authelia ya no se podrá entrar, ni siquiera con una cuenta nueva. Para readmitir a la persona hace falta un nuevo usuario en lldap.",
   "accountDeleteConfirm": "Para confirmar escribe «{name}»",
   "accountDeleteOffline": "Para eliminar la cuenta hace falta conexión.",
   "accountDeleted": "Cuenta de {name} eliminada.",
