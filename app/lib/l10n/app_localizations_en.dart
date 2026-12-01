@@ -2783,6 +2783,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get memoryCopy => 'Copy link';
 
   @override
+  String get memoryShare => 'Share';
+
+  @override
   String get memoryCopied => 'Link copied.';
 
   @override

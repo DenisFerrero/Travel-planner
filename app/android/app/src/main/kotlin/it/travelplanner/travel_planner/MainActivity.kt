@@ -18,6 +18,8 @@ import java.util.concurrent.Executors
  * Scelta di foto e video con la posizione dello scatto: con il permesso ACCESS_MEDIA_LOCATION e
  * MediaStore.setRequireOriginal Android non toglie il GPS dai metadati, come fa invece leggendo il file
  * attraverso i normali picker. A Dart arrivano nome, data del file e contenuto.
+ *
+ * Condivisione di un testo (canale travel_planner/share) con il menu di sistema, verso le app installate.
  */
 class MainActivity : FlutterActivity() {
     private var pending: MethodChannel.Result? = null
@@ -36,6 +38,15 @@ class MainActivity : FlutterActivity() {
             } else {
                 openPicker()
             }
+        }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "travel_planner/share").setMethodCallHandler { call, result ->
+            if (call.method != "text") return@setMethodCallHandler result.notImplemented()
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, call.argument<String>("text"))
+                call.argument<String>("subject")?.let { putExtra(Intent.EXTRA_SUBJECT, it) }
+            }
+            result.success(runCatching { startActivity(Intent.createChooser(send, call.argument<String>("subject"))) }.isSuccess)
         }
     }
 

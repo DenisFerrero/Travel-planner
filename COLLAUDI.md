@@ -190,6 +190,9 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
   che seguono le strade (o in linea retta dove la tratta è stimata).
 - [x] **C-153 Inglese.** Con l'app in inglese esportare il PDF. Atteso: testi e date in inglese.
 - [ ] **C-154 Link scaduto.** Copiare il link aperto e riaprirlo dopo 15 minuti. Atteso: accesso negato.
+- [ ] **C-155 Liste e budget nel PDF.** Viaggio con voci da fare (una affidata con scadenza, una fatta), bagagli
+  "per ognuno" e un budget per categorie con una categoria sforata. Atteso: dopo i pernottamenti "Da fare",
+  "Bagagli" e "Budget previsto"; caselle vuote o spuntate e barrate, "per ognuno (1/3)", "sforato di …" in ocra.
 
 ## 18. Notifiche 👥
 
@@ -341,6 +344,9 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 - [ ] **C-273 Ruoli e anteprima.** Da un partecipante in sola lettura e incollando il link in WhatsApp/Telegram.
   Atteso: in sola lettura la voce non c'è; l'anteprima del link mostra solo il titolo, e la pagina non compare
   cercandola su Google dopo qualche giorno.
+- [ ] **C-274 Condividi.** Dal telefono, nella pagina ricordo con il link già creato, toccare l'icona Condividi.
+  Atteso: il menu di Android con le app installate; scegliendo WhatsApp o Telegram il messaggio contiene il link
+  (e Gmail ha il nome del viaggio come oggetto). Sul web l'icona non c'è.
 
 ## 29. Notifiche sul telefono 👥
 
@@ -360,6 +366,9 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
   l'app. Atteso: promemoria all'ora del luogo; arrivano anche dopo il riavvio.
 - [ ] **C-285 Spegnere e uscire.** Spegnere tutto, poi riaccendere e uscire dall'account. Atteso: nessuna notifica
   né promemoria; la sessione `android-background` risulta ritirata sul server.
+- [ ] **C-287 Contatore dopo il tocco.** Con l'app chiusa, un altro partecipante aggiunge due spese; toccare la
+  notifica sul telefono. Atteso: si aprono le Spese del viaggio e il numero sulla voce Notifiche non compare (le
+  notifiche del viaggio sono lette), anche dopo un minuto.
 - [ ] **C-286 Telefono vero.** Su un telefono Xiaomi/Samsung con l'ottimizzazione della batteria attiva, lasciare
   l'app chiusa per una notte. Annotare se e quando arrivano le notifiche.
 

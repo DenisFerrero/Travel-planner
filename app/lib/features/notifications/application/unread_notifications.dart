@@ -48,9 +48,10 @@ class UnreadNotificationsController extends Notifier<int> {
   /// Aggiorna il numero già noto (es. dalla pagina delle notifiche).
   void set(int count) => state = count;
 
-  /// Aprendo un viaggio le sue notifiche diventano lette.
+  /// Aprendo un viaggio le sue notifiche diventano lette. Si chiede al server anche con il numero a zero: aprendo
+  /// l'app da una notifica del telefono il primo controllo non è ancora arrivato, e il numero tornerebbe a salire.
   Future<void> markTripRead(String tripId) async {
-    if (state == 0 || ref.read(connectivityProvider) == NetworkStatus.offline) return;
+    if (ref.read(connectivityProvider) == NetworkStatus.offline) return;
     try {
       final count = await _repository.markRead(tripId: tripId);
       if (ref.mounted) state = count;

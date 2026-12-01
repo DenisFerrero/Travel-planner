@@ -105,6 +105,11 @@ class _MemoryDialogState extends ConsumerState<_MemoryDialog> {
     if (mounted) showMessage(context, l10n.memoryCopied);
   }
 
+  Future<void> _share(MemoryLink link) async {
+    final shared = await ref.read(documentsPlatformProvider).share(link.url, subject: widget.trip.name);
+    if (!shared && mounted) showMessage(context, l10n.exportFailed);
+  }
+
   Future<void> _open(MemoryLink link) async {
     final opened = await ref.read(documentsPlatformProvider).open(Uri.parse(link.url));
     if (!opened && mounted) showMessage(context, l10n.exportFailed);
@@ -148,6 +153,7 @@ class _MemoryDialogState extends ConsumerState<_MemoryDialog> {
             link: link,
             enabled: enabled,
             onCopy: () => _copy(link),
+            onShare: ref.watch(documentsPlatformProvider).canShare ? () => _share(link) : null,
             onOpen: () => _open(link),
             onRegenerate: _regenerate,
             onRevoke: _revoke,
@@ -216,6 +222,7 @@ class _LinkCard extends StatelessWidget {
     required this.link,
     required this.enabled,
     required this.onCopy,
+    required this.onShare,
     required this.onOpen,
     required this.onRegenerate,
     required this.onRevoke,
@@ -224,6 +231,9 @@ class _LinkCard extends StatelessWidget {
   final MemoryLink link;
   final bool enabled;
   final VoidCallback onCopy;
+
+  /// Nullo dove non c'è il menu di sistema (web).
+  final VoidCallback? onShare;
   final VoidCallback onOpen;
   final VoidCallback onRegenerate;
   final VoidCallback onRevoke;
@@ -248,19 +258,23 @@ class _LinkCard extends StatelessWidget {
             children: [
               const Icon(Icons.link, size: 20, color: AppColors.water),
               const SizedBox(width: 8),
+              // Riga intera per l'indirizzo: con le icone accanto sul telefono se ne leggeva solo l'inizio.
               Expanded(child: Text(link.url, maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.bodyMedium)),
-              IconButton(tooltip: l10n.memoryCopy, onPressed: onCopy, icon: const Icon(Icons.copy_outlined, size: 20)),
-              IconButton(tooltip: l10n.memoryOpen, onPressed: onOpen, icon: const Icon(Icons.open_in_new, size: 20)),
+              const SizedBox(width: 8),
             ],
           ),
           Padding(
-            padding: const EdgeInsets.only(left: 28),
+            padding: const EdgeInsets.only(left: 28, top: 2),
             child: Text(l10n.memoryExpires('${Fmt.longDate(expires)} ${expires.year}'),
                 style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
           ),
-          // Bottoni stretti: sul telefono stanno tutti e due in una riga.
+          // Bottoni stretti: sul telefono le icone stanno in una riga, "Nuovo link" e "Ritira il link" nell'altra.
           Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              IconButton(tooltip: l10n.memoryCopy, onPressed: onCopy, icon: const Icon(Icons.copy_outlined, size: 20)),
+              if (onShare != null) IconButton(tooltip: l10n.memoryShare, onPressed: onShare, icon: const Icon(Icons.share_outlined, size: 20)),
+              IconButton(tooltip: l10n.memoryOpen, onPressed: onOpen, icon: const Icon(Icons.open_in_new, size: 20)),
               TextButton.icon(style: compact, onPressed: enabled ? onRegenerate : null, icon: const Icon(Icons.autorenew, size: 18), label: Text(l10n.memoryRegenerate)),
               TextButton.icon(style: compact, onPressed: enabled ? onRevoke : null, icon: const Icon(Icons.link_off, size: 18), label: Text(l10n.memoryRevoke)),
             ],
