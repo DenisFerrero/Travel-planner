@@ -109,6 +109,13 @@ sé: lo può usare anche chi è in sola lettura, per le voci per ognuno e per qu
 richiede il ruolo di modifica. Le modifiche entrano nel registro come entità `checklist`, che non genera
 notifiche di programma: si notifica solo l'incarico.
 
+**Liste modello.** `ChecklistTemplate` (tabella `checklist_templates`) è personale: nome unico per persona e voci in
+`jsonb` (lista, testo, note, per ognuno, `DueDaysBefore`), con `GET`/`POST`/`PUT`/`DELETE
+/api/checklist-templates`. Il server non applica i modelli: l'app calcola le voci che mancano e le manda con
+`POST /api/trips/{id}/checklist/batch`, ognuna con il suo id, tutte o nessuna. Il server salta quelle con un id già
+presente (invio ripetuto dalla coda offline) o con lo stesso testo nella stessa lista; così l'aggiunta passa dalla
+coda offline come le altre modifiche delle liste e un modello cancellato nel frattempo non la blocca.
+
 **Proposte.** `Proposal` (domanda, giornata e ultimo giorno per votare facoltativi, voto singolo o multiplo) con
 le sue `ProposalOption` (testo, oppure un luogo con coordinate, indirizzo e categoria copiati, e una nota); i voti
 sono l'elenco di chi ha scelto l'opzione (`Votes`, `uuid[]`). Le rotte stanno sotto `/api/trips/{id}/proposals`:
@@ -181,6 +188,7 @@ italiano e tradotti al confine HTTP secondo `Accept-Language`. Vedi [Lingue](lin
 | `Lodging` | pernottamenti, da cui partenza e arrivo consigliati delle giornate |
 | `Expense`, `Attachment` | spese con divisione tra partecipanti, documenti |
 | `ChecklistItem` | voci delle liste da fare e bagagli, con incarico, scadenza e spunte |
+| `ChecklistTemplate` | liste modello personali, con le voci in `jsonb` e la scadenza in giorni prima della partenza |
 | `Proposal`, `ProposalOption` | proposte da votare, opzioni (testo o luogo) con chi le ha votate, opzione scelta e tappa nata dalla scelta |
 | `TripMemory` | link della pagina ricordo: opzioni, lingua, scadenza, hash del token |
 | `TripChange` | registro delle modifiche con versione |
