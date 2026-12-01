@@ -14,30 +14,17 @@ public static class AdminUserEndpoints
 
         group.MapGet("/", async (UserAdminService admin, CancellationToken ct) => Results.Ok(await admin.ListAsync(ct)));
 
-        group.MapPost("/", async (CreateUserRequest body, UserAdminService admin, CancellationToken ct) =>
-            ToResult(await admin.CreateAsync(body, ct), created: true));
-
         group.MapPatch("/{id:guid}", async (Guid id, UpdateUserRequest body, ClaimsPrincipal principal, UserAdminService admin, CancellationToken ct) =>
-            ToResult(await admin.UpdateAsync(principal.GetUserId(), id, body, ct), created: false));
+            ToResult(await admin.UpdateAsync(principal.GetUserId(), id, body, ct)));
 
         return app;
     }
 
-    private static IResult ToResult(AdminResult result, bool created)
+    private static IResult ToResult(AdminResult result) => result.Error switch
     {
-        if (result.ValidationErrors is not null)
-            return Results.ValidationProblem(result.ValidationErrors);
-
-        return result.Error switch
-        {
-            AdminError.NotFound => Results.NotFound(),
-            AdminError.EmailAlreadyExists => Results.Problem(
-                title: "Esiste già un account con questa email.", statusCode: StatusCodes.Status409Conflict),
-            AdminError.CannotChangeOwnAccess => Results.Problem(
-                title: "Non puoi disattivare o togliere i permessi di amministratore al tuo account.",
-                statusCode: StatusCodes.Status409Conflict),
-            _ when created => Results.Created($"/api/admin/users/{result.User!.Id}", result.User),
-            _ => Results.Ok(result.User),
-        };
-    }
+        AdminError.NotFound => Results.NotFound(),
+        AdminError.CannotChangeOwnAccess => Results.Problem(
+            title: "Non puoi bloccare il tuo account.", statusCode: StatusCodes.Status409Conflict),
+        _ => Results.Ok(result.User),
+    };
 }

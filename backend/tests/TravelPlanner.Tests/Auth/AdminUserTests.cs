@@ -11,67 +11,34 @@ public class AdminUserTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private readonly HttpClient _client = factory.CreateClient();
 
-    private async Task<HttpClient> LoginAsAdminAsync()
+    private async Task<(HttpClient Client, UserDto User)> LoginAsAdminAsync()
     {
         var admin = await factory.LoginAsync(_client, await factory.RegisterUserAsync(role: UserRole.Admin));
-        return factory.CreateAuthenticatedClient(admin.AccessToken);
+        return (factory.CreateAuthenticatedClient(admin.AccessToken), admin.User);
     }
 
     [Fact]
-    public async Task RequestOtp_UnregisteredEmail_Returns202ButSendsNothing()
+    public async Task Admin_ListsAccounts_WithTheLinkToLldap()
     {
-        var email = $"sconosciuto-{Guid.NewGuid():N}@example.com";
+        var (admin, _) = await LoginAsAdminAsync();
+        var person = await factory.OidcSignInAsync(OidcUser.New("travel-planner"));
 
-        var response = await _client.PostAsJsonAsync("/api/auth/otp/request", new { email });
+        var list = await admin.GetFromJsonAsync<AdminUserListDto>("/api/admin/users");
 
-        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
-        Assert.DoesNotContain(factory.Emails.Sent, m => m.To == email);
+        Assert.Equal("https://utenti.test", list!.ManageUrl);
+        Assert.Equal("travel-planner", list.AccessGroup);
+        Assert.Equal("travel-planner-admin", list.AdminGroup);
+        Assert.Contains(list.Users, u => u.Id == person.User.Id && u.LastLoginAt is not null && u.IsActive);
     }
 
     [Fact]
-    public async Task BootstrapAdmin_IsCreatedAndCanLogin()
+    public async Task AccountsAreNotCreatedHere()
     {
-        var auth = await factory.LoginAsync(_client, ApiFactory.BootstrapAdminEmail);
+        var (admin, _) = await LoginAsAdminAsync();
 
-        Assert.Equal(nameof(UserRole.Admin), auth.User.Role);
-    }
+        var create = await admin.PostAsJsonAsync("/api/admin/users", new { email = "nuovo@example.com" });
 
-    [Fact]
-    public async Task Admin_CreatesUser_WhoCanThenLogin()
-    {
-        var admin = await LoginAsAdminAsync();
-        var email = $"invitato-{Guid.NewGuid():N}@example.com";
-
-        var created = await admin.PostAsJsonAsync("/api/admin/users", new { email, displayName = "Giulia" });
-
-        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
-        var auth = await factory.LoginAsync(_client, email);
-        Assert.Equal("Giulia", auth.User.DisplayName);
-        Assert.Equal(nameof(UserRole.User), auth.User.Role);
-
-        var users = await admin.GetFromJsonAsync<List<AdminUserDto>>("/api/admin/users");
-        Assert.Contains(users!, u => u.Email == email && u.LastLoginAt is not null);
-    }
-
-    [Fact]
-    public async Task Admin_CreateDuplicateEmail_Returns409()
-    {
-        var admin = await LoginAsAdminAsync();
-        var email = await factory.RegisterUserAsync();
-
-        var duplicate = await admin.PostAsJsonAsync("/api/admin/users", new { email = email.ToUpperInvariant() });
-
-        Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
-    }
-
-    [Fact]
-    public async Task Admin_CreateWithInvalidEmail_Returns400()
-    {
-        var admin = await LoginAsAdminAsync();
-
-        var invalid = await admin.PostAsJsonAsync("/api/admin/users", new { email = "non-valida" });
-
-        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, create.StatusCode);
     }
 
     [Fact]
@@ -82,39 +49,45 @@ public class AdminUserTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/admin/users")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden,
-            (await client.PostAsJsonAsync("/api/admin/users", new { email = "x@example.com" })).StatusCode);
+            (await client.PatchAsJsonAsync($"/api/admin/users/{user.User.Id}", new { isActive = false })).StatusCode);
     }
 
     [Fact]
-    public async Task Admin_DeactivatesUser_RevokesSessionsAndBlocksLogin()
+    public async Task Admin_BlocksUser_RevokesSessionsAndBlocksLogin()
     {
-        var admin = await LoginAsAdminAsync();
-        var email = await factory.RegisterUserAsync();
-        var session = await factory.LoginAsync(_client, email);
+        var (admin, _) = await LoginAsAdminAsync();
+        var person = OidcUser.New("travel-planner");
+        var session = await factory.OidcSignInAsync(person);
 
-        var deactivated = await admin.PatchAsJsonAsync($"/api/admin/users/{session.User.Id}", new { isActive = false });
-        deactivated.EnsureSuccessStatusCode();
+        var blocked = await admin.PatchAsJsonAsync($"/api/admin/users/{session.User.Id}", new { isActive = false });
+        blocked.EnsureSuccessStatusCode();
 
         var refresh = await _client.PostAsJsonAsync("/api/auth/refresh", new { refreshToken = session.RefreshToken });
         Assert.Equal(HttpStatusCode.Unauthorized, refresh.StatusCode);
+        // Anche se in lldap è ancora nel gruppo.
+        Assert.Equal("disabled", ApiFactory.QueryValue(await factory.OidcLoginAsync(person), "login_error"));
 
-        var sentBefore = factory.Emails.Sent.Count(m => m.To == email);
-        await _client.PostAsJsonAsync("/api/auth/otp/request", new { email });
-        Assert.Equal(sentBefore, factory.Emails.Sent.Count(m => m.To == email));
+        (await admin.PatchAsJsonAsync($"/api/admin/users/{session.User.Id}", new { isActive = true })).EnsureSuccessStatusCode();
+        await factory.OidcSignInAsync(person);
     }
 
     [Fact]
-    public async Task Admin_CannotDeactivateOrDemoteSelf()
+    public async Task Admin_CannotBlockSelf()
     {
-        var adminAuth = await factory.LoginAsync(_client, await factory.RegisterUserAsync(role: UserRole.Admin));
-        var admin = factory.CreateAuthenticatedClient(adminAuth.AccessToken);
+        var (admin, me) = await LoginAsAdminAsync();
 
-        var deactivate = await admin.PatchAsJsonAsync($"/api/admin/users/{adminAuth.User.Id}", new { isActive = false });
-        var demote = await admin.PatchAsJsonAsync($"/api/admin/users/{adminAuth.User.Id}", new { role = "User" });
+        var block = await admin.PatchAsJsonAsync($"/api/admin/users/{me.Id}", new { isActive = false });
 
-        Assert.Equal(HttpStatusCode.Conflict, deactivate.StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, demote.StatusCode);
-        var me = await admin.GetFromJsonAsync<UserDto>("/api/me");
-        Assert.Equal(nameof(UserRole.Admin), me!.Role);
+        Assert.Equal(HttpStatusCode.Conflict, block.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/admin/users")).StatusCode);
+    }
+
+    [Fact]
+    public async Task UnknownUser_Returns404()
+    {
+        var (admin, _) = await LoginAsAdminAsync();
+
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await admin.PatchAsJsonAsync($"/api/admin/users/{Guid.NewGuid()}", new { isActive = false })).StatusCode);
     }
 }

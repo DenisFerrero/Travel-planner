@@ -14,7 +14,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 {
     public DbSet<User> Users => Set<User>();
 
-    public DbSet<OtpCode> OtpCodes => Set<OtpCode>();
+    public DbSet<LoginRequest> LoginRequests => Set<LoginRequest>();
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 

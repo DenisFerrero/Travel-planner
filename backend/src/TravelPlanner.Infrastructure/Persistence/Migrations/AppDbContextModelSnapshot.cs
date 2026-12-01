@@ -25,48 +25,85 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("TravelPlanner.Domain.Auth.OtpCode", b =>
+            modelBuilder.Entity("TravelPlanner.Domain.Auth.LoginRequest", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<int>("Attempts")
-                        .HasColumnType("integer")
-                        .HasColumnName("attempts");
-
-                    b.Property<string>("CodeHash")
+                    b.Property<string>("CodeVerifier")
                         .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)")
-                        .HasColumnName("code_hash");
+                        .HasColumnName("code_verifier");
 
-                    b.Property<DateTimeOffset?>("ConsumedAt")
+                    b.Property<DateTimeOffset?>("CompletedAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("consumed_at");
+                        .HasColumnName("completed_at");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasMaxLength(254)
-                        .HasColumnType("character varying(254)")
-                        .HasColumnName("email");
+                    b.Property<string>("ExchangeCodeHash")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("exchange_code_hash");
+
+                    b.Property<DateTimeOffset?>("ExchangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("exchanged_at");
 
                     b.Property<DateTimeOffset>("ExpiresAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_at");
 
+                    b.Property<string>("Nonce")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("nonce");
+
+                    b.Property<string>("ReturnUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("return_url");
+
+                    b.Property<string>("StateHash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("state_hash");
+
+                    b.Property<string>("Target")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("target");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
-                        .HasName("pk_otp_codes");
+                        .HasName("pk_login_requests");
 
-                    b.HasIndex("Email", "CreatedAt")
-                        .HasDatabaseName("ix_otp_codes_email_created_at");
+                    b.HasIndex("ExchangeCodeHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_login_requests_exchange_code_hash");
 
-                    b.ToTable("otp_codes", (string)null);
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_login_requests_expires_at");
+
+                    b.HasIndex("StateHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_login_requests_state_hash");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_login_requests_user_id");
+
+                    b.ToTable("login_requests", (string)null);
                 });
 
             modelBuilder.Entity("TravelPlanner.Domain.Auth.RefreshToken", b =>
@@ -1514,6 +1551,15 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(254)")
                         .HasColumnName("email");
 
+                    b.Property<string>("ExternalSubject")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("external_subject");
+
+                    b.Property<DateTimeOffset?>("IdentityCheckedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("identity_checked_at");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
@@ -1538,6 +1584,10 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.HasIndex("Email")
                         .IsUnique()
                         .HasDatabaseName("ix_users_email");
+
+                    b.HasIndex("ExternalSubject")
+                        .IsUnique()
+                        .HasDatabaseName("ix_users_external_subject");
 
                     b.ToTable("users", (string)null);
                 });
@@ -1578,6 +1628,15 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_place_tags_tags_id");
 
                     b.ToTable("place_tags", (string)null);
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Auth.LoginRequest", b =>
+                {
+                    b.HasOne("TravelPlanner.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_login_requests_users_user_id");
                 });
 
             modelBuilder.Entity("TravelPlanner.Domain.Auth.RefreshToken", b =>

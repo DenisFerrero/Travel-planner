@@ -9,20 +9,30 @@ public record AuthTokens(
     DateTimeOffset RefreshTokenExpiresAt,
     UserDto User);
 
-public enum OtpRequestResult
+/// <summary>Motivo per cui l'accesso con Authelia non è andato a buon fine (parametro "login_error" per l'app).</summary>
+public enum LoginError
 {
-    Sent,
-    InvalidEmail,
-    Throttled,
+    /// <summary>Authelia ha riconosciuto la persona, ma non è nel gruppo di Travel Planner.</summary>
+    Unauthorized,
 
-    /// <summary>Il server di posta non ha accettato l'email: il codice non vale e si può richiederne subito un altro.</summary>
-    EmailFailed,
+    /// <summary>La persona ha annullato su Authelia.</summary>
+    Cancelled,
+
+    /// <summary>Accesso iniziato da troppo tempo o già concluso.</summary>
+    Expired,
+
+    /// <summary>Account bloccato dall'amministratore in Travel Planner.</summary>
+    Disabled,
+
+    /// <summary>Authelia non risponde.</summary>
+    Unavailable,
+
+    Failed,
 }
 
 public enum AuthError
 {
-    InvalidEmail,
-    InvalidOrExpiredCode,
+    InvalidLoginCode,
     InvalidRefreshToken,
 }
 

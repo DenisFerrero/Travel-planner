@@ -1,0 +1,101 @@
+# Configurazione di Authelia (fornitore OpenID Connect di Travel Planner e Immich), generata da
+# infra/scripts/authelia-setup.sh: non modificare il file generato, ma questo modello e lo script.
+# I segnaposto in maiuscolo tra doppie graffe li sostituisce lo script; i segreti stanno solo nel file generato (permessi 600).
+
+theme: auto
+
+server:
+  address: 'tcp://:9091'
+{{TLS_BLOCK}}
+
+log:
+  level: info
+
+totp:
+  issuer: 'Travel Planner'
+
+identity_validation:
+  reset_password:
+    jwt_secret: '{{RESET_PASSWORD_SECRET}}'
+
+# Utenti e gruppi in lldap: chi entra lo decide l'amministratore dalla pagina di lldap.
+authentication_backend:
+  password_reset:
+    disable: false
+  password_change:
+    disable: false
+  ldap:
+    implementation: lldap
+    address: 'ldap://lldap:3890'
+    base_dn: '{{LDAP_BASE_DN}}'
+    user: 'uid=admin,ou=people,{{LDAP_BASE_DN}}'
+    password: '{{LDAP_ADMIN_PASSWORD}}'
+
+access_control:
+  default_policy: one_factor
+
+session:
+  secret: '{{SESSION_SECRET}}'
+  # Per quanto si resta dentro senza rimettere la password (anche tra Travel Planner e Immich).
+  expiration: '1 day'
+  inactivity: '12 hours'
+  remember_me: '1 month'
+  cookies:
+    - domain: '{{COOKIE_DOMAIN}}'
+      authelia_url: '{{AUTH_URL}}'
+
+regulation:
+  max_retries: 5
+  find_time: '10 minutes'
+  ban_time: '15 minutes'
+
+storage:
+  encryption_key: '{{STORAGE_ENCRYPTION_KEY}}'
+  local:
+    path: '/config/db.sqlite3'
+
+notifier:
+{{NOTIFIER_BLOCK}}
+
+identity_providers:
+  oidc:
+    hmac_secret: '{{OIDC_HMAC_SECRET}}'
+    jwks:
+      - key_id: 'travel-planner'
+        algorithm: 'RS256'
+        use: 'sig'
+        key: |
+{{OIDC_JWKS_KEY}}
+    # Il claim "groups" anche nell'id_token, oltre che in userinfo: Travel Planner legge i gruppi da lì.
+    claims_policies:
+      con_gruppi:
+        id_token: ['groups', 'email', 'email_verified', 'preferred_username', 'name']
+    clients:
+      - client_id: 'travel-planner'
+        client_name: 'Travel Planner'
+        client_secret: '{{TP_CLIENT_SECRET_HASH}}'
+        public: false
+        authorization_policy: 'one_factor'
+        consent_mode: 'implicit'
+        require_pkce: true
+        pkce_challenge_method: 'S256'
+        claims_policy: 'con_gruppi'
+        redirect_uris:
+{{TP_REDIRECT_URIS}}
+        scopes: ['openid', 'profile', 'email', 'groups']
+        response_types: ['code']
+        grant_types: ['authorization_code']
+        token_endpoint_auth_method: 'client_secret_basic'
+      - client_id: 'immich'
+        client_name: 'Immich (foto)'
+        client_secret: '{{IMMICH_CLIENT_SECRET_HASH}}'
+        public: false
+        authorization_policy: 'one_factor'
+        consent_mode: 'implicit'
+        redirect_uris:
+{{IMMICH_REDIRECT_URIS}}
+        scopes: ['openid', 'profile', 'email']
+        response_types: ['code']
+        grant_types: ['authorization_code']
+        # Immich invia il segreto nel corpo della richiesta.
+        token_endpoint_auth_method: 'client_secret_post'

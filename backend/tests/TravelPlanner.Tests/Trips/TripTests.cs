@@ -248,7 +248,7 @@ public class TripTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var unknown = await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/members", new { email = "nessuno@example.com" });
         Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
-        Assert.Contains("amministratore", await unknown.Content.ReadAsStringAsync());
+        Assert.Contains("entrare almeno una volta", await unknown.Content.ReadAsStringAsync());
 
         var (_, friend) = await factory.CreateUserAsync();
         await ReadTripAsync(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/members", new { email = friend.Email }));

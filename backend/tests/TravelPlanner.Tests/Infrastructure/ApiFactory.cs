@@ -1,32 +1,34 @@
-using System.Collections.Concurrent;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
 using Testcontainers.PostgreSql;
+using TravelPlanner.Api.Auth;
 using TravelPlanner.Api.Endpoints;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Auth;
-using TravelPlanner.Application.Users;
 using TravelPlanner.Application.Photos;
-using TravelPlanner.Application.ExchangeRates;
+using TravelPlanner.Application.ExchangeRates;
+
 using TravelPlanner.Application.Weather;
 using TravelPlanner.Domain.Users;
 
 namespace TravelPlanner.Tests.Infrastructure;
 
-/// <summary>API reale su Postgres/PostGIS in container, con email e orologio finti.</summary>
+/// <summary>API reale su Postgres/PostGIS in container, con Authelia e orologio finti.</summary>
 public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly PostgreSqlContainer _db = new PostgreSqlBuilder("postgis/postgis:17-3.5")
         .Build();
 
-    public FakeEmailSender Emails { get; } = new();
+    public FakeOidcProvider Oidc { get; } = new();
 
     public FakeTimeProvider Clock { get; } = new(DateTimeOffset.UtcNow);
 
@@ -43,15 +45,19 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Jwt:SigningKey", "test-signing-key-0123456789-0123456789");
         builder.UseSetting("Security:HashPepper", "test-hash-pepper-0123456789-0123456789");
         builder.UseSetting("RateLimiting:AuthPermitPerMinute", "10000");
-        builder.UseSetting("Auth:BootstrapAdmins:0", BootstrapAdminEmail);
+        builder.UseSetting("Oidc:Authority", FakeOidcProvider.Issuer);
+        builder.UseSetting("Oidc:ClientId", FakeOidcProvider.ClientId);
+        builder.UseSetting("Oidc:ClientSecret", FakeOidcProvider.ClientSecret);
+        builder.UseSetting("Oidc:RedirectUri", "http://localhost/api/auth/oidc/callback");
+        builder.UseSetting("Oidc:WebAppUrl", WebAppUrl);
+        builder.UseSetting("Oidc:UsersAdminUrl", "https://utenti.test");
         builder.UseSetting("Storage:RootPath", StorageRoot);
         builder.UseSetting("Attachments:MaxBytes", MaxAttachmentBytes.ToString());
         builder.UseSetting("Photos:Enabled", "true");
         builder.UseSetting("Photos:PublicUrl", "https://foto.example");
         builder.ConfigureTestServices(services =>
         {
-            services.RemoveAll<IEmailSender>();
-            services.AddSingleton<IEmailSender>(Emails);
+            services.AddHttpClient(OidcClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => Oidc);
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
             services.RemoveAll<IGeocodingService>();
@@ -75,6 +81,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     private FakeEcbRatesSource? _exchangeRates;
 
+    public const string WebAppUrl = "https://app.test";
+
     /// <summary>Registra un nuovo utente, effettua l'accesso e restituisce un client autenticato.</summary>
     public async Task<HttpClient> CreateUserClientAsync()
     {
@@ -89,25 +97,68 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         return (CreateAuthenticatedClient(auth.AccessToken), auth.User);
     }
 
-    public const string BootstrapAdminEmail = "admin@example.com";
-
-    /// <summary>Registra un account come farebbe l'amministratore e ne restituisce l'email.</summary>
+    /// <summary>
+    /// Crea direttamente nel database un account come quello nato da un accesso con Authelia (gruppi già verificati)
+    /// e ne restituisce l'email. Il flusso OpenID Connect completo è in <see cref="OidcLoginAsync"/>.
+    /// </summary>
     public async Task<string> RegisterUserAsync(string? email = null, UserRole role = UserRole.User)
     {
-        email ??= $"user-{Guid.NewGuid():N}@example.com";
+        email = (email ?? $"user-{Guid.NewGuid():N}@example.com").Trim().ToLowerInvariant();
         using var scope = Services.CreateScope();
-        var result = await scope.ServiceProvider.GetRequiredService<UserAdminService>()
-            .CreateAsync(new CreateUserRequest(email, null, role));
-        Assert.NotNull(result.User);
-        return result.User.Email;
+        var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
+        db.Users.Add(new User
+        {
+            Email = email,
+            DisplayName = email.Split('@')[0],
+            Role = role,
+            ExternalSubject = $"sub-{Guid.NewGuid():N}",
+            CreatedAt = Clock.GetUtcNow(),
+            IdentityCheckedAt = Clock.GetUtcNow(),
+        });
+        await db.SaveChangesAsync();
+        return email;
     }
 
+    /// <summary>Sessione per un account esistente, emessa direttamente dal servizio (senza passare da Authelia).</summary>
     public async Task<AuthResponse> LoginAsync(HttpClient client, string email)
     {
-        (await client.PostAsJsonAsync("/api/auth/otp/request", new { email })).EnsureSuccessStatusCode();
-        var verify = await client.PostAsJsonAsync("/api/auth/otp/verify", new { email, code = Emails.LastCodeFor(email) });
-        verify.EnsureSuccessStatusCode();
-        return (await verify.Content.ReadFromJsonAsync<AuthResponse>())!;
+        using var scope = Services.CreateScope();
+        var normalized = email.Trim().ToLowerInvariant();
+        var user = await scope.ServiceProvider.GetRequiredService<IAppDbContext>().Users.SingleAsync(u => u.Email == normalized);
+        var result = await scope.ServiceProvider.GetRequiredService<AuthService>().IssueBackgroundSessionAsync(user.Id, "test");
+        var tokens = result.Tokens ?? throw new InvalidOperationException($"Accesso non riuscito per {email}: {result.Error}");
+        return new AuthResponse(tokens.AccessToken, tokens.AccessTokenExpiresAt, tokens.RefreshToken, tokens.RefreshTokenExpiresAt, tokens.User);
+    }
+
+    /// <summary>Client che non segue i redirect: per vedere dove l'API rimanda il browser.</summary>
+    public HttpClient CreateBrowser() => CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+    /// <summary>
+    /// Accesso completo come dal browser: /oidc/start, pagina di Authelia (finta), /oidc/callback. Restituisce
+    /// l'indirizzo a cui l'API rimanda l'app, con "login_code" o "login_error".
+    /// </summary>
+    public async Task<Uri> OidcLoginAsync(OidcUser user, string target = "web", string? returnUrl = null)
+    {
+        var browser = CreateBrowser();
+        var start = await browser.GetAsync(QueryHelpers.AddQueryString("/api/auth/oidc/start",
+            new Dictionary<string, string?> { ["target"] = target, ["returnUrl"] = returnUrl }.Where(p => p.Value is not null)));
+        Assert.Equal(HttpStatusCode.Redirect, start.StatusCode);
+        var callback = await browser.GetAsync(Oidc.Authorize(start.Headers.Location!.ToString(), user));
+        Assert.Equal(HttpStatusCode.Redirect, callback.StatusCode);
+        return callback.Headers.Location!;
+    }
+
+    public static string? QueryValue(Uri uri, string name) =>
+        QueryHelpers.ParseQuery(uri.Query).TryGetValue(name, out var value) ? value.ToString() : null;
+
+    /// <summary>Accesso completo fino ai token dell'app.</summary>
+    public async Task<AuthResponse> OidcSignInAsync(OidcUser user)
+    {
+        var back = await OidcLoginAsync(user);
+        var code = QueryValue(back, "login_code") ?? throw new InvalidOperationException($"Accesso rifiutato: {back}");
+        var exchange = await CreateClient().PostAsJsonAsync("/api/auth/oidc/exchange", new { code, device = "test" });
+        exchange.EnsureSuccessStatusCode();
+        return (await exchange.Content.ReadFromJsonAsync<AuthResponse>())!;
     }
 
     public HttpClient CreateAuthenticatedClient(string accessToken)
@@ -126,31 +177,4 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         if (Directory.Exists(StorageRoot))
             Directory.Delete(StorageRoot, recursive: true);
     }
-}
-
-public partial class FakeEmailSender : IEmailSender
-{
-    private readonly ConcurrentQueue<EmailMessage> _sent = new();
-
-    public IReadOnlyCollection<EmailMessage> Sent => _sent;
-
-    /// <summary>Se vero, simula un server di posta che rifiuta l'invio.</summary>
-    public bool Fail { get; set; }
-
-    public Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
-    {
-        if (Fail)
-            throw new IOException("SMTP non raggiungibile");
-        _sent.Enqueue(message);
-        return Task.CompletedTask;
-    }
-
-    public string LastCodeFor(string email)
-    {
-        var message = _sent.Last(m => m.To == email.Trim().ToLowerInvariant());
-        return CodeRegex().Match(message.Subject).Value;
-    }
-
-    [GeneratedRegex(@"\d{6}")]
-    private static partial Regex CodeRegex();
 }

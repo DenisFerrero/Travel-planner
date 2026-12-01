@@ -15,7 +15,7 @@ public interface IAppDbContext
 {
     DbSet<User> Users { get; }
 
-    DbSet<OtpCode> OtpCodes { get; }
+    DbSet<LoginRequest> LoginRequests { get; }
 
     DbSet<RefreshToken> RefreshTokens { get; }
 

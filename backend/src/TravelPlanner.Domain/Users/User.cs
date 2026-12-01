@@ -6,7 +6,10 @@ public enum UserRole
     Admin,
 }
 
-/// <summary>Account creato da un amministratore: solo gli utenti registrati e attivi possono ricevere il codice di accesso.</summary>
+/// <summary>
+/// Persona che è entrata almeno una volta con Authelia (o con l'accesso via email delle versioni precedenti). Chi può
+/// entrare lo decidono i gruppi in lldap; <see cref="IsActive"/> permette all'amministratore di bloccare subito qualcuno.
+/// </summary>
 public class User
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
@@ -21,6 +24,12 @@ public class User
     public UserRole Role { get; set; } = UserRole.User;
 
     public bool IsActive { get; set; } = true;
+
+    /// <summary>Identificativo dell'utente in Authelia (claim "sub"); nullo per gli account mai entrati con Authelia.</summary>
+    public string? ExternalSubject { get; set; }
+
+    /// <summary>Ultimo accesso con Authelia, cioè l'ultima volta che gruppi ed email sono stati verificati.</summary>
+    public DateTimeOffset? IdentityCheckedAt { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
 
