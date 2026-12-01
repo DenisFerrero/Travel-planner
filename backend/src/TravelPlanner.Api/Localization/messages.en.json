@@ -182,5 +182,7 @@
   "Accesso non valido o scaduto. Riprova dall'app.": "Invalid or expired sign-in. Try again from the app.",
   "Accesso non valido o scaduto. Riprova.": "Invalid or expired sign-in. Try again.",
   "Non puoi bloccare il tuo account.": "You can't block your own account.",
-  "Nessun account attivo con questa email: la persona deve entrare almeno una volta in Travel Planner.": "No active account with this email: the person must sign in to Travel Planner at least once."
+  "Nessun account attivo con questa email: la persona deve entrare almeno una volta in Travel Planner.": "No active account with this email: the person must sign in to Travel Planner at least once.",
+  "Scegli un'altra giornata del viaggio.": "Choose another day of the trip.",
+  "La giornata da scambiare non appartiene a questo viaggio.": "The day to swap with doesn't belong to this trip."
 }

@@ -196,9 +196,59 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
             stop.FixedTime = fixedTime;
             stop.Notes = Text.Clean(input.Notes);
             stop.OpeningHours = Text.Clean(input.OpeningHours);
+            // Uguale a quanto direbbe la categoria: non si fissa, così segue la categoria.
+            if (input.Outdoor is { } outdoor)
+                stop.Outdoor = outdoor == Stop.OutdoorByDefault(stop.Category) ? null : outdoor;
 
             RecordStop(m, stop);
             await RecordDayAsync(m, day, ct);
+            return ServiceResult<bool>.Ok(true);
+        }, ct);
+
+    /// <summary>
+    /// Scambia il programma di due giornate (es. per evitare la pioggia): tappe, titolo, note, ora di partenza e mezzo
+    /// predefinito. Restano legati alla data pernottamenti, spostamenti, punti di partenza e arrivo, diario, spese e
+    /// documenti della giornata. Il ritardo del gruppo si azzera in entrambe.
+    /// </summary>
+    public Task<ServiceResult<TripDto>> SwapDaysAsync(Guid userId, Guid tripId, Guid dayId, DaySwapInput input, CancellationToken ct = default) =>
+        trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>
+        {
+            var day = await LoadDayAsync(tripId, dayId, ct);
+            if (day is null)
+                return ServiceResult<bool>.NotFound();
+            if (input.OtherDayId is not { } otherId || otherId == dayId)
+                return ServiceResult<bool>.Invalid(new() { ["otherDayId"] = ["Scegli un'altra giornata del viaggio."] });
+            var other = await LoadDayAsync(tripId, otherId, ct);
+            if (other is null)
+                return ServiceResult<bool>.Invalid(new() { ["otherDayId"] = ["La giornata da scambiare non appartiene a questo viaggio."] });
+
+            var (stopsA, stopsB) = (day.Stops.ToList(), other.Stops.ToList());
+            day.Stops.Clear();
+            other.Stops.Clear();
+            foreach (var stop in stopsB)
+            {
+                stop.DayId = day.Id;
+                day.Stops.Add(stop);
+            }
+            foreach (var stop in stopsA)
+            {
+                stop.DayId = other.Id;
+                other.Stops.Add(stop);
+            }
+            (day.Title, other.Title) = (other.Title, day.Title);
+            (day.Notes, other.Notes) = (other.Notes, day.Notes);
+            (day.StartTime, other.StartTime) = (other.StartTime, day.StartTime);
+            (day.DefaultMode, other.DefaultMode) = (other.DefaultMode, day.DefaultMode);
+            foreach (var d in new[] { day, other })
+            {
+                d.DelayMinutes = 0;
+                d.DelayFromStopId = null;
+                // La prima tratta ora parte da un altro alloggio o punto di partenza.
+                if (d.Stops.MinBy(s => s.SortOrder) is { } first)
+                    ResetLeg(first);
+                m.Upsert("daysettings", d.Id, new { d.Title, d.Notes, StartTime = Times.Format(d.StartTime), d.DefaultMode, d.StartAnchor, d.EndAnchor });
+                await RecordDayAsync(m, d, ct);
+            }
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -315,6 +365,7 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
         FixedTime = stop.FixedTime is { } f ? Times.Format(f) : null,
         stop.Notes,
         stop.OpeningHours,
+        stop.Outdoor,
         stop.ArrivalMode,
         stop.RouteOption,
         stop.Via,

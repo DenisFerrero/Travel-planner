@@ -56,6 +56,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
 
+    public DbSet<RainAlert> RainAlerts => Set<RainAlert>();
+
     public async Task UpsertRouteCacheAsync(RouteCacheEntry entry, CancellationToken cancellationToken = default) =>
         await Database.ExecuteSqlAsync($"""
             INSERT INTO route_cache (key, mode, provider, options, created_at)

@@ -972,6 +972,41 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.ToTable("proposal_options", (string)null);
                 });
 
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.RainAlert", b =>
+                {
+                    b.Property<Guid>("DayId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("day_id");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<int>("FromMinute")
+                        .HasColumnType("integer")
+                        .HasColumnName("from_minute");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<int>("Stops")
+                        .HasColumnType("integer")
+                        .HasColumnName("stops");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trip_id");
+
+                    b.HasKey("DayId", "Date")
+                        .HasName("pk_rain_alerts");
+
+                    b.HasIndex("TripId")
+                        .HasDatabaseName("ix_rain_alerts_trip_id");
+
+                    b.ToTable("rain_alerts", (string)null);
+                });
+
             modelBuilder.Entity("TravelPlanner.Domain.Trips.Stop", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1027,6 +1062,10 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("opening_hours");
+
+                    b.Property<bool?>("Outdoor")
+                        .HasColumnType("boolean")
+                        .HasColumnName("outdoor");
 
                     b.Property<Guid?>("PlaceId")
                         .HasColumnType("uuid")
@@ -1905,6 +1944,23 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_proposal_options_proposals_proposal_id");
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.RainAlert", b =>
+                {
+                    b.HasOne("TravelPlanner.Domain.Trips.TripDay", null)
+                        .WithMany()
+                        .HasForeignKey("DayId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_rain_alerts_trip_days_day_id");
+
+                    b.HasOne("TravelPlanner.Domain.Trips.Trip", null)
+                        .WithMany()
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_rain_alerts_trips_trip_id");
                 });
 
             modelBuilder.Entity("TravelPlanner.Domain.Trips.Stop", b =>
