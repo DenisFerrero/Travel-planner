@@ -25,7 +25,8 @@ public record OpenBalanceDto(Guid TripId, string TripName, decimal Balance, stri
 
 /// <summary>
 /// Cosa succede eliminando l'account: viaggi solo suoi eliminati, viaggi condivisi da cui esce (e quelli che passano a
-/// un altro proprietario), saldi ancora aperti, foto caricate nei viaggi condivisi.
+/// un altro proprietario), saldi ancora aperti, foto caricate nei viaggi condivisi. Blocked: account bloccato, che
+/// resta bloccato anche dopo.
 /// </summary>
 public record AccountDeletionPreviewDto(
     string DisplayName,
@@ -38,7 +39,8 @@ public record AccountDeletionPreviewDto(
     bool PhotosEnabled,
     int Places,
     string? ManageUrl,
-    string AccessGroup);
+    string AccessGroup,
+    bool Blocked);
 
 /// <param name="Confirmation">Il nome dell'account, scritto per confermare.</param>
 /// <param name="NewOwners">Per i viaggi da passare: viaggio → nuovo proprietario (se manca, quello proposto).</param>
@@ -104,7 +106,8 @@ public class AccountDeletionService(
             photoOptions.Value.Enabled,
             await db.Places.CountAsync(p => p.OwnerId == userId, ct),
             string.IsNullOrWhiteSpace(oidc.UsersAdminUrl) ? null : oidc.UsersAdminUrl,
-            oidc.AccessGroup);
+            oidc.AccessGroup,
+            !user.IsActive);
     }
 
     public async Task<ServiceResult<bool>> DeleteAsync(Guid userId, AccountDeletionInput input, CancellationToken ct = default)
@@ -213,7 +216,8 @@ public class AccountDeletionService(
         await db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(s => s
             .SetProperty(u => u.Email, $"eliminato-{userId:N}@account.invalid")
             .SetProperty(u => u.DisplayName, User.DeletedName)
-            .SetProperty(u => u.ExternalSubject, (string?)null)
+            // Se era bloccato resta legato all'utente di Authelia, così il blocco vale anche dopo (vedi AuthService).
+            .SetProperty(u => u.ExternalSubject, u => u.IsActive ? null : u.ExternalSubject)
             .SetProperty(u => u.IsActive, false)
             .SetProperty(u => u.Role, UserRole.User)
             .SetProperty(u => u.CalendarFeedEnabled, false)

@@ -69,6 +69,7 @@ class AccountDeletionPreview {
     this.places = 0,
     this.manageUrl,
     this.accessGroup = 'travel-planner',
+    this.blocked = false,
   });
 
   final String displayName;
@@ -83,6 +84,9 @@ class AccountDeletionPreview {
   final String? manageUrl;
   final String accessGroup;
 
+  /// Account bloccato dalla pagina Utenti: il blocco resta anche dopo l'eliminazione.
+  final bool blocked;
+
   factory AccountDeletionPreview.fromJson(Map<String, dynamic> json) => AccountDeletionPreview(
         displayName: json['displayName'] as String,
         email: json['email'] as String,
@@ -95,6 +99,7 @@ class AccountDeletionPreview {
         places: json['places'] as int,
         manageUrl: json['manageUrl'] as String?,
         accessGroup: json['accessGroup'] as String,
+        blocked: json['blocked'] as bool? ?? false,
       );
 }
 

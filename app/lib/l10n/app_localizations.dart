@@ -6394,6 +6394,12 @@ abstract class AppLocalizations {
   /// **'L\'utente in lldap resta: per togliere anche l\'accesso toglilo dal gruppo {group} (Gestisci utenti), altrimenti entrando di nuovo troverà un account vuoto.'**
   String accountDeleteLldapAdmin(String group);
 
+  /// No description provided for @accountDeleteLldapBlocked.
+  ///
+  /// In it, this message translates to:
+  /// **'L\'account è bloccato e resta bloccato: con lo stesso utente di Authelia non si potrà più entrare, nemmeno con un account nuovo. Per riammettere la persona serve un nuovo utente in lldap.'**
+  String get accountDeleteLldapBlocked;
+
   /// No description provided for @accountDeleteConfirm.
   ///
   /// In it, this message translates to:
