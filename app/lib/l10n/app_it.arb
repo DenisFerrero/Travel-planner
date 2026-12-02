@@ -1339,32 +1339,6 @@
   "expenseEmptyBodyEdit": "Segna alloggi, biglietti e pasti man mano: vedrai quanto costa il viaggio e chi deve dare quanto a chi.",
   "expenseEmptyBody": "Quando i partecipanti segneranno le spese, qui troverai il totale e i conti da pareggiare.",
   "expenseFab": "Spesa",
-  "linkOpenFailed": "Non è stato possibile aprire il link.",
-  "linkUnlinked": "Link scollegato dal viaggio.",
-  "linkTricount": "Collega il tricount del gruppo",
-  "linkOpenIn": "Apri in {name}",
-  "@linkOpenIn": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "linkManage": "Gestisci il link",
-  "linkChange": "Cambia link",
-  "linkUnlink": "Scollega",
-  "linkGroupSplits": "Il gruppo divide le spese su {name}",
-  "@linkGroupSplits": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "linkGroupSplitsHint": "Qui puoi segnarle per vederle insieme al programma.",
-  "linkInvalid": "Incolla il link completo, che inizia con https://",
-  "linkTricountHelp": "In Tricount apri il tricount del viaggio, scegli di invitare qualcuno e copia il link. Tutti i partecipanti lo troveranno qui, nella scheda Spese.",
-  "linkTricountField": "Link del tricount",
   "budgetTotal": "Spesa totale",
   "budgetCount": "{count, plural, =1{1 spesa} other{{count} spese}}",
   "@budgetCount": {
@@ -1637,17 +1611,11 @@
     }
   },
   "coverageHide": "Nascondi",
-  "receiptScan": "Da scontrino",
-  "receiptScanFab": "Scontrino",
-  "receiptScanFailed": "Lo scontrino non si è potuto leggere: inserisci la spesa a mano.",
+  "receiptTake": "Da scontrino",
+  "receiptTakeFab": "Scontrino",
+  "receiptTakeFailed": "Non è stato possibile scattare la foto: inserisci la spesa a mano.",
   "receiptPhoto": "Foto dello scontrino",
-  "receiptFound": "Dati letti dallo scontrino: controllali prima di salvare.",
-  "receiptNoTotal": "Importo non trovato sullo scontrino: inseriscilo a mano.",
   "receiptAttach": "Allega la foto alla spesa",
-  "receiptCopyText": "Copia il testo letto",
-  "receiptCopied": "Testo letto copiato",
-  "receiptRead": "Letto dallo scontrino",
-  "receiptCheck": "Letto dallo scontrino, da controllare",
   "receiptUploadLabel": "Foto dello scontrino “{name}”",
   "@receiptUploadLabel": {
     "placeholders": {
@@ -1863,7 +1831,6 @@
       }
     }
   },
-  "linkConnect": "Collega",
   "budgetPlanTitle": "Budget previsto",
   "budgetPlanSet": "Fissa un budget",
   "budgetPlanEdit": "Modifica il budget",
@@ -2164,53 +2131,13 @@
       }
     }
   },
-  "tripMenuMemory": "Pagina ricordo",
-  "memoryTitle": "Pagina ricordo",
-  "memoryIntro": "Una pagina web in sola lettura con il programma del viaggio, da mandare a chi non usa l’app. Si apre solo con il link, che scade e si può ritirare.",
-  "memoryLasts": "Il link vale",
-  "memoryDays": "{days, plural, =1{1 giorno} other{{days} giorni}}",
-  "@memoryDays": {
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "memoryYear": "1 anno",
-  "memoryLanguage": "Lingua della pagina",
-  "memoryInclude": "Cosa mostrare oltre al programma",
-  "memoryMap": "Mappa",
-  "memoryPhotos": "Foto",
-  "memoryExpenses": "Totale speso",
-  "memoryExpensesHint": "Per categoria; mai i conti tra le persone",
-  "memoryParticipants": "Nomi dei partecipanti",
-  "memoryParticipantsHint": "Solo il nome, senza email",
-  "memoryNotes": "Note",
-  "memoryNotesHint": "Note delle tappe e descrizione del viaggio",
-  "memoryPrivacy": "Pernottamenti, documenti, scontrini ed email non compaiono mai.",
-  "memoryCreate": "Crea il link",
-  "memorySave": "Salva le modifiche",
-  "memoryExpires": "Scade {date}",
-  "@memoryExpires": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "memoryRenew": "Rinnova la scadenza",
-  "memoryKeepExpiry": "Invariata",
-  "memoryCopy": "Copia il link",
-  "memoryShare": "Condividi",
-  "memoryCopied": "Link copiato.",
-  "memoryOpen": "Apri",
-  "memoryRegenerate": "Nuovo link",
-  "memoryRegenerateHint": "Il link di prima smetterà di funzionare.",
-  "memoryRevoke": "Ritira il link",
-  "memoryRevokeConfirm": "Ritirare il link? Chi lo ha ricevuto non vedrà più la pagina.",
-  "memoryRevoked": "Link ritirato.",
-  "memoryOffline": "Per gestire la pagina ricordo serve la connessione.",
-  "memoryLoadFailed": "Non è stato possibile leggere la pagina ricordo.",
+  "linkCopy": "Copia il link",
+  "linkShare": "Condividi",
+  "linkCopied": "Link copiato.",
+  "linkRegenerate": "Nuovo link",
+  "linkRegenerateHint": "Il link di prima smetterà di funzionare.",
+  "linkRevoke": "Ritira il link",
+  "linkRevoked": "Link ritirato.",
   "reminderDayTitle": "Tra {minutes} min si parte",
   "@reminderDayTitle": {
     "placeholders": {
@@ -2733,8 +2660,6 @@
       }
     }
   },
-  "memoryDiary": "Diario e voti",
-  "memoryDiaryHint": "“Ci siamo stati”, media dei voti, frasi con il nome di battesimo e diario delle giornate",
   "notifDiaryAdded": "{actor} {count, plural, =1{ha scritto nel diario} other{ha scritto {count} voci nel diario}}",
   "@notifDiaryAdded": {
     "placeholders": {

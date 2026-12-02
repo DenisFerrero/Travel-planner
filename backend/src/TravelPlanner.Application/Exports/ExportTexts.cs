@@ -1,5 +1,4 @@
 using System.Globalization;
-using TravelPlanner.Application.Memories;
 using TravelPlanner.Application.Routing;
 using TravelPlanner.Application.Trips;
 using TravelPlanner.Domain.Trips;
@@ -237,10 +236,39 @@ public sealed class ExportTexts
     private static string Offset(TimeSpan offset) =>
         "UTC" + (offset < TimeSpan.Zero ? "−" : "+") + (offset.Minutes == 0 ? $"{Math.Abs(offset.Hours)}" : $"{Math.Abs(offset.Hours)}:{Math.Abs(offset.Minutes):00}");
 
-    /// <summary>Importi e categorie come nella pagina ricordo, per avere un solo formato.</summary>
-    public string Money(decimal amount, string currency) => MemoryTexts.For(Language).Money(amount, currency);
+    private static readonly Dictionary<string, string> Symbols = new() { ["EUR"] = "€", ["GBP"] = "£", ["USD"] = "$", ["JPY"] = "¥" };
 
-    public string Category(ExpenseCategory category) => MemoryTexts.For(Language).Category(category);
+    /// <summary>"1.234,50 €" in italiano e spagnolo, "€1,234.50" in inglese; "120,00 CHF" / "CHF 120.00".</summary>
+    public string Money(decimal amount, string currency)
+    {
+        var number = amount.ToString("N2", Culture);
+        var symbol = Symbols.GetValueOrDefault(currency, currency);
+        if (Language != "en")
+            return $"{number} {symbol}";
+        return symbol.Length == 1 ? $"{symbol}{number}" : $"{symbol} {number}";
+    }
+
+    public string Category(ExpenseCategory category) => (Language, category) switch
+    {
+        ("en", ExpenseCategory.Lodging) => "Accommodation",
+        ("en", ExpenseCategory.Transport) => "Transport",
+        ("en", ExpenseCategory.Food) => "Food",
+        ("en", ExpenseCategory.Tickets) => "Tickets and visits",
+        ("en", ExpenseCategory.Shopping) => "Shopping",
+        ("en", _) => "Other",
+        ("es", ExpenseCategory.Lodging) => "Alojamiento",
+        ("es", ExpenseCategory.Transport) => "Transporte",
+        ("es", ExpenseCategory.Food) => "Comida",
+        ("es", ExpenseCategory.Tickets) => "Entradas y visitas",
+        ("es", ExpenseCategory.Shopping) => "Compras",
+        ("es", _) => "Otros",
+        (_, ExpenseCategory.Lodging) => "Alloggio",
+        (_, ExpenseCategory.Transport) => "Trasporti",
+        (_, ExpenseCategory.Food) => "Cibo",
+        (_, ExpenseCategory.Tickets) => "Biglietti e visite",
+        (_, ExpenseCategory.Shopping) => "Acquisti",
+        _ => "Altro",
+    };
 
     public string Mode(TravelMode mode) => (Language, mode) switch
     {

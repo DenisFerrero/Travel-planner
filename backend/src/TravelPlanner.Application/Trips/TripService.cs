@@ -251,22 +251,6 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             .Include(t => t.Diary)
             .FirstOrDefaultAsync(t => t.Id == tripId, ct);
 
-    /// <summary>Collega (o scollega) il gestore di spese esterno del gruppo, es. il tricount condiviso.</summary>
-    public Task<ServiceResult<TripDto>> SetExpensesLinkAsync(Guid userId, Guid tripId, ExpensesLinkInput input, CancellationToken ct = default) =>
-        MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>
-        {
-            var url = input.Url?.Trim();
-            if (string.IsNullOrEmpty(url))
-                url = null;
-            else if (url.Length > Trip.MaxUrlLength || !Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
-                return ServiceResult<bool>.Invalid(new() { ["url"] = ["Incolla il link completo, che inizia con https:// (es. il link di condivisione del tricount)."] });
-
-            var trip = await db.Trips.FirstAsync(t => t.Id == tripId, ct);
-            trip.ExpensesUrl = url;
-            m.Upsert("trip", trip.Id, new { trip.ExpensesUrl });
-            return ServiceResult<bool>.Ok(true);
-        }, ct);
-
     /// <summary>Divide la galleria delle foto per chi le ha caricate, oppure per giornata (scelta di tutto il gruppo).</summary>
     public Task<ServiceResult<TripDto>> SetPhotoGroupingAsync(Guid userId, Guid tripId, PhotoGroupingInput input, CancellationToken ct = default) =>
         MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>

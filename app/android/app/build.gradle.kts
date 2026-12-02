@@ -65,15 +65,6 @@ android {
     }
 }
 
-// Riconoscimento del testo tramite Google Play services (stessa API, circa 260 KB) al posto di quello incluso dal
-// plugin (circa 11 MB per architettura): lo scanner degli scontrini richiede già Play services.
-configurations.all {
-    resolutionStrategy.dependencySubstitution {
-        substitute(module("com.google.mlkit:text-recognition"))
-            .using(module("com.google.android.gms:play-services-mlkit-text-recognition:19.0.2"))
-    }
-}
-
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17

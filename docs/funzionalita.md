@@ -61,11 +61,9 @@ Nella pagina **Account**, sotto **I tuoi dati**:
 - **Esporta i miei dati** scarica un archivio ZIP, utile anche come copia personale: profilo, luoghi salvati e
   raccolte, liste modello, notifiche e, per ogni viaggio a cui partecipi, un file `trip.json` con giornate, tappe,
   pernottamenti, spostamenti, spese, liste, proposte e diario, in JSON leggibile. Ci sono anche i file che hai
-  caricato tu: scontrini e documenti (cartelle `Receipt/` e `Documents/` del viaggio, come nel [backup](backup.md))
-  e le foto originali (`Album/`), ognuna con il suo file `.xmp` (descrizione, tag, posizione). `LEGGIMI.txt` spiega
-  il contenuto, nella lingua dell'account. L'archivio si apre nel browser con un link personale che vale
-  30 minuti; con tante foto è grande e lo scaricamento dura qualche minuto. Se Immich non risponde l'archivio arriva
-  senza le foto e `LEGGIMI.txt` lo dice.
+  caricato tu: scontrini e documenti (cartelle `Receipt/` e `Documents/` del viaggio, come nel [backup](backup.md)).
+  Le foto no: restano negli album di [Immich](foto.md), da cui si scaricano. `LEGGIMI.txt` spiega il contenuto,
+  nella lingua dell'account. L'archivio si apre nel browser con un link personale che vale 30 minuti.
 - **Elimina l'account** mostra prima cosa succede e, per confermare, chiede di scrivere il proprio nome:
     - i viaggi in cui sei l'unico partecipante si eliminano, con spese, documenti e foto;
     - dai viaggi condivisi esci; se eri l'unico proprietario il viaggio passa a un altro partecipante, da scegliere
@@ -309,8 +307,7 @@ Durante e dopo il viaggio il gruppo tiene traccia di com'è andata:
   Tutti possono scrivere e leggere; ognuno modifica o elimina solo le proprie voci.
 
 Spunte, voti e diario funzionano anche senza rete e compaiono subito agli altri. Copiando un viaggio o una giornata
-non vengono copiati. Nel PDF del programma le tappe riportano "Ci siamo stati" e la media dei voti; nella
-[pagina ricordo](#pagina-ricordo) compaiono se si sceglie "Diario e voti".
+non vengono copiati. Nel PDF del programma le tappe riportano "Ci siamo stati" e la media dei voti.
 
 <div class="phones" markdown>
 <figure markdown>
@@ -624,11 +621,11 @@ richiede la connessione (si calcolano le tratte). Duplicando il viaggio le propo
 ## Spese e documenti
 
 Spese con categoria, valuta (con il cambio), chi ha pagato e tra chi si divide; il riepilogo calcola i saldi e i
-pagamenti che pareggiano i conti, anche offline. Chi usa Tricount può collegare il tricount del gruppo.
+pagamenti che pareggiano i conti, anche offline.
 
 **Cambio proposto.** Scegliendo una valuta diversa da quella del viaggio, il cambio si compila da solo con quello
-di riferimento della **Banca Centrale Europea** per la data della spesa (la giornata scelta, altrimenti la data
-dello scontrino o oggi; per sabati e festivi l'ultimo giorno lavorativo prima), con sotto "Cambio BCE del 9 apr:
+di riferimento della **Banca Centrale Europea** per la data della spesa (la giornata scelta, altrimenti il giorno
+in cui è stata segnata o oggi; per sabati e festivi l'ultimo giorno lavorativo prima), con sotto "Cambio BCE del 9 apr:
 pari a 26,49 €". Si può correggere: un cambio scritto a mano non viene più toccato, e quello salvato con la spesa
 non cambia anche se la BCE lo aggiorna. Cambiando valuta o giornata il suggerimento si aggiorna. Senza rete si usa
 l'ultimo cambio ricevuto per la stessa coppia di valute, segnalato come tale; se non c'è, il cambio si scrive a
@@ -670,27 +667,14 @@ Quando nessuno deve più niente il riepilogo mostra **Conti chiusi**. Chi riceve
 Biglietti e prenotazioni (PDF, immagini, testo, fino a 20 MB) si caricano e si collegano a giornate, tappe,
 pernottamenti o spese.
 
-### Spese dagli scontrini
+### Foto degli scontrini
 
-Nell'app Android il pulsante **Scontrino** (in Spese) fotografa uno scontrino e apre la nuova spesa già
-compilata: nome dell'esercizio, importo totale, valuta, giornata del viaggio (dalla data) e categoria; chi paga è
-chi scatta, divisa tra tutti. Si controlla, si cambia la divisione se serve e si salva; la foto resta allegata alla
-spesa (si può anche non allegarla).
-
-- **Tutto sul telefono.** Lo scanner di documenti e il riconoscimento del testo sono quelli di Google ML Kit e
-  lavorano senza rete: lo scontrino non viene inviato a nessun servizio. Al server arriva solo la foto, come
-  allegato della spesa.
-- **Da controllare.** Sotto i campi letti c'è la nota *Letto dallo scontrino*; se il valore è stato indovinato
-  (es. senza la voce del totale, o con la ragione sociale al posto dell'insegna) diventa *da controllare*.
-  La spesa non si salva mai da sola.
-- **Scontrini italiani.** Le regole seguono il documento commerciale dei registratori telematici (TOTALE
-  COMPLESSIVO, DI CUI IVA, pagamento contante o elettronico, resto) e controllano che i conti tornino; per gli
-  scontrini esteri si riconoscono le voci più comuni (TOTAL, SUMME, TOTAL TTC…) e le valute (CHF, GBP, USD…).
-- **Quando sbaglia.** L'icona *Copia il testo letto* copia il testo e le posizioni lette (non la foto):
-  incollato in una segnalazione diventa un caso di test (vedi [Sviluppo](sviluppo.md#scontrini)).
-- Scanner e lettura del testo arrivano da Google Play services. Sui telefoni senza (es. Huawei recenti) si
-  scatta con la fotocamera normale e la foto si allega, ma importo e nome vanno scritti a mano. Sul web la
-  spesa si inserisce a mano come sempre.
+Nell'app Android il pulsante **Scontrino** (in Spese) scatta la foto di uno scontrino e apre la nuova spesa, in
+cui si scrivono descrizione e importo; chi paga è chi scatta, divisa tra tutti, nella giornata di oggi se fa parte
+del viaggio. Salvando, la foto si allega alla spesa (si può anche non allegarla) e va nella cartella `Receipt/` del
+viaggio. Il testo dello scontrino non viene letto: la foto arriva solo al tuo server. Senza rete la spesa e la foto
+restano sul telefono e partono al ritorno della connessione. Sul web lo scontrino si allega come documento collegato
+alla spesa.
 
 <div class="phones" markdown>
 <figure markdown>
@@ -711,7 +695,7 @@ spesa (si può anche non allegarla).
 </figure>
 <figure markdown>
 ![Spesa da scontrino](screens/expense_receipt_mobile.png){ .screen }
-<figcaption>Spesa compilata dallo scontrino</figcaption>
+<figcaption>Spesa con la foto dello scontrino</figcaption>
 </figure>
 <figure markdown>
 ![Documenti](screens/documents_mobile.png){ .screen }
@@ -765,34 +749,6 @@ Internet perché Google o Outlook possano scaricarlo.
 
 ![Calendario in abbonamento](screens/calendar_feed_mobile.png){ .screen }
 
-## Pagina ricordo
-
-Per mostrare il viaggio a chi non usa l'app (i nonni, i colleghi, chi non è venuto), dal menu del viaggio
-**Pagina ricordo** crea un link a una pagina web in sola lettura: titolo e date, la mappa con le tappe numerate e i
-percorsi colorati per giornata, il programma giorno per giorno con orari e tratte, e le foto di ogni giornata.
-Si apre in qualsiasi browser, senza accesso e senza installare niente, con i colori chiari o scuri secondo il tema
-del dispositivo di chi la guarda.
-
-La gestisce chi può modificare il viaggio, e si sceglie:
-
-- **quanto vale il link**: 7 giorni, 30 giorni o un anno; poi la pagina dice che il link è scaduto. La scadenza si
-  può rinnovare in ogni momento;
-- **la lingua** della pagina (italiano, inglese o spagnolo); chi la apre può cambiarla dal fondo della pagina;
-- **cosa mostrare** oltre al programma: mappa, foto (se il server ha [Immich](foto.md)), nomi dei partecipanti
-  (solo il nome), totale speso con le categorie e la spesa a testa, note delle tappe e descrizione del viaggio,
-  **diario e voti** (spento di base: "ci siamo stati", media dei voti in stelle, le frasi con il nome di battesimo di
-  chi le ha scritte e le voci del diario sotto ogni giornata, con nome di battesimo e ora).
-
-Gli spostamenti compaiono con tipo, numero e orari. Pernottamenti e loro indirizzi, codici di prenotazione e posti
-degli spostamenti, documenti, scontrini, email e conti tra le persone non compaiono mai, qualunque
-scelta si faccia. La pagina non finisce sui motori di ricerca.
-
-C'è un solo link per viaggio: **Nuovo link** lo sostituisce (quello di prima smette di funzionare, utile se è
-finito nelle mani sbagliate) e **Ritira il link** lo spegne. Le modifiche al viaggio compaiono subito nella pagina:
-non va rigenerata. Creare e gestire il link richiede la connessione.
-
-![Pagina ricordo](screens/memory_mobile.png){ .screen }
-
 ## Italiano, inglese e spagnolo
 
 L'app usa la lingua del dispositivo se è italiano, inglese o spagnolo, altrimenti l'inglese; dalla schermata di
@@ -825,8 +781,7 @@ e quelli scelti per le giornate si schiariscono un po' per restare leggibili. La
 scaricata per l'uso offline) usa colori notturni; le mappe a tile raster di un server esterno si vedono invertite.
 Il riquadro del marchio nella schermata di accesso resta uguale nei due temi.
 
-Anche la [pagina ricordo](#pagina-ricordo) e il widget Android seguono il tema del dispositivo di chi li guarda;
-il PDF esportato resta chiaro, pensato per la stampa.
+Anche il widget Android segue il tema del dispositivo; il PDF esportato resta chiaro, pensato per la stampa.
 
 <div class="phones" markdown>
 <figure markdown>

@@ -21,7 +21,7 @@ cd app && flutter run -d chrome
 - Nei test di integrazione Authelia è finto (`FakeOidcProvider`: discovery, chiavi, token firmati, PKCE); gli
   helper di `ApiFactory` creano utenti e sessioni direttamente.
 - **Emulatore Android** (senza telefono): `infra/scripts/android-emulator.sh` installa al primo avvio
-  emulatore e immagine Android 15 con Google Play (serve a ML Kit per gli scontrini), crea il dispositivo
+  emulatore e immagine Android 15 con Google Play (come un telefono vero), crea il dispositivo
   `Travel_Pixel`, lo accende e aspetta che sia pronto. Poi
   `cd app && flutter run -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:5147`: dall'emulatore il
   PC è `10.0.2.2`. Su Windows serve la *Piattaforma hypervisor Windows* (già attiva se c'è Docker Desktop).
@@ -54,24 +54,6 @@ flutter test --update-goldens test/goldens_test.dart
 e controllare a vista le immagini cambiate prima del commit. I golden sono generati su Windows (il rendering dei
 font cambia tra sistemi operativi): in CI si lanciano solo gli altri test. Sono anche gli screenshot di questo
 sito.
-
-### Scontrini
-
-L'interpretazione degli scontrini (`app/lib/features/trips/receipts/receipt_parser.dart`) è Dart puro e si prova
-senza telefono: `test/receipt_parser_test.dart` legge tutte le letture in `app/test/fixtures/receipts/*.json`
-e confronta i campi con quelli attesi. Ogni file ha la forma:
-
-```json
-{
- "expected": {"merchant": "Bar Centrale", "merchantConfidence": "medium", "totalCents": 740,
-              "totalConfidence": "high", "currency": "EUR", "date": "2027-04-11", "category": "food"},
- "lines": [{"text": "BAR CENTRALE", "box": [142, 38, 310, 82]}]
-}
-```
-
-`lines` è quello che copia l'icona *Copia il testo letto* nella spesa da scontrino: per aggiungere uno scontrino
-vero si incolla in un file nuovo, si scrive `expected` con i valori giusti e si sistemano le regole finché tutti
-i casi passano. Le foto non servono e non vanno nel repository.
 
 ## Documentazione
 

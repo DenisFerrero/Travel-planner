@@ -359,31 +359,6 @@ void main() {
       expect(expense.splitWeights, [50.0, 30.0, 40.0]);
     });
 
-    testWidgets('collegare il tricount del gruppo e aprirlo', (tester) async {
-      final trips = FakeTripsRepository();
-      final platform = FakeDocumentsPlatform(null);
-      await pumpApp(tester, size: desktopSize, storage: FakeTokenStorage('refresh'), trips: trips,
-          overrides: [documentsPlatformProvider.overrideWithValue(platform)]);
-      await openSection(tester, 'Spese');
-
-      await tester.tap(find.byKey(const Key('link-expenses')));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const Key('expenses-url')), 'tricount.com/abc');
-      await tester.tap(find.byKey(const Key('save-expenses-url')));
-      await tester.pumpAndSettle();
-      expect(find.text('Incolla il link completo, che inizia con https://'), findsOneWidget);
-
-      await tester.enterText(find.byKey(const Key('expenses-url')), ' https://tricount.com/tAbc123 ');
-      await tester.tap(find.byKey(const Key('save-expenses-url')));
-      await tester.pumpAndSettle();
-      expect(trips.expensesUrl, 'https://tricount.com/tAbc123');
-
-      await tester.tap(find.byKey(const Key('open-expenses')));
-      await tester.pumpAndSettle();
-      expect(platform.opened.single.toString(), 'https://tricount.com/tAbc123');
-      expect(expensesServiceName('https://www.splitwise.com/join/x'), 'splitwise.com');
-    });
-
     testWidgets('chi può solo vedere non aggiunge spese né documenti', (tester) async {
       await pumpApp(tester, size: desktopSize, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(role: TripRole.viewer, withBudget: true));
       await openSection(tester, 'Spese');

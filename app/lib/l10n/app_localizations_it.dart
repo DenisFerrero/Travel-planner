@@ -1803,48 +1803,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get expenseFab => 'Spesa';
 
   @override
-  String get linkOpenFailed => 'Non è stato possibile aprire il link.';
-
-  @override
-  String get linkUnlinked => 'Link scollegato dal viaggio.';
-
-  @override
-  String get linkTricount => 'Collega il tricount del gruppo';
-
-  @override
-  String linkOpenIn(String name) {
-    return 'Apri in $name';
-  }
-
-  @override
-  String get linkManage => 'Gestisci il link';
-
-  @override
-  String get linkChange => 'Cambia link';
-
-  @override
-  String get linkUnlink => 'Scollega';
-
-  @override
-  String linkGroupSplits(String name) {
-    return 'Il gruppo divide le spese su $name';
-  }
-
-  @override
-  String get linkGroupSplitsHint =>
-      'Qui puoi segnarle per vederle insieme al programma.';
-
-  @override
-  String get linkInvalid => 'Incolla il link completo, che inizia con https://';
-
-  @override
-  String get linkTricountHelp =>
-      'In Tricount apri il tricount del viaggio, scegli di invitare qualcuno e copia il link. Tutti i partecipanti lo troveranno qui, nella scheda Spese.';
-
-  @override
-  String get linkTricountField => 'Link del tricount';
-
-  @override
   String get budgetTotal => 'Spesa totale';
 
   @override
@@ -2143,40 +2101,20 @@ class AppLocalizationsIt extends AppLocalizations {
   String get coverageHide => 'Nascondi';
 
   @override
-  String get receiptScan => 'Da scontrino';
+  String get receiptTake => 'Da scontrino';
 
   @override
-  String get receiptScanFab => 'Scontrino';
+  String get receiptTakeFab => 'Scontrino';
 
   @override
-  String get receiptScanFailed =>
-      'Lo scontrino non si è potuto leggere: inserisci la spesa a mano.';
+  String get receiptTakeFailed =>
+      'Non è stato possibile scattare la foto: inserisci la spesa a mano.';
 
   @override
   String get receiptPhoto => 'Foto dello scontrino';
 
   @override
-  String get receiptFound =>
-      'Dati letti dallo scontrino: controllali prima di salvare.';
-
-  @override
-  String get receiptNoTotal =>
-      'Importo non trovato sullo scontrino: inseriscilo a mano.';
-
-  @override
   String get receiptAttach => 'Allega la foto alla spesa';
-
-  @override
-  String get receiptCopyText => 'Copia il testo letto';
-
-  @override
-  String get receiptCopied => 'Testo letto copiato';
-
-  @override
-  String get receiptRead => 'Letto dallo scontrino';
-
-  @override
-  String get receiptCheck => 'Letto dallo scontrino, da controllare';
 
   @override
   String receiptUploadLabel(String name) {
@@ -2406,9 +2344,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String notifChecklistAssigned(String actor, String subject) {
     return '$actor ti ha affidato “$subject”';
   }
-
-  @override
-  String get linkConnect => 'Collega';
 
   @override
   String get budgetPlanTitle => 'Budget previsto';
@@ -2732,118 +2667,25 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get tripMenuMemory => 'Pagina ricordo';
+  String get linkCopy => 'Copia il link';
 
   @override
-  String get memoryTitle => 'Pagina ricordo';
+  String get linkShare => 'Condividi';
 
   @override
-  String get memoryIntro =>
-      'Una pagina web in sola lettura con il programma del viaggio, da mandare a chi non usa l’app. Si apre solo con il link, che scade e si può ritirare.';
+  String get linkCopied => 'Link copiato.';
 
   @override
-  String get memoryLasts => 'Il link vale';
+  String get linkRegenerate => 'Nuovo link';
 
   @override
-  String memoryDays(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '$days giorni',
-      one: '1 giorno',
-    );
-    return '$_temp0';
-  }
+  String get linkRegenerateHint => 'Il link di prima smetterà di funzionare.';
 
   @override
-  String get memoryYear => '1 anno';
+  String get linkRevoke => 'Ritira il link';
 
   @override
-  String get memoryLanguage => 'Lingua della pagina';
-
-  @override
-  String get memoryInclude => 'Cosa mostrare oltre al programma';
-
-  @override
-  String get memoryMap => 'Mappa';
-
-  @override
-  String get memoryPhotos => 'Foto';
-
-  @override
-  String get memoryExpenses => 'Totale speso';
-
-  @override
-  String get memoryExpensesHint => 'Per categoria; mai i conti tra le persone';
-
-  @override
-  String get memoryParticipants => 'Nomi dei partecipanti';
-
-  @override
-  String get memoryParticipantsHint => 'Solo il nome, senza email';
-
-  @override
-  String get memoryNotes => 'Note';
-
-  @override
-  String get memoryNotesHint => 'Note delle tappe e descrizione del viaggio';
-
-  @override
-  String get memoryPrivacy =>
-      'Pernottamenti, documenti, scontrini ed email non compaiono mai.';
-
-  @override
-  String get memoryCreate => 'Crea il link';
-
-  @override
-  String get memorySave => 'Salva le modifiche';
-
-  @override
-  String memoryExpires(String date) {
-    return 'Scade $date';
-  }
-
-  @override
-  String get memoryRenew => 'Rinnova la scadenza';
-
-  @override
-  String get memoryKeepExpiry => 'Invariata';
-
-  @override
-  String get memoryCopy => 'Copia il link';
-
-  @override
-  String get memoryShare => 'Condividi';
-
-  @override
-  String get memoryCopied => 'Link copiato.';
-
-  @override
-  String get memoryOpen => 'Apri';
-
-  @override
-  String get memoryRegenerate => 'Nuovo link';
-
-  @override
-  String get memoryRegenerateHint => 'Il link di prima smetterà di funzionare.';
-
-  @override
-  String get memoryRevoke => 'Ritira il link';
-
-  @override
-  String get memoryRevokeConfirm =>
-      'Ritirare il link? Chi lo ha ricevuto non vedrà più la pagina.';
-
-  @override
-  String get memoryRevoked => 'Link ritirato.';
-
-  @override
-  String get memoryOffline =>
-      'Per gestire la pagina ricordo serve la connessione.';
-
-  @override
-  String get memoryLoadFailed =>
-      'Non è stato possibile leggere la pagina ricordo.';
+  String get linkRevoked => 'Link ritirato.';
 
   @override
   String reminderDayTitle(int minutes) {
@@ -3470,13 +3312,6 @@ class AppLocalizationsIt extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get memoryDiary => 'Diario e voti';
-
-  @override
-  String get memoryDiaryHint =>
-      '“Ci siamo stati”, media dei voti, frasi con il nome di battesimo e diario delle giornate';
 
   @override
   String notifDiaryAdded(String actor, int count) {

@@ -2,7 +2,7 @@
 
 Pianificatore di viaggi per un gruppo di amici: luoghi salvati, viaggi divisi in giornate con tappe, tratte a
 piedi/bici/auto/mezzi pubblici, ottimizzazione dell'ordine, modifiche insieme in tempo reale, uso offline su
-Android, spese con saldi, documenti e spese lette dagli scontrini. Accesso con Authelia (account in lldap, lo stesso
+Android, spese con saldi, documenti e foto degli scontrini. Accesso con Authelia (account in lldap, lo stesso
 di Immich).
 
 La documentazione per gli utenti e per chi installa è in `docs/` (sito su GitHub Pages): leggere lì prima di
@@ -53,6 +53,9 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 - M45 "Solo homelab-edge" (ramo `feature/m45-solo-homelab-edge`): niente più kit copiato in `infra/edge` né
   modalità standalone; ingresso, accesso, database e Watchtower sono sempre di homelab-edge (2.0), anche in sviluppo
   (`auth-dev.sh` lancia `../homelab-edge/kit/dev.sh`). Resta solo `infra/edge/service.toml`. Collaudi §47.
+- M46 "Alleggerimento" (ramo `feature/m46-alleggerimento`): tolti il link a Tricount, la pagina ricordo (`/r/...`,
+  migrazione `DropMemoriesAndExpensesLink`), la lettura degli scontrini con ML Kit (resta la foto con `image_picker`,
+  allegata alla nuova spesa) e le foto da "Esporta i miei dati" (restano in Immich). Collaudi §48.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
@@ -62,7 +65,7 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 | Cartella | Contenuto |
 |---|---|
 | `app/` | Flutter 3.50.1, web e Android (niente iOS). `lib/core` (api Dio, offline, mappe, tema, l10n), `lib/features/{auth,admin,home,places,trips}` |
-| `app/lib/features/trips/receipts/` | lettura scontrini: `receipt_parser.dart` (Dart puro), scanner ML Kit (`_io`) / non disponibile (`_web`) |
+| `app/lib/features/trips/receipts/` | foto degli scontrini: fotocamera con `image_picker` (`_io`) / non disponibile (`_web`) |
 | `backend/` | .NET 10: `TravelPlanner.Api` (endpoint minimal API, SignalR, auth), `.Application`, `.Domain`, `.Infrastructure` (EF Core + Npgsql + NetTopologySuite, Valhalla/OTP/Photon, OR-Tools, QuestPDF); client OpenID Connect in `Api/Auth` |
 | `backend/tests/TravelPlanner.Tests` | integration test con Postgres/PostGIS in Testcontainers |
 | `infra/` | compose di produzione (dietro homelab-edge) e sviluppo (Postgres proprio), Caddyfile (Caddy interno), `edge/service.toml` (dichiarazione per homelab-edge), `regions/*.env`, `photon/`, `scripts/` (deploy, restore, auth-dev, immich-dev, build-region, build-basemap, build-geocoding; `lib/env.sh` legge il `.env` come docker compose, mai `source`) |
@@ -104,9 +107,10 @@ Scelte da rispettare:
   file con il modello di archiviazione) perdono descrizione, tag, data e posizione. Mai toccare data e GPS dello
   scatto; posizione della tappa solo per foto senza GPS, segnata come ricavata.
 - Configurazione della mappa servita dall'API (`GET /api/map`): l'app non si ricompila per cambiarla.
-- Scontrini letti **solo sul telefono** (ML Kit via Google Play services, nessun servizio esterno). Il
-  riconoscimento del testo del plugin è sostituito in `app/android/app/build.gradle.kts` con la versione Play
-  services (quella inclusa pesa ~11 MB per architettura).
+- Scontrini **solo come foto** (fotocamera, `image_picker`): niente lettura del testo né Google Play services;
+  importo e descrizione si scrivono a mano.
+- Spese **solo in Travel Planner** (niente collegamenti a Tricount o altri gestori); "Esporta i miei dati" **senza
+  foto** (restano negli album di Immich).
 - Notifiche Android **locali + controllo periodico** (WorkManager, 15 min), **niente FCM** né servizi push esterni.
   Il controllo in background usa una sessione propria (`POST /api/auth/background`), mai il refresh token dell'app
   (la rotazione chiuderebbe tutte le sessioni); app e background condividono `device_notifications.json`.
@@ -154,8 +158,6 @@ il getter globale `l10n`. Il server traduce i messaggi italiani in inglese e spa
   `waterFill`, `errorFill`; testo sul sentiero `onTrail`; colori di categorie o scelti dall'utente con
   `AppColors.adapt`. Le schermate principali hanno anche golden scuri (`goldens/dark_*`). Lo stile scuro della
   mappa vettoriale si rigenera con `python app/tool/dark_map_theme.py` se cambia quello chiaro.
-- Nuove letture di scontrini: file JSON in `app/test/fixtures/receipts/` (`expected` + `lines` copiate dall'app
-  con "Copia il testo letto"); mai foto nel repository.
 - Git:
   - un ramo per milestone o correzione (`feature/m14-...`, `fix/...`), commit in italiano;
   - i commit terminano con `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`;
@@ -170,8 +172,7 @@ il getter globale `l10n`. Il server traduce i messaggi italiani in inglese e spa
   funziona: usare cartelle sotto `infra/data/`.
 - Nei widget test le operazioni dirette su sembast vanno in `inFakeTime(tester, ...)` (`test/helpers.dart`), non
   in `runAsync`.
-- Build Android di rilascio: `proguard-rules.pro` serve per R8 (modelli ML Kit non inclusi) e il lint di
-  rilascio è spento perché si blocca su `image_picker_android`. L'SDK Android è installato.
+- Build Android di rilascio: il lint di rilascio è spento perché si blocca su `image_picker_android`. L'SDK Android è installato.
 - In sviluppo OTP è sulla porta 8090 (la 8080 è occupata da un altro container).
 - Immich di sviluppo: il database sta in un volume Docker (Postgres su una cartella di Windows non parte); i test
   di integrazione usano l'ambiente `Testing`, quindi i segreti utente (foto attive) non li toccano.

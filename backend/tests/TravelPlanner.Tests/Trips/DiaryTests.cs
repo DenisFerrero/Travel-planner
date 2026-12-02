@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using TravelPlanner.Application.Memories;
 using TravelPlanner.Application.Notifications;
 using TravelPlanner.Application.Places;
 using TravelPlanner.Application.Trips;
@@ -146,33 +145,5 @@ public class DiaryTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var carlaPlace = await Read<PlaceDto>(await carla.PostAsJsonAsync("/api/places", new { name = "Mole Antonelliana", latitude = 45.0690, longitude = 7.6933 }));
         var carlaVisits = (await carla.GetFromJsonAsync<List<PlaceVisitsDto>>("/api/places/visits", ApiJson.Options))!;
         Assert.Equal((carlaPlace.Id, 1.0, 1), (Assert.Single(carlaVisits).PlaceId, carlaVisits[0].Rating, carlaVisits[0].RatingCount));
-    }
-
-    [Fact]
-    public async Task MemoryPage_ShowsDiaryAndReviews_OnlyWithTheOption()
-    {
-        var (anna, annaId, bea, beaId, trip, _) = await TripAsync();
-        var mole = trip.Days[0].Stops[0];
-        await Read(await anna.PutAsync($"/api/trips/{trip.Id}/stops/{mole.Id}/visit", null));
-        await Read(await anna.PutAsJsonAsync($"/api/trips/{trip.Id}/stops/{mole.Id}/reviews/{annaId}", new { rating = 4 }));
-        await Read(await bea.PutAsJsonAsync($"/api/trips/{trip.Id}/stops/{mole.Id}/reviews/{beaId}", new { rating = 5, comment = "Ascensore da brividi" }));
-        await Read(await bea.PostAsJsonAsync($"/api/trips/{trip.Id}/diary", new { dayId = trip.Days[0].Id, text = "Giornata di sole sul Po" }));
-
-        var settings = await Read<MemorySettingsDto>(await anna.PutAsJsonAsync($"/api/trips/{trip.Id}/memory", new { days = 30, language = "it" }));
-        Assert.False(settings.Link!.IncludeDiary);
-        var html = WebUtility.HtmlDecode(await factory.CreateClient().GetStringAsync(settings.Link.Url));
-        Assert.DoesNotContain("Ascensore da brividi", html);
-        Assert.DoesNotContain("Giornata di sole sul Po", html);
-        Assert.DoesNotContain("Ci siamo stati", html);
-
-        settings = await Read<MemorySettingsDto>(await anna.PutAsJsonAsync($"/api/trips/{trip.Id}/memory", new { includeDiary = true }));
-        Assert.True(settings.Link!.IncludeDiary);
-        html = WebUtility.HtmlDecode(await factory.CreateClient().GetStringAsync(settings.Link.Url));
-        Assert.Contains("Ci siamo stati – 4,5 su 5 (2 voti)", html);
-        Assert.Contains("“Ascensore da brividi”", html);
-        Assert.Contains("Giornata di sole sul Po", html);
-        Assert.Contains("Diario", html);
-        // Solo il nome di battesimo, mai le email.
-        Assert.DoesNotContain("@", html.Split("<body>")[1].Split("<script")[0]);
     }
 }
