@@ -140,13 +140,6 @@ L'accesso si prepara in homelab-edge ([Produzione](produzione.md#prima-installaz
 SMTP, primo amministratore, base di lldap e politica di accesso (password e passkey) sono impostazioni di
 homelab-edge.
 
-### Dalle versioni precedenti
-
-Fino alla M42 Authelia e lldap erano nel compose di Travel Planner (dati in `infra/data/authelia`), dalla M43 alla
-M44 nel kit copiato in `infra/edge` (modalità standalone). Gli utenti non si ricreano, si spostano i dati in
-homelab-edge: [Passare a homelab-edge](produzione.md#passare-a-homelab-edge). Password, passkey e identificativi
-degli utenti restano; chi veniva dalla M42 registra la passkey al primo accesso, con il codice via email.
-
 ### Dettagli tecnici
 
 - Flusso **Authorization Code con PKCE** (S256), Travel Planner client confidenziale (`client_secret_basic`).

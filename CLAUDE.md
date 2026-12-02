@@ -182,9 +182,7 @@ il getter globale `l10n`. Il server traduce i messaggi italiani in inglese e spa
   dominio del cookie `127.0.0.1` (non accetta `localhost`), HTTPS con certificato autofirmato
   `kit/data/dev/secrets/tls.crt` (l'API si fida solo di quello, `Oidc:BackchannelCertificatePath`; il browser va
   fatto accettare una volta). Si avvia con `auth-dev.sh`, si ferma con
-  `docker compose -f ../homelab-edge/docker-compose.dev.yml stop`. La Mailpit di Authelia è sulla **8026**
-  (`travelplanner-dev-mailpit-1` sulla 8025 è un avanzo di prima della M43). `infra/edge/data` (ignorata) è un avanzo
-  del kit copiato fino alla M44.
+  `docker compose -f ../homelab-edge/docker-compose.dev.yml stop`. La Mailpit di Authelia è sulla **8026**.
 - Passkey in sviluppo: solo con `DEV_POLICY=two_factor` e Authelia su `https://auth.edge.localhost:9091`
   (WebAuthn non accetta un IP). Chrome risolve `*.localhost`, .NET su Windows no: per l'API serve `hosts` o, nelle
   prove, un proxy CONNECT locale con `HTTPS_PROXY`. Una passkey registrata in un browser di prova chiuso resta in

@@ -66,8 +66,6 @@ Due modi, combinabili:
 Lo stato è visibile in `GET /api/routing/status` e in `/health`. In produzione i servizi sono disattivati per
 impostazione predefinita (`appsettings.json`): vanno attivati esplicitamente.
 
-Lo script di provisioning per regioni configurabili (`regions.yml`) arriva in M9.
-
 ## Produzione
 
 Su una VPS con Docker: **Traefik** riceve l'HTTPS (certificati Let's Encrypt automatici) e passa il dominio

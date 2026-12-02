@@ -63,10 +63,7 @@ Il database si ripristina dal container del backup con l'account dedicato ([Data
 PostgreSQL condiviso di homelab-edge: tutto tranne l'estensione PostGIS e la sua tabella `spatial_ref_sys`, che sono
 del superutente e sono già nel database.
 
-L'accesso si ripristina in homelab-edge, con il suo `kit/restore.sh` (sua guida, "Backup e ripristino"). Gli archivi
-`edge-*.tar.gz` del kit copiato in Travel Planner (M43–M44) si ripristinano allo stesso modo; quelli `authelia-*.tar.gz`
-fino alla M42 contengono la cartella `authelia/` (`secrets/`, `lldap/`, `config/db.sqlite3`), da copiare in
-homelab-edge come nella sua guida "Migrazione dei progetti".
+L'accesso si ripristina in homelab-edge, con il suo `kit/restore.sh` (sua guida, "Backup e ripristino").
 
 Se si ripristina un backup fatto con una versione precedente dell'app, fissare prima `IMAGE_TAG` a quella
 versione: all'avvio l'API più recente aggiornerebbe di nuovo lo schema.

@@ -58,9 +58,6 @@ backup. homelab-edge lo legge dal repository accanto (`optional_include` nel suo
 Traefik su Caddy sono in `infra/docker-compose.yml`: router `travel-planner`, entrypoint `websecure`, certificato
 `letsencrypt`, middleware `security-headers@file`.
 
-Fino alla M44 Travel Planner poteva anche avviare da sé Traefik, Authelia, lldap, database e Watchtower (modalità
-standalone): per passare a homelab-edge vedi [Passare a homelab-edge](#passare-a-homelab-edge).
-
 ## Database
 
 API e backup entrano con un **account dedicato** (`POSTGRES_USER`, predefinito `travelplanner`): è proprietario del
@@ -113,47 +110,23 @@ setup` lì e la password è in `database/data/secrets/db_travelplanner`. API e b
 5. Entrare con il primo amministratore di homelab-edge (è in tutti i gruppi) e creare gli altri utenti in lldap
    (**Utenti** → **Gestisci utenti**), nel gruppo `travel-planner`.
 
-## Passare a homelab-edge
+## Aggiornare dalla M44
 
-Per le installazioni fatte fino alla M44. Utenti, password, passkey, viaggi e allegati restano.
+Fino alla M44 Travel Planner poteva avviare da sé accesso, database e Watchtower; dalla M45 sono sempre di
+homelab-edge. Su un server già dietro homelab-edge (`EDGE_EXTERNAL=true`):
 
-**Dietro homelab-edge con il suo database** (`EDGE_EXTERNAL=true`, `DATABASE_EXTERNAL=true`): basta aggiornare il
-repository e togliere da `.env.production` le variabili che non ci sono più nell'esempio (`EDGE_*`,
-`DATABASE_EXTERNAL`, `COMPOSE_PROFILES=standalone`, ...), poi `infra/scripts/deploy.sh`. Se `OIDC_CLIENT_SECRET_FILE`
-e `ACCESS_BACKUP_DIR` puntano ai file di homelab-edge si possono lasciare o togliere (li trova da sé con
-`HOMELAB_EDGE_DIR`). Se il database era ancora quello di Travel Planner (`DATABASE_EXTERNAL=false`), seguire anche i
-passi del database qui sotto.
+1. `git pull` in homelab-edge (2.0 o successiva) e in Travel Planner.
+2. Da `.env.production` togliere le variabili che non ci sono più nell'esempio (`EDGE_*`, `DATABASE_EXTERNAL`,
+   `COMPOSE_PROFILES=standalone`, ...). `OIDC_CLIENT_SECRET_FILE` e `ACCESS_BACKUP_DIR` si possono togliere: li trova
+   da sé con `HOMELAB_EDGE_DIR`.
+3. `infra/scripts/deploy.sh`.
 
-**Standalone** (Traefik, Authelia, lldap e database avviati da Travel Planner):
-
-1. **Prima di aggiornare il repository**, backup di tutto e spegnimento:
-   ```bash
-   C="docker compose -f infra/docker-compose.yml --env-file infra/.env.production"
-   $C run --rm backup now        # db-<data>.dump e attachments-<data>.tar.gz in BACKUP_DIR
-   $C run --rm edge-backup now   # edge-<data>.tar.gz in infra/edge/backups (accesso)
-   $C --profile standalone down  # i dati restano: volumi e cartelle
-   ```
-2. homelab-edge accanto al repository, come in [Prima installazione](#prima-installazione), con gli stessi
-   `BASE_DOMAIN`, `AUTH_HOST`, `USERS_HOST` e `LDAP_BASE_DN` di `.env.production` (le passkey sono legate al dominio
-   di accesso). Prima di `kit/setup.sh` si ripristina l'accesso: `kit/restore.sh
-   /srv/Travel-planner/infra/edge/backups/edge-<data>.tar.gz` (guida di homelab-edge "Migrazione dei progetti").
-   Poi `kit/setup.sh` e `python3 database/database.py setup`.
-3. Travel Planner: `git pull` e `.env.production` adeguato al nuovo `infra/.env.production.example` (togliere le
-   variabili del kit, dell'SMTP, del primo amministratore, `POSTGRES_ADMIN_PASSWORD`, `WATCHTOWER_SCHEDULE`;
-   `COMPOSE_PROFILES` solo con `routing` o `geocoding`; `POSTGRES_PASSWORD` quella di homelab-edge).
-4. Database nel PostgreSQL condiviso, con l'account dedicato: `infra/scripts/restore.sh
-   infra/backups/db-<data>.dump` (gli allegati restano nel loro volume: l'archivio non serve). Alla fine lo script
-   non trova l'API da riavviare: la avvia il passo successivo.
-5. `infra/scripts/deploy.sh`, poi entrare e controllare viaggi e foto.
-
-Quando tutto funziona si cancellano il vecchio volume del database (`docker volume rm travelplanner_postgres-data`) e
-le cartelle `infra/edge/data` e `infra/edge/backups`. Il dump si carica anche se la versione di PostGIS è diversa
-(3.5 nel vecchio database, quella di `timescaledb-ha` in homelab-edge).
-
-**Fino alla M42** (Authelia e lldap nel compose di Travel Planner, dati in `infra/data/authelia`): l'accesso passa a
-homelab-edge copiando quei dati (guida di homelab-edge "Migrazione dei progetti", "Da Travel Planner fino alla
-M42"); per il database, i passi 1 (solo `backup now`), 3, 4 e 5 qui sopra. Al primo accesso ognuno registra la sua
-passkey con il codice via email.
+Se il database era ancora quello di Travel Planner (`DATABASE_EXTERNAL=false`), **prima del `git pull`** backup e
+spegnimento (`C="docker compose -f infra/docker-compose.yml --env-file infra/.env.production"`, poi
+`$C run --rm backup now` e `$C stop postgres`); dopo il passo 2, `python3 database/database.py setup` in
+homelab-edge, `POSTGRES_PASSWORD` quella di `database/data/secrets/db_travelplanner` e `infra/scripts/restore.sh
+infra/backups/db-<data>.dump`, poi il passo 3. Il dump si carica anche se la versione di PostGIS è diversa. Quando
+tutto funziona: `docker volume rm travelplanner_postgres-data`.
 
 ## Aggiornamenti automatici
 
