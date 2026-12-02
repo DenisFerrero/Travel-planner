@@ -1800,48 +1800,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get expenseFab => 'Gasto';
 
   @override
-  String get linkOpenFailed => 'No se ha podido abrir el enlace.';
-
-  @override
-  String get linkUnlinked => 'Enlace desvinculado del viaje.';
-
-  @override
-  String get linkTricount => 'Vincular el tricount del grupo';
-
-  @override
-  String linkOpenIn(String name) {
-    return 'Abrir en $name';
-  }
-
-  @override
-  String get linkManage => 'Gestionar el enlace';
-
-  @override
-  String get linkChange => 'Cambiar enlace';
-
-  @override
-  String get linkUnlink => 'Desvincular';
-
-  @override
-  String linkGroupSplits(String name) {
-    return 'El grupo divide los gastos en $name';
-  }
-
-  @override
-  String get linkGroupSplitsHint =>
-      'Aquí puedes apuntarlos para verlos junto al programa.';
-
-  @override
-  String get linkInvalid => 'Pega el enlace completo, que empieza por https://';
-
-  @override
-  String get linkTricountHelp =>
-      'En Tricount abre el tricount del viaje, elige invitar a alguien y copia el enlace. Todos los participantes lo encontrarán aquí, en la pestaña Gastos.';
-
-  @override
-  String get linkTricountField => 'Enlace del tricount';
-
-  @override
   String get budgetTotal => 'Gasto total';
 
   @override
@@ -2140,40 +2098,20 @@ class AppLocalizationsEs extends AppLocalizations {
   String get coverageHide => 'Ocultar';
 
   @override
-  String get receiptScan => 'Desde recibo';
+  String get receiptTake => 'Desde recibo';
 
   @override
-  String get receiptScanFab => 'Recibo';
+  String get receiptTakeFab => 'Recibo';
 
   @override
-  String get receiptScanFailed =>
-      'No se ha podido leer el recibo: introduce el gasto a mano.';
+  String get receiptTakeFailed =>
+      'No se ha podido hacer la foto: introduce el gasto a mano.';
 
   @override
   String get receiptPhoto => 'Foto del recibo';
 
   @override
-  String get receiptFound =>
-      'Datos leídos del recibo: revísalos antes de guardar.';
-
-  @override
-  String get receiptNoTotal =>
-      'No se ha encontrado el importe en el recibo: introdúcelo a mano.';
-
-  @override
   String get receiptAttach => 'Adjuntar la foto al gasto';
-
-  @override
-  String get receiptCopyText => 'Copiar el texto leído';
-
-  @override
-  String get receiptCopied => 'Texto leído copiado';
-
-  @override
-  String get receiptRead => 'Leído del recibo';
-
-  @override
-  String get receiptCheck => 'Leído del recibo, por revisar';
 
   @override
   String receiptUploadLabel(String name) {
@@ -2403,9 +2341,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String notifChecklistAssigned(String actor, String subject) {
     return '$actor te ha encargado “$subject”';
   }
-
-  @override
-  String get linkConnect => 'Vincular';
 
   @override
   String get budgetPlanTitle => 'Presupuesto previsto';
@@ -2729,118 +2664,25 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get tripMenuMemory => 'Página recuerdo';
+  String get linkCopy => 'Copiar el enlace';
 
   @override
-  String get memoryTitle => 'Página recuerdo';
+  String get linkShare => 'Compartir';
 
   @override
-  String get memoryIntro =>
-      'Una página web de solo lectura con el itinerario del viaje, para enviar a quien no usa la app. Solo se abre con el enlace, que caduca y se puede retirar.';
+  String get linkCopied => 'Enlace copiado.';
 
   @override
-  String get memoryLasts => 'El enlace vale';
+  String get linkRegenerate => 'Enlace nuevo';
 
   @override
-  String memoryDays(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '$days días',
-      one: '1 día',
-    );
-    return '$_temp0';
-  }
+  String get linkRegenerateHint => 'El enlace anterior dejará de funcionar.';
 
   @override
-  String get memoryYear => '1 año';
+  String get linkRevoke => 'Retirar el enlace';
 
   @override
-  String get memoryLanguage => 'Idioma de la página';
-
-  @override
-  String get memoryInclude => 'Qué mostrar además del itinerario';
-
-  @override
-  String get memoryMap => 'Mapa';
-
-  @override
-  String get memoryPhotos => 'Fotos';
-
-  @override
-  String get memoryExpenses => 'Gasto total';
-
-  @override
-  String get memoryExpensesHint =>
-      'Por categoría; nunca las cuentas entre personas';
-
-  @override
-  String get memoryParticipants => 'Nombres de los participantes';
-
-  @override
-  String get memoryParticipantsHint => 'Solo el nombre, sin email';
-
-  @override
-  String get memoryNotes => 'Notas';
-
-  @override
-  String get memoryNotesHint => 'Notas de las paradas y descripción del viaje';
-
-  @override
-  String get memoryPrivacy =>
-      'Alojamientos, documentos, tiques y emails nunca aparecen.';
-
-  @override
-  String get memoryCreate => 'Crear el enlace';
-
-  @override
-  String get memorySave => 'Guardar cambios';
-
-  @override
-  String memoryExpires(String date) {
-    return 'Caduca $date';
-  }
-
-  @override
-  String get memoryRenew => 'Renovar la caducidad';
-
-  @override
-  String get memoryKeepExpiry => 'Sin cambios';
-
-  @override
-  String get memoryCopy => 'Copiar el enlace';
-
-  @override
-  String get memoryShare => 'Compartir';
-
-  @override
-  String get memoryCopied => 'Enlace copiado.';
-
-  @override
-  String get memoryOpen => 'Abrir';
-
-  @override
-  String get memoryRegenerate => 'Enlace nuevo';
-
-  @override
-  String get memoryRegenerateHint => 'El enlace anterior dejará de funcionar.';
-
-  @override
-  String get memoryRevoke => 'Retirar el enlace';
-
-  @override
-  String get memoryRevokeConfirm =>
-      '¿Retirar el enlace? Quien lo recibió ya no verá la página.';
-
-  @override
-  String get memoryRevoked => 'Enlace retirado.';
-
-  @override
-  String get memoryOffline =>
-      'Para gestionar la página recuerdo hace falta conexión.';
-
-  @override
-  String get memoryLoadFailed => 'No se ha podido cargar la página recuerdo.';
+  String get linkRevoked => 'Enlace retirado.';
 
   @override
   String reminderDayTitle(int minutes) {
@@ -3467,13 +3309,6 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get memoryDiary => 'Diario y votos';
-
-  @override
-  String get memoryDiaryHint =>
-      '“Estuvimos aquí”, media de votos, frases con el nombre de pila y diario de los días';
 
   @override
   String notifDiaryAdded(String actor, int count) {

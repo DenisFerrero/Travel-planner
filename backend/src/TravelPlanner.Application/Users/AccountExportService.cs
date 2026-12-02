@@ -5,11 +5,9 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Common;
 using TravelPlanner.Application.Exports;
-using TravelPlanner.Application.Photos;
 using TravelPlanner.Application.Places;
 using TravelPlanner.Application.Trips;
 
@@ -21,7 +19,7 @@ public record AccountArchive(Guid UserId, string FileName);
 /// <summary>
 /// "Esporta i miei dati": un archivio ZIP con i dati della persona in JSON leggibile (profilo, luoghi e raccolte, liste
 /// modello, notifiche, i viaggi a cui partecipa con giornate, tappe, spese, liste, diario) e i file che ha caricato lei:
-/// scontrini e documenti nelle cartelle del viaggio, e le foto originali da Immich con il loro file XMP.
+/// scontrini e documenti nelle cartelle del viaggio. Le foto no: restano negli album di Immich, da scaricare da lì.
 /// L'archivio si scrive mentre si scarica (niente file temporanei sul server) da un link firmato che scade presto.
 /// </summary>
 public class AccountExportService(
@@ -32,15 +30,10 @@ public class AccountExportService(
     PlaceService places,
     CollectionService collections,
     ChecklistTemplateService templates,
-    PhotoService photos,
     IFileStorage storage,
-    TimeProvider clock,
-    ILogger<AccountExportService> logger)
+    TimeProvider clock)
 {
     public static readonly TimeSpan LinkLifetime = TimeSpan.FromMinutes(30);
-
-    /// <summary>Cartella delle foto dentro quella del viaggio (accanto a Receipt e Documents).</summary>
-    public const string PhotosFolder = "Album";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -89,15 +82,12 @@ public class AccountExportService(
             await JsonSerializer.SerializeAsync(stream, value, Json, ct);
         }
 
-        // Restituisce il nome usato (con "(2)" se ce n'era già uno uguale).
-        async Task<string> WriteFile(string name, Stream content)
+        async Task WriteFile(string name, Stream content)
         {
-            name = Unique(names, name);
-            // Foto e PDF sono già compressi: si salvano così come sono.
-            var entry = zip.CreateEntry(name, CompressionLevel.NoCompression);
+            // Immagini e PDF sono già compressi: si salvano così come sono.
+            var entry = zip.CreateEntry(Unique(names, name), CompressionLevel.NoCompression);
             await using var stream = await entry.OpenAsync(ct);
             await content.CopyToAsync(stream, ct);
-            return name;
         }
 
         await WriteJson("account.json", new
@@ -121,13 +111,11 @@ public class AccountExportService(
             .ToListAsync(ct));
 
         var memberships = await db.TripMembers.AsNoTracking().Where(m => m.UserId == userId).ToListAsync(ct);
-        var folders = new Dictionary<Guid, string>();
         foreach (var membership in memberships)
         {
             if (await trips.LoadAsync(membership.TripId, ct) is not { } trip)
                 continue;
             var folder = TripFolders.FolderName(trip);
-            folders[trip.Id] = folder;
             await WriteJson($"{folder}/trip.json", await dtos.BuildAsync(trip, membership.Role, callProviders: false, ct));
             foreach (var attachment in trip.Attachments.Where(a => a.UploadedByUserId == userId).OrderBy(a => a.CreatedAt))
             {
@@ -140,34 +128,9 @@ public class AccountExportService(
             }
         }
 
-        var photosNote = "";
-        try
-        {
-            foreach (var photo in await photos.UploadedByAsync(userId, ct) ?? [])
-            {
-                var name = $"{folders.GetValueOrDefault(photo.TripId, photo.TripId.ToString())}/{PhotosFolder}/{TripFolders.SafeFileName(photo.FileName)}";
-                var file = await photos.OpenOriginalAsync(photo.AssetId, ct);
-                if (file is null)
-                {
-                    missing.Add(name);
-                    continue;
-                }
-                await using (file.Content)
-                    name = await WriteFile(name, file.Content);
-                var xmp = zip.CreateEntry(name + ".xmp", CompressionLevel.Optimal);
-                await using var stream = await xmp.OpenAsync(ct);
-                await stream.WriteAsync(Encoding.UTF8.GetBytes(photo.Xmp), ct);
-            }
-        }
-        catch (PhotoLibraryUnavailableException e)
-        {
-            logger.LogWarning(e, "Foto non incluse nell'esportazione dell'account {UserId}", userId);
-            photosNote = texts.PhotosUnavailable;
-        }
-
         var readme = zip.CreateEntry(Unique(names, texts.ReadmeName), CompressionLevel.Optimal);
         await using (var stream = await readme.OpenAsync(ct))
-            await stream.WriteAsync(Encoding.UTF8.GetBytes(texts.Readme(user.DisplayName, clock.GetUtcNow(), photosNote, missing)), ct);
+            await stream.WriteAsync(Encoding.UTF8.GetBytes(texts.Readme(user.DisplayName, clock.GetUtcNow(), missing)), ct);
     }
 
     /// <summary>Due file con lo stesso nome nella stessa cartella: "foto (2).jpg".</summary>
@@ -186,7 +149,7 @@ public class AccountExportService(
 }
 
 /// <summary>Testi dell'archivio (il file di istruzioni), nella lingua dell'account.</summary>
-internal sealed record ArchiveTexts(string ReadmeName, string Intro, string Contents, string MissingTitle, string PhotosUnavailable)
+internal sealed record ArchiveTexts(string ReadmeName, string Intro, string Contents, string MissingTitle)
 {
     private static readonly Dictionary<string, ArchiveTexts> Languages = new()
     {
@@ -201,12 +164,12 @@ internal sealed record ArchiveTexts(string ReadmeName, string Intro, string Cont
               trip.json                giornate, tappe, pernottamenti, spostamenti, spese, liste, proposte, diario
               Receipt/                 scontrini che hai caricato
               Documents/               altri documenti che hai caricato
-              Album/                   foto che hai caricato (originali), ognuna con il suo file .xmp
 
             I saldi si ricavano dalle spese in trip.json. Importi nella valuta indicata, date e ore nel formato ISO 8601.
+            Le foto non ci sono: restano negli album di Immich (uno per viaggio, con lo stesso nome della cartella) e si
+            scaricano da lì.
             """,
-            "File non trovati:",
-            "Le foto non ci sono: il servizio delle foto (Immich) non rispondeva. Riprova più tardi."),
+            "File non trovati:"),
         ["en"] = new("README.txt",
             "Data of {0} in Travel Planner, exported on {1:yyyy-MM-dd HH:mm} (UTC).",
             """
@@ -218,12 +181,12 @@ internal sealed record ArchiveTexts(string ReadmeName, string Intro, string Cont
               trip.json                days, stops, stays, transfers, expenses, lists, proposals, diary
               Receipt/                 receipts you uploaded
               Documents/               other documents you uploaded
-              Album/                   photos you uploaded (originals), each with its .xmp file
 
             Balances can be worked out from the expenses in trip.json. Amounts in the stated currency, dates and times in ISO 8601.
+            Photos are not included: they stay in the Immich albums (one per trip, with the same name as the folder) and
+            can be downloaded from there.
             """,
-            "Files not found:",
-            "Photos are missing: the photo service (Immich) did not respond. Try again later."),
+            "Files not found:"),
         ["es"] = new("LEEME.txt",
             "Datos de {0} en Travel Planner, exportados el {1:yyyy-MM-dd HH:mm} (UTC).",
             """
@@ -235,24 +198,22 @@ internal sealed record ArchiveTexts(string ReadmeName, string Intro, string Cont
               trip.json                días, paradas, alojamientos, traslados, gastos, listas, propuestas, diario
               Receipt/                 tickets que subiste
               Documents/               otros documentos que subiste
-              Album/                   fotos que subiste (originales), cada una con su archivo .xmp
 
             Los saldos se obtienen de los gastos de trip.json. Importes en la moneda indicada, fechas y horas en ISO 8601.
+            Las fotos no están: se quedan en los álbumes de Immich (uno por viaje, con el mismo nombre que la carpeta) y
+            se descargan desde allí.
             """,
-            "Archivos no encontrados:",
-            "Faltan las fotos: el servicio de fotos (Immich) no respondía. Inténtalo más tarde."),
+            "Archivos no encontrados:"),
     };
 
     public static ArchiveTexts For(string language) => Languages.GetValueOrDefault(language) ?? Languages["it"];
 
-    public string Readme(string name, DateTimeOffset at, string photosNote, IReadOnlyList<string> missing)
+    public string Readme(string name, DateTimeOffset at, IReadOnlyList<string> missing)
     {
         var text = new StringBuilder()
             .AppendLine(string.Format(System.Globalization.CultureInfo.InvariantCulture, Intro, name, at.UtcDateTime))
             .AppendLine()
             .Append(Contents.ReplaceLineEndings("\r\n"));
-        if (photosNote.Length > 0)
-            text.AppendLine().AppendLine(photosNote);
         if (missing.Count > 0)
         {
             text.AppendLine().AppendLine(MissingTitle);

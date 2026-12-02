@@ -25,7 +25,6 @@ public record TripDto(
     DateOnly EndDate,
     string TimeZone,
     string Currency,
-    string? ExpensesUrl,
     TripRole Role,
     long Version,
     List<TripMemberDto> Members,
@@ -201,7 +200,6 @@ public record OpeningDto(string Status, string? Hours, int? OpensAt, int? Closes
 public record TripInput(string? Name, string? Description, DateOnly? StartDate, DateOnly? EndDate, string? TimeZone, string? Currency);
 
 /// <summary>Link al gestore di spese esterno; null o vuoto lo toglie.</summary>
-public record ExpensesLinkInput(string? Url);
 
 /// <summary>Galleria delle foto per persona (true) o per giornata.</summary>
 public record PhotoGroupingInput(bool ByPerson);

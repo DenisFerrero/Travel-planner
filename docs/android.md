@@ -36,14 +36,11 @@ sceglie e legge la posizione una volta ([geolocator](https://pub.dev/packages/ge
 Negato il permesso, si cerca comunque intorno a tappe e pernottamenti. `ACCESS_MEDIA_LOCATION` serve invece a leggere il GPS delle
 foto (vedi [Foto con Immich](foto.md)).
 
-## Lettura degli scontrini
+## Build di rilascio
 
-Scanner di documenti e riconoscimento del testo (Google ML Kit) sono quelli di Google Play services: l'app
-cresce di meno di 1 MB e il modello del testo lo scarica il sistema all'installazione. La configurazione è in
-`app/android/app/build.gradle.kts` (il plugin includerebbe il riconoscimento nell'app, circa 11 MB per
-architettura) e in `AndroidManifest.xml`. Sempre in `build.gradle.kts` è spento il controllo lint delle build di
-rilascio, che si blocca su un errore interno analizzando `image_picker`; `proguard-rules.pro` dice a R8 di non
-cercare i modelli per gli altri alfabeti, che non si usano.
+Gli scontrini si fotografano con la fotocamera ([image_picker](https://pub.dev/packages/image_picker)), senza
+leggerne il testo né usare Google Play services. In `app/android/app/build.gradle.kts` è spento il controllo lint
+delle build di rilascio, che si blocca su un errore interno analizzando `image_picker`.
 
 Con `flutter build apk --release --split-per-abi` si ottiene un APK per architettura (circa 22 MB per arm64,
 quello dei telefoni recenti) invece di uno unico per tutte.

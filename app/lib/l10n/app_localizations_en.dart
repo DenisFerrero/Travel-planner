@@ -1798,48 +1798,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expenseFab => 'Expense';
 
   @override
-  String get linkOpenFailed => 'Couldn\'t open the link.';
-
-  @override
-  String get linkUnlinked => 'Link removed from the trip.';
-
-  @override
-  String get linkTricount => 'Link the group\'s tricount';
-
-  @override
-  String linkOpenIn(String name) {
-    return 'Open in $name';
-  }
-
-  @override
-  String get linkManage => 'Manage link';
-
-  @override
-  String get linkChange => 'Change link';
-
-  @override
-  String get linkUnlink => 'Unlink';
-
-  @override
-  String linkGroupSplits(String name) {
-    return 'The group splits expenses on $name';
-  }
-
-  @override
-  String get linkGroupSplitsHint =>
-      'You can record them here to see them alongside the itinerary.';
-
-  @override
-  String get linkInvalid => 'Paste the full link, starting with https://';
-
-  @override
-  String get linkTricountHelp =>
-      'In Tricount, open the trip\'s tricount, choose to invite someone and copy the link. Everyone on the trip will find it here, in the Expenses tab.';
-
-  @override
-  String get linkTricountField => 'Tricount link';
-
-  @override
   String get budgetTotal => 'Total spent';
 
   @override
@@ -2137,40 +2095,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coverageHide => 'Hide';
 
   @override
-  String get receiptScan => 'From receipt';
+  String get receiptTake => 'From receipt';
 
   @override
-  String get receiptScanFab => 'Receipt';
+  String get receiptTakeFab => 'Receipt';
 
   @override
-  String get receiptScanFailed =>
-      'The receipt couldn\'t be read: enter the expense by hand.';
+  String get receiptTakeFailed =>
+      'The photo couldn\'t be taken: enter the expense by hand.';
 
   @override
   String get receiptPhoto => 'Receipt photo';
 
   @override
-  String get receiptFound =>
-      'Details read from the receipt: check them before saving.';
-
-  @override
-  String get receiptNoTotal =>
-      'No total found on the receipt: enter it by hand.';
-
-  @override
   String get receiptAttach => 'Attach the photo to the expense';
-
-  @override
-  String get receiptCopyText => 'Copy the recognized text';
-
-  @override
-  String get receiptCopied => 'Recognized text copied';
-
-  @override
-  String get receiptRead => 'Read from the receipt';
-
-  @override
-  String get receiptCheck => 'Read from the receipt, please check';
 
   @override
   String receiptUploadLabel(String name) {
@@ -2401,9 +2339,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String notifChecklistAssigned(String actor, String subject) {
     return '$actor put you in charge of “$subject”';
   }
-
-  @override
-  String get linkConnect => 'Link';
 
   @override
   String get budgetPlanTitle => 'Planned budget';
@@ -2729,116 +2664,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get tripMenuMemory => 'Memory page';
+  String get linkCopy => 'Copy link';
 
   @override
-  String get memoryTitle => 'Memory page';
+  String get linkShare => 'Share';
 
   @override
-  String get memoryIntro =>
-      'A read-only web page with the trip plan, to send to people who don’t use the app. It opens only with the link, which expires and can be revoked.';
+  String get linkCopied => 'Link copied.';
 
   @override
-  String get memoryLasts => 'The link lasts';
+  String get linkRegenerate => 'New link';
 
   @override
-  String memoryDays(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '$days days',
-      one: '1 day',
-    );
-    return '$_temp0';
-  }
+  String get linkRegenerateHint => 'The previous link will stop working.';
 
   @override
-  String get memoryYear => '1 year';
+  String get linkRevoke => 'Revoke link';
 
   @override
-  String get memoryLanguage => 'Page language';
-
-  @override
-  String get memoryInclude => 'What to show besides the plan';
-
-  @override
-  String get memoryMap => 'Map';
-
-  @override
-  String get memoryPhotos => 'Photos';
-
-  @override
-  String get memoryExpenses => 'Total spent';
-
-  @override
-  String get memoryExpensesHint => 'By category; never who owes whom';
-
-  @override
-  String get memoryParticipants => 'Participants’ names';
-
-  @override
-  String get memoryParticipantsHint => 'First name only, no email';
-
-  @override
-  String get memoryNotes => 'Notes';
-
-  @override
-  String get memoryNotesHint => 'Stop notes and trip description';
-
-  @override
-  String get memoryPrivacy =>
-      'Lodgings, documents, receipts and emails never appear.';
-
-  @override
-  String get memoryCreate => 'Create link';
-
-  @override
-  String get memorySave => 'Save changes';
-
-  @override
-  String memoryExpires(String date) {
-    return 'Expires $date';
-  }
-
-  @override
-  String get memoryRenew => 'Renew expiry';
-
-  @override
-  String get memoryKeepExpiry => 'Unchanged';
-
-  @override
-  String get memoryCopy => 'Copy link';
-
-  @override
-  String get memoryShare => 'Share';
-
-  @override
-  String get memoryCopied => 'Link copied.';
-
-  @override
-  String get memoryOpen => 'Open';
-
-  @override
-  String get memoryRegenerate => 'New link';
-
-  @override
-  String get memoryRegenerateHint => 'The previous link will stop working.';
-
-  @override
-  String get memoryRevoke => 'Revoke link';
-
-  @override
-  String get memoryRevokeConfirm =>
-      'Revoke the link? Whoever received it will no longer see the page.';
-
-  @override
-  String get memoryRevoked => 'Link revoked.';
-
-  @override
-  String get memoryOffline => 'Managing the memory page needs a connection.';
-
-  @override
-  String get memoryLoadFailed => 'Couldn’t load the memory page.';
+  String get linkRevoked => 'Link revoked.';
 
   @override
   String reminderDayTitle(int minutes) {
@@ -3462,13 +3306,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get memoryDiary => 'Diary and ratings';
-
-  @override
-  String get memoryDiaryHint =>
-      '“We were here”, average ratings, comments with first names and the daily diary';
 
   @override
   String notifDiaryAdded(String actor, int count) {

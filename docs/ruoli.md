@@ -42,10 +42,10 @@ altro.
 | Spuntare le proprie voci "per ognuno" e quelle di cui ci si occupa | ✓ | ✓ | ✓ |
 | Modificare programma, giornate, tappe, alloggi e spostamenti; ottimizzare; scambiare giornate | | ✓ | ✓ |
 | Segnare "ci siamo stati", indicare il ritardo del gruppo | | ✓ | ✓ |
-| Spese, budget, link a Tricount, documenti e scontrini | | ✓ | ✓ |
+| Spese, budget, documenti e scontrini | | ✓ | ✓ |
 | Liste da fare e bagagli: aggiungere, modificare, riordinare, usare una lista modello | | ✓ | ✓ |
 | Proposte degli altri: modificarle, chiuderle, aggiungere l'opzione scelta come tappa | | ✓ | ✓ |
-| Pagina ricordo, divisione delle foto per persona, copiare una giornata in questo viaggio | | ✓ | ✓ |
+| Divisione delle foto per persona, copiare una giornata in questo viaggio | | ✓ | ✓ |
 | Aggiungere o togliere partecipanti e cambiarne il ruolo | | | ✓ |
 | Eliminare il viaggio | | | ✓ |
 
