@@ -44,6 +44,7 @@ Entrambe le immagini sono pubblicate dalla [pipeline](ci-cd.md) su `ghcr.io/deni
 | Traefik, Authelia, lldap | avviati da questo compose (profilo `standalone`), dati in `infra/edge/data/prod` | quelli di homelab-edge, sulla sua rete `edge` |
 | Preparazione dell'accesso | `infra/scripts/authelia-setup.sh` | `kit/setup.sh` di homelab-edge, che include `infra/edge/service.toml` |
 | Backup dell'accesso | backup del kit in `infra/edge/backups` | quello di homelab-edge |
+| Copia dei backup fuori dal server | a mano (vedi [Backup](backup.md)) | quella di homelab-edge (restic, cifrata): copia `infra/backups` (campo `backup` di `infra/edge/service.toml`) |
 | Database | Postgres/PostGIS di questo compose (profilo `standalone`) | database `travelplanner` del PostgreSQL condiviso di homelab-edge: `DATABASE_EXTERNAL=true` ([Database](#database)) |
 | Avvisi se il servizio non risponde | nessuno | monitoraggio di homelab-edge: controlla `/health` (campo `health` di `infra/edge/service.toml`) e i container del progetto (backup non riuscito o più vecchio di 26 ore: healthcheck del servizio `backup`) e scrive ai membri di `travel-planner-admin` |
 

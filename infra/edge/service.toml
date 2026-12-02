@@ -18,3 +18,6 @@ health = ["http://travelplanner-caddy-1/health"]
 # Avvisa anche per i container del progetto non sani (backup notturno non riuscito o più vecchio di 26 ore) o in
 # riavvio continuo.
 compose_project = "travelplanner"
+# Copia fuori dal server di homelab-edge (offsite): dump e allegati del backup notturno, BACKUP_DIR predefinito
+# (infra/backups). Se BACKUP_DIR nel .env.production è diverso, cambiare anche qui.
+backup = ["../backups"]
