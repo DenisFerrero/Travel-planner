@@ -1,0 +1,120 @@
+name: android
+
+# APK Android firmato per ogni versione, allegato alla release di GitHub: da lì lo installa e lo aggiorna Obtainium
+# (docs/obtainium.md). Parte con il tag vX.Y.Z (lo stesso che pubblica le immagini, images.yml): test dell'app, build
+# dell'APK con la chiave di rilascio, release creata se non c'è (o APK aggiunto a quella già creata dalla pagina
+# Releases). Avvio manuale per ricostruire l'APK di un tag già pubblicato.
+#
+# Impostazioni del repository (Settings → Secrets and variables → Actions):
+#   segreti    ANDROID_KEYSTORE_BASE64    chiave di rilascio (.jks) in base64, sempre la stessa: Android e Obtainium
+#                                         aggiornano l'app solo se il certificato non cambia
+#              ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+#   variabile  API_BASE_URL               indirizzo dell'API scritto nell'app (es. https://viaggi.example.com)
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag già pubblicato (es. v1.2.0)
+        required: true
+
+concurrency:
+  group: android-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/app.yml
+
+  apk:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      # v1.2.3 → versione 1.2.3, versionCode 10203: cresce sempre con la versione, come vuole Android per gli
+      # aggiornamenti. Solo versioni stabili: Obtainium di base ignora le pre-release.
+      - id: version
+        run: |
+          VERSION="${TAG#v}"
+          if ! echo "$VERSION" | grep -Eq '^[0-9]{1,3}\.[0-9]{1,2}\.[0-9]{1,2}$'; then
+            echo "::error::Il tag $TAG non è vMAGGIORE.MINORE.PATCH"
+            exit 1
+          fi
+          IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "code=$((MAJOR * 10000 + MINOR * 100 + PATCH))" >> "$GITHUB_OUTPUT"
+
+      # Gradle 9 e Android Gradle Plugin 9: il JDK 21 dell'immagine del runner.
+      - run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+
+      # Senza la chiave di rilascio Gradle firmerebbe con quella di debug: un APK che i successivi non possono
+      # aggiornare. Meglio fermarsi.
+      - name: Chiave di rilascio
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Mancano i segreti della chiave di rilascio (docs/obtainium.md)"
+            exit 1
+          fi
+          if [ -z "$API_BASE_URL" ]; then
+            echo "::error::Manca la variabile API_BASE_URL del repository (docs/obtainium.md)"
+            exit 1
+          fi
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/release.jks" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/key.properties
+
+      - run: flutter pub get
+
+      # Un solo APK per tutte le architetture: Obtainium non deve scegliere tra più file.
+      - name: Build
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          CODE: ${{ steps.version.outputs.code }}
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+        run: |
+          flutter build apk --release --build-name "$VERSION" --build-number "$CODE" \
+            --dart-define "API_BASE_URL=$API_BASE_URL"
+          cp build/app/outputs/flutter-apk/app-release.apk "travel-planner-$VERSION.apk"
+          # Firmato con la chiave di rilascio, non con quella di debug
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/apksigner" verify --print-certs \
+            "travel-planner-$VERSION.apk" | tee "$RUNNER_TEMP/certs.txt"
+          if grep -q "CN=Android Debug" "$RUNNER_TEMP/certs.txt"; then
+            echo "::error::APK firmato con la chiave di debug"
+            exit 1
+          fi
+          rm -f android/key.properties "$RUNNER_TEMP/release.jks"
+
+      # La release la vede Obtainium: deve essere pubblicata (non bozza, non pre-release) e avere l'APK.
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$TAG" "travel-planner-$VERSION.apk" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" "travel-planner-$VERSION.apk" --repo "$GITHUB_REPOSITORY" \
+              --title "Travel Planner $VERSION" --generate-notes --verify-tag
+          fi
