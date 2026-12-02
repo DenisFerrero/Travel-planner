@@ -99,7 +99,7 @@ completa: `docs/produzione.md` e `docs/accesso.md`.
 ### Aggiornamenti
 
 Il Watchtower di homelab-edge aggiorna solo i servizi con l'etichetta `com.centurylinklabs.watchtower.enable` (app
-web e API), seguendo il tag `IMAGE_TAG` di `.env.production`: `latest` (ogni push su `main`), `1` o `1.2` (rilasci
+web e API), seguendo il tag `IMAGE_TAG` di `.env.production`: `latest` (ultimo rilascio), `1` o `1.2` (rilasci
 semver), oppure un tag fisso per non aggiornare. Per un aggiornamento immediato: `infra/scripts/deploy.sh`.
 
 ### Controlli e log

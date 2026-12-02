@@ -158,8 +158,8 @@ tolti).
 
 ## 14. Aggiornamenti automatici
 
-- [ ] **C-120 Watchtower.** Con `IMAGE_TAG=latest`, pubblicare una modifica su `main` (la pipeline `images` deve
-  passare) e attendere le 4:00 (o, per non aspettare, impostare `UPDATES_SCHEDULE` di homelab-edge a pochi minuti
+- [ ] **C-120 Watchtower.** Con `IMAGE_TAG=latest`, pubblicare un rilascio (tag `v*`: la pipeline `images` deve
+  passare; un push su `main` da solo non deve cambiare le immagini) e attendere le 4:00 (o, per non aspettare, impostare `UPDATES_SCHEDULE` di homelab-edge a pochi minuti
   dopo e riavviare il suo `watchtower`).
   Atteso: API e web aggiornati, database intatto, immagini vecchie eliminate.
 - [ ] **C-121 Versione fissa.** `IMAGE_TAG=1.0.0` dopo un tag `v1.0.0`. Atteso: Watchtower non aggiorna più.
