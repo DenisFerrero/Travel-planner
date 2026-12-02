@@ -44,10 +44,63 @@ Entrambe le immagini sono pubblicate dalla [pipeline](ci-cd.md) su `ghcr.io/deni
 | Traefik, Authelia, lldap | avviati da questo compose (profilo `standalone`), dati in `infra/edge/data/prod` | quelli di homelab-edge, sulla sua rete `edge` |
 | Preparazione dell'accesso | `infra/scripts/authelia-setup.sh` | `kit/setup.sh` di homelab-edge, che include `infra/edge/service.toml` |
 | Backup dell'accesso | backup del kit in `infra/edge/backups` | quello di homelab-edge |
+| Database | Postgres/PostGIS di questo compose (profilo `standalone`) | database `travelplanner` del PostgreSQL condiviso di homelab-edge: `DATABASE_EXTERNAL=true` ([Database](#database)) |
+| Avvisi se il servizio non risponde | nessuno | monitoraggio di homelab-edge: controlla `/health` (campo `health` di `infra/edge/service.toml`) e i container del progetto (backup non riuscito o più vecchio di 26 ore: healthcheck del servizio `backup`) e scrive ai membri di `travel-planner-admin` |
 
 Le etichette di Traefik su Caddy sono le stesse nei due casi (router `travel-planner`, entrypoint `websecure`,
 certificato `letsencrypt`, middleware `security-headers@file`): si passa da una modalità all'altra cambiando solo
 `.env.production` e spostando i dati dell'accesso ([Accesso con Authelia](accesso.md#installazione)).
+
+## Database
+
+API e backup entrano sempre con un **account dedicato** (`POSTGRES_USER`, predefinito `travelplanner`): è
+proprietario del solo database di Travel Planner, non è superutente, non crea ruoli né database e nessun altro
+account del server può aprire quel database. Il superutente `postgres` non lo usa nessun servizio.
+
+- **Standalone**: al primo avvio con il volume vuoto l'immagine crea il superutente `postgres` con
+  `POSTGRES_ADMIN_PASSWORD` e lancia `infra/database/init.sh`, che crea l'account dedicato con `POSTGRES_PASSWORD`,
+  il database `POSTGRES_DB` di sua proprietà (chiuso agli altri account) e l'estensione PostGIS, che l'account da
+  solo non potrebbe creare. Le migrazioni dell'API la trovano già pronta.
+- **Dietro homelab-edge**: database e account li crea homelab-edge nel suo PostgreSQL condiviso (immagine
+  `timescaledb-ha`, PostgreSQL 17 con PostGIS), lo stesso di car-tracking, che ha il proprio database e il proprio
+  account. In homelab-edge: `databases.toml` dichiara `travelplanner` (estensione `postgis`), poi
+  `python3 database/database.py setup` e la password è in `database/data/secrets/db_travelplanner`. In
+  `.env.production`:
+  ```bash
+  POSTGRES_DB=travelplanner
+  POSTGRES_USER=travelplanner
+  POSTGRES_PASSWORD=<contenuto di database/data/secrets/db_travelplanner>
+  POSTGRES_HOST=homelab-db
+  DATABASE_EXTERNAL=true
+  DATABASE_NETWORK=homelab-db
+  ```
+  Con `COMPOSE_PROFILES` vuoto il Postgres di questo compose non parte; API e backup si collegano alla rete interna
+  `homelab-db`.
+
+### Passare all'account dedicato
+
+Le installazioni fatte prima usano come account dell'API il superutente creato dall'immagine (`POSTGRES_USER`):
+non si può togliergli il ruolo di superutente, quindi si passa con un backup e un ripristino.
+
+1. Backup del database (e degli allegati): `docker compose -f infra/docker-compose.yml --env-file
+   infra/.env.production run --rm backup now`, che scrive `db-<data>.dump` in `BACKUP_DIR`.
+2. Aggiornare il repository e `.env.production` (nuove variabili `POSTGRES_ADMIN_PASSWORD`, `POSTGRES_HOST`,
+   `DATABASE_EXTERNAL`, `DATABASE_NETWORK` da `infra/.env.production.example`).
+3. Database nuovo:
+    - **standalone**: fermare tutto (`docker compose ... down`), copiare da parte il vecchio volume e svuotarlo;
+      `docker compose ... up -d postgres` lo prepara da capo con `init.sh`:
+      ```bash
+      docker run --rm -v travelplanner_postgres-data:/da -v travelplanner_postgres-data-prima:/a alpine cp -a /da/. /a/
+      docker volume rm travelplanner_postgres-data
+      ```
+    - **dietro homelab-edge**: `python3 database/database.py setup` in homelab-edge e le variabili sopra.
+4. Ripristino nel database nuovo, con l'account dedicato: `infra/scripts/restore.sh <db-data.dump>` (gli allegati
+   restano nel loro volume: l'archivio non serve). Alla fine lo script non trova l'API da riavviare: la avvia il
+   passo successivo.
+5. `infra/scripts/deploy.sh`.
+
+Il vecchio volume si cancella quando tutto funziona. Il dump si può caricare anche in un PostgreSQL con un'altra
+versione di PostGIS (3.5 in standalone, quella di `timescaledb-ha` in homelab-edge).
 
 ## Requisiti
 
@@ -70,7 +123,8 @@ certificato `letsencrypt`, middleware `security-headers@file`): si passa da una 
    cp infra/.env.production.example infra/.env.production
    openssl rand -base64 48   # una volta per JWT_SIGNING_KEY e una per HASH_PEPPER
    ```
-   Nel file: dominio, [modalità](#modalita), email per Let's Encrypt, password del database, i due segreti, il
+   Nel file: dominio, [modalità](#modalita), email per Let's Encrypt, password del database (account dedicato e,
+   in standalone, superutente: `openssl rand -hex 32`; dietro homelab-edge vedi [Database](#database)), i due segreti, il
    server SMTP e il primo amministratore (`FIRST_ADMIN_*`). L'API non parte se manca qualcosa o se sono rimasti i
    segreti di sviluppo: il motivo è nei log.
 3. Preparare l'accesso ([Accesso con Authelia](accesso.md#installazione)). In standalone: segreti e configurazione
@@ -94,6 +148,10 @@ Watchtower (il fork mantenuto [nicholas-fedor/watchtower](https://github.com/nic
 l'originale è archiviato e non funziona con Docker 29) controlla il registro ogni giorno alle 4:00, dopo il
 backup delle 3:00. Se trova una nuova immagine per app web o API la scarica, riavvia il servizio ed elimina
 quella vecchia. Il database non viene mai toccato: ha un'etichetta diversa.
+
+In standalone Watchtower è quello di questo compose (profilo `standalone`). Dietro homelab-edge resta spento e
+app web e API le aggiorna l'unico Watchtower di homelab-edge (stessa etichetta, orario `UPDATES_SCHEDULE` nel suo
+`.env`): due Watchtower aggiornerebbero gli stessi container due volte.
 
 Quale versione seguire si sceglie con `IMAGE_TAG` in `.env.production`:
 
@@ -176,7 +234,9 @@ indirizzi mostrati non ci sono mai credenziali, query o chiavi.
 | Variabile | A cosa serve |
 |---|---|
 | `DOMAIN`, `ACME_EMAIL` | dominio pubblico e contatto per Let's Encrypt |
-| `POSTGRES_*` | database |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | database e account dedicato di API e backup ([Database](#database)) |
+| `POSTGRES_ADMIN_PASSWORD` | solo standalone: superutente del database, usato solo al primo avvio |
+| `POSTGRES_HOST`, `DATABASE_EXTERNAL`, `DATABASE_NETWORK` | dietro homelab-edge: `homelab-db`, `true`, `homelab-db` (il suo PostgreSQL condiviso) |
 | `JWT_SIGNING_KEY`, `HASH_PEPPER` | segreti dell'API (almeno 32 caratteri, diversi) |
 | `TRAVEL_PLANNER_HOST` | indirizzo di Travel Planner per la dichiarazione del servizio in Authelia (`${DOMAIN}`) |
 | `COMPOSE_PROFILES`, `EDGE_EXTERNAL` | [modalità](#modalita): `standalone` e `false`, oppure vuoto e `true` dietro homelab-edge |
