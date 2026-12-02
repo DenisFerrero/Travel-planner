@@ -73,7 +73,7 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 | `backend/tests/TravelPlanner.Tests` | integration test con Postgres/PostGIS in Testcontainers |
 | `infra/` | compose di produzione (dietro homelab-edge) e sviluppo (Postgres proprio), Caddyfile (Caddy interno), `edge/service.toml` (dichiarazione per homelab-edge), `regions/*.env`, `photon/`, `scripts/` (deploy, restore, auth-dev, immich-dev, build-region, build-basemap, build-geocoding; `lib/env.sh` legge il `.env` come docker compose, mai `source`) |
 | `docs/` | sito Zensical (`mkdocs.yml`); `docs/prepare.py` copia golden e font prima della build |
-| `.github/workflows/` | `app`, `backend` (rami), `images` (main e tag → GHCR), `android` (tag → APK firmato nella release, per Obtainium), `docs` (Pages) |
+| `.github/workflows/` | `app`, `backend` (rami), `images` (solo tag `v*` → GHCR, anche Photon), `android` (tag → APK firmato nella release, per Obtainium), `docs` (Pages) |
 
 Scelte da rispettare:
 - Accesso **solo con Authelia** (OpenID Connect, codice + PKCE), utenti e gruppi in **lldap**, nessun accesso di

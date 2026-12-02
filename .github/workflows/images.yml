@@ -1,12 +1,12 @@
 name: images
 
-# Test completi, poi immagini di API e app web su GitHub Container Registry (amd64 e arm64).
-#   push su main  → tag "latest" e "sha-<commit>"
-#   tag vX.Y.Z    → tag "X.Y.Z", "X.Y", "X" (e "sha-<commit>")
+# Solo per i rilasci: test completi, poi immagini di API e app web su GitHub Container Registry (amd64 e arm64).
+#   tag vX.Y.Z → tag "X.Y.Z", "X.Y", "X", "latest" (non per le pre-release, es. v1.2.0-rc.1) e "sha-<commit>"
+# Un push su main non pubblica nulla: i test li fanno backend.yml e app.yml.
 # In produzione Watchtower scarica la nuova immagine del tag scelto (IMAGE_TAG) e riavvia il servizio.
+# Avvio manuale: scegliere il tag (non un ramo) in "Use workflow from".
 on:
   push:
-    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -57,8 +57,8 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ steps.owner.outputs.name }}/${{ matrix.image }}
+          # "latest" lo aggiunge type=semver (flavor latest=auto): l'ultimo rilascio, mai una pre-release.
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
