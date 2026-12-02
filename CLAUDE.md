@@ -10,7 +10,7 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 
 ## Stato
 
-- Milestone M0–M44 completate e unite in `main`. Ultime, 2026-11-30: M14 esportazione, M15 notifiche, M16 saldi,
+- Milestone M0–M47 completate e unite in `main`. Ultime, 2026-11-30: M14 esportazione, M15 notifiche, M16 saldi,
   M17 meteo, M18 copia di viaggi e giornate, M19 foto con Immich, M20 spese divise per quote o importi, M21
   spagnolo, M22 foto complete, M23 liste da fare e bagagli, M24 budget previsto, M25 proposte e voti, M26 pagina
   ricordo condivisibile, M27 notifiche Android. 2026-12-01: M28 modalità In viaggio (scheda Oggi, Naviga, ritardo
@@ -50,13 +50,13 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   account dedicato non superutente (`infra/database/init.sh` o PostgreSQL condiviso di homelab-edge), kit
   homelab-edge 1.2.0 (proxy dell'API di Docker, monitoraggio), APK firmato nelle release (`android.yml`). Collaudi
   C-450..C-456.
-- M45 "Solo homelab-edge" (ramo `feature/m45-solo-homelab-edge`): niente più kit copiato in `infra/edge` né
+- M45 "Solo homelab-edge" (unita in `main` il 2026-12-02): niente più kit copiato in `infra/edge` né
   modalità standalone; ingresso, accesso, database e Watchtower sono sempre di homelab-edge (2.0), anche in sviluppo
   (`auth-dev.sh` lancia `../homelab-edge/kit/dev.sh`). Resta solo `infra/edge/service.toml`. Collaudi §47.
-- M46 "Alleggerimento" (ramo `feature/m46-alleggerimento`): tolti il link a Tricount, la pagina ricordo (`/r/...`,
+- M46 "Alleggerimento" (unita in `main` il 2026-12-02): tolti il link a Tricount, la pagina ricordo (`/r/...`,
   migrazione `DropMemoriesAndExpensesLink`), la lettura degli scontrini con ML Kit (resta la foto con `image_picker`,
   allegata alla nuova spesa) e le foto da "Esporta i miei dati" (restano in Immich). Collaudi §48.
-- M47 "Notifiche subito durante il viaggio" (ramo `feature/m47-notifiche-in-viaggio`, dalla M46): scelta in Account,
+- M47 "Notifiche subito durante il viaggio" (unita in `main` il 2026-12-02): scelta in Account,
   servizio in primo piano (`flutter_foreground_task`, tipo `specialUse`) collegato all'hub dal giorno prima della
   partenza all'ultimo giorno, sessione propria `android-live`. Collaudi §49.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
