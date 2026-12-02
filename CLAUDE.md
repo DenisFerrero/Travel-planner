@@ -56,6 +56,9 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 - M46 "Alleggerimento" (ramo `feature/m46-alleggerimento`): tolti il link a Tricount, la pagina ricordo (`/r/...`,
   migrazione `DropMemoriesAndExpensesLink`), la lettura degli scontrini con ML Kit (resta la foto con `image_picker`,
   allegata alla nuova spesa) e le foto da "Esporta i miei dati" (restano in Immich). Collaudi §48.
+- M47 "Notifiche subito durante il viaggio" (ramo `feature/m47-notifiche-in-viaggio`, dalla M46): scelta in Account,
+  servizio in primo piano (`flutter_foreground_task`, tipo `specialUse`) collegato all'hub dal giorno prima della
+  partenza all'ultimo giorno, sessione propria `android-live`. Collaudi §49.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
@@ -111,7 +114,10 @@ Scelte da rispettare:
   importo e descrizione si scrivono a mano.
 - Spese **solo in Travel Planner** (niente collegamenti a Tricount o altri gestori); "Esporta i miei dati" **senza
   foto** (restano negli album di Immich).
-- Notifiche Android **locali + controllo periodico** (WorkManager, 15 min), **niente FCM** né servizi push esterni.
+- Notifiche Android **locali + controllo periodico** (WorkManager, 15 min), **niente FCM** né servizi push esterni
+  né app di notifiche separate (ntfy). Durante il viaggio, se scelto, un **servizio in primo piano** resta collegato
+  all'hub (`live_service.dart`): avviato dall'app o, con la batteria senza limitazioni, dal controllo periodico;
+  niente wake lock.
   Il controllo in background usa una sessione propria (`POST /api/auth/background`), mai il refresh token dell'app
   (la rotazione chiuderebbe tutte le sessioni); app e background condividono `device_notifications.json`.
 - Widget Android **senza logica nativa**: l'app (e il controllo in background, attivo finché c'è un widget) scrive

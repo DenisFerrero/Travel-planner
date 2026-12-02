@@ -14,6 +14,7 @@ import '../../trips/data/trips_repository.dart';
 import '../data/notifications_repository.dart';
 import 'device_notifier.dart';
 import 'device_state.dart';
+import 'live_service.dart';
 import 'local_notifications.dart';
 
 /// Nome del lavoro periodico registrato in WorkManager.
@@ -34,7 +35,13 @@ abstract interface class BackgroundSession {
 }
 
 class SecureBackgroundSession implements BackgroundSession {
-  static const _key = 'background_refresh_token';
+  SecureBackgroundSession() : _key = 'background_refresh_token';
+
+  /// Sessione del servizio in primo piano durante il viaggio: separata da quella del controllo periodico, perché i
+  /// due possono rinnovarla insieme e il server ruota il refresh token a ogni uso.
+  SecureBackgroundSession.live() : _key = 'live_refresh_token';
+
+  final String _key;
   final _storage = const FlutterSecureStorage();
 
   @override
@@ -58,12 +65,14 @@ void backgroundCheckDispatcher() {
   });
 }
 
-/// Un giro del controllo con l'app chiusa: notifiche nuove del gruppo e promemoria aggiornati.
+/// Un giro del controllo con l'app chiusa: notifiche nuove del gruppo, promemoria aggiornati e, durante il viaggio,
+/// il servizio in primo piano acceso.
 Future<void> runBackgroundCheck({
   DeviceNotificationsStore? store,
   BackgroundSession? session,
   LocalNotifications? notifications,
   HomeWidgetStore? widgetStore,
+  LiveService? live,
   DateTime Function() clock = DateTime.now,
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -95,8 +104,24 @@ Future<void> runBackgroundCheck({
   final local = notifications ?? FlutterLocalNotifications();
   await local.init();
   final notifier = DeviceNotifier(notifications: local, store: store, clock: clock);
-  if (state.groupEnabled) {
+  // Servizio in primo piano vivo: le notifiche del gruppo le mostra lui.
+  final liveFresh = state.liveAt != null && clock().difference(state.liveAt!) < liveWindow;
+  if (state.groupEnabled && !liveFresh) {
     await notifier.showNew((await NotificationsRepository(dio).list()).items);
+  }
+  if (state.liveWanted && !liveFresh) {
+    // Inizio del viaggio con l'app chiusa: il servizio si accende da qui (Android lo consente solo se l'app usa la
+    // batteria senza limitazioni).
+    try {
+      final until = liveUntilOf(await TripsRepository(dio).list(), clock());
+      final updated = (await store.load()).copyWith(liveUntil: () => until);
+      await store.save(updated);
+      final service = live ?? const ForegroundLiveService();
+      if (updated.liveNow(clock()) && !await service.running()) await service.start();
+    } catch (e) {
+      // Promemoria e widget vanno aggiornati comunque.
+      debugPrint('Servizio durante il viaggio non avviato: $e');
+    }
   }
   if (state.remindersEnabled) {
     await notifier.syncReminders(await loadUpcomingTrips(TripsRepository(dio), clock()), userId: userId);
