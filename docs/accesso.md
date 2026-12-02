@@ -6,12 +6,8 @@ quella di [Authelia](https://www.authelia.com), con **password e passkey**, gli 
 il pulsante **Accedi**.
 
 Traefik (l'ingresso HTTPS del server), Authelia e lldap sono quelli di **homelab-edge**, l'accesso comune ai servizi
-dello stesso server (Travel Planner, Immich, car-tracking). Travel Planner ne include il kit in `infra/edge` e può
-girare in due modi, con la stessa configurazione dei servizi ([Produzione](produzione.md#modalita)):
-
-- **standalone** (`COMPOSE_PROFILES=standalone`): il compose di Travel Planner avvia anche Traefik, Authelia e lldap;
-- **dietro homelab-edge** (`EDGE_EXTERNAL=true`): Traefik, Authelia e lldap sono quelli di homelab-edge, già avviati
-  sul server; Travel Planner si collega alla loro rete `edge`.
+dello stesso server (Travel Planner, Immich, car-tracking), anche in sviluppo. Travel Planner si collega alla sua rete
+`edge` e si dichiara con `infra/edge/service.toml` ([Produzione](produzione.md#homelab-edge)).
 
 | Servizio | Indirizzo | A cosa serve |
 |---|---|---|
@@ -62,8 +58,8 @@ Chiudere la pagina di accesso senza entrare non mostra errori.
 
 Gli account si creano nella pagina di lldap (`https://utenti.<dominio>`, aperta da **Gestisci utenti** nella pagina
 **Utenti** dell'app): prima chiede l'accesso di Authelia ed è riservata al gruppo `lldap_admin`
-(`USERS_ADMIN_GROUP`), poi chiede l'accesso proprio di lldap (utente `admin`, password in
-`infra/edge/data/prod/secrets/lldap_admin_password`; dietro homelab-edge nella sua cartella `kit/data/prod/secrets`).
+(`USERS_ADMIN_GROUP` di homelab-edge), poi chiede l'accesso proprio di lldap (il proprio utente, o `admin` con la
+password in `kit/data/prod/secrets/lldap_admin_password` di homelab-edge).
 
 - **Nuovo utente**: in lldap con email (obbligatoria: lega l'account a Travel Planner e a Immich) e nome, poi
   aggiunto al gruppo `travel-planner`. La password la sceglie la persona con **Reimposta la password?** sulla pagina
@@ -73,9 +69,9 @@ Gli account si creano nella pagina di lldap (`https://utenti.<dominio>`, aperta 
   essere aggiunta ai viaggi.
 - Il **ruolo** segue i gruppi a ogni accesso: aggiungere o togliere `travel-planner-admin` vale dal successivo.
   Cosa vedono amministratori e partecipanti dei viaggi: [Ruoli e visibilità](ruoli.md).
-- I gruppi li crea il setup dell'accesso dalla dichiarazione del servizio, `infra/edge/service.toml` (la stessa che
-  legge homelab-edge). Nomi diversi: `group`/`admin_group` lì e `OIDC_ACCESS_GROUP`/`OIDC_ADMIN_GROUP` in
-  `.env.production`, poi `infra/scripts/authelia-setup.sh` (o `kit/setup.sh` di homelab-edge) e `deploy.sh`.
+- I gruppi li crea `kit/setup.sh` di homelab-edge dalla dichiarazione del servizio, `infra/edge/service.toml`. Nomi
+  diversi: `group`/`admin_group` lì e `OIDC_ACCESS_GROUP`/`OIDC_ADMIN_GROUP` in `.env.production`, poi
+  `kit/setup.sh` in homelab-edge e `deploy.sh` qui.
 
 ### Togliere l'accesso a qualcuno
 
@@ -128,72 +124,41 @@ cambiano: al primo accesso gli account si ricollegano di nuovo per email.
 
 ## Installazione
 
-La parte da fare una volta, oltre a [Produzione](produzione.md).
+L'accesso si prepara in homelab-edge ([Produzione](produzione.md#prima-installazione)):
 
-### Standalone
+1. Nel `services.toml` di homelab-edge la dichiarazione di Travel Planner,
+   `"../Travel-planner/infra/edge/service.toml"`, è già tra gli `optional_include` (repository uno accanto
+   all'altro); nel suo `.env` c'è `TRAVEL_PLANNER_HOST`.
+2. `kit/setup.sh` di homelab-edge: client `travel-planner` in Authelia, segreto in
+   `kit/data/prod/secrets/oidc_client_travel_planner`, gruppi `travel-planner` e `travel-planner-admin` in lldap; il
+   primo amministratore di homelab-edge è in tutti i gruppi.
+3. In `.env.production` di Travel Planner gli stessi `AUTH_HOST`/`USERS_HOST` di homelab-edge; segreto e backup
+   dell'accesso li trova da sé nella cartella di homelab-edge (`HOMELAB_EDGE_DIR`, predefinita `../../homelab-edge`
+   rispetto a `infra/`).
+4. `infra/scripts/deploy.sh` (controlla reti e segreto).
 
-1. DNS: `auth.<dominio>` e `utenti.<dominio>` verso la VPS, come il dominio principale (Traefik ottiene da solo i
-   certificati). Altri nomi: `AUTH_HOST` e `USERS_HOST`.
-2. In `.env.production`: `COMPOSE_PROFILES=standalone`, server SMTP (`SMTP_*`, per le email di Authelia) e primo
-   amministratore (`FIRST_ADMIN_USER`, `FIRST_ADMIN_EMAIL`, `FIRST_ADMIN_NAME`; l'identificativo non può essere
-   `admin`, che è l'utente interno di lldap).
-3. `infra/scripts/authelia-setup.sh`: lancia `infra/edge/setup.sh` del kit, che genera in `infra/edge/data/prod` i
-   segreti (chiave per firmare i token, segreti dei client, chiave che cifra il database di Authelia, segreti di
-   lldap) e la configurazione, avvia lldap, crea i gruppi e il primo amministratore e chiede la sua password (vuota =
-   la sceglierà con "Reimposta la password?"), poi avvia Traefik, Authelia e il backup dell'accesso.
-4. `infra/scripts/deploy.sh`.
+SMTP, primo amministratore, base di lldap e politica di accesso (password e passkey) sono impostazioni di
+homelab-edge.
 
-Lo script si può rilanciare dopo aver cambiato dominio, SMTP o gruppi: segreti, utenti e passkey restano.
+### Dalle versioni precedenti
 
-Cosa c'è in `infra/edge/data/prod` (salvato ogni notte dal backup del kit, vedi [Backup](backup.md#accesso)):
-
-| Cartella | Contenuto |
-|---|---|
-| `authelia/` | `configuration.yml` generato (non modificarlo: si rigenera), database SQLite di Authelia (passkey, sessioni, consensi, identificativi degli utenti) |
-| `secrets/` | segreti e chiavi; `oidc_client_immich` va incollato nelle impostazioni OAuth di Immich |
-| `lldap/` | database di lldap: utenti, gruppi, password cifrate |
-| `lldap-secrets/` | copia dei segreti di lldap, rifatta a ogni setup |
-| `letsencrypt/` | certificati di Traefik |
-
-### Dietro homelab-edge
-
-1. In homelab-edge `services.toml` include la dichiarazione di Travel Planner,
-   `"../Travel-planner/infra/edge/service.toml"` (repository uno accanto all'altro), e nel suo `.env` c'è
-   `TRAVEL_PLANNER_HOST`; poi il suo `kit/setup.sh`.
-2. In `.env.production` di Travel Planner: `COMPOSE_PROFILES=` (vuoto), `EDGE_EXTERNAL=true`, gli stessi
-   `AUTH_HOST`/`USERS_HOST` di homelab-edge e i percorsi dei suoi file:
-   `OIDC_CLIENT_SECRET_FILE=../../homelab-edge/kit/data/prod/secrets/oidc_client_travel_planner` e
-   `ACCESS_BACKUP_DIR=../../homelab-edge/backups` (percorsi relativi a `infra/`).
-3. `infra/scripts/deploy.sh` (controlla che la rete `edge` esista).
-
-### Da una versione fino alla M42
-
-Fino alla M42 Authelia e lldap erano nel compose di Travel Planner, con i dati in `infra/data/authelia`, e Caddy
-riceveva l'HTTPS sulle porte 80 e 443. Gli utenti non si ricreano, si spostano i dati:
-
-- **Standalone**: dopo `git pull`, adeguare `.env.production` al nuovo esempio (`AUTH_DOMAIN`/`USERS_DOMAIN`
-  diventano `AUTH_HOST`/`USERS_HOST`; `COMPOSE_PROFILES=standalone`, `BASE_DOMAIN`, `TRAVEL_PLANNER_HOST`; lasciare
-  `LDAP_BASE_DN=dc=travelplanner,dc=local`, scritto nei dati di lldap), poi `infra/scripts/authelia-setup.sh`. La
-  prima volta lo script ferma Caddy, Authelia e lldap e copia segreti, database di lldap e database di Authelia in
-  `infra/edge/data/prod`: password, passkey, identificativi degli utenti e segreto di Immich restano. I dati di prima
-  restano in `infra/data/authelia`: cancellarli dopo aver verificato l'accesso. Poi `infra/scripts/deploy.sh`.
-- **Verso homelab-edge**: stessa copia dei dati nella cartella `kit/data/prod` di homelab-edge (sua guida
-  "Migrazione da Travel Planner"), poi i passi di [Dietro homelab-edge](#dietro-homelab-edge).
-
-Con il nuovo accesso servono password e passkey: al primo accesso dopo l'aggiornamento ognuno registra la sua
-passkey con il codice via email.
+Fino alla M42 Authelia e lldap erano nel compose di Travel Planner (dati in `infra/data/authelia`), dalla M43 alla
+M44 nel kit copiato in `infra/edge` (modalità standalone). Gli utenti non si ricreano, si spostano i dati in
+homelab-edge: [Passare a homelab-edge](produzione.md#passare-a-homelab-edge). Password, passkey e identificativi
+degli utenti restano; chi veniva dalla M42 registra la passkey al primo accesso, con il codice via email.
 
 ### Dettagli tecnici
 
 - Flusso **Authorization Code con PKCE** (S256), Travel Planner client confidenziale (`client_secret_basic`).
   State, nonce e verificatore PKCE stanno nel database dell'API (dello state solo l'hash) e valgono una volta.
-- Authelia fa entrare solo chi è nel gruppo del servizio (regola di accesso generata dal kit) e risponde agli altri
+- Authelia fa entrare solo chi è nel gruppo del servizio (regola di accesso generata da homelab-edge) e risponde agli altri
   con `access_denied`: l'API lo mostra come "account non abilitato". Il consenso è implicito, quindi non c'è un
   "Annulla" che arrivi così. L'API ricontrolla comunque i gruppi nel token.
 - L'API verifica l'`id_token` (firma con le chiavi pubblicate da Authelia, issuer, audience, scadenza, nonce) e legge
   `sub`, `email`, `name` e `groups`; se gruppi o email mancano li chiede a `userinfo`.
 - L'API raggiunge Authelia con l'indirizzo pubblico (deve coincidere con l'issuer dei token): sulla rete `edge` quel
-  nome porta direttamente a Traefik (alias di rete del kit), con il certificato vero e senza passare dal router.
+  nome porta direttamente a Traefik (alias di rete di homelab-edge), con il certificato vero e senza passare dal
+  router.
 - Authelia non ha un'uscita centralizzata: **Esci** nell'app chiude la sessione di Travel Planner, non quella di
   Authelia (che scade da sola: 12 ore di inattività, al massimo un giorno, un mese con "Ricordami").
 - Endpoint: `GET /api/auth/oidc/start?target=web|android&returnUrl=…`, `GET /api/auth/oidc/callback`,
@@ -202,12 +167,14 @@ passkey con il codice via email.
 
 ### Problemi con le passkey
 
-- **Codice per registrare la passkey non arrivato**: impostazioni `SMTP_*` e `docker compose logs authelia`.
+- **Codice per registrare la passkey non arrivato**: impostazioni `SMTP_*` e `docker compose logs authelia` in
+  homelab-edge.
 - **"Rate Limit Exceeded"**: troppe richieste del codice in poco tempo; aspettare qualche minuto.
-- **Passkey persa**: entrare con un'altra e cancellarla dalle impostazioni di Authelia; se non ce ne sono altre:
+- **Passkey persa**: entrare con un'altra e cancellarla dalle impostazioni di Authelia; se non ce ne sono altre,
+  nella cartella di homelab-edge:
 
     ```bash
-    docker compose -f infra/docker-compose.yml --env-file infra/.env.production exec authelia \
+    docker compose exec authelia \
       authelia storage user webauthn delete <utente> --all --config /config/configuration.yml
     ```
 
@@ -220,19 +187,21 @@ docker compose -f infra/docker-compose.dev.yml --env-file infra/.env up -d
 infra/scripts/auth-dev.sh
 ```
 
-`auth-dev.sh` lancia `infra/edge/dev.sh` del kit: genera configurazione e segreti in `infra/edge/data/dev`, avvia
-Mailpit, lldap e Authelia (profilo `standalone` del compose di sviluppo) e crea gli utenti di prova, tutti con password
+L'accesso di sviluppo è quello di homelab-edge, clonato accanto a questo repository (`Projects/homelab-edge`):
+`auth-dev.sh` lancia il suo `kit/dev.sh`, che genera configurazione e segreti in `homelab-edge/kit/data/dev`, avvia
+Mailpit, lldap e Authelia e crea gli utenti di prova per tutti i progetti clonati lì accanto, con password
 `travelplanner-dev`:
 
 | Utente | Email | Gruppi |
 |---|---|---|
-| `amministratore` | `admin@travelplanner.local` | tutti (`travel-planner`, `travel-planner-admin`, `immich`, `immich-admin`, `lldap_admin`) |
-| `bea` | `bea-42499@example.com` | `travel-planner` |
+| `amministratore` | `admin@travelplanner.local` | tutti (`travel-planner`, `travel-planner-admin`, `immich`, `immich-admin`, `lldap_admin`, ...) |
+| `bea` | `bea-42499@example.com` | i gruppi di accesso (`travel-planner`, `immich`, ...), nessun gruppo di amministratori |
 | `ospite` | `ospite@travelplanner.local` | nessuno: Authelia non lo fa entrare, l'app mostra "account non abilitato" |
 
 - **HTTPS**: Authelia vuole HTTPS anche in sviluppo. Lo serve da sé con un certificato autofirmato su
   <https://127.0.0.1:9091>: va accettato una volta nel browser. L'API di sviluppo si fida solo di quel certificato
-  (`Oidc:BackchannelCertificatePath`) e legge il segreto del client da `infra/edge/data/dev/secrets`.
+  (`Oidc:BackchannelCertificatePath`) e legge il segreto del client da `homelab-edge/kit/data/dev/secrets`
+  (percorsi in `appsettings.Development.json`).
 - Si usa `127.0.0.1` e non `localhost` perché Authelia non accetta `localhost` come dominio del cookie.
 - In sviluppo basta la password: WebAuthn non accetta un indirizzo IP. Per provare password e passkey:
   `DEV_POLICY=two_factor infra/scripts/auth-dev.sh` e `Oidc:Authority=https://auth.edge.localhost:9091` per l'API.
@@ -244,4 +213,4 @@ Mailpit, lldap e Authelia (profilo `standalone` del compose di sviluppo) e crea 
   `adb reverse tcp:9091 tcp:9091` e `adb reverse tcp:5147 tcp:5147` puntano al PC: si avvia l'app con
   `--dart-define=API_BASE_URL=http://localhost:5147` e si accetta il certificato autofirmato nel browser
   dell'emulatore. In alternativa un'installazione di prova raggiungibile dal telefono.
-- Spegnere: `docker compose -f infra/docker-compose.dev.yml --env-file infra/.env --profile standalone stop authelia lldap edge-mailpit`.
+- Spegnere: `docker compose -f ../homelab-edge/docker-compose.dev.yml stop`.

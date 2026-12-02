@@ -30,7 +30,7 @@ public static class ProductionChecks
                 problems.Add($"{key} deve essere un indirizzo https (es. https://auth.viaggi.example.com per Authelia).");
         }
         if (oidc.ResolveClientSecret() is not { Length: >= 32 })
-            problems.Add("Segreto del client OIDC mancante o troppo corto: Oidc:ClientSecretFile (o Oidc:ClientSecret), generato da authelia-setup.sh.");
+            problems.Add("Segreto del client OIDC mancante o troppo corto: Oidc:ClientSecretFile (o Oidc:ClientSecret), generato da kit/setup.sh di homelab-edge.");
         if (!string.IsNullOrWhiteSpace(oidc.BackchannelCertificatePath))
             problems.Add("Oidc:BackchannelCertificatePath è solo per lo sviluppo: in produzione Authelia ha un certificato valido.");
         return problems;

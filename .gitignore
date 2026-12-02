@@ -17,7 +17,7 @@ build/
 # Infra
 infra/.env
 infra/data/
-# Accesso (kit di homelab-edge): segreti, configurazione generata, database e backup
+# Accesso del kit copiato fino alla M44 (ora in homelab-edge): dati da portare là, docs/produzione.md
 infra/edge/data/
 infra/edge/backups/
 

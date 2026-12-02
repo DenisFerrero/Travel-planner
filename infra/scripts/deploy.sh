@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Pubblica o aggiorna l'installazione di produzione: scarica le immagini di app web e API da GitHub Container
-# Registry e avvia i servizi (le migrazioni del database partono da sole); in standalone anche Traefik, Authelia e
-# lldap del kit (infra/edge). Dopo, gli aggiornamenti li fa Watchtower. La prima volta, in standalone, serve
-# infra/scripts/authelia-setup.sh; dietro homelab-edge, Travel Planner va aggiunto lì (docs/accesso.md).
+# Registry e avvia i servizi (le migrazioni del database partono da sole). Ingresso, accesso, database e
+# aggiornamenti sono di homelab-edge, che deve essere già avviato con Travel Planner dichiarato (docs/produzione.md).
 # Uso: infra/scripts/deploy.sh [--build] [--routing] [--geocoding]
 #   --build      compila le immagini in locale dai sorgenti invece di scaricarle (es. modifiche non pubblicate)
 #   --routing    avvia anche Valhalla e OpenTripPlanner
@@ -32,27 +31,34 @@ fi
 # shellcheck source=lib/env.sh
 source "$ROOT/infra/scripts/lib/env.sh"
 load_env "$ENV_FILE"
-# I profili scritti con --profile sostituirebbero COMPOSE_PROFILES del .env (es. "standalone"): si sommano.
+# I profili scritti con --profile sostituirebbero COMPOSE_PROFILES del .env (es. "routing"): si sommano.
 IFS=',' read -ra env_profiles <<< "${COMPOSE_PROFILES:-}"
 for profile in "${env_profiles[@]}"; do
   [[ -n "$profile" ]] && profiles+=(--profile "$profile")
 done
 
-if [[ "${EDGE_EXTERNAL:-false}" == "true" ]]; then
-  if ! docker network inspect edge >/dev/null 2>&1; then
-    echo "EDGE_EXTERNAL=true ma la rete edge non c'è: avvia prima homelab-edge (kit/setup.sh)." >&2
-    exit 1
-  fi
-elif [[ ! -f "$ROOT/infra/edge/data/prod/authelia/configuration.yml" ]]; then
-  echo "Manca la configurazione dell'accesso: esegui prima infra/scripts/authelia-setup.sh." >&2
+# homelab-edge: reti di Traefik e del database condiviso, segreto del client per Travel Planner.
+if ! docker network inspect edge >/dev/null 2>&1; then
+  echo "La rete edge non c'è: installa e avvia prima homelab-edge (kit/setup.sh, docs/produzione.md)." >&2
   exit 1
 fi
-
-# Dietro homelab-edge il database è il suo PostgreSQL condiviso (docs/produzione.md#database).
 db_network="${DATABASE_NETWORK:-homelab-db}"
-if [[ "${DATABASE_EXTERNAL:-false}" == "true" ]] && ! docker network inspect "$db_network" >/dev/null 2>&1; then
-  echo "DATABASE_EXTERNAL=true ma la rete $db_network non c'è: avvia prima il database di homelab-edge" >&2
-  echo "(python3 database/database.py setup)." >&2
+if ! docker network inspect "$db_network" >/dev/null 2>&1; then
+  echo "La rete $db_network non c'è: avvia prima il database di homelab-edge (python3 database/database.py setup)." >&2
+  exit 1
+fi
+edge_dir="${HOMELAB_EDGE_DIR:-../../homelab-edge}"
+[[ "$edge_dir" == /* ]] || edge_dir="$ROOT/infra/$edge_dir"
+secret="${OIDC_CLIENT_SECRET_FILE:-$edge_dir/kit/data/prod/secrets/oidc_client_travel_planner}"
+[[ "$secret" == /* ]] || secret="$ROOT/infra/$secret"
+secret_dir="$(dirname "$secret")"
+# Cartella dei segreti di root (kit/setup.sh con sudo) e deploy.sh da un altro utente: il file non si vede da qui,
+# lo monta Docker.
+if [[ -d "$secret_dir" && ! -x "$secret_dir" ]]; then
+  :
+elif [[ ! -f "$secret" ]]; then
+  echo "Manca il segreto del client $secret: dichiara Travel Planner in homelab-edge (include di" >&2
+  echo "infra/edge/service.toml in services.toml) e lancia il suo kit/setup.sh. Altra cartella: HOMELAB_EDGE_DIR." >&2
   exit 1
 fi
 

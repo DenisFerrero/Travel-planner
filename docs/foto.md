@@ -150,9 +150,8 @@ In sviluppo le stesse impostazioni sono `Photos__Enabled`, `Photos__BaseUrl`, `P
 ## Accesso a Immich con Authelia
 
 Authelia ([Accesso con Authelia](accesso.md)) ha un client OpenID Connect per Immich, con gli indirizzi di
-ritorno di `IMMICH_HOST` (`https://foto.<dominio>`) e dell'app mobile: dietro homelab-edge lo dichiara homelab-edge,
-in standalone `infra/edge/immich.toml`, da aggiungere a `EDGE_SERVICES` (`edge/service.toml,edge/immich.toml`) e poi
-`infra/scripts/authelia-setup.sh`. Chi è nel gruppo `immich` entra; chi è anche in `immich-admin` è amministratore
+ritorno di `IMMICH_HOST` (`https://foto.<dominio>`) e dell'app mobile, dichiarato da homelab-edge
+(`services.d/immich.toml`). Chi è nel gruppo `immich` entra; chi è anche in `immich-admin` è amministratore
 di Immich. In Immich, come amministratore, *Amministrazione → Impostazioni → Autenticazione OAuth*:
 
 | Campo | Valore |
@@ -160,7 +159,7 @@ di Immich. In Immich, come amministratore, *Amministrazione → Impostazioni →
 | Abilita | sì |
 | Issuer URL | `https://auth.<dominio>` (`AUTH_HOST`) |
 | Client ID | `immich` |
-| Client Secret | il contenuto di `infra/edge/data/prod/secrets/oidc_client_immich` (dietro homelab-edge: `kit/edge.py secrets --show` lì) |
+| Client Secret | il contenuto di `kit/data/prod/secrets/oidc_client_immich` di homelab-edge (`python3 kit/edge.py secrets --show` lì) |
 | Scope | `openid email profile immich` |
 | Role Claim | `immich_role` (amministratore chi è in `immich-admin`) |
 | Metodo di autenticazione del token (se presente) | `client_secret_post` |
@@ -196,7 +195,7 @@ sviluppo (o per quelle passate come argomenti), attiva il modello di archiviazio
 La password di tutti gli utenti Immich di sviluppo è `travelplanner-dev`. Le foto stanno in
 `infra/data/immich/library`, il database di Immich in un volume Docker (`immich-db`).
 
-Se c'è l'Authelia di sviluppo (`infra/scripts/auth-dev.sh`) lo script attiva anche l'accesso OAuth in Immich
+Se c'è l'Authelia di sviluppo di homelab-edge (`infra/scripts/auth-dev.sh`) lo script attiva anche l'accesso OAuth in Immich
 (passo 4), con issuer `https://host.docker.internal:9091`: è l'indirizzo con cui sia il container di Immich sia il
 browser raggiungono Authelia (Docker Desktop lo aggiunge al file hosts di Windows; il certificato autofirmato è
 fidato dal container con `NODE_EXTRA_CA_CERTS`). Si entra con gli utenti di prova di Authelia, che Immich collega

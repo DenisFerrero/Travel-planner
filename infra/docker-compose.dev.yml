@@ -1,10 +1,8 @@
 name: travelplanner-dev
 
-# Accesso di sviluppo (kit di homelab-edge, profilo "standalone"): Authelia su https://127.0.0.1:9091, lldap su
-# http://localhost:17170 e Mailpit per le sue email su http://localhost:8026. Si avviano e si preparano con
-# infra/scripts/auth-dev.sh (infra/edge/dev.sh), che genera configurazione e segreti in infra/edge/data/dev.
-include:
-  - edge/compose.edge.dev.yml
+# Accesso di sviluppo: quello di homelab-edge, clonato accanto a questo repository (Authelia su
+# https://127.0.0.1:9091, lldap su http://localhost:17170, Mailpit su http://localhost:8026). Si avvia con
+# infra/scripts/auth-dev.sh (../homelab-edge/kit/dev.sh); segreti in ../homelab-edge/kit/data/dev/secrets.
 
 services:
   postgres:
@@ -109,7 +107,7 @@ services:
       - "2283:2283"
     volumes:
       - ./data/immich/library:/data
-      - ./edge/data/dev/secrets/tls.crt:/authelia/tls.crt:ro
+      - ${HOMELAB_EDGE_DIR:-../../homelab-edge}/kit/data/dev/secrets/tls.crt:/authelia/tls.crt:ro
     depends_on:
       immich-redis:
         condition: service_healthy

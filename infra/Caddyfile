@@ -1,4 +1,4 @@
-# Server interno dell'app web, dietro Traefik (kit di homelab-edge, infra/edge): Traefik riceve l'HTTPS del dominio
+# Server interno dell'app web, dietro Traefik (homelab-edge): Traefik riceve l'HTTPS del dominio
 # (certificato, HSTS e intestazioni di sicurezza comuni) e passa qui in HTTP sulla rete edge. Un solo dominio: l'app
 # web e, sotto /api e /hubs, l'API (così niente CORS e cookie di terze parti).
 {
