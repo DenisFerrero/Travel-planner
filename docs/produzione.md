@@ -139,7 +139,7 @@ Quale versione seguire si sceglie con `IMAGE_TAG` in `.env.production`:
 
 | `IMAGE_TAG` | Cosa arriva |
 |---|---|
-| `latest` | ogni modifica del ramo `main` che passa i test |
+| `latest` | ogni rilascio (tag `v*`), escluse le pre-release |
 | `1` | i rilasci 1.x.y (nessun cambio di versione principale) |
 | `1.2` | solo le correzioni 1.2.x |
 | `1.2.3` o `sha-…` | versione fissa: Watchtower non aggiorna nulla |

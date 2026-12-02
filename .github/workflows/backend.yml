@@ -1,9 +1,8 @@
 name: backend
 
 on:
-  # Su main i test li lancia la pipeline delle immagini (images.yml), prima di pubblicarle.
+  # Su tutti i rami, main compreso; ai rilasci li lancia anche images.yml prima di pubblicare.
   push:
-    branches-ignore: [main]
     paths: ["backend/**", ".github/workflows/backend.yml"]
   pull_request:
     paths: ["backend/**", ".github/workflows/backend.yml"]
