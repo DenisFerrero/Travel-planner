@@ -18,10 +18,9 @@ case "$(basename "${archive:-x}")" in
   authelia-*|edge-*) echo "$archive è un backup dell'accesso: usa infra/edge/restore.sh (docs/backup.md)." >&2; exit 1 ;;
 esac
 
-set -a
-# shellcheck disable=SC1090
-source "$ENV_FILE"
-set +a
+# shellcheck source=lib/env.sh
+source "$ROOT/infra/scripts/lib/env.sh"
+load_env "$ENV_FILE"
 
 read -r -p "I dati attuali di ${DOMAIN} verranno sostituiti. Scrivi RIPRISTINA per continuare: " answer
 [[ "$answer" == "RIPRISTINA" ]] || { echo "Annullato."; exit 1; }
@@ -30,7 +29,15 @@ echo "Fermo l'API..."
 "${COMPOSE[@]}" stop api
 
 echo "Ripristino il database..."
-"${COMPOSE[@]}" exec -T postgres pg_restore --clean --if-exists --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB" < "$dump"
+# Con l'account dedicato di Travel Planner (non superutente) dal container del backup, che raggiunge il database in
+# entrambe le modalità (standalone o homelab-edge). Tutto tranne l'estensione PostGIS e la sua tabella dei sistemi di
+# riferimento: sono del superutente e sono già nel database.
+"${COMPOSE[@]}" run --rm --no-deps -T --entrypoint bash backup -c '
+  set -euo pipefail
+  cat > /tmp/restore.dump
+  skip=" EXTENSION - | COMMENT - EXTENSION | TABLE DATA public spatial_ref_sys "
+  pg_restore --list /tmp/restore.dump | grep -vE "$skip" > /tmp/restore.list
+  pg_restore --clean --if-exists --no-owner -L /tmp/restore.list -d "$PGDATABASE" /tmp/restore.dump' < "$dump"
 
 if [[ -n "$archive" ]]; then
   echo "Ripristino gli allegati..."
