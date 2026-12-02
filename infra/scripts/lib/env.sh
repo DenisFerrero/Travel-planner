@@ -1,7 +1,7 @@
 # Lettura di .env.production (o .env) negli script, come la fa docker compose: KEY=VALUE con valori anche senza
-# virgolette e con spazi (WATCHTOWER_SCHEDULE=0 0 4 * * *, EDGE_NAME=Travel Planner), commenti dopo " #",
-# ${VAR} delle righe precedenti (TRAVEL_PLANNER_HOST=${DOMAIN}). "source" non va bene: per bash quelle righe sono
-# comandi ("0", "Planner") e lo script si ferma.
+# virgolette e con spazi (MAP_ATTRIBUTION=© OpenStreetMap), commenti dopo " #", ${VAR} delle righe precedenti
+# (TRAVEL_PLANNER_HOST=${DOMAIN}). "source" non va bene: per bash "OpenStreetMap" sarebbe un comando e lo script si
+# ferma.
 #   source "$ROOT/infra/scripts/lib/env.sh"
 #   load_env "$ENV_FILE"      esporta tutte le variabili del file
 

@@ -17,9 +17,6 @@ build/
 # Infra
 infra/.env
 infra/data/
-# Accesso del kit copiato fino alla M44 (ora in homelab-edge): dati da portare là, docs/produzione.md
-infra/edge/data/
-infra/edge/backups/
 
 # Allegati caricati in sviluppo
 backend/src/TravelPlanner.Api/data/
