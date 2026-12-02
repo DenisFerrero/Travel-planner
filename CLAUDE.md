@@ -46,6 +46,10 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 - M43 "Accesso con homelab-edge" (unita in `main` il 2026-12-01): Traefik, Authelia e lldap
   dal kit di homelab-edge (`infra/edge`, copia di `homelab-edge/kit`), standalone (`COMPOSE_PROFILES=standalone`) o
   dietro homelab-edge (`EDGE_EXTERNAL=true`); Caddy interno; "account non abilitato" anche su `access_denied`.
+- M44 "Database con account dedicato e app con Obtainium" (ramo `feature/m44-database-obtainium`, non ancora unita):
+  account dedicato non superutente (`infra/database/init.sh` o PostgreSQL condiviso di homelab-edge), kit
+  homelab-edge 1.2.0 (proxy dell'API di Docker, monitoraggio), APK firmato nelle release (`android.yml`). Collaudi
+  C-450..C-456.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
@@ -58,9 +62,9 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 | `app/lib/features/trips/receipts/` | lettura scontrini: `receipt_parser.dart` (Dart puro), scanner ML Kit (`_io`) / non disponibile (`_web`) |
 | `backend/` | .NET 10: `TravelPlanner.Api` (endpoint minimal API, SignalR, auth), `.Application`, `.Domain`, `.Infrastructure` (EF Core + Npgsql + NetTopologySuite, Valhalla/OTP/Photon, OR-Tools, QuestPDF); client OpenID Connect in `Api/Auth` |
 | `backend/tests/TravelPlanner.Tests` | integration test con Postgres/PostGIS in Testcontainers |
-| `infra/` | compose di produzione e sviluppo, Caddyfile (Caddy interno), `edge/` (kit di homelab-edge: compose di Traefik/Authelia/lldap, `edge.py`, setup/dev/backup/restore, `service.toml` di Travel Planner, `immich.toml`), `regions/*.env`, `photon/`, `scripts/` (deploy, restore, authelia-setup, auth-dev, build-region, build-basemap, build-geocoding) |
+| `infra/` | compose di produzione e sviluppo, Caddyfile (Caddy interno), `edge/` (kit di homelab-edge: compose di Traefik/Authelia/lldap, `edge.py`, setup/dev/backup/restore, `service.toml` di Travel Planner, `immich.toml`), `database/init.sh` (account dedicato del Postgres standalone), `regions/*.env`, `photon/`, `scripts/` (deploy, restore, authelia-setup, auth-dev, build-region, build-basemap, build-geocoding; `lib/env.sh` legge il `.env` come docker compose, mai `source`) |
 | `docs/` | sito Zensical (`mkdocs.yml`); `docs/prepare.py` copia golden e font prima della build |
-| `.github/workflows/` | `app`, `backend` (rami), `images` (main e tag → GHCR), `docs` (Pages) |
+| `.github/workflows/` | `app`, `backend` (rami), `images` (main e tag → GHCR), `android` (tag → APK firmato nella release, per Obtainium), `docs` (Pages) |
 
 Scelte da rispettare:
 - Accesso **solo con Authelia** (OpenID Connect, codice + PKCE), utenti e gruppi in **lldap**, nessun accesso di
@@ -74,6 +78,10 @@ Scelte da rispettare:
   sono le stesse in standalone e dietro homelab-edge; la dichiarazione del servizio è `infra/edge/service.toml`,
   inclusa da `homelab-edge/services.toml`. Caddy non ha porte pubbliche; l'API ha l'alias `travel-planner-api` e
   risale `X-Forwarded-For` sugli indirizzi privati.
+- Database: API e backup entrano sempre con l'**account dedicato** `POSTGRES_USER` (proprietario del solo database,
+  non superutente); il superutente `postgres` crea solo database, account e PostGIS (`infra/database/init.sh` in
+  standalone, `database/database.py` di homelab-edge con il suo PostgreSQL condiviso, `DATABASE_EXTERNAL=true`).
+  Niente nelle migrazioni che richieda il superutente (estensioni nuove: anche in `init.sh` e in homelab-edge).
 - Servizi di percorso e ricerca (Valhalla, OpenTripPlanner, Photon) **facoltativi**: senza, l'API stima le tratte
   e usa l'istanza Photon di riserva. Le zone coperte arrivano da `GET /api/regions`.
 - Offline con **sembast** (JSON) e un intercettore Dio con cache e coda; i file grandi (mappe offline, foto in coda)
