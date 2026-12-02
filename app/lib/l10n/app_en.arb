@@ -1019,5 +1019,13 @@
   "accountDeleteConfirm": "To confirm, type “{name}”",
   "accountDeleteOffline": "Deleting the account needs a connection.",
   "accountDeleted": "{name}'s account deleted.",
-  "accountDeletedName": "Deleted account"
+  "accountDeletedName": "Deleted account",
+  "deviceLiveTitle": "Instantly during the trip",
+  "deviceLiveBody": "From the day before departure to the last day, group notifications arrive as soon as something happens, instead of every 15 minutes or so. Meanwhile Android shows a permanent notification and the battery lasts a bit less.",
+  "deviceLiveBattery": "To connect by itself when the trip starts, even without opening it, the app needs unrestricted battery use.",
+  "deviceLiveBatteryAllow": "Allow",
+  "liveChannelName": "Connection during the trip",
+  "liveChannelDescription": "Permanent notification while the app stays connected for instant notifications",
+  "liveServiceTitle": "Instant trip notifications",
+  "liveServiceText": "Until the last day. Turn them off in Account → Phone notifications."
 }
