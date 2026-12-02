@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Backup notturno di database e allegati in /backups, con cancellazione dei più vecchi di BACKUP_KEEP_DAYS giorni.
-# Authelia e lldap hanno il loro backup (edge-backup del kit in infra/edge, o quello di homelab-edge).
+# Authelia e lldap hanno il loro backup (quello di homelab-edge).
 #   backup.sh       resta in attesa e fa il backup ogni giorno alle BACKUP_HOUR
 #   backup.sh now   fa subito un backup ed esce
 # L'esito dell'ultimo backup va in /backups/last-backup.json: lo legge la pagina Stato del sistema dell'API.

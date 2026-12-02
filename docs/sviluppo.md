@@ -1,21 +1,22 @@
 # Ambiente di sviluppo
 
-Servono Docker, .NET 10 SDK e Flutter 3.50.1.
+Servono Docker, .NET 10 SDK e Flutter 3.50.1, e homelab-edge clonato accanto a questo repository per l'accesso
+(`Projects/homelab-edge` e `Projects/Travel-planner`).
 
 ## Avvio
 
 ```bash
 cp infra/.env.example infra/.env
 docker compose -f infra/docker-compose.dev.yml --env-file infra/.env up -d   # Postgres/PostGIS
-infra/scripts/auth-dev.sh                                                   # Authelia, lldap, Mailpit e utenti di prova
+infra/scripts/auth-dev.sh                                                   # homelab-edge: Authelia, lldap, Mailpit, utenti
 dotnet run --project backend/src/TravelPlanner.Api                          # http://localhost:5147
 cd app && flutter run -d chrome
 ```
 
 - Accesso: Authelia su <https://127.0.0.1:9091> (certificato autofirmato, da accettare una volta nel browser).
   Utenti di prova `amministratore` e `bea` (e `ospite`, senza gruppo), password `travelplanner-dev`; lldap su
-  <http://localhost:17170>, email di Authelia su Mailpit, <http://localhost:8026>. Lo script usa il kit di
-  homelab-edge (`infra/edge/dev.sh`, dati in `infra/edge/data/dev`). Dettagli in
+  <http://localhost:17170>, email di Authelia su Mailpit, <http://localhost:8026>. Lo script lancia
+  `kit/dev.sh` di homelab-edge (dati in `homelab-edge/kit/data/dev`), comune agli altri progetti. Dettagli in
   [Accesso con Authelia](accesso.md#in-sviluppo).
 - Nei test di integrazione Authelia è finto (`FakeOidcProvider`: discovery, chiavi, token firmati, PKCE); gli
   helper di `ApiFactory` creano utenti e sessioni direttamente.
