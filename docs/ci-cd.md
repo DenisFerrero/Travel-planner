@@ -1,12 +1,13 @@
 # Pipeline CI/CD
 
-Tre workflow GitHub Actions in `.github/workflows/`:
+Workflow GitHub Actions in `.github/workflows/`:
 
 | Workflow | Quando | Cosa fa |
 |---|---|---|
 | `backend` | push su altri rami e pull request che toccano `backend/` | build e test .NET (Postgres in Testcontainers), compila l'immagine Docker |
 | `app` | push su altri rami e pull request che toccano `app/` | `flutter analyze` e test (esclusi i golden) |
 | `images` | push su `main`, tag `v*`, avvio manuale | lancia `backend` e `app`; se passano, pubblica le immagini |
+| `android` | tag `v*`, avvio manuale con un tag | lancia `app`; se passa, APK firmato allegato alla release del tag, per [Obtainium](obtainium.md) |
 | `docs` | push su `main` che tocca il sito o i golden | pubblica questo sito su GitHub Pages |
 
 ## Immagini
@@ -37,7 +38,8 @@ git tag v1.2.0
 git push origin v1.2.0
 ```
 
-Le installazioni con `IMAGE_TAG=1` o `IMAGE_TAG=1.2` la ricevono la notte stessa.
+Le installazioni con `IMAGE_TAG=1` o `IMAGE_TAG=1.2` la ricevono la notte stessa; i telefoni con Obtainium ricevono
+il nuovo APK appena la pipeline `android` lo allega alla release ([App Android con Obtainium](obtainium.md)).
 
 ## Impostazioni del repository (una volta)
 
@@ -45,4 +47,5 @@ Le installazioni con `IMAGE_TAG=1` o `IMAGE_TAG=1.2` la ricevono la notte stessa
 - **Pacchetti**: al primo push le immagini sono private. Per installare senza credenziali: pagina del
   pacchetto → Package settings → Change visibility → *Public* (per entrambe). In alternativa, sulla VPS
   `docker login ghcr.io` (vedi [Produzione](produzione.md#aggiornamenti-automatici)).
-- La pipeline usa solo `GITHUB_TOKEN`: non servono segreti.
+- Le immagini usano solo `GITHUB_TOKEN`. L'APK Android vuole i segreti della chiave di rilascio e la variabile
+  `API_BASE_URL`: vedi [App Android con Obtainium](obtainium.md#preparare-il-repository-una-volta).
