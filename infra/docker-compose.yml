@@ -1,28 +1,21 @@
-# Produzione: app web e API dietro Traefik (HTTPS con Let's Encrypt), Postgres/PostGIS, backup notturni.
-# Accesso con Authelia (OpenID Connect) e utenti in lldap. Traefik, Authelia e lldap sono il kit di homelab-edge
-# (infra/edge, docs/accesso.md), in due modalità con le stesse etichette:
-#   - standalone (COMPOSE_PROFILES=standalone): li avvia questo compose; preparazione con infra/scripts/authelia-setup.sh;
-#   - dietro homelab-edge (COMPOSE_PROFILES vuoto, EDGE_EXTERNAL=true): sono quelli di homelab-edge sullo stesso
-#     server, Travel Planner si collega alla sua rete "edge".
-# Il database segue la stessa scelta: in standalone il Postgres/PostGIS di questo file, dietro homelab-edge
-# (DATABASE_EXTERNAL=true) il database travelplanner del suo PostgreSQL condiviso (docs/produzione.md). API e backup
-# usano sempre l'account dedicato POSTGRES_USER, proprietario del solo database di Travel Planner: mai il superutente.
+# Produzione: app web e API dietro homelab-edge, backup notturni. homelab-edge (repository accanto a questo, es.
+# /srv/homelab-edge) fornisce Traefik (HTTPS con Let's Encrypt, rete "edge"), l'accesso con Authelia (OpenID Connect)
+# e utenti in lldap, il PostgreSQL condiviso (rete "homelab-db") e gli aggiornamenti automatici (Watchtower). Travel
+# Planner si dichiara lì con infra/edge/service.toml (docs/produzione.md, docs/accesso.md).
+# API e backup usano l'account dedicato POSTGRES_USER, proprietario del solo database di Travel Planner: mai il
+# superutente.
 # Valhalla e OpenTripPlanner sono facoltativi (profilo "routing"): senza, l'API usa tempi stimati.
 # Photon, la ricerca dei luoghi self-hosted, pure (profilo "geocoding"): senza, si usa l'istanza pubblica.
 #
 # App web e API arrivano come immagini pronte da GitHub Container Registry (le pubblica la pipeline a ogni
-# rilascio) e Watchtower le aggiorna da solo. Con `deploy.sh --build` si compilano invece in locale dai sorgenti.
+# rilascio) e il Watchtower di homelab-edge le aggiorna (etichetta com.centurylinklabs.watchtower.enable). Con
+# `deploy.sh --build` si compilano invece in locale dai sorgenti.
 #
 #   cp infra/.env.production.example infra/.env.production   # e compilarlo
-#   infra/scripts/authelia-setup.sh                            # solo in standalone
 #   infra/scripts/deploy.sh
 #
 # Vedi infra/README.md, sezione "Produzione".
 name: travelplanner
-
-# Traefik, Authelia, lldap e il loro backup (profilo "standalone") e la rete "edge".
-include:
-  - edge/compose.edge.yml
 
 services:
   # Immagine web: Caddy con l'app Flutter e infra/Caddyfile già dentro (app/Dockerfile). Nessuna porta pubblica:
@@ -65,10 +58,10 @@ services:
           - travel-planner-api
       # Authelia (indirizzo pubblico, alias di Traefik sulla rete edge) e lldap (pagina Stato del sistema).
       edge:
-      # Database: quello di questo file o quello condiviso di homelab-edge.
+      # PostgreSQL condiviso di homelab-edge.
       db:
     environment:
-      ConnectionStrings__Default: Host=${POSTGRES_HOST:-postgres};Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      ConnectionStrings__Default: Host=${POSTGRES_HOST:-homelab-db};Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Imposta JWT_SIGNING_KEY}
       Security__HashPepper: ${HASH_PEPPER:?Imposta HASH_PEPPER}
       # Accesso con Authelia: chi entra lo decidono i gruppi in lldap (docs/accesso.md).
@@ -109,7 +102,7 @@ services:
       Regions__Directory: /regions
       Regions__Active: ${REGIONS:-}
       # Pagina Stato del sistema (solo amministratori): lldap raggiunto sulla rete edge, backup in sola lettura
-      # (quello di Travel Planner e quello dell'accesso, del kit o di homelab-edge).
+      # (quello di Travel Planner e quello dell'accesso di homelab-edge).
       Status__LldapUrl: http://lldap:17170
       Status__BackupDirectory: /backups
       Status__AccessBackupDirectory: /access-backups
@@ -117,49 +110,20 @@ services:
       - attachments:/data/attachments
       - ./regions:/regions:ro
       - ${BACKUP_DIR:-./backups}:/backups:ro
-      # Backup di Authelia e lldap: in standalone quelli del kit, con homelab-edge la sua cartella kit/backups.
-      - ${ACCESS_BACKUP_DIR:-./edge/backups}:/access-backups:ro
-      # Segreto del client OpenID Connect: in standalone lo genera il kit, con homelab-edge è il suo
-      # kit/data/prod/secrets/oidc_client_travel_planner (OIDC_CLIENT_SECRET_FILE).
-      - ${OIDC_CLIENT_SECRET_FILE:-./edge/data/prod/secrets/oidc_client_travel_planner}:/run/secrets/oidc_client_travel_planner:ro
-    depends_on:
-      # Solo in standalone: dietro homelab-edge il database è il suo, già avviato.
-      postgres:
-        condition: service_healthy
-        required: false
-
-  # Solo in standalone (profilo "standalone"): dietro homelab-edge si usa il suo PostgreSQL condiviso.
-  postgres:
-    image: postgis/postgis:17-3.5
-    profiles: ["standalone"]
-    restart: unless-stopped
-    environment:
-      # Superutente, usato solo da infra/database/init.sh al primo avvio.
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:-}
-      # Database e account dedicato dell'API (infra/database/init.sh).
-      APP_DB: ${POSTGRES_DB}
-      APP_USER: ${POSTGRES_USER}
-      APP_PASSWORD: ${POSTGRES_PASSWORD:?Imposta POSTGRES_PASSWORD}
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
-      - ./database/init.sh:/docker-entrypoint-initdb.d/100_app_account.sh:ro
-    networks:
-      - db
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d $${APP_DB}"]
-      interval: 10s
-      retries: 10
+      # Backup di Authelia e lldap (kit/backups di homelab-edge) e segreto del client OpenID Connect, generato da
+      # kit/setup.sh di homelab-edge. HOMELAB_EDGE_DIR è relativo a questa cartella (infra).
+      - ${ACCESS_BACKUP_DIR:-${HOMELAB_EDGE_DIR:-../../homelab-edge}/kit/backups}:/access-backups:ro
+      - ${OIDC_CLIENT_SECRET_FILE:-${HOMELAB_EDGE_DIR:-../../homelab-edge}/kit/data/prod/secrets/oidc_client_travel_planner}:/run/secrets/oidc_client_travel_planner:ro
 
   # Ogni notte: dump del database e archivio degli allegati in BACKUP_DIR, tenuti BACKUP_KEEP_DAYS giorni.
-  # Authelia e lldap hanno il loro backup (edge-backup del kit, o quello di homelab-edge).
+  # Authelia e lldap hanno il loro backup, quello di homelab-edge.
   # Backup immediato: docker compose ... run --rm backup now
   backup:
     image: postgis/postgis:17-3.5
     restart: unless-stopped
     entrypoint: ["bash", "/backup/backup.sh"]
     environment:
-      PGHOST: ${POSTGRES_HOST:-postgres}
+      PGHOST: ${POSTGRES_HOST:-homelab-db}
       PGDATABASE: ${POSTGRES_DB}
       PGUSER: ${POSTGRES_USER}
       PGPASSWORD: ${POSTGRES_PASSWORD}
@@ -172,36 +136,12 @@ services:
       - attachments:/data/attachments:ro
     networks:
       - db
-    depends_on:
-      postgres:
-        condition: service_healthy
-        required: false
-    # Non sano se l'ultimo backup non è riuscito o ha più di 26 ore (docker ps; dietro homelab-edge il monitoraggio
+    # Non sano se l'ultimo backup non è riuscito o ha più di 26 ore (docker ps; il monitoraggio di homelab-edge
     # scrive ai membri di travel-planner-admin). Il primo giorno resta "starting" fino al primo backup notturno.
     healthcheck:
       test: ["CMD-SHELL", "find /backups/last-backup.json -mmin -1560 | grep -q . && grep -q '\"ok\":true' /backups/last-backup.json"]
       interval: 30m
       start_period: 26h
-
-  # Aggiornamenti automatici: controlla il registro e riavvia con la nuova immagine solo i servizi con
-  # l'etichetta com.centurylinklabs.watchtower.enable (app web e API; il database no). Le migrazioni del
-  # database partono da sole all'avvio dell'API, dopo il backup notturno (BACKUP_HOUR).
-  # Fork mantenuto di containrrr/watchtower (archiviato e non compatibile con Docker 29).
-  # Solo in standalone: dietro homelab-edge li aggiorna il suo unico Watchtower (stessa etichetta), mai due insieme.
-  watchtower:
-    image: ghcr.io/nicholas-fedor/watchtower:1.24.0
-    profiles: ["standalone"]
-    restart: unless-stopped
-    environment:
-      WATCHTOWER_LABEL_ENABLE: "true"
-      WATCHTOWER_CLEANUP: "true"
-      # Formato cron con i secondi: ogni giorno alle 4:00 (fuso TZ).
-      WATCHTOWER_SCHEDULE: ${WATCHTOWER_SCHEDULE:-0 0 4 * * *}
-      TZ: ${TZ:-Europe/Rome}
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      # Immagini private su GHCR: dopo `docker login ghcr.io` sulla VPS, togliere il commento.
-      # - ${HOME}/.docker/config.json:/config.json:ro
 
   # Percorsi a piedi, in bici e in auto. Dati da infra/scripts/build-region.sh.
   valhalla:
@@ -253,13 +193,14 @@ services:
       - ./data/photon:/photon
 
 volumes:
-  postgres-data:
   attachments:
 
 networks:
-  # Database: interna, senza Internet. Dietro homelab-edge è la rete del suo PostgreSQL condiviso:
-  # DATABASE_EXTERNAL=true, DATABASE_NETWORK=homelab-db.
+  # Reti di homelab-edge, che deve essere già avviato: Traefik (con Authelia e lldap) e il PostgreSQL condiviso
+  # (interna, senza Internet).
+  edge:
+    name: edge
+    external: true
   db:
-    name: ${DATABASE_NETWORK:-travelplanner_db}
-    external: ${DATABASE_EXTERNAL:-false}
-    internal: true
+    name: ${DATABASE_NETWORK:-homelab-db}
+    external: true

@@ -64,7 +64,7 @@ dotnet user-secrets set "Photos:ApiKey" "$KEY" --project "$API_PROJECT" >/dev/nu
 
 # 4. Accesso con Authelia. Immich (nel container) e il browser raggiungono Authelia allo stesso indirizzo,
 #    host.docker.internal:9091, che è anche l'issuer dei token.
-AUTHELIA_SECRET="$ROOT/infra/edge/data/dev/secrets/oidc_client_immich"
+AUTHELIA_SECRET="${HOMELAB_EDGE_DIR:-$ROOT/../homelab-edge}/kit/data/dev/secrets/oidc_client_immich"
 if [ -f "$AUTHELIA_SECRET" ]; then
   ISSUER="${IMMICH_OAUTH_ISSUER:-https://host.docker.internal:9091}"
   curl -sf "${AUTH[@]}" "$URL/api/system-config" | python -c "

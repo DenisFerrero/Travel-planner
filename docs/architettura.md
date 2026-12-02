@@ -35,7 +35,7 @@ flowchart TB
 | `backend/src/TravelPlanner.Application` | casi d'uso, validazione, ottimizzazione, permessi |
 | `backend/src/TravelPlanner.Infrastructure` | database, servizi di percorso, geocodifica, meteo, cambi, Immich, archivio file |
 | `backend/src/TravelPlanner.Api` | endpoint, hub SignalR, autenticazione, lingue delle risposte |
-| `infra/` | compose di sviluppo e produzione, Caddy (interno), kit di homelab-edge in `infra/edge` (Traefik, Authelia, lldap), script per regioni, basemap e backup |
+| `infra/` | compose di sviluppo e produzione, Caddy (interno), dichiarazione per homelab-edge (`infra/edge/service.toml`), script per regioni, basemap e backup |
 | `docs/` | questo sito |
 
 ## Scelte principali
@@ -53,10 +53,9 @@ L'API è un client confidenziale: flusso Authorization Code con PKCE, state e no
 dell'`id_token` (`OidcClient`), gruppi per accesso e ruolo. Al ritorno rimanda all'app con un codice monouso che
 l'app scambia con i token dell'API: access token JWT di 15 minuti e refresh token a rotazione, gli stessi di prima.
 Così SignalR, offline e sessione in background non dipendono da Authelia; Authelia si ripassa al più tardi ogni
-30 giorni. Authelia e lldap, con Traefik davanti a tutto, sono il kit di homelab-edge (`infra/edge`): Travel
-Planner li avvia da sé (modalità standalone) o usa quelli di homelab-edge, già sul server; in entrambi i casi la
-dichiarazione del servizio è `infra/edge/service.toml` e le etichette di Traefik sono le stesse. Dettagli in
-[Accesso con Authelia](accesso.md) e [Produzione](produzione.md#modalita).
+30 giorni. Authelia e lldap, con Traefik davanti a tutto, il database condiviso e Watchtower, sono di homelab-edge,
+in produzione e in sviluppo; Travel Planner si dichiara con `infra/edge/service.toml`. Dettagli in
+[Accesso con Authelia](accesso.md) e [Produzione](produzione.md#homelab-edge).
 
 **Permessi.** Ogni viaggio ha i suoi ruoli (`TripRole`: `Viewer` < `Editor` < `Owner`); ogni modifica passa da
 `TripService.MutateAndLoadAsync` con il ruolo minimo richiesto, e chi non partecipa riceve 404 (il viaggio, per

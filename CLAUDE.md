@@ -50,6 +50,9 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   account dedicato non superutente (`infra/database/init.sh` o PostgreSQL condiviso di homelab-edge), kit
   homelab-edge 1.2.0 (proxy dell'API di Docker, monitoraggio), APK firmato nelle release (`android.yml`). Collaudi
   C-450..C-456.
+- M45 "Solo homelab-edge" (ramo `feature/m45-solo-homelab-edge`): niente più kit copiato in `infra/edge` né
+  modalità standalone; ingresso, accesso, database e Watchtower sono sempre di homelab-edge (2.0), anche in sviluppo
+  (`auth-dev.sh` lancia `../homelab-edge/kit/dev.sh`). Resta solo `infra/edge/service.toml`. Collaudi §47.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
@@ -62,7 +65,7 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 | `app/lib/features/trips/receipts/` | lettura scontrini: `receipt_parser.dart` (Dart puro), scanner ML Kit (`_io`) / non disponibile (`_web`) |
 | `backend/` | .NET 10: `TravelPlanner.Api` (endpoint minimal API, SignalR, auth), `.Application`, `.Domain`, `.Infrastructure` (EF Core + Npgsql + NetTopologySuite, Valhalla/OTP/Photon, OR-Tools, QuestPDF); client OpenID Connect in `Api/Auth` |
 | `backend/tests/TravelPlanner.Tests` | integration test con Postgres/PostGIS in Testcontainers |
-| `infra/` | compose di produzione e sviluppo, Caddyfile (Caddy interno), `edge/` (kit di homelab-edge: compose di Traefik/Authelia/lldap, `edge.py`, setup/dev/backup/restore, `service.toml` di Travel Planner, `immich.toml`), `database/init.sh` (account dedicato del Postgres standalone), `regions/*.env`, `photon/`, `scripts/` (deploy, restore, authelia-setup, auth-dev, build-region, build-basemap, build-geocoding; `lib/env.sh` legge il `.env` come docker compose, mai `source`) |
+| `infra/` | compose di produzione (dietro homelab-edge) e sviluppo (Postgres proprio), Caddyfile (Caddy interno), `edge/service.toml` (dichiarazione per homelab-edge), `regions/*.env`, `photon/`, `scripts/` (deploy, restore, auth-dev, immich-dev, build-region, build-basemap, build-geocoding; `lib/env.sh` legge il `.env` come docker compose, mai `source`) |
 | `docs/` | sito Zensical (`mkdocs.yml`); `docs/prepare.py` copia golden e font prima della build |
 | `.github/workflows/` | `app`, `backend` (rami), `images` (main e tag → GHCR), `android` (tag → APK firmato nella release, per Obtainium), `docs` (Pages) |
 
@@ -73,15 +76,16 @@ Scelte da rispettare:
   `travel-planner-admin` per il ruolo Admin (ricalcolato a ogni accesso); account legato al `sub`, la prima volta
   per email. Togliere l'accesso: blocco immediato dalla pagina Utenti, altrimenti vale al più tardi dopo
   `Auth:ReauthenticateAfter` (30 giorni). Nei test Authelia è `FakeOidcProvider`.
-- Ingresso e accesso dal **kit di homelab-edge** (`infra/edge`): non si modifica qui ma in
-  `../homelab-edge/kit` (versione nei commenti in cima ai file) e poi si ricopia. Le etichette di Traefik su Caddy
-  sono le stesse in standalone e dietro homelab-edge; la dichiarazione del servizio è `infra/edge/service.toml`,
-  inclusa da `homelab-edge/services.toml`. Caddy non ha porte pubbliche; l'API ha l'alias `travel-planner-api` e
-  risale `X-Forwarded-For` sugli indirizzi privati.
-- Database: API e backup entrano sempre con l'**account dedicato** `POSTGRES_USER` (proprietario del solo database,
-  non superutente); il superutente `postgres` crea solo database, account e PostGIS (`infra/database/init.sh` in
-  standalone, `database/database.py` di homelab-edge con il suo PostgreSQL condiviso, `DATABASE_EXTERNAL=true`).
-  Niente nelle migrazioni che richieda il superutente (estensioni nuove: anche in `init.sh` e in homelab-edge).
+- Ingresso, accesso, database e aggiornamenti **solo da homelab-edge** (`../homelab-edge`, repository accanto, anche
+  sul server), niente modalità standalone né copie del kit: le modifiche all'accesso si fanno là. Travel Planner ha
+  solo la dichiarazione `infra/edge/service.toml` (letta da `optional_include` di `homelab-edge/services.toml`) e le
+  etichette di Traefik su Caddy; reti esterne `edge` e `homelab-db`; segreto del client e backup dell'accesso da
+  `HOMELAB_EDGE_DIR` (predefinita `../../homelab-edge` rispetto a `infra/`). Caddy non ha porte pubbliche; l'API ha
+  l'alias `travel-planner-api` e risale `X-Forwarded-For` sugli indirizzi privati.
+- Database: in produzione il PostgreSQL condiviso di homelab-edge (`databases.toml` lì), con l'**account dedicato**
+  `POSTGRES_USER` (proprietario del solo database, non superutente) per API e backup; in sviluppo il Postgres di
+  `docker-compose.dev.yml`. Niente nelle migrazioni che richieda il superutente (estensioni nuove: in
+  `databases.toml` di homelab-edge).
 - Servizi di percorso e ricerca (Valhalla, OpenTripPlanner, Photon) **facoltativi**: senza, l'API stima le tratte
   e usa l'istanza Photon di riserva. Le zone coperte arrivano da `GET /api/regions`.
 - Offline con **sembast** (JSON) e un intercettore Dio con cache e coda; i file grandi (mappe offline, foto in coda)
@@ -117,7 +121,7 @@ Flutter è in `~/flutter/bin`, non nel PATH di Git Bash: `export PATH="$PATH:$HO
 ```bash
 # sviluppo
 docker compose -f infra/docker-compose.dev.yml --env-file infra/.env up -d   # Postgres/PostGIS
-infra/scripts/auth-dev.sh            # kit: Authelia su https://127.0.0.1:9091, lldap :17170, Mailpit :8026; utenti amministratore/bea/ospite, password travelplanner-dev
+infra/scripts/auth-dev.sh            # ../homelab-edge/kit/dev.sh: Authelia su https://127.0.0.1:9091, lldap :17170, Mailpit :8026; utenti amministratore/bea/ospite, password travelplanner-dev
 dotnet run --project backend/src/TravelPlanner.Api                          # http://localhost:5147
 cd app && flutter run -d chrome
 # foto: Immich (:2283) nel profilo photos; lo script attiva le foto nei segreti utente dell'API
@@ -174,17 +178,17 @@ il getter globale `l10n`. Il server traduce i messaggi italiani in inglese e spa
 - Su Android le foto si scelgono con il canale nativo `travel_planner/media` (`MainActivity.kt`): con
   `ACCESS_MEDIA_LOCATION` legge l'originale con il GPS. Il picker di sistema di Android 14+ (Photo Picker) lo
   conserva; `file_picker` invece no.
-- Authelia di sviluppo (kit, dati in `infra/edge/data/dev`): dominio del cookie `127.0.0.1` (non accetta
-  `localhost`), HTTPS con certificato autofirmato `infra/edge/data/dev/secrets/tls.crt` (l'API si fida solo di
-  quello, `Oidc:BackchannelCertificatePath`; il browser va fatto accettare una volta). Authelia, lldap e Mailpit sono
-  nel profilo `standalone` del compose di sviluppo: li avvia `auth-dev.sh`, si fermano con `--profile standalone`.
-  La Mailpit di Authelia è sulla **8026** (`travelplanner-dev-mailpit-1` sulla 8025 è un avanzo di prima della M43).
+- Authelia di sviluppo (homelab-edge, dati in `../homelab-edge/kit/data/dev`, progetto compose `homelab-edge-dev`):
+  dominio del cookie `127.0.0.1` (non accetta `localhost`), HTTPS con certificato autofirmato
+  `kit/data/dev/secrets/tls.crt` (l'API si fida solo di quello, `Oidc:BackchannelCertificatePath`; il browser va
+  fatto accettare una volta). Si avvia con `auth-dev.sh`, si ferma con
+  `docker compose -f ../homelab-edge/docker-compose.dev.yml stop`. La Mailpit di Authelia è sulla **8026**.
 - Passkey in sviluppo: solo con `DEV_POLICY=two_factor` e Authelia su `https://auth.edge.localhost:9091`
   (WebAuthn non accetta un IP). Chrome risolve `*.localhost`, .NET su Windows no: per l'API serve `hosts` o, nelle
   prove, un proxy CONNECT locale con `HTTPS_PROXY`. Una passkey registrata in un browser di prova chiuso resta in
   Authelia: `authelia storage user webauthn delete <utente> --all --config /config/configuration.yml`.
-- Docker Desktop: un file montato da solo dalla cartella dei segreti del kit non si legge da un utente non root
-  (I/O error); sul server Linux sì. Nelle prove locali della produzione `OIDC_CLIENT_SECRET_FILE` su una copia. Immich nel container la raggiunge come `host.docker.internal:9091`
+- Docker Desktop: un file montato da solo dalla cartella dei segreti di homelab-edge non si legge da un utente non
+  root (I/O error); sul server Linux sì. Nelle prove locali della produzione `OIDC_CLIENT_SECRET_FILE` su una copia. Immich nel container la raggiunge come `host.docker.internal:9091`
   (secondo cookie e SAN del certificato). In lldap l'identificativo `admin` è l'utente interno.
 - Authelia risponde 303 (non 302) alla richiesta di autorizzazione; nei test con il browser simulato accettare
   entrambi.

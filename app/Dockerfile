@@ -1,5 +1,5 @@
 # Immagine dell'app web: build Flutter servita da Caddy (infra/Caddyfile), che inoltra all'API /api, /hubs, /health e /r.
-# In produzione sta dietro Traefik (kit di homelab-edge, infra/edge), che riceve l'HTTPS: Caddy serve solo HTTP interno.
+# In produzione sta dietro Traefik (homelab-edge), che riceve l'HTTPS: Caddy serve solo HTTP interno.
 # Contesto di build: la radice del repository.
 #   docker build -f app/Dockerfile -t travel-planner-web .
 ARG FLUTTER_VERSION=3.50.1

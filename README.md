@@ -25,7 +25,8 @@ Vedi `infra/README.md` per routing (Valhalla/OTP).
 ## Autenticazione
 
 Accesso con [Authelia](https://www.authelia.com) (OpenID Connect), utenti e gruppi in lldap: vedi
-`docs/accesso.md`. In sviluppo `infra/scripts/auth-dev.sh` prepara Authelia e gli utenti di prova.
+`docs/accesso.md`. In sviluppo `infra/scripts/auth-dev.sh` prepara Authelia e gli utenti di prova con homelab-edge,
+clonato accanto a questo repository.
 
 `GET /api/auth/oidc/start` porta alla pagina di Authelia; al ritorno l'API rimanda all'app con un codice monouso, che
 `POST /api/auth/oidc/exchange` scambia con un access token JWT (15 min) e un refresh token a rotazione (60 giorni).
@@ -33,7 +34,7 @@ I client web passano `"useCookie": true` per ricevere il refresh token in un coo
 Esempi in `backend/src/TravelPlanner.Api/TravelPlanner.Api.http`.
 
 In produzione vanno impostati come segreti `Jwt__SigningKey`, `Security__HashPepper` (min. 32 caratteri) e la sezione `Oidc`
-(`infra/scripts/authelia-setup.sh`).
+(segreto del client generato da homelab-edge).
 
 ## Luoghi, collezioni e tag
 
@@ -178,9 +179,9 @@ Nella schermata del viaggio le sezioni **Programma**, **Spese** e **Documenti**.
 ## Produzione
 
 Deploy su VPS con Docker: immagini pubblicate su GitHub Container Registry dalla pipeline `images`
-(test, poi `ghcr.io/denisferrero/travel-planner-api` e `-web` per amd64/arm64), aggiornate da Watchtower;
-Traefik con HTTPS e Caddy interno, Authelia e lldap del kit di homelab-edge (da soli o in comune con gli altri
-servizi del server), backup notturni, regioni di percorso. Vedi [infra/README.md](infra/README.md#produzione).
+(test, poi `ghcr.io/denisferrero/travel-planner-api` e `-web` per amd64/arm64), dietro homelab-edge (Traefik con
+HTTPS, Authelia e lldap, PostgreSQL condiviso, Watchtower, in comune con gli altri servizi del server); Caddy interno,
+backup notturni, regioni di percorso. Vedi [infra/README.md](infra/README.md#produzione).
 
 ### Android
 

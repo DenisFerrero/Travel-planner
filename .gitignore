@@ -17,9 +17,6 @@ build/
 # Infra
 infra/.env
 infra/data/
-# Accesso (kit di homelab-edge): segreti, configurazione generata, database e backup
-infra/edge/data/
-infra/edge/backups/
 
 # Allegati caricati in sviluppo
 backend/src/TravelPlanner.Api/data/

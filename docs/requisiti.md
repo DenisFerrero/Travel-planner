@@ -30,11 +30,11 @@ tutto, e dietro homelab-edge sono in comune con gli altri servizi del server.
 
 | Servizio | Serve per | RAM misurata (Torino) | Disco | Note |
 |---|---|---|---|---|
-| Traefik | HTTPS e certificati, ingresso di tutti i servizi | ~40 MB | < 50 MB | sempre; in standalone lo avvia Travel Planner, altrimenti è quello di homelab-edge |
+| Traefik | HTTPS e certificati, ingresso di tutti i servizi | ~40 MB | < 50 MB | sempre; è quello di homelab-edge, comune a tutti i servizi del server |
 | Caddy (web, interno) | app web, basemap, inoltro all'API | ~30 MB | < 100 MB | sempre |
 | API (.NET) | tutto | ~150–300 MB | < 200 MB | sempre; i fusi orari degli spostamenti (GeoTimeZone, dati inclusi) aggiungono ~26 MB all'immagine e ~13 MB di RAM dopo il primo uso |
-| PostgreSQL + PostGIS | dati dei viaggi | ~50–200 MB | < 1 GB per un gruppo di amici | sempre |
-| Authelia + lldap | accesso, utenti e gruppi | ~100 MB in tutto | < 100 MB | sempre ([Accesso](accesso.md)); in standalone anche il loro backup notturno (trascurabile) |
+| PostgreSQL + PostGIS | dati dei viaggi | ~50–200 MB | < 1 GB per un gruppo di amici | sempre; database condiviso di homelab-edge |
+| Authelia + lldap | accesso, utenti e gruppi | ~100 MB in tutto | < 100 MB | sempre ([Accesso](accesso.md)), di homelab-edge con il loro backup notturno (trascurabile) |
 | Backup | copie notturne del database | trascurabile | qualche MB per copia | sempre |
 | Basemap PMTiles | mappa vettoriale propria | — (file servito da Caddy) | ~15 MB per una città, centinaia di MB per un paese | facoltativo, consigliato |
 | **Valhalla** | a piedi, bici, auto | **~560 MB** | ~200 MB per una città | profilo `routing` |
