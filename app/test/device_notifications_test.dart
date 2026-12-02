@@ -9,6 +9,7 @@ import 'package:travel_planner/features/notifications/data/notifications_reposit
 import 'package:travel_planner/features/notifications/device/background_check.dart';
 import 'package:travel_planner/features/notifications/device/device_notifier.dart';
 import 'package:travel_planner/features/notifications/device/device_state.dart';
+import 'package:travel_planner/features/notifications/device/live_service.dart';
 import 'package:travel_planner/features/notifications/device/local_notifications.dart';
 import 'package:travel_planner/features/notifications/device/reminders.dart';
 import 'package:travel_planner/features/trips/data/trip_models.dart';
@@ -68,6 +69,38 @@ class FakeLocalNotifications implements LocalNotifications {
 
   @override
   Future<void> requestExactAlarms() async => exactRequests++;
+}
+
+/// Servizio in primo piano finto: registra accensioni e spegnimenti.
+class FakeLiveService implements LiveService {
+  FakeLiveService({this.battery = true, this.allowStart = true});
+
+  bool battery;
+  bool allowStart;
+  var isRunning = false;
+  var starts = 0;
+  var batteryRequests = 0;
+
+  @override
+  Future<bool> running() async => isRunning;
+
+  @override
+  Future<bool> start() async {
+    starts++;
+    return isRunning = allowStart;
+  }
+
+  @override
+  Future<void> stop() async => isRunning = false;
+
+  @override
+  Future<bool> batteryUnrestricted() async => battery;
+
+  @override
+  Future<void> requestBatteryUnrestricted() async {
+    batteryRequests++;
+    battery = true;
+  }
 }
 
 class FakeScheduler implements BackgroundScheduler {
@@ -300,6 +333,7 @@ void main() {
         backgroundSessionProvider.overrideWithValue(session),
         backgroundSessionIssuerProvider.overrideWithValue(() async => 'refresh-background'),
         backgroundSessionRevokerProvider.overrideWithValue((_) async {}),
+        liveServiceProvider.overrideWithValue(FakeLiveService()),
       ];
     });
 

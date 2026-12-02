@@ -51,13 +51,17 @@ Le notifiche del gruppo e i promemoria delle tappe sono notifiche locali
 ([flutter_local_notifications](https://pub.dev/packages/flutter_local_notifications)): nessun Firebase né altro
 servizio push. Con l'app chiusa un lavoro periodico di Android
 ([workmanager](https://pub.dev/packages/workmanager), ogni 15 minuti, solo con la rete) chiede al server le
-notifiche non lette.
+notifiche non lette. Con **Subito durante il viaggio**, dal giorno prima della partenza all'ultimo giorno, un
+servizio in primo piano ([flutter_foreground_task](https://pub.dev/packages/flutter_foreground_task)) resta
+collegato all'hub SignalR del server e mostra le notifiche appena il server le segnala.
 
 | Permesso | A cosa serve |
 |---|---|
 | `POST_NOTIFICATIONS` | mostrare le notifiche (da Android 13 lo chiede l'app quando le accendi) |
 | `SCHEDULE_EXACT_ALARM` | promemoria all'ora esatta; da Android 14 lo concede l'utente in **Sveglie e promemoria**, l'app ci porta con un tocco. Senza, promemoria con qualche minuto di tolleranza |
-| `RECEIVE_BOOT_COMPLETED` | riprogrammare i promemoria dopo il riavvio |
+| `RECEIVE_BOOT_COMPLETED` | riprogrammare i promemoria dopo il riavvio e riaccendere il servizio durante il viaggio |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | il servizio delle notifiche immediate durante il viaggio, di tipo `specialUse`: `dataSync` da Android 15 si ferma dopo 6 ore al giorno e non parte al riavvio |
+| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | chiedere la batteria senza limitazioni: da Android 12 è l'unico modo per avviare il servizio con l'app chiusa (dal controllo periodico, all'inizio del viaggio) |
 
 Non si usa `USE_EXACT_ALARM`, che il Play Store concede solo alle app di sveglie e calendari.
 
@@ -71,7 +75,13 @@ Cose da sapere:
   promemoria finché l'app non si riapre. Chiudere l'app scorrendo via non li tocca.
 - **Sessione propria**: il controllo in background usa una sessione separata (`POST /api/auth/background`),
   conservata nell'archivio sicuro di Android e registrata sul server come `android-background`; si ritira
-  spegnendo le notifiche o uscendo dall'account.
+  spegnendo le notifiche o uscendo dall'account. Il servizio durante il viaggio ne ha un'altra (`android-live`),
+  perché i due possono rinnovarla nello stesso momento e il server ruota il refresh token a ogni uso.
+- **Servizio durante il viaggio**: niente blocchi su CPU e Wi-Fi; con lo schermo spento sono i messaggi di
+  keep-alive del server (ogni 15 secondi) a svegliare il telefono, e il client aspetta 90 secondi prima di dare la
+  connessione per persa. Ogni 5 minuti scrive il segno di vita `liveAt` in `device_notifications.json`: finché è
+  recente il controllo periodico non mostra le notifiche del gruppo. A fine viaggio (`liveUntil`) ricontrolla i
+  viaggi e, se non ne comincia un altro, si spegne.
 - L'icona delle notifiche è `res/drawable/ic_notification.xml` (bianca su trasparente); `res/raw/keep.xml`
   impedisce allo shrinker di toglierla. Il plugin chiede `compileSdk` 37 e il *desugaring* di Java
   (`build.gradle.kts`).
@@ -103,7 +113,9 @@ files/home_widget.json` mostra le voci scritte dall'app.
 Per provare sull'emulatore: `adb shell dumpsys alarm | grep travel` mostra i promemoria programmati,
 `adb shell dumpsys notification` quelli mostrati, e
 `adb shell cmd jobscheduler run -f it.travelplanner.travel_planner <id>` forza il controllo periodico (l'id è
-in `adb shell dumpsys jobscheduler`).
+in `adb shell dumpsys jobscheduler`). `adb shell dumpsys activity services flutter_foreground_task` mostra se il
+servizio durante il viaggio è acceso; `adb shell dumpsys deviceidle force-idle` mette il telefono in Doze per
+provare che le notifiche arrivano lo stesso.
 
 ## Strumenti
 

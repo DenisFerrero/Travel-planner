@@ -168,6 +168,9 @@ un lavoro periodico di WorkManager (`backgroundCheckDispatcher`, 15 minuti) fa l
 I due si parlano con un file JSON nella cartella dell'app (`device_notifications.json`, scritto per rinomina):
 scelte, lingua, ultima notifica vista (`lastSeen`), id mostrati e promemoria programmati, e `aliveAt`, il
 segno di vita che l'app scrive ogni minuto: se è più recente di 3 minuti il lavoro in background non fa nulla.
+Durante il viaggio, se l'utente lo sceglie, un servizio in primo piano (`LiveTaskHandler`, flutter_foreground_task,
+tipo `specialUse`) resta collegato all'hub e su `NotificationsChanged` mostra le notifiche con la stessa logica
+(`LiveWatcher`); lo accendono l'app e, con la batteria senza limitazioni, il lavoro periodico.
 Si mostra una notifica non letta solo se è più recente di `lastSeen`; l'id Android deriva da quello della
 notifica, così una notifica aggregata del programma sostituisce la precedente; gruppo `trip:{id}` con una
 notifica riassuntiva. Il lavoro in background non usa la sessione dell'app: con la rotazione dei refresh token

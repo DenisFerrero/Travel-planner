@@ -48,6 +48,17 @@ class DeviceNotificationsSection extends ConsumerWidget {
           title: Text(l10n.deviceGroupTitle),
           subtitle: Text(l10n.deviceGroupBody),
         ),
+        if (settings.groupEnabled)
+          SwitchListTile(
+            key: const Key('device-live'),
+            contentPadding: EdgeInsets.zero,
+            value: settings.liveEnabled,
+            onChanged: view.ready ? controller.setLive : null,
+            title: Text(l10n.deviceLiveTitle),
+            subtitle: Text(l10n.deviceLiveBody),
+          ),
+        if (settings.liveWanted && !view.batteryUnrestricted)
+          warning(l10n.deviceLiveBattery, l10n.deviceLiveBatteryAllow, const Key('device-battery'), controller.requestBatteryUnrestricted),
         SwitchListTile(
           key: const Key('device-reminders'),
           contentPadding: EdgeInsets.zero,

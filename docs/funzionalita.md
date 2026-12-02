@@ -499,6 +499,12 @@ suo:
   l'app chiusa Android controlla circa ogni 15 minuti (anche di più se la batteria è bassa o il telefono è
   fermo da tempo). Ogni notifica arriva una volta sola; quelle del programma che si aggiornano sostituiscono la
   precedente. Riaprendo l'app spariscono dalla tendina e restano nella voce Notifiche.
+    - **Subito durante il viaggio** (sotto le notifiche del gruppo): dal giorno prima della partenza fino all'ultimo
+      giorno del viaggio l'app resta collegata al server e le notifiche arrivano appena succede qualcosa, anche con
+      l'app chiusa. Intanto Android mostra una notifica fissa (*Notifiche immediate del viaggio*) e la batteria dura
+      un po' meno; a fine viaggio il collegamento si chiude da solo e si torna al controllo ogni 15 minuti circa.
+      Accendendola l'app chiede di usare la batteria **senza limitazioni**: serve perché il collegamento parta da
+      solo all'inizio del viaggio anche senza aprire l'app (altrimenti parte alla prima apertura).
 - **Promemoria delle tappe**: un avviso prima della partenza di ogni giornata con tappe e prima di partire per
   ogni tappa a orario fisso (contando la tratta), e prima dell'ora in cui essere alla partenza di uno
   [spostamento](#spostamenti-tra-citta) in cui si viaggia, con 15, 30 o 60 minuti di anticipo. Gli orari sono quelli
@@ -513,7 +519,7 @@ promemoria all'ora precisa Android 14 e successivi chiedono un secondo permesso 
 senza, arrivano con qualche minuto di tolleranza. Uscendo dall'account le notifiche si spengono.
 
 Nessun servizio esterno: niente Google Firebase né altri servizi di notifiche push. È il telefono a chiedere al
-server se c'è qualcosa di nuovo. Nel browser questa sezione non c'è.
+server se c'è qualcosa di nuovo, o a restare collegato durante il viaggio. Nel browser questa sezione non c'è.
 
 ## Senza rete
 

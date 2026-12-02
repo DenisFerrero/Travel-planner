@@ -13,6 +13,12 @@
     <!-- Promemoria all'ora esatta: da Android 14 lo concede l'utente; senza, arrivano con qualche minuto di tolleranza.
          Non USE_EXACT_ALARM, riservato alle app di sveglie e calendari. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+    <!-- Notifiche immediate durante il viaggio (M47): servizio in primo piano collegato al server, acceso anche dal
+         controllo periodico se l'utente concede la batteria senza limitazioni (unica eccezione di Android 12+ per
+         avviarlo con l'app chiusa). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
     <application
         android:label="Travel Planner"
         android:name="${applicationName}"
@@ -62,6 +68,19 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
+        <!-- Servizio delle notifiche immediate durante il viaggio (flutter_foreground_task: il nome non si cambia).
+             specialUse: dataSync da Android 15 si ferma dopo 6 ore al giorno. -->
+        <service
+            android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
+            android:foregroundServiceType="specialUse"
+            android:exported="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Connessione al server di Travel Planner durante il viaggio, per notifiche immediate senza servizi push esterni" />
+        </service>
+        <meta-data
+            android:name="travel_planner.live_icon"
+            android:resource="@drawable/ic_notification" />
         <!-- Widget della schermata principale (M33): il viaggio di oggi o il prossimo. -->
         <receiver
             android:name=".TripWidgetProvider"
