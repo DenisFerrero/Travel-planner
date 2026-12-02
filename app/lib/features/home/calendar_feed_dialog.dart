@@ -82,21 +82,21 @@ class _CalendarFeedDialogState extends ConsumerState<_CalendarFeedDialog> {
       true;
 
   Future<void> _regenerate() async {
-    if (!await _confirm(l10n.calendarFeedRegenerateConfirm, l10n.memoryRegenerate) || !mounted) return;
-    await _run(_repository.create, done: l10n.memoryRegenerateHint);
+    if (!await _confirm(l10n.calendarFeedRegenerateConfirm, l10n.linkRegenerate) || !mounted) return;
+    await _run(_repository.create, done: l10n.linkRegenerateHint);
   }
 
   Future<void> _revoke() async {
-    if (!await _confirm(l10n.calendarFeedRevokeConfirm, l10n.memoryRevoke) || !mounted) return;
+    if (!await _confirm(l10n.calendarFeedRevokeConfirm, l10n.linkRevoke) || !mounted) return;
     await _run(() async {
       await _repository.revoke();
       return null;
-    }, done: l10n.memoryRevoked);
+    }, done: l10n.linkRevoked);
   }
 
   Future<void> _copy(Uri url) async {
     await Clipboard.setData(ClipboardData(text: url.toString()));
-    if (mounted) showMessage(context, l10n.memoryCopied);
+    if (mounted) showMessage(context, l10n.linkCopied);
   }
 
   Future<void> _share(Uri url) async {
@@ -233,10 +233,10 @@ class _FeedCard extends StatelessWidget {
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              IconButton(tooltip: l10n.memoryCopy, onPressed: onCopy, icon: const Icon(Icons.copy_outlined, size: 20)),
-              if (onShare != null) IconButton(tooltip: l10n.memoryShare, onPressed: onShare, icon: const Icon(Icons.share_outlined, size: 20)),
-              TextButton.icon(style: compact, onPressed: enabled ? onRegenerate : null, icon: const Icon(Icons.autorenew, size: 18), label: Text(l10n.memoryRegenerate)),
-              TextButton.icon(style: compact, onPressed: enabled ? onRevoke : null, icon: const Icon(Icons.link_off, size: 18), label: Text(l10n.memoryRevoke)),
+              IconButton(tooltip: l10n.linkCopy, onPressed: onCopy, icon: const Icon(Icons.copy_outlined, size: 20)),
+              if (onShare != null) IconButton(tooltip: l10n.linkShare, onPressed: onShare, icon: const Icon(Icons.share_outlined, size: 20)),
+              TextButton.icon(style: compact, onPressed: enabled ? onRegenerate : null, icon: const Icon(Icons.autorenew, size: 18), label: Text(l10n.linkRegenerate)),
+              TextButton.icon(style: compact, onPressed: enabled ? onRevoke : null, icon: const Icon(Icons.link_off, size: 18), label: Text(l10n.linkRevoke)),
             ],
           ),
         ],

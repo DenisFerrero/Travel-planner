@@ -128,31 +128,22 @@ Riferimento: [docs/accesso.md](docs/accesso.md). Le prove di dettaglio su Authel
 
 - [!] **C-80 Conti.** 4–5 spese con pagatori e divisioni diverse, una in CHF con cambio. 👥 Atteso: saldi e
   pagamenti per pareggiare corretti fatti a mano; uguali sui due dispositivi.
-- [ ] **C-81 Tricount.** Collegare il link del tricount del gruppo. Atteso: si apre dal pulsante.
 - [ ] **C-82 Documenti.** Caricare un PDF e una foto collegati a tappa e spesa; aprirli dal telefono e dal web.
   Atteso: link temporaneo funzionante; file oltre 20 MB fermato prima del caricamento.
 
-## 11. Spese dagli scontrini (Android)
+## 11. Foto degli scontrini (Android)
 
-Raccogliere scontrini veri: ristorante, bar, museo, supermercato, carburante, uno estero, uno sbiadito o
-stropicciato. Per ogni lettura sbagliata: icona **Copia il testo letto** e incollare il testo nella sessione,
-diventa un caso di test in `app/test/fixtures/receipts/`.
+Dalla M46 lo scontrino si fotografa e basta: niente lettura del testo né Google Play services (C-91–C-93 e C-97
+tolti).
 
-- [ ] **C-90 Primo avvio.** Appena installata l'app, pulsante **Scontrino**. Atteso: lo scanner si apre (il
-  modello di Play services può richiedere qualche istante la prima volta).
-- [ ] **C-91 Scontrino italiano pulito.** Atteso: nome, totale, data → giornata, categoria corretti; nota "Letto
-  dallo scontrino" sotto i campi; divisa tra tutti, pagata da chi scatta.
-- [ ] **C-92 Campione completo.** Tutti gli scontrini raccolti. Annotare per ciascuno: totale giusto?
-  esercizio giusto? data? categoria? Atteso minimo: totale giusto sugli scontrini italiani leggibili.
-- [ ] **C-93 Campi incerti.** Uno scontrino senza "TOTALE" o con ragione sociale. Atteso: campo segnato "da
-  controllare".
-- [ ] **C-94 Foto allegata.** Salvare con e senza "Allega la foto". Atteso: la foto compare tra i documenti
-  collegata alla spesa solo nel primo caso.
+- [ ] **C-90 Primo avvio.** Appena installata l'app, Spese → pulsante **Scontrino**. Atteso: Android chiede il
+  permesso della fotocamera (se serve) e si apre la fotocamera.
+- [ ] **C-94 Foto allegata.** Scattare, scrivere descrizione e importo, salvare con e senza "Allega la foto alla
+  spesa". Atteso: spesa nella giornata di oggi se fa parte del viaggio, pagata da chi scatta e divisa tra tutti; la
+  foto compare tra i documenti collegata alla spesa (cartella `Receipt/`) solo nel primo caso.
 - [ ] **C-95 Offline.** Modalità aereo, scontrino, salvare; riattivare la rete. Atteso: spesa e poi foto arrivano
   sul server, collegate.
-- [ ] **C-96 Annullare.** Aprire lo scanner e tornare indietro. Atteso: nessun errore, nessuna spesa.
-- [ ] **C-97 Senza Play services** (se c'è un telefono così). Atteso: si scatta con la fotocamera normale, la
-  foto si allega, importo da scrivere.
+- [ ] **C-96 Annullare.** Aprire la fotocamera e tornare indietro. Atteso: nessun errore, nessuna spesa.
 
 ## 12. Lingue
 
@@ -285,8 +276,6 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 - [ ] **C-212 Valuta estera.** Importi in CHF con il cambio. Atteso: saldi in euro in proporzione, totale giusto.
 - [ ] **C-213 Offline.** Una spesa per quote in modalità aereo. Atteso: subito nei conti, inviata al ritorno
   della rete con le stesse quote.
-- [ ] **C-214 Tricount.** Le stesse spese in un tricount. Atteso: saldi uguali (al centesimo, salvo
-  arrotondamenti).
 
 ## 24. Spagnolo 🇪🇸
 
@@ -340,22 +329,9 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 - [ ] **C-265 Offline.** In modalità aereo votare e creare una proposta. Atteso: subito sul telefono, inviati al
   ritorno della rete; "Aggiungi come tappa" senza rete spiega che serve la connessione.
 
-## 28. Pagina ricordo 👥
+## 28. Pagina ricordo
 
-- [ ] **C-270 Creare e mandare.** Dal telefono creare la pagina ricordo di un viaggio con foto, 30 giorni, con
-  mappa, foto e nomi; copiare il link e mandarlo in chat a qualcuno senza account. Atteso: la pagina si apre sul
-  suo telefono senza accesso, con mappa, programma e foto per giornata; nessun indirizzo di albergo.
-- [ ] **C-271 Opzioni e lingua.** Accendere il totale speso e le note, cambiare lingua in inglese; dalla pagina
-  passare allo spagnolo. Atteso: totale e categorie senza i conti tra le persone; testi nella lingua scelta.
-- [ ] **C-272 Nuovo link e ritiro.** Generare un nuovo link, aprire il vecchio; poi ritirarlo. Atteso: il vecchio
-  e poi quello ritirato mostrano "Pagina non trovata"; la scadenza mostra "Il link è scaduto" (provare con 7
-  giorni e la data del telefono avanti, o a fine periodo).
-- [ ] **C-273 Ruoli e anteprima.** Da un partecipante in sola lettura e incollando il link in WhatsApp/Telegram.
-  Atteso: in sola lettura la voce non c'è; l'anteprima del link mostra solo il titolo, e la pagina non compare
-  cercandola su Google dopo qualche giorno.
-- [ ] **C-274 Condividi.** Dal telefono, nella pagina ricordo con il link già creato, toccare l'icona Condividi.
-  Atteso: il menu di Android con le app installate; scegliendo WhatsApp o Telegram il messaggio contiene il link
-  (e Gmail ha il nome del viaggio come oggetto). Sul web l'icona non c'è.
+Tolta nella M46 (C-270–C-274).
 
 ## 29. Notifiche sul telefono 👥
 
@@ -425,9 +401,8 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 - [ ] **C-307 Oggi e promemoria.** Il giorno di un volo, con i promemoria accesi. Atteso: in "Oggi" la scheda
   del volo con l'ora in cui essere all'aeroporto e "Indicazioni per…" che apre la navigazione; il promemoria
   arriva prima dell'ora dei controlli, e non arriva a chi non è tra i passeggeri.
-- [ ] **C-308 Esportazioni.** Esportare PDF e calendario, e aprire la pagina ricordo. Atteso: il PDF ha il volo
-  nella giornata e nella sezione "Spostamenti"; nel calendario l'evento è all'ora giusta anche con fusi diversi;
-  la pagina ricordo mostra il volo senza codice di prenotazione né posti.
+- [ ] **C-308 Esportazioni.** Esportare PDF e calendario. Atteso: il PDF ha il volo nella giornata e nella sezione
+  "Spostamenti"; nel calendario l'evento è all'ora giusta anche con fusi diversi.
 - [ ] **C-309 Date e copia.** Spostare le date del viaggio di un giorno, poi duplicarlo. Atteso: gli spostamenti
   si spostano con le date; nella copia ci sono senza prenotazioni, posti e chi viaggia. Allegare un biglietto
   allo spostamento dalla scheda Documenti: l'etichetta lo nomina.
@@ -506,9 +481,6 @@ Servono due persone nello stesso viaggio: Giulia (modifica) e Marco (sola lettur
 - [ ] **C-337 Luoghi.** Giulia ha il Colosseo tra i luoghi salvati e la tappa è votata. Atteso: in Luoghi e in
   "Aggiungi tappa" il Colosseo mostra la media e "Ci siete stati: <mese anno>, <viaggio>". Una persona che non
   partecipa al viaggio, con lo stesso luogo salvato, non vede né voti né viaggio.
-- [ ] **C-338 Pagina ricordo.** Creare la pagina ricordo senza "Diario e voti", poi attivarlo. Atteso: prima niente
-  spunte, voti né diario; dopo, spunte, stelle e media, frasi con il nome di battesimo e il diario sotto ogni
-  giornata con nome e ora nel fuso del viaggio. Mai cognomi né email.
 - [ ] **C-339 PDF e copia.** Esportare il PDF del programma e duplicare il viaggio. Atteso: nel PDF le tappe segnate
   riportano "Ci siamo stati – 4,5 su 5 (2 voti)" in piccolo; la copia del viaggio non ha spunte, voti né diario.
 
@@ -566,9 +538,7 @@ diario, una mappa offline scaricata).
   nel chiaro. Atteso: la mappa si vede in entrambi i temi senza riscaricarla.
 - [ ] **C-357 Tile raster.** Su un server configurato con tile raster (es. OpenStreetMap) aprire la mappa nel tema
   scuro. Atteso: tile invertiti scuri, nomi leggibili; nel chiaro come prima.
-- [ ] **C-358 Pagina ricordo.** Aprire il link della pagina ricordo su un telefono col tema scuro e su un computer
-  col tema chiaro. Atteso: pagina scura (mappa compresa) nel primo caso e chiara nel secondo; il PDF esportato
-  dall'app resta chiaro.
+- [ ] **C-358 PDF nel tema scuro.** Con l'app scura esportare il PDF del programma. Atteso: il PDF resta chiaro.
 - [ ] **C-359 Lingua e tema insieme.** Cambiare lingua dall'account mentre l'app è scura, poi il tema mentre è
   in inglese. Atteso: ogni cambio mantiene l'altra scelta; il widget Android segue il tema del telefono.
 
@@ -808,11 +778,11 @@ tappe. Ha il calendario in abbonamento in un calendario e il widget Android sul 
 - [ ] **C-430 Esporta i miei dati.** Anna, pagina **Account** → **Esporta i miei dati** → **Scarica**, sul web e su
   Android. Atteso: il browser scarica `travel-planner-anna-<data>.zip`; dentro `LEGGIMI.txt` nella lingua
   dell'account, `account.json`, `places.json`, `checklist-templates.json`, `notifications.json` e una cartella
-  `<numero> - <nome>` per viaggio con `trip.json`, `Receipt/` e `Documents/` (solo i file caricati da Anna) e
-  `Album/` con gli originali e i `.xmp`. I JSON si leggono in un editor (accenti giusti, rientri).
+  `<numero> - <nome>` per viaggio con `trip.json`, `Receipt/` e `Documents/` (solo i file caricati da Anna);
+  nessuna foto (dalla M46), e `LEGGIMI.txt` dice che restano negli album di Immich. I JSON si leggono in un editor
+  (accenti giusti, rientri).
 - [ ] **C-431 Link dell'archivio.** Copiare il link dell'esportazione e aprirlo da un'altra finestra in incognito:
   funziona senza accesso; dopo 30 minuti, o cambiando un carattere della firma o della scadenza, risponde 404.
-  Con Immich spento l'archivio arriva senza `Album/` e `LEGGIMI.txt` lo dice.
 - [ ] **C-432 Anteprima dell'eliminazione.** Anna, **Elimina l'account**. Atteso: elenca il viaggio da sola tra
   quelli eliminati, "Lisbona" tra quelli che passano a un altro proprietario (proposto chi può modificare), "Porto"
   tra quelli da lasciare, il saldo aperto in rosso, il numero delle foto caricate, i luoghi; dice che l'utente di
@@ -861,9 +831,8 @@ state tolte con la M45 (il server è già dietro homelab-edge). Servono la VPS d
   richieste di accesso); subito dopo, da un'altra rete (telefono in 4G). Atteso: il secondo dispositivo entra
   normalmente: il limite vale per l'indirizzo di chi fa le richieste, non per Traefik.
 - [ ] **C-447 Tutto dietro Traefik.** 👥 Due dispositivi sullo stesso viaggio; caricare un PDF di 20 MB e una foto
-  grande; aprire un link della pagina ricordo da una finestra in incognito; aggiornare il calendario in abbonamento
-  da Google Calendar. Atteso: modifiche in tempo reale (WebSocket di SignalR), caricamenti riusciti, pagina ricordo
-  e calendario raggiungibili senza accesso; intestazioni HSTS e `Permissions-Policy` presenti (strumenti del
+  grande; aggiornare il calendario in abbonamento da Google Calendar. Atteso: modifiche in tempo reale (WebSocket
+  di SignalR), caricamenti riusciti, calendario raggiungibile senza accesso; intestazioni HSTS e `Permissions-Policy` presenti (strumenti del
   browser).
 - [ ] **C-448 Backup dell'accesso nello stato.** In homelab-edge `docker compose run --rm edge-backup now`, poi
   **Stato del sistema** → **Ricontrolla**. Atteso: voce "Backup dell'accesso" verde con l'ora di pochi minuti fa;
@@ -908,6 +877,18 @@ Travel Planner (`/srv/homelab-edge`, `/srv/Travel-planner`).
   all'altro, `infra/scripts/auth-dev.sh`, poi API e app. Atteso: `bea` entra, `ospite` vede "account non abilitato";
   senza homelab-edge accanto lo script dice dove clonarlo; senza car-tracking accanto homelab-edge lo salta con un
   avviso.
+
+## 48. Alleggerimento
+
+Riferimento: [docs/funzionalita.md](docs/funzionalita.md#foto-degli-scontrini). Tolti il link a Tricount, la pagina
+ricordo, la lettura degli scontrini (ML Kit) e le foto dall'esportazione dei dati.
+
+- [ ] **C-470 Aggiornamento.** Sulla VPS, con un viaggio che aveva un tricount collegato e una pagina ricordo,
+  aggiornare. Atteso: l'API applica la migrazione `DropMemoriesAndExpensesLink` e parte; il viaggio si apre, nelle
+  Spese non c'è più il riquadro di Tricount, nel menu del viaggio non c'è **Pagina ricordo**; il vecchio link
+  `/r/...` non apre più la pagina.
+- [ ] **C-471 App senza Play services.** Installare l'APK della release (Obtainium) su un telefono senza Google Play
+  services, se c'è. Atteso: **Scontrino** apre la fotocamera e la foto si allega alla spesa come in C-94.
 
 ---
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Emulatore Android per provare l'app senza telefono (Windows con Git Bash, o Linux/macOS con l'SDK Android).
-# Alla prima esecuzione scarica emulatore e immagine Android 15 con Google Play (serve per ML Kit degli scontrini)
+# Alla prima esecuzione scarica emulatore e immagine Android 15 con Google Play (come un telefono vero)
 # e crea il dispositivo "Travel_Pixel"; poi lo avvia e aspetta che sia pronto.
 #
 #   infra/scripts/android-emulator.sh          # avvia (e se serve installa) l'emulatore

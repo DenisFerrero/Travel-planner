@@ -65,7 +65,6 @@ più lentamente; 4 vCPU rendono le ricostruzioni periodiche più rapide e l'app 
 - **Android 7.0** o successivo (API 24); per le notifiche e i promemoria (vedi [App Android](android.md))
   servono i permessi chiesti dall'app. L'APK pesa ~25 MB per architettura; le mappe offline occupano lo spazio
   scelto in app.
-- La **lettura degli scontrini** richiede Google Play services (ML Kit sul telefono).
 - **Web**: un browser recente (Chrome, Edge, Firefox, Safari).
 
 ## Sviluppo

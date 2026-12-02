@@ -118,7 +118,6 @@ class TripController extends AsyncNotifier<Trip> {
         endDate: trip.endDate,
         timeZone: trip.timeZone,
         currency: trip.currency,
-        expensesUrl: trip.expensesUrl,
         role: trip.role,
         version: trip.version,
         members: trip.members,

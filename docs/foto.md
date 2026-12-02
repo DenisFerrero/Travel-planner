@@ -26,7 +26,7 @@ Le foto sono facoltative: finché non si configurano, la scheda **Foto** non com
   viaggio, uguale per tutti, che cambia solo chi può modificare il viaggio.
 - Chi elimina il proprio account sceglie se le foto caricate nei viaggi condivisi restano nell'album (senza il tag
   `Caricato da/<nome>`) o vanno nel cestino di Immich; le foto dei viaggi in cui era da solo si eliminano con il
-  viaggio. L'archivio di **Esporta i miei dati** contiene gli originali che ha caricato, con il file `.xmp`.
+  viaggio. L'archivio di **Esporta i miei dati** non contiene le foto: restano nell'album, da cui si scaricano.
 
 ## Album, cartelle e metadati
 

@@ -2824,78 +2824,6 @@ abstract class AppLocalizations {
   /// **'Spesa'**
   String get expenseFab;
 
-  /// No description provided for @linkOpenFailed.
-  ///
-  /// In it, this message translates to:
-  /// **'Non è stato possibile aprire il link.'**
-  String get linkOpenFailed;
-
-  /// No description provided for @linkUnlinked.
-  ///
-  /// In it, this message translates to:
-  /// **'Link scollegato dal viaggio.'**
-  String get linkUnlinked;
-
-  /// No description provided for @linkTricount.
-  ///
-  /// In it, this message translates to:
-  /// **'Collega il tricount del gruppo'**
-  String get linkTricount;
-
-  /// No description provided for @linkOpenIn.
-  ///
-  /// In it, this message translates to:
-  /// **'Apri in {name}'**
-  String linkOpenIn(String name);
-
-  /// No description provided for @linkManage.
-  ///
-  /// In it, this message translates to:
-  /// **'Gestisci il link'**
-  String get linkManage;
-
-  /// No description provided for @linkChange.
-  ///
-  /// In it, this message translates to:
-  /// **'Cambia link'**
-  String get linkChange;
-
-  /// No description provided for @linkUnlink.
-  ///
-  /// In it, this message translates to:
-  /// **'Scollega'**
-  String get linkUnlink;
-
-  /// No description provided for @linkGroupSplits.
-  ///
-  /// In it, this message translates to:
-  /// **'Il gruppo divide le spese su {name}'**
-  String linkGroupSplits(String name);
-
-  /// No description provided for @linkGroupSplitsHint.
-  ///
-  /// In it, this message translates to:
-  /// **'Qui puoi segnarle per vederle insieme al programma.'**
-  String get linkGroupSplitsHint;
-
-  /// No description provided for @linkInvalid.
-  ///
-  /// In it, this message translates to:
-  /// **'Incolla il link completo, che inizia con https://'**
-  String get linkInvalid;
-
-  /// No description provided for @linkTricountHelp.
-  ///
-  /// In it, this message translates to:
-  /// **'In Tricount apri il tricount del viaggio, scegli di invitare qualcuno e copia il link. Tutti i partecipanti lo troveranno qui, nella scheda Spese.'**
-  String get linkTricountHelp;
-
-  /// No description provided for @linkTricountField.
-  ///
-  /// In it, this message translates to:
-  /// **'Link del tricount'**
-  String get linkTricountField;
-
   /// No description provided for @budgetTotal.
   ///
   /// In it, this message translates to:
@@ -3340,23 +3268,23 @@ abstract class AppLocalizations {
   /// **'Nascondi'**
   String get coverageHide;
 
-  /// No description provided for @receiptScan.
+  /// No description provided for @receiptTake.
   ///
   /// In it, this message translates to:
   /// **'Da scontrino'**
-  String get receiptScan;
+  String get receiptTake;
 
-  /// No description provided for @receiptScanFab.
+  /// No description provided for @receiptTakeFab.
   ///
   /// In it, this message translates to:
   /// **'Scontrino'**
-  String get receiptScanFab;
+  String get receiptTakeFab;
 
-  /// No description provided for @receiptScanFailed.
+  /// No description provided for @receiptTakeFailed.
   ///
   /// In it, this message translates to:
-  /// **'Lo scontrino non si è potuto leggere: inserisci la spesa a mano.'**
-  String get receiptScanFailed;
+  /// **'Non è stato possibile scattare la foto: inserisci la spesa a mano.'**
+  String get receiptTakeFailed;
 
   /// No description provided for @receiptPhoto.
   ///
@@ -3364,47 +3292,11 @@ abstract class AppLocalizations {
   /// **'Foto dello scontrino'**
   String get receiptPhoto;
 
-  /// No description provided for @receiptFound.
-  ///
-  /// In it, this message translates to:
-  /// **'Dati letti dallo scontrino: controllali prima di salvare.'**
-  String get receiptFound;
-
-  /// No description provided for @receiptNoTotal.
-  ///
-  /// In it, this message translates to:
-  /// **'Importo non trovato sullo scontrino: inseriscilo a mano.'**
-  String get receiptNoTotal;
-
   /// No description provided for @receiptAttach.
   ///
   /// In it, this message translates to:
   /// **'Allega la foto alla spesa'**
   String get receiptAttach;
-
-  /// No description provided for @receiptCopyText.
-  ///
-  /// In it, this message translates to:
-  /// **'Copia il testo letto'**
-  String get receiptCopyText;
-
-  /// No description provided for @receiptCopied.
-  ///
-  /// In it, this message translates to:
-  /// **'Testo letto copiato'**
-  String get receiptCopied;
-
-  /// No description provided for @receiptRead.
-  ///
-  /// In it, this message translates to:
-  /// **'Letto dallo scontrino'**
-  String get receiptRead;
-
-  /// No description provided for @receiptCheck.
-  ///
-  /// In it, this message translates to:
-  /// **'Letto dallo scontrino, da controllare'**
-  String get receiptCheck;
 
   /// No description provided for @receiptUploadLabel.
   ///
@@ -3717,12 +3609,6 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'{actor} ti ha affidato “{subject}”'**
   String notifChecklistAssigned(String actor, String subject);
-
-  /// No description provided for @linkConnect.
-  ///
-  /// In it, this message translates to:
-  /// **'Collega'**
-  String get linkConnect;
 
   /// No description provided for @budgetPlanTitle.
   ///
@@ -4204,203 +4090,47 @@ abstract class AppLocalizations {
   /// **'Riapertura della proposta “{question}”'**
   String offlineReopenProposal(String question);
 
-  /// No description provided for @tripMenuMemory.
-  ///
-  /// In it, this message translates to:
-  /// **'Pagina ricordo'**
-  String get tripMenuMemory;
-
-  /// No description provided for @memoryTitle.
-  ///
-  /// In it, this message translates to:
-  /// **'Pagina ricordo'**
-  String get memoryTitle;
-
-  /// No description provided for @memoryIntro.
-  ///
-  /// In it, this message translates to:
-  /// **'Una pagina web in sola lettura con il programma del viaggio, da mandare a chi non usa l’app. Si apre solo con il link, che scade e si può ritirare.'**
-  String get memoryIntro;
-
-  /// No description provided for @memoryLasts.
-  ///
-  /// In it, this message translates to:
-  /// **'Il link vale'**
-  String get memoryLasts;
-
-  /// No description provided for @memoryDays.
-  ///
-  /// In it, this message translates to:
-  /// **'{days, plural, =1{1 giorno} other{{days} giorni}}'**
-  String memoryDays(int days);
-
-  /// No description provided for @memoryYear.
-  ///
-  /// In it, this message translates to:
-  /// **'1 anno'**
-  String get memoryYear;
-
-  /// No description provided for @memoryLanguage.
-  ///
-  /// In it, this message translates to:
-  /// **'Lingua della pagina'**
-  String get memoryLanguage;
-
-  /// No description provided for @memoryInclude.
-  ///
-  /// In it, this message translates to:
-  /// **'Cosa mostrare oltre al programma'**
-  String get memoryInclude;
-
-  /// No description provided for @memoryMap.
-  ///
-  /// In it, this message translates to:
-  /// **'Mappa'**
-  String get memoryMap;
-
-  /// No description provided for @memoryPhotos.
-  ///
-  /// In it, this message translates to:
-  /// **'Foto'**
-  String get memoryPhotos;
-
-  /// No description provided for @memoryExpenses.
-  ///
-  /// In it, this message translates to:
-  /// **'Totale speso'**
-  String get memoryExpenses;
-
-  /// No description provided for @memoryExpensesHint.
-  ///
-  /// In it, this message translates to:
-  /// **'Per categoria; mai i conti tra le persone'**
-  String get memoryExpensesHint;
-
-  /// No description provided for @memoryParticipants.
-  ///
-  /// In it, this message translates to:
-  /// **'Nomi dei partecipanti'**
-  String get memoryParticipants;
-
-  /// No description provided for @memoryParticipantsHint.
-  ///
-  /// In it, this message translates to:
-  /// **'Solo il nome, senza email'**
-  String get memoryParticipantsHint;
-
-  /// No description provided for @memoryNotes.
-  ///
-  /// In it, this message translates to:
-  /// **'Note'**
-  String get memoryNotes;
-
-  /// No description provided for @memoryNotesHint.
-  ///
-  /// In it, this message translates to:
-  /// **'Note delle tappe e descrizione del viaggio'**
-  String get memoryNotesHint;
-
-  /// No description provided for @memoryPrivacy.
-  ///
-  /// In it, this message translates to:
-  /// **'Pernottamenti, documenti, scontrini ed email non compaiono mai.'**
-  String get memoryPrivacy;
-
-  /// No description provided for @memoryCreate.
-  ///
-  /// In it, this message translates to:
-  /// **'Crea il link'**
-  String get memoryCreate;
-
-  /// No description provided for @memorySave.
-  ///
-  /// In it, this message translates to:
-  /// **'Salva le modifiche'**
-  String get memorySave;
-
-  /// No description provided for @memoryExpires.
-  ///
-  /// In it, this message translates to:
-  /// **'Scade {date}'**
-  String memoryExpires(String date);
-
-  /// No description provided for @memoryRenew.
-  ///
-  /// In it, this message translates to:
-  /// **'Rinnova la scadenza'**
-  String get memoryRenew;
-
-  /// No description provided for @memoryKeepExpiry.
-  ///
-  /// In it, this message translates to:
-  /// **'Invariata'**
-  String get memoryKeepExpiry;
-
-  /// No description provided for @memoryCopy.
+  /// No description provided for @linkCopy.
   ///
   /// In it, this message translates to:
   /// **'Copia il link'**
-  String get memoryCopy;
+  String get linkCopy;
 
-  /// No description provided for @memoryShare.
+  /// No description provided for @linkShare.
   ///
   /// In it, this message translates to:
   /// **'Condividi'**
-  String get memoryShare;
+  String get linkShare;
 
-  /// No description provided for @memoryCopied.
+  /// No description provided for @linkCopied.
   ///
   /// In it, this message translates to:
   /// **'Link copiato.'**
-  String get memoryCopied;
+  String get linkCopied;
 
-  /// No description provided for @memoryOpen.
-  ///
-  /// In it, this message translates to:
-  /// **'Apri'**
-  String get memoryOpen;
-
-  /// No description provided for @memoryRegenerate.
+  /// No description provided for @linkRegenerate.
   ///
   /// In it, this message translates to:
   /// **'Nuovo link'**
-  String get memoryRegenerate;
+  String get linkRegenerate;
 
-  /// No description provided for @memoryRegenerateHint.
+  /// No description provided for @linkRegenerateHint.
   ///
   /// In it, this message translates to:
   /// **'Il link di prima smetterà di funzionare.'**
-  String get memoryRegenerateHint;
+  String get linkRegenerateHint;
 
-  /// No description provided for @memoryRevoke.
+  /// No description provided for @linkRevoke.
   ///
   /// In it, this message translates to:
   /// **'Ritira il link'**
-  String get memoryRevoke;
+  String get linkRevoke;
 
-  /// No description provided for @memoryRevokeConfirm.
-  ///
-  /// In it, this message translates to:
-  /// **'Ritirare il link? Chi lo ha ricevuto non vedrà più la pagina.'**
-  String get memoryRevokeConfirm;
-
-  /// No description provided for @memoryRevoked.
+  /// No description provided for @linkRevoked.
   ///
   /// In it, this message translates to:
   /// **'Link ritirato.'**
-  String get memoryRevoked;
-
-  /// No description provided for @memoryOffline.
-  ///
-  /// In it, this message translates to:
-  /// **'Per gestire la pagina ricordo serve la connessione.'**
-  String get memoryOffline;
-
-  /// No description provided for @memoryLoadFailed.
-  ///
-  /// In it, this message translates to:
-  /// **'Non è stato possibile leggere la pagina ricordo.'**
-  String get memoryLoadFailed;
+  String get linkRevoked;
 
   /// No description provided for @reminderDayTitle.
   ///
@@ -5355,18 +5085,6 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'{count, plural, =1{ e un altro viaggio} other{ e altri {count} viaggi}}'**
   String placeVisitedMore(int count);
-
-  /// No description provided for @memoryDiary.
-  ///
-  /// In it, this message translates to:
-  /// **'Diario e voti'**
-  String get memoryDiary;
-
-  /// No description provided for @memoryDiaryHint.
-  ///
-  /// In it, this message translates to:
-  /// **'“Ci siamo stati”, media dei voti, frasi con il nome di battesimo e diario delle giornate'**
-  String get memoryDiaryHint;
 
   /// No description provided for @notifDiaryAdded.
   ///
