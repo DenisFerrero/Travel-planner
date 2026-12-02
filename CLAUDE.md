@@ -10,7 +10,7 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 
 ## Stato
 
-- Milestone M0–M43 completate e unite in `main`. Ultime, 2026-11-30: M14 esportazione, M15 notifiche, M16 saldi,
+- Milestone M0–M44 completate e unite in `main`. Ultime, 2026-11-30: M14 esportazione, M15 notifiche, M16 saldi,
   M17 meteo, M18 copia di viaggi e giornate, M19 foto con Immich, M20 spese divise per quote o importi, M21
   spagnolo, M22 foto complete, M23 liste da fare e bagagli, M24 budget previsto, M25 proposte e voti, M26 pagina
   ricordo condivisibile, M27 notifiche Android. 2026-12-01: M28 modalità In viaggio (scheda Oggi, Naviga, ritardo
@@ -46,7 +46,7 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 - M43 "Accesso con homelab-edge" (unita in `main` il 2026-12-01): Traefik, Authelia e lldap
   dal kit di homelab-edge (`infra/edge`, copia di `homelab-edge/kit`), standalone (`COMPOSE_PROFILES=standalone`) o
   dietro homelab-edge (`EDGE_EXTERNAL=true`); Caddy interno; "account non abilitato" anche su `access_denied`.
-- M44 "Database con account dedicato e app con Obtainium" (ramo `feature/m44-database-obtainium`, non ancora unita):
+- M44 "Database con account dedicato e app con Obtainium" (unita in `main` il 2026-12-02):
   account dedicato non superutente (`infra/database/init.sh` o PostgreSQL condiviso di homelab-edge), kit
   homelab-edge 1.2.0 (proxy dell'API di Docker, monitoraggio), APK firmato nelle release (`android.yml`). Collaudi
   C-450..C-456.
