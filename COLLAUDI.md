@@ -14,16 +14,17 @@ nel messaggio di commit (es. `fix C-31: ...`). Le prove con 👥 richiedono due 
 
 ## 1. Installazione sulla VPS
 
-Prerequisiti: VPS con Docker, dominio con record A/AAAA (anche `auth.` e `utenti.`), porta 443 aperta (80 per il
-rimando a HTTPS), SMTP con SPF e DKIM. Modalità standalone (`COMPOSE_PROFILES=standalone`); dietro homelab-edge vedi
-la sezione 45. Riferimento: [docs/produzione.md](docs/produzione.md), [docs/accesso.md](docs/accesso.md).
+Prerequisiti: VPS con Docker e homelab-edge installato accanto a Travel Planner (dominio con record A/AAAA, anche
+`auth.` e `utenti.`, porta 443 aperta, SMTP con SPF e DKIM: sua guida). Riferimento:
+[docs/produzione.md](docs/produzione.md), [docs/accesso.md](docs/accesso.md).
 
 - [ ] **C-01 Prima installazione.** `infra/.env.production` da `.env.production.example` (segreti generati con
-  `openssl rand -base64 48`), poi `infra/scripts/authelia-setup.sh` e `infra/scripts/deploy.sh`.
+  `openssl rand -base64 48`), `kit/setup.sh` e `database/database.py setup` in homelab-edge, poi
+  `infra/scripts/deploy.sh`.
   Atteso: lo script termina con `/health/ready` raggiungibile; certificati HTTPS validi sul dominio, su `auth.` e
   su `utenti.`.
 - [ ] **C-02 Configurazione sbagliata.** Lasciare un segreto di sviluppo, o togliere il file del segreto del client
-  (`infra/edge/data/prod/secrets/oidc_client_travel_planner`), e riavviare l'API.
+  (`HOMELAB_EDGE_DIR` verso una cartella sbagliata), e riavviare l'API.
   Atteso: l'API non parte e nei log c'è il motivo in chiaro. Poi ripristinare.
 - [ ] **C-03 Controlli di salute.** Aprire `/health/live`, `/health/ready`, `/health`.
   Atteso: `Healthy`; `/health` `Degraded` se i servizi di percorso sono spenti, non un errore.
@@ -49,7 +50,7 @@ Riferimento: [docs/android.md](docs/android.md).
 
 Riferimento: [docs/accesso.md](docs/accesso.md). Le prove di dettaglio su Authelia sono nella sezione 38.
 
-- [ ] **C-10 Primo amministratore.** Entrare con l'utente `FIRST_ADMIN_USER` creato da `authelia-setup.sh` (se la
+- [ ] **C-10 Primo amministratore.** Entrare con l'utente `FIRST_ADMIN_USER` creato da `kit/setup.sh` di homelab-edge (se la
   password non è stata data, prima *Reimposta la password?*: email entro un minuto, non in spam), poi registrare la
   passkey con il codice via email. Atteso: accesso riuscito e pagina **Utenti** visibile.
 - [ ] **C-11 Nuovo utente.** In lldap (**Utenti** → **Gestisci utenti**) creare l'altra persona con email, nel
@@ -167,8 +168,8 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 ## 14. Aggiornamenti automatici
 
 - [ ] **C-120 Watchtower.** Con `IMAGE_TAG=latest`, pubblicare una modifica su `main` (la pipeline `images` deve
-  passare) e attendere le 4:00 (o, per non aspettare, impostare `WATCHTOWER_SCHEDULE` a pochi minuti dopo e
-  riavviare `watchtower`).
+  passare) e attendere le 4:00 (o, per non aspettare, impostare `UPDATES_SCHEDULE` di homelab-edge a pochi minuti
+  dopo e riavviare il suo `watchtower`).
   Atteso: API e web aggiornati, database intatto, immagini vecchie eliminate.
 - [ ] **C-121 Versione fissa.** `IMAGE_TAG=1.0.0` dopo un tag `v1.0.0`. Atteso: Watchtower non aggiorna più.
 
@@ -177,8 +178,8 @@ diventa un caso di test in `app/test/fixtures/receipts/`.
 - [ ] **C-130 Backup notturno.** Il mattino dopo: `db-*.dump` e `attachments-*.tar.gz` in `BACKUP_DIR`.
 - [ ] **C-131 Ripristino.** Backup immediato, poi una modifica di prova, poi `infra/scripts/restore.sh` con i file.
   Atteso: dati e allegati tornano al momento del backup; l'API riparte da sola.
-- [ ] **C-132 Copia esterna.** Configurare la copia fuori dalla VPS (rclone o restic) e verificare un file
-  scaricato.
+- [ ] **C-132 Copia esterna.** Copia fuori dal server di homelab-edge attiva (offsite). Atteso: un `db-*.dump` di
+  `infra/backups` si recupera dalla copia (`restic restore`, sua guida).
 
 ## 16. Pipeline e documentazione
 
@@ -628,8 +629,8 @@ Immich con l'accesso OAuth configurato ([docs/foto.md](docs/foto.md)).
   si entra con l'account di Authelia e si torna nell'app Immich.
 - [ ] **C-378 Authelia ferma.** `docker compose ... stop authelia`, poi **Accedi**. Atteso: "Il servizio di
   accesso non risponde"; chi è già dentro continua a usare l'app. Riaccesa, l'accesso torna.
-- [ ] **C-379 Backup e ripristino.** `run --rm backup now` e `run --rm edge-backup now`, poi su una VPS di prova
-  `restore.sh` con database e allegati e `infra/edge/restore.sh` con l'archivio dell'accesso. Atteso: stessi utenti,
+- [ ] **C-379 Backup e ripristino.** `run --rm backup now` qui e `run --rm edge-backup now` in homelab-edge, poi su
+  una VPS di prova `restore.sh` con database e allegati e `kit/restore.sh` di homelab-edge con l'archivio dell'accesso. Atteso: stessi utenti,
   gruppi, password e passkey; i token emessi prima del ripristino restano validi (stessa chiave).
 
 ## 39. Avviso pioggia
@@ -845,36 +846,17 @@ tappe. Ha il calendario in abbonamento in un calendario e il widget Android sul 
 
 ## 45. Accesso con homelab-edge
 
-Riferimento: [docs/accesso.md](docs/accesso.md), [docs/produzione.md](docs/produzione.md#modalita),
-[docs/backup.md](docs/backup.md#accesso). Traefik, Authelia e lldap sono il kit di homelab-edge (`infra/edge`).
-Servono la VPS di produzione (con i dati della M42 per C-441), un telefono e, per C-444–C-445, homelab-edge
-scaricato accanto a Travel Planner (`Projects/homelab-edge` e `Projects/Travel-planner`).
+Riferimento: [docs/accesso.md](docs/accesso.md), [docs/produzione.md](docs/produzione.md#homelab-edge),
+[docs/backup.md](docs/backup.md#accesso). Le prove sulla modalità standalone e sul passaggio a homelab-edge sono
+state tolte con la M45 (il server è già dietro homelab-edge). Servono la VPS di produzione e un telefono.
 
-- [ ] **C-440 Standalone da zero.** Su una VPS di prova `.env.production` con `COMPOSE_PROFILES=standalone`, poi
-  `infra/scripts/authelia-setup.sh` e `infra/scripts/deploy.sh`. Atteso: certificati validi su dominio, `auth.` e
-  `utenti.`; `docker compose ps` mostra le porte 80/443 solo su Traefik (Caddy senza porte); `http://` rimanda a
-  `https://`; il primo amministratore entra.
-- [ ] **C-441 Migrazione dalla M42.** Sulla VPS di produzione: backup (`run --rm backup now`), `git pull`,
-  `.env.production` allineato all'esempio (`AUTH_HOST`/`USERS_HOST`, modalità, `LDAP_BASE_DN` invariata), poi
-  `infra/scripts/authelia-setup.sh` e `deploy.sh`. Atteso: lo script dice "Sposto l'accesso di prima..."; le persone
-  entrano con la password di prima e trovano i loro viaggi (stesso `sub`, nessun nuovo collegamento per email nei
-  log); Immich entra con il segreto di prima; `infra/data/authelia` è ancora lì. Rilanciato lo script, non sposta
-  più niente.
-- [ ] **C-442 Passkey e password.** Primo accesso dopo C-440 o C-441, dal telefono (web e app Android). Atteso:
+- [ ] **C-442 Passkey e password.** Primo accesso, dal telefono (web e app Android). Atteso:
   dopo la password **Registra dispositivo**, codice via email entro un minuto, passkey creata con impronta o PIN,
   ritorno nell'app già dentro. Accessi successivi: **Accedi con una passkey** e poi la password, oppure password e
   poi passkey; in entrambi i casi si torna nell'app.
 - [ ] **C-443 Persona senza gruppo.** Una persona in lldap fuori da `travel-planner`. Atteso: dopo password e
   passkey Authelia la rimanda all'app, che dice "Il tuo account non è abilitato a Travel Planner" (web e Android),
   senza errori generici.
-- [ ] **C-444 Dietro homelab-edge.** homelab-edge avviato sul server con `services.toml` che include
-  `../Travel-planner/infra/edge/service.toml`; in Travel Planner `COMPOSE_PROFILES=` vuoto, `EDGE_EXTERNAL=true`,
-  `OIDC_CLIENT_SECRET_FILE` e `ACCESS_BACKUP_DIR` verso i file di homelab-edge, poi `deploy.sh`. Atteso: un solo
-  Traefik e una sola Authelia sul server (`docker ps`); Travel Planner e Immich con lo stesso accesso; la pagina
-  **Stato del sistema** con Authelia e lldap verdi.
-- [ ] **C-445 Da standalone a homelab-edge.** `run --rm edge-backup now`, poi l'archivio ripristinato in
-  homelab-edge (`kit/restore.sh`) e Travel Planner passato a `EDGE_EXTERNAL=true`. Atteso: stesse persone, password
-  e passkey (stesso `AUTH_HOST`); nessuno deve registrarsi di nuovo.
 - [ ] **C-446 Indirizzo vero del client.** Da una rete, ripetere l'accesso finché l'API risponde 429 (limite delle
   richieste di accesso); subito dopo, da un'altra rete (telefono in 4G). Atteso: il secondo dispositivo entra
   normalmente: il limite vale per l'indirizzo di chi fa le richieste, non per Traefik.
@@ -883,32 +865,19 @@ scaricato accanto a Travel Planner (`Projects/homelab-edge` e `Projects/Travel-p
   da Google Calendar. Atteso: modifiche in tempo reale (WebSocket di SignalR), caricamenti riusciti, pagina ricordo
   e calendario raggiungibili senza accesso; intestazioni HSTS e `Permissions-Policy` presenti (strumenti del
   browser).
-- [ ] **C-448 Backup dell'accesso nello stato.** `run --rm edge-backup now`, poi **Stato del sistema** →
-  **Ricontrolla**. Atteso: voce "Backup dell'accesso" verde con l'ora di pochi minuti fa; con la cartella vuota
-  rossa "Nessun backup trovato"; dietro homelab-edge legge i backup di homelab-edge.
-- [ ] **C-449 Ripristino dell'accesso.** Su una VPS di prova `infra/edge/restore.sh` con un `edge-*.tar.gz`.
-  Atteso: i dati di prima finiscono in `infra/edge/data/prod.prima-del-ripristino-<data>`; utenti, password e
-  passkey dell'archivio tornano; i token emessi prima restano validi (stessa chiave).
+- [ ] **C-448 Backup dell'accesso nello stato.** In homelab-edge `docker compose run --rm edge-backup now`, poi
+  **Stato del sistema** → **Ricontrolla**. Atteso: voce "Backup dell'accesso" verde con l'ora di pochi minuti fa;
+  con la cartella vuota rossa "Nessun backup trovato".
 
 ## 46. Database con account dedicato e app con Obtainium
 
 Riferimento: [docs/produzione.md](docs/produzione.md#database), [docs/backup.md](docs/backup.md),
-[docs/obtainium.md](docs/obtainium.md). Servono la VPS (anche quella di C-440), per C-452 homelab-edge con il suo
-database (`database/database.py`) e per C-455–C-456 un telefono Android e il repository GitHub con segreti e
-variabile della pipeline `android`.
+[docs/obtainium.md](docs/obtainium.md). Servono la VPS e per C-455–C-456 un telefono Android e il repository
+GitHub con segreti e variabile della pipeline `android`. Dalla M45 il database è sempre quello di homelab-edge.
 
-- [ ] **C-450 Account dedicato da zero.** Standalone su volume vuoto: `deploy.sh`, poi
-  `docker compose ... exec postgres psql -U postgres -c '\du'`. Atteso: `travelplanner` senza Superuser, Create
-  role, Create DB; database `travelplanner` suo; l'API applica le migrazioni e il primo amministratore entra.
-- [ ] **C-451 Passaggio all'account dedicato.** Sulla VPS di produzione i passi di
-  [Passare all'account dedicato](docs/produzione.md#passare-all-account-dedicato). Atteso: viaggi, spese e allegati
-  di prima; nessun errore di permessi nei log dell'API dopo un giorno (backup notturno compreso).
-- [ ] **C-452 Database condiviso di homelab-edge.** `DATABASE_EXTERNAL=true` e le variabili della documentazione,
-  poi `deploy.sh`. Atteso: il Postgres di Travel Planner non parte (`docker ps`); l'API usa `travelplanner` del
-  PostgreSQL di homelab-edge; con la password di Travel Planner `psql -d car_tracking` è rifiutato.
-- [ ] **C-453 Ripristino con l'account dedicato.** `restore.sh` con un `db-*.dump`, in standalone e dietro
-  homelab-edge. Atteso: nessun errore di `pg_restore`, dati del dump, l'API ripartita.
-- [ ] **C-454 Backup non riuscito.** Dietro homelab-edge, fermare il database a mano prima di
+- [ ] **C-453 Ripristino con l'account dedicato.** `restore.sh` con un `db-*.dump`. Atteso: nessun errore di
+  `pg_restore`, dati del dump, l'API ripartita.
+- [ ] **C-454 Backup non riuscito.** Fermare il database a mano prima di
   `run --rm backup now`. Atteso: `last-backup.json` con `"ok":false`; il container `backup` diventa `unhealthy`
   entro mezz'ora e il monitoraggio di homelab-edge scrive ai membri di `travel-planner-admin`.
 - [ ] **C-455 Prima versione con Obtainium.** Tag `v…` pubblicato. Atteso: pipeline `android` verde, release con
@@ -916,6 +885,29 @@ variabile della pipeline `android`.
   entra.
 - [ ] **C-456 Aggiornamento con Obtainium.** Un secondo tag. Atteso: notifica di Obtainium, **Aggiorna** installa
   sopra senza conflitto di firma; accesso, mappe scaricate e coda offline restano.
+
+## 47. Solo homelab-edge
+
+Riferimento: [docs/produzione.md](docs/produzione.md#aggiornare-dalla-m44), [docs/accesso.md](docs/accesso.md),
+[docs/sviluppo.md](docs/sviluppo.md). Travel Planner non ha più Traefik, Authelia, lldap, database e Watchtower suoi:
+sono di homelab-edge (2.0), in produzione e in sviluppo. Servono la VPS, una VPS di prova e homelab-edge accanto a
+Travel Planner (`/srv/homelab-edge`, `/srv/Travel-planner`).
+
+- [ ] **C-460 Installazione da zero.** Su una VPS di prova i passi di
+  [Prima installazione](docs/produzione.md#prima-installazione). Atteso: `deploy.sh` trova reti e segreto e arriva a
+  `/health/ready`; un solo Traefik, una sola Authelia, un solo PostgreSQL e un solo Watchtower (`docker ps`); il
+  primo amministratore di homelab-edge entra e vede la pagina **Utenti**.
+- [ ] **C-461 Senza homelab-edge.** Sulla VPS di prova, homelab-edge fermo (`docker compose down` lì) o
+  `HOMELAB_EDGE_DIR` sbagliata, poi `deploy.sh`. Atteso: si ferma prima di avviare con "La rete edge non c'è",
+  "La rete homelab-db non c'è" o "Manca il segreto del client", con il comando da lanciare.
+- [ ] **C-463 Dalla M44 dietro homelab-edge.** Sulla VPS i passi di
+  [Aggiornare dalla M44](docs/produzione.md#aggiornare-dalla-m44). Atteso: nessun container di Travel Planner
+  ricreato oltre a quelli aggiornati; accesso e dati invariati; nessun Postgres di Travel Planner (`docker ps`), con
+  la sua password `psql -d car_tracking` è rifiutato.
+- [x] **C-465 Sviluppo con homelab-edge.** Su un PC pulito: clonare Travel Planner e homelab-edge uno accanto
+  all'altro, `infra/scripts/auth-dev.sh`, poi API e app. Atteso: `bea` entra, `ospite` vede "account non abilitato";
+  senza homelab-edge accanto lo script dice dove clonarlo; senza car-tracking accanto homelab-edge lo salta con un
+  avviso.
 
 ---
 
@@ -956,3 +948,5 @@ variabile della pipeline `android`.
 | 2026-12-01 | C-414, C-415 (sviluppo) | corretto | Con più modifiche per foto nello stesso giro (anche eliminare un tag riscrive l'XMP) Immich perdeva descrizione, tag, data e posizione di alcune foto e lasciava file `.xmp_exiftool_tmp`; l'apostrofo diventava `&#x27;` nel percorso. Ora una modifica per foto a giro e controllo dello stato reale: due rinomine del viaggio e una della tappa osservate ogni 15 s per 5 minuti, nessuna perdita; foto rovinate prima della correzione riparate (tranne l'ora di una foto senza GPS, persa con il suo XMP). |
 | 2026-12-01 | C-417 (sviluppo) | ok | Viaggio "Prova M37: Torino": `11 - Prova M37 Torino/Receipt/scontrino bar (…).jpg` e `Documents/Biglietto treno (…).pdf`, seguiti in quattro rinomine (`d’inverno`, `+ dintorni`); eliminando il viaggio la cartella sparisce. |
 | 2026-12-02 | C-450, C-453 (prova locale) | corretto | Compose di produzione standalone su Docker Desktop (progetto a parte, porta del database aperta solo nella prova perché la rete `db` è interna): `init.sh` crea `travelplanner` non superutente, proprietario del database chiuso agli altri, con PostGIS; l'API con quell'account applica le 26 migrazioni; backup, volume nuovo e `restore.sh` riportano i dati, tabelle dell'account dedicato. Controllo di salute del backup: sano, non sano con l'esito vecchio di due giorni o fallito. Trovato: `restore.sh` e `deploy.sh` leggevano `.env.production` con `source` e si fermavano su `WATCHTOWER_SCHEDULE=0 0 4 * * *` e `EDGE_NAME=Travel Planner` dell'esempio: ora `infra/scripts/lib/env.sh` lo legge come docker compose. Da ripetere sulla VPS. |
+| 2026-12-02 | C-465 (prova locale) | ok | Su Windows con Travel Planner, homelab-edge e car-tracking clonati uno accanto all'altro: `auth-dev.sh` lancia `kit/dev.sh` di homelab-edge, che crea i client di Travel Planner, Immich e car-tracking; l'API di sviluppo legge certificato e segreto da `homelab-edge/kit/data/dev/secrets`; accesso simulato (password, senza browser): `bea` torna con `login_code`, `ospite` con `access_denied`. Compose di produzione validato con le reti esterne `edge` e `homelab-db`. Da ripetere su un PC pulito (senza car-tracking) e sulla VPS (C-460–C-463). |
+| 2026-12-02 | C-465 | ok | Cloni nuovi di Travel Planner (ramo della M45) e homelab-edge in una cartella a parte, senza car-tracking: senza homelab-edge `auth-dev.sh` si ferma con "homelab-edge non trovato in ...: clonalo accanto a Travel-planner"; con homelab-edge crea configurazione, segreti, gruppi e utenti da zero e salta car-tracking con "Non trovato, saltato" (ripetuto a ogni passo di `edge.py`, solo estetico); l'API del clone legge certificato e segreto dal clone di homelab-edge, `bea` torna con `login_code`, `ospite` con `access_denied`. Immagini Docker già scaricate; app non avviata (C-442/C-443 la provano). |

@@ -3,7 +3,7 @@
 GET {{host}}/health
 
 ###
-# 1. Aprire nel browser (Authelia di sviluppo, infra/scripts/auth-dev.sh): dopo la password si torna su
+# 1. Aprire nel browser (Authelia di sviluppo di homelab-edge, infra/scripts/auth-dev.sh): dopo la password si torna su
 #    http://localhost:5147/?login_code=... (la pagina non esiste: basta copiare il codice dall'indirizzo)
 # {{host}}/api/auth/oidc/start?target=web&returnUrl=http://localhost:5147/
 

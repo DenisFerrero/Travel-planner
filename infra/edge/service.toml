@@ -1,6 +1,6 @@
-# Travel Planner per l'accesso comune (homelab-edge, docs/aggiungere-un-servizio.md): client OpenID Connect di
-# Authelia, gruppi travel-planner e travel-planner-admin in lldap. Lo stesso file lo legge homelab-edge (include in
-# services.toml) e il kit di questo progetto in modalità standalone (EDGE_SERVICES=edge/service.toml).
+# Travel Planner in homelab-edge (docs/aggiungere-un-servizio.md lì): client OpenID Connect di Authelia, gruppi
+# travel-planner e travel-planner-admin in lldap, monitoraggio e copia dei backup fuori dal server. Lo legge
+# homelab-edge (optional_include in services.toml), in produzione e in sviluppo (kit/dev.sh).
 # Il gruppo di accesso e quello degli amministratori devono coincidere con Oidc:AccessGroup e Oidc:AdminGroup.
 [services.travel-planner]
 name = "Travel Planner"
@@ -12,7 +12,7 @@ token_endpoint_auth_method = "client_secret_basic"
 pkce = true
 # Travel Planner legge gruppi e nome dall'id_token (e decide da sé il ruolo Admin con il gruppo travel-planner-admin).
 id_token_claims = ["groups", "email", "email_verified", "preferred_username", "name"]
-# Monitoraggio di homelab-edge (il kit in standalone lo ignora): Caddy sulla rete edge, /health passa all'API e al
+# Monitoraggio di homelab-edge: Caddy sulla rete edge, /health passa all'API e al
 # database; se smette di rispondere scrive ai membri di travel-planner-admin.
 health = ["http://travelplanner-caddy-1/health"]
 # Avvisa anche per i container del progetto non sani (backup notturno non riuscito o più vecchio di 26 ore) o in
