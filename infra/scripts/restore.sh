@@ -18,10 +18,9 @@ case "$(basename "${archive:-x}")" in
   authelia-*|edge-*) echo "$archive è un backup dell'accesso: usa infra/edge/restore.sh (docs/backup.md)." >&2; exit 1 ;;
 esac
 
-set -a
-# shellcheck disable=SC1090
-source "$ENV_FILE"
-set +a
+# shellcheck source=lib/env.sh
+source "$ROOT/infra/scripts/lib/env.sh"
+load_env "$ENV_FILE"
 
 read -r -p "I dati attuali di ${DOMAIN} verranno sostituiti. Scrivi RIPRISTINA per continuare: " answer
 [[ "$answer" == "RIPRISTINA" ]] || { echo "Annullato."; exit 1; }
