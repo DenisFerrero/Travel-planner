@@ -16,7 +16,8 @@ flutter build appbundle --release --dart-define=API_BASE_URL=https://viaggi.exam
 - La chiave di rilascio va conservata con cura (e fuori dal repository): senza, non si possono pubblicare
   aggiornamenti della stessa app.
 - Per gli amici senza Play Store basta l'APK: si condivide il file e si autorizza l'installazione da fonti
-  sconosciute.
+  sconosciute. Meglio ancora con [Obtainium](obtainium.md): ogni versione pubblicata arriva da sola come
+  aggiornamento (APK costruito e firmato dalla pipeline `android`).
 
 ## Accesso
 

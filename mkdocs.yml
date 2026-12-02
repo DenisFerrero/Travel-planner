@@ -74,6 +74,7 @@ nav:
       - Foto con Immich: foto.md
       - Backup e ripristino: backup.md
       - App Android: android.md
+      - App Android con Obtainium: obtainium.md
   - Sviluppo:
       - Architettura: architettura.md
       - Ambiente di sviluppo: sviluppo.md

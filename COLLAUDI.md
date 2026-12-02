@@ -890,6 +890,33 @@ scaricato accanto a Travel Planner (`Projects/homelab-edge` e `Projects/Travel-p
   Atteso: i dati di prima finiscono in `infra/edge/data/prod.prima-del-ripristino-<data>`; utenti, password e
   passkey dell'archivio tornano; i token emessi prima restano validi (stessa chiave).
 
+## 46. Database con account dedicato e app con Obtainium
+
+Riferimento: [docs/produzione.md](docs/produzione.md#database), [docs/backup.md](docs/backup.md),
+[docs/obtainium.md](docs/obtainium.md). Servono la VPS (anche quella di C-440), per C-452 homelab-edge con il suo
+database (`database/database.py`) e per C-455–C-456 un telefono Android e il repository GitHub con segreti e
+variabile della pipeline `android`.
+
+- [ ] **C-450 Account dedicato da zero.** Standalone su volume vuoto: `deploy.sh`, poi
+  `docker compose ... exec postgres psql -U postgres -c '\du'`. Atteso: `travelplanner` senza Superuser, Create
+  role, Create DB; database `travelplanner` suo; l'API applica le migrazioni e il primo amministratore entra.
+- [ ] **C-451 Passaggio all'account dedicato.** Sulla VPS di produzione i passi di
+  [Passare all'account dedicato](docs/produzione.md#passare-all-account-dedicato). Atteso: viaggi, spese e allegati
+  di prima; nessun errore di permessi nei log dell'API dopo un giorno (backup notturno compreso).
+- [ ] **C-452 Database condiviso di homelab-edge.** `DATABASE_EXTERNAL=true` e le variabili della documentazione,
+  poi `deploy.sh`. Atteso: il Postgres di Travel Planner non parte (`docker ps`); l'API usa `travelplanner` del
+  PostgreSQL di homelab-edge; con la password di Travel Planner `psql -d car_tracking` è rifiutato.
+- [ ] **C-453 Ripristino con l'account dedicato.** `restore.sh` con un `db-*.dump`, in standalone e dietro
+  homelab-edge. Atteso: nessun errore di `pg_restore`, dati del dump, l'API ripartita.
+- [ ] **C-454 Backup non riuscito.** Dietro homelab-edge, fermare il database a mano prima di
+  `run --rm backup now`. Atteso: `last-backup.json` con `"ok":false`; il container `backup` diventa `unhealthy`
+  entro mezz'ora e il monitoraggio di homelab-edge scrive ai membri di `travel-planner-admin`.
+- [ ] **C-455 Prima versione con Obtainium.** Tag `v…` pubblicato. Atteso: pipeline `android` verde, release con
+  `travel-planner-<versione>.apk`; dal telefono Obtainium la aggiunge con l'URL del repository, installa l'app, si
+  entra.
+- [ ] **C-456 Aggiornamento con Obtainium.** Un secondo tag. Atteso: notifica di Obtainium, **Aggiorna** installa
+  sopra senza conflitto di firma; accesso, mappe scaricate e coda offline restano.
+
 ---
 
 ## Esiti
@@ -928,3 +955,4 @@ scaricato accanto a Travel Planner (`Projects/homelab-edge` e `Projects/Travel-p
 | 2026-12-01 | C-412, C-413 (sviluppo) | corretto | Descrizione, tag e posizione ricavata giuste, ora non spostata. Mettendo descrizione e tag anche via API subito dopo il caricamento Immich ne perdeva alcuni (due letture dei metadati insieme mentre sposta il file): ora al caricamento bastano il file XMP e un ricontrollo dopo un minuto. |
 | 2026-12-01 | C-414, C-415 (sviluppo) | corretto | Con più modifiche per foto nello stesso giro (anche eliminare un tag riscrive l'XMP) Immich perdeva descrizione, tag, data e posizione di alcune foto e lasciava file `.xmp_exiftool_tmp`; l'apostrofo diventava `&#x27;` nel percorso. Ora una modifica per foto a giro e controllo dello stato reale: due rinomine del viaggio e una della tappa osservate ogni 15 s per 5 minuti, nessuna perdita; foto rovinate prima della correzione riparate (tranne l'ora di una foto senza GPS, persa con il suo XMP). |
 | 2026-12-01 | C-417 (sviluppo) | ok | Viaggio "Prova M37: Torino": `11 - Prova M37 Torino/Receipt/scontrino bar (…).jpg` e `Documents/Biglietto treno (…).pdf`, seguiti in quattro rinomine (`d’inverno`, `+ dintorni`); eliminando il viaggio la cartella sparisce. |
+| 2026-12-02 | C-450, C-453 (prova locale) | corretto | Compose di produzione standalone su Docker Desktop (progetto a parte, porta del database aperta solo nella prova perché la rete `db` è interna): `init.sh` crea `travelplanner` non superutente, proprietario del database chiuso agli altri, con PostGIS; l'API con quell'account applica le 26 migrazioni; backup, volume nuovo e `restore.sh` riportano i dati, tabelle dell'account dedicato. Controllo di salute del backup: sano, non sano con l'esito vecchio di due giorni o fallito. Trovato: `restore.sh` e `deploy.sh` leggevano `.env.production` con `source` e si fermavano su `WATCHTOWER_SCHEDULE=0 0 4 * * *` e `EDGE_NAME=Travel Planner` dell'esempio: ora `infra/scripts/lib/env.sh` lo legge come docker compose. Da ripetere sulla VPS. |

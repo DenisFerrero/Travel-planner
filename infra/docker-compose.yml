@@ -4,6 +4,9 @@
 #   - standalone (COMPOSE_PROFILES=standalone): li avvia questo compose; preparazione con infra/scripts/authelia-setup.sh;
 #   - dietro homelab-edge (COMPOSE_PROFILES vuoto, EDGE_EXTERNAL=true): sono quelli di homelab-edge sullo stesso
 #     server, Travel Planner si collega alla sua rete "edge".
+# Il database segue la stessa scelta: in standalone il Postgres/PostGIS di questo file, dietro homelab-edge
+# (DATABASE_EXTERNAL=true) il database travelplanner del suo PostgreSQL condiviso (docs/produzione.md). API e backup
+# usano sempre l'account dedicato POSTGRES_USER, proprietario del solo database di Travel Planner: mai il superutente.
 # Valhalla e OpenTripPlanner sono facoltativi (profilo "routing"): senza, l'API usa tempi stimati.
 # Photon, la ricerca dei luoghi self-hosted, pure (profilo "geocoding"): senza, si usa l'istanza pubblica.
 #
@@ -62,8 +65,10 @@ services:
           - travel-planner-api
       # Authelia (indirizzo pubblico, alias di Traefik sulla rete edge) e lldap (pagina Stato del sistema).
       edge:
+      # Database: quello di questo file o quello condiviso di homelab-edge.
+      db:
     environment:
-      ConnectionStrings__Default: Host=postgres;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      ConnectionStrings__Default: Host=${POSTGRES_HOST:-postgres};Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Imposta JWT_SIGNING_KEY}
       Security__HashPepper: ${HASH_PEPPER:?Imposta HASH_PEPPER}
       # Accesso con Authelia: chi entra lo decidono i gruppi in lldap (docs/accesso.md).
@@ -118,20 +123,31 @@ services:
       # kit/data/prod/secrets/oidc_client_travel_planner (OIDC_CLIENT_SECRET_FILE).
       - ${OIDC_CLIENT_SECRET_FILE:-./edge/data/prod/secrets/oidc_client_travel_planner}:/run/secrets/oidc_client_travel_planner:ro
     depends_on:
+      # Solo in standalone: dietro homelab-edge il database è il suo, già avviato.
       postgres:
         condition: service_healthy
+        required: false
 
+  # Solo in standalone (profilo "standalone"): dietro homelab-edge si usa il suo PostgreSQL condiviso.
   postgres:
     image: postgis/postgis:17-3.5
+    profiles: ["standalone"]
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Imposta POSTGRES_PASSWORD}
+      # Superutente, usato solo da infra/database/init.sh al primo avvio.
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:-}
+      # Database e account dedicato dell'API (infra/database/init.sh).
+      APP_DB: ${POSTGRES_DB}
+      APP_USER: ${POSTGRES_USER}
+      APP_PASSWORD: ${POSTGRES_PASSWORD:?Imposta POSTGRES_PASSWORD}
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./database/init.sh:/docker-entrypoint-initdb.d/100_app_account.sh:ro
+    networks:
+      - db
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d $${APP_DB}"]
       interval: 10s
       retries: 10
 
@@ -143,7 +159,7 @@ services:
     restart: unless-stopped
     entrypoint: ["bash", "/backup/backup.sh"]
     environment:
-      PGHOST: postgres
+      PGHOST: ${POSTGRES_HOST:-postgres}
       PGDATABASE: ${POSTGRES_DB}
       PGUSER: ${POSTGRES_USER}
       PGPASSWORD: ${POSTGRES_PASSWORD}
@@ -154,16 +170,27 @@ services:
       - ./backup:/backup:ro
       - ${BACKUP_DIR:-./backups}:/backups
       - attachments:/data/attachments:ro
+    networks:
+      - db
     depends_on:
       postgres:
         condition: service_healthy
+        required: false
+    # Non sano se l'ultimo backup non è riuscito o ha più di 26 ore (docker ps; dietro homelab-edge il monitoraggio
+    # scrive ai membri di travel-planner-admin). Il primo giorno resta "starting" fino al primo backup notturno.
+    healthcheck:
+      test: ["CMD-SHELL", "find /backups/last-backup.json -mmin -1560 | grep -q . && grep -q '\"ok\":true' /backups/last-backup.json"]
+      interval: 30m
+      start_period: 26h
 
   # Aggiornamenti automatici: controlla il registro e riavvia con la nuova immagine solo i servizi con
   # l'etichetta com.centurylinklabs.watchtower.enable (app web e API; il database no). Le migrazioni del
   # database partono da sole all'avvio dell'API, dopo il backup notturno (BACKUP_HOUR).
   # Fork mantenuto di containrrr/watchtower (archiviato e non compatibile con Docker 29).
+  # Solo in standalone: dietro homelab-edge li aggiorna il suo unico Watchtower (stessa etichetta), mai due insieme.
   watchtower:
     image: ghcr.io/nicholas-fedor/watchtower:1.24.0
+    profiles: ["standalone"]
     restart: unless-stopped
     environment:
       WATCHTOWER_LABEL_ENABLE: "true"
@@ -228,3 +255,11 @@ services:
 volumes:
   postgres-data:
   attachments:
+
+networks:
+  # Database: interna, senza Internet. Dietro homelab-edge è la rete del suo PostgreSQL condiviso:
+  # DATABASE_EXTERNAL=true, DATABASE_NETWORK=homelab-db.
+  db:
+    name: ${DATABASE_NETWORK:-travelplanner_db}
+    external: ${DATABASE_EXTERNAL:-false}
+    internal: true

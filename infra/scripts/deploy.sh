@@ -29,10 +29,9 @@ if [[ ! -f "$ENV_FILE" ]]; then
   echo "Manca $ENV_FILE: copia infra/.env.production.example e compilalo." >&2
   exit 1
 fi
-set -a
-# shellcheck disable=SC1090
-source "$ENV_FILE"
-set +a
+# shellcheck source=lib/env.sh
+source "$ROOT/infra/scripts/lib/env.sh"
+load_env "$ENV_FILE"
 # I profili scritti con --profile sostituirebbero COMPOSE_PROFILES del .env (es. "standalone"): si sommano.
 IFS=',' read -ra env_profiles <<< "${COMPOSE_PROFILES:-}"
 for profile in "${env_profiles[@]}"; do
@@ -46,6 +45,14 @@ if [[ "${EDGE_EXTERNAL:-false}" == "true" ]]; then
   fi
 elif [[ ! -f "$ROOT/infra/edge/data/prod/authelia/configuration.yml" ]]; then
   echo "Manca la configurazione dell'accesso: esegui prima infra/scripts/authelia-setup.sh." >&2
+  exit 1
+fi
+
+# Dietro homelab-edge il database è il suo PostgreSQL condiviso (docs/produzione.md#database).
+db_network="${DATABASE_NETWORK:-homelab-db}"
+if [[ "${DATABASE_EXTERNAL:-false}" == "true" ]] && ! docker network inspect "$db_network" >/dev/null 2>&1; then
+  echo "DATABASE_EXTERNAL=true ma la rete $db_network non c'è: avvia prima il database di homelab-edge" >&2
+  echo "(python3 database/database.py setup)." >&2
   exit 1
 fi
 

@@ -71,6 +71,10 @@ infra/scripts/restore.sh infra/backups/db-20270410-030000.dump infra/backups/att
 Lo script chiede conferma, ferma l'API, sostituisce database e allegati e la riavvia. L'archivio degli allegati è
 facoltativo: senza, si ripristina solo il database.
 
+Il database si ripristina dal container del backup con l'account dedicato ([Database](produzione.md#database)), sia
+in standalone sia nel PostgreSQL condiviso di homelab-edge: tutto tranne l'estensione PostGIS e la sua tabella
+`spatial_ref_sys`, che sono del superutente e sono già nel database.
+
 L'accesso si ripristina con lo script del kit, in standalone:
 
 ```bash
