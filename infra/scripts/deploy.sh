@@ -29,10 +29,9 @@ if [[ ! -f "$ENV_FILE" ]]; then
   echo "Manca $ENV_FILE: copia infra/.env.production.example e compilalo." >&2
   exit 1
 fi
-set -a
-# shellcheck disable=SC1090
-source "$ENV_FILE"
-set +a
+# shellcheck source=lib/env.sh
+source "$ROOT/infra/scripts/lib/env.sh"
+load_env "$ENV_FILE"
 # I profili scritti con --profile sostituirebbero COMPOSE_PROFILES del .env (es. "standalone"): si sommano.
 IFS=',' read -ra env_profiles <<< "${COMPOSE_PROFILES:-}"
 for profile in "${env_profiles[@]}"; do

@@ -32,8 +32,8 @@ done
 [[ "$compose_file" == *dev* && -z "${ENV_FILE:-}" ]] && env_file="$INFRA/.env"
 
 if (( ${#regions[@]} == 0 )) && [[ -f "$env_file" ]]; then
-  # shellcheck disable=SC1090
-  read -r -a regions <<< "$(set -a; source "$env_file"; echo "${REGIONS:-}")"
+  # shellcheck source=lib/env.sh
+  read -r -a regions <<< "$(source "$INFRA/scripts/lib/env.sh"; load_env "$env_file"; echo "${REGIONS:-}")"
 fi
 (( ${#regions[@]} > 0 )) || { echo "Indica almeno una regione tra: $(ls "$INFRA/regions" | sed 's/\.env$//' | tr '\n' ' ')" >&2; exit 2; }
 
