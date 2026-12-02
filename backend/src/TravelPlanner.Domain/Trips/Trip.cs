@@ -24,7 +24,6 @@ public enum TravelMode
 public class Trip
 {
     public const int MaxDays = 60;
-    public const int MaxUrlLength = 500;
 
     public Guid Id { get; set; } = Guid.CreateVersion7();
 
@@ -41,9 +40,6 @@ public class Trip
 
     /// <summary>Valuta ISO 4217 del budget.</summary>
     public string Currency { get; set; } = "EUR";
-
-    /// <summary>Link a un gestore di spese esterno usato dal gruppo (es. il tricount condiviso).</summary>
-    public string? ExpensesUrl { get; set; }
 
     /// <summary>Budget previsto, deciso insieme prima di partire; null se il gruppo non l'ha fissato.</summary>
     public TripBudget? Budget { get; set; }

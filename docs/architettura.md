@@ -187,14 +187,6 @@ iCalendar e GPX si generano sul server dal viaggio già calcolato. L'app chiede 
 (`POST /api/trips/{id}/export/{ics|gpx|pdf}/link`), valido pochi minuti e legato a formato e lingua, e lo apre nel
 browser o nell'app di sistema.
 
-**Pagina ricordo.** `TripMemory` (uno per viaggio) tiene opzioni, lingua, scadenza e l'hash del token. Il token
-(128 bit) è ricavato con l'HMAC del server da un seme casuale, così l'API lo può rimostrare all'autore senza
-salvarlo in chiaro; il database ne conserva solo l'hash, e rigenerare cambia il seme. `GET /r/{token}` è pubblico
-(Caddy lo inoltra all'API): `MemoryPage` genera l'HTML dal viaggio già calcolato, con la mappa in Leaflet (da
-cdnjs, con SRI e una Content-Security-Policy con nonce) sui tile raster configurati o su OpenStreetMap, e le foto
-con i link firmati di `PhotoService`. Risponde 404 per token sconosciuti o ritirati e 410 per quelli scaduti, con
-`noindex`, `no-store` e `Referrer-Policy: no-referrer`. La gestione è in `GET/PUT/DELETE /api/trips/{id}/memory`.
-
 **Cosa c'è qui vicino.** `GET /api/geocoding/nearby` (posizione, categoria, raggio di 800 m fino a 3 km, data e
 minuto di arrivo) chiede a `INearbyPlacesSource` i luoghi della categoria: Photon con il filtro sui tag
 OpenStreetMap e, se configurata (`Nearby:OverpassUrl`), Overpass. `NearbyService` unisce i risultati, calcola
@@ -240,6 +232,5 @@ italiano e tradotti al confine HTTP secondo `Accept-Language`. Vedi [Lingue](lin
 | `ChecklistItem` | voci delle liste da fare e bagagli, con incarico, scadenza e spunte |
 | `ChecklistTemplate` | liste modello personali, con le voci in `jsonb` e la scadenza in giorni prima della partenza |
 | `Proposal`, `ProposalOption` | proposte da votare, opzioni (testo o luogo) con chi le ha votate, opzione scelta e tappa nata dalla scelta |
-| `TripMemory` | link della pagina ricordo: opzioni, lingua, scadenza, hash del token |
 | `TripChange` | registro delle modifiche con versione |
 | `RouteCacheEntry` | percorsi già calcolati |

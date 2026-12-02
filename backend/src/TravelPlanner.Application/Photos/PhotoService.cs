@@ -143,9 +143,6 @@ public record PhotoDto(
     bool LocationDerived = false);
 
 /// <summary><see cref="AlbumUrl"/>: l'album in Immich, nullo finché nessuno carica una foto.</summary>
-/// <summary>Foto da mettere nell'archivio dei dati personali, con il suo file XMP.</summary>
-public record ExportedPhoto(Guid TripId, string AssetId, string FileName, string Xmp);
-
 public record TripPhotosDto(bool Available, string? AlbumUrl, long MaxBytes, List<PhotoDto> Photos);
 
 /// <summary>
@@ -204,28 +201,6 @@ public class PhotoService(
 
     /// <summary>Foto attive su questo server.</summary>
     public bool Enabled => options.Value.Enabled;
-
-    /// <summary>
-    /// Foto del viaggio per la pagina ricordo, senza controllo dell'utente (lo fa chi chiama). Null se le foto sono
-    /// spente, se l'album non c'è ancora o se Immich non risponde: la pagina si mostra comunque, senza foto.
-    /// </summary>
-    public async Task<IReadOnlyList<PhotoDto>?> ListForMemoryAsync(Guid tripId, CancellationToken ct = default)
-    {
-        if (!options.Value.Enabled)
-            return null;
-        var trip = await db.Trips.AsNoTracking().Include(t => t.Days).ThenInclude(d => d.Stops).FirstOrDefaultAsync(t => t.Id == tripId, ct);
-        if (trip?.PhotoAlbumId is not { } albumId)
-            return null;
-        try
-        {
-            return [.. Place(trip, await library.ListAsync(albumId, ct), Uploaders.None)];
-        }
-        catch (PhotoLibraryUnavailableException e)
-        {
-            logger.LogWarning(e, "Immich non disponibile per la pagina ricordo del viaggio {TripId}", tripId);
-            return null;
-        }
-    }
 
     /// <summary>
     /// Tutti i partecipanti, anche in sola lettura, possono aggiungere foto: sono ricordi, non il programma. Prima del
@@ -359,39 +334,6 @@ public class PhotoService(
         }
         return changed;
     }
-
-    /// <summary>
-    /// Foto caricate dalla persona nei suoi viaggi, per l'esportazione dei dati: nome del file in Immich e file XMP con i
-    /// metadati di Travel Planner. Null se Immich non è attivo; le foto tolte dall'album in Immich non ci sono.
-    /// </summary>
-    public async Task<List<ExportedPhoto>?> UploadedByAsync(Guid userId, CancellationToken ct = default)
-    {
-        if (!options.Value.Enabled)
-            return null;
-        var photos = await db.TripPhotos.AsNoTracking()
-            .Where(p => p.UploadedByUserId == userId && db.TripMembers.Any(m => m.TripId == p.TripId && m.UserId == userId))
-            .OrderBy(p => p.CreatedAt)
-            .ToListAsync(ct);
-        var result = new List<ExportedPhoto>();
-        foreach (var group in photos.GroupBy(p => p.TripId))
-        {
-            var trip = await TripForMetadataAsync(group.Key, ct);
-            if (trip.PhotoAlbumId is not { } albumId)
-                continue;
-            var inAlbum = (await library.ListAsync(albumId, ct)).ToDictionary(p => p.Id);
-            foreach (var photo in group)
-            {
-                if (!inAlbum.TryGetValue(photo.AssetId, out var current))
-                    continue;
-                var context = Context(trip, new Placement(photo.DayId, photo.StopId, photo.LocationDerived ? Derived.Marker : null), userId);
-                result.Add(new ExportedPhoto(trip.Id, photo.AssetId, current.FileName ?? photo.AssetId, PhotoMetadata.Xmp(context, PhotoMetadata.Details(context))));
-            }
-        }
-        return result;
-    }
-
-    /// <summary>Originale della foto per l'esportazione, null se non c'è più.</summary>
-    public Task<LibraryFile?> OpenOriginalAsync(string assetId, CancellationToken ct = default) => library.OpenAsync(assetId, PhotoSize.Original, ct);
 
     /// <summary>Miniatura, anteprima o originale con un link firmato (senza token: lo usano le immagini dell'app).</summary>
     public async Task<ServiceResult<LibraryFile>> OpenSignedAsync(Guid tripId, string photoId, PhotoSize size, long expires, string? signature, CancellationToken ct = default)

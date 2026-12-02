@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,10 +17,8 @@ import '../application/trip_controller.dart';
 import '../data/exchange_rate_models.dart';
 import '../data/exchange_rates.dart';
 import '../data/trip_models.dart';
-import '../receipts/receipt_parser.dart';
-import '../receipts/receipt_scanner.dart';
+import '../receipts/receipt_camera.dart';
 import 'budget_plan_view.dart';
-import 'documents_view.dart';
 
 /// Spese del viaggio: totale, ripartizione per categoria, saldi tra i partecipanti ed elenco.
 class BudgetView extends ConsumerWidget {
@@ -42,13 +39,13 @@ class BudgetView extends ConsumerWidget {
             label: Text(l10n.expenseAdd),
           )
         : null;
-    // Lo scontrino si legge solo nell'app Android.
-    final scan = trip.role.canEdit && ref.watch(receiptScannerProvider).supported
+    // Lo scontrino si fotografa solo nell'app Android.
+    final scan = trip.role.canEdit && ref.watch(receiptCameraProvider).supported
         ? FilledButton.tonalIcon(
-            key: const Key('scan-receipt'),
-            onPressed: () => scanReceipt(context, ref, trip),
-            icon: const Icon(Icons.document_scanner_outlined),
-            label: Text(l10n.receiptScan),
+            key: const Key('receipt-photo'),
+            onPressed: () => photographReceipt(context, ref, trip),
+            icon: const Icon(Icons.photo_camera_outlined),
+            label: Text(l10n.receiptTake),
           )
         : null;
 
@@ -56,10 +53,6 @@ class BudgetView extends ConsumerWidget {
       return ListView(
         padding: EdgeInsets.all(compact ? 16 : 24),
         children: [
-          if (trip.expensesUrl != null || trip.role.canEdit) ...[
-            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: ExternalExpensesLink(trip: trip)),
-            const SizedBox(height: 16),
-          ],
           // Il budget si decide prima di partire, quando le spese ancora non ci sono.
           if (trip.budget != null || trip.role.canEdit) ...[
             ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: BudgetPlanCard(trip: trip, summary: summary)),
@@ -78,7 +71,6 @@ class BudgetView extends ConsumerWidget {
     }
 
     final overview = [
-      if (trip.expensesUrl != null || trip.role.canEdit) ...[ExternalExpensesLink(trip: trip), const SizedBox(height: 20)],
       _Total(
         trip: trip,
         summary: summary,
@@ -139,13 +131,13 @@ class BudgetView extends ConsumerWidget {
               children: [
                 if (scan != null) ...[
                   FloatingActionButton.extended(
-                    key: const Key('scan-receipt'),
+                    key: const Key('receipt-photo'),
                     heroTag: null,
                     backgroundColor: AppColors.surface,
                     foregroundColor: AppColors.ink,
-                    onPressed: () => scanReceipt(context, ref, trip),
-                    icon: const Icon(Icons.document_scanner_outlined),
-                    label: Text(l10n.receiptScanFab),
+                    onPressed: () => photographReceipt(context, ref, trip),
+                    icon: const Icon(Icons.photo_camera_outlined),
+                    label: Text(l10n.receiptTakeFab),
                   ),
                   const SizedBox(height: 12),
                 ],
@@ -159,177 +151,6 @@ class BudgetView extends ConsumerWidget {
               ],
             ),
           ),
-      ],
-    );
-  }
-}
-
-/// Nome da mostrare per il gestore di spese esterno: "Tricount" o il sito.
-String expensesServiceName(String url) {
-  final host = Uri.tryParse(url)?.host.replaceFirst(RegExp(r'^www\.'), '') ?? '';
-  return host.contains('tricount') ? 'Tricount' : host;
-}
-
-/// Gestore di spese esterno del gruppo (es. il tricount condiviso): si apre in un'altra scheda o nell'app.
-class ExternalExpensesLink extends ConsumerWidget {
-  const ExternalExpensesLink({super.key, required this.trip});
-
-  final Trip trip;
-
-  Future<void> _open(BuildContext context, WidgetRef ref, String url) async {
-    final opened = await ref.read(documentsPlatformProvider).open(Uri.parse(url));
-    if (!opened && context.mounted) showMessage(context, l10n.linkOpenFailed);
-  }
-
-  Future<void> _unlink(BuildContext context, WidgetRef ref) async {
-    final error = await ref.read(tripControllerProvider(trip.id).notifier).mutate((r) => r.setExpensesLink(trip.id, null));
-    if (context.mounted) showMessage(context, error ?? l10n.linkUnlinked);
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final url = trip.expensesUrl;
-    if (url == null) {
-      return Align(
-        alignment: Alignment.centerLeft,
-        child: TextButton.icon(
-          key: const Key('link-expenses'),
-          onPressed: () => showExpensesLinkDialog(context, trip),
-          icon: const Icon(Icons.add_link),
-          label: Text(l10n.linkTricount),
-        ),
-      );
-    }
-
-    final textTheme = Theme.of(context).textTheme;
-    final name = expensesServiceName(url);
-    final open = FilledButton.tonalIcon(
-      key: const Key('open-expenses'),
-      onPressed: () => _open(context, ref, url),
-      icon: const Icon(Icons.open_in_new, size: 18),
-      label: Text(l10n.linkOpenIn(name)),
-    );
-    final menu = trip.role.canEdit
-        ? PopupMenuButton<String>(
-            tooltip: l10n.linkManage,
-            icon: const Icon(Icons.more_vert),
-            onSelected: (value) => value == 'edit' ? showExpensesLinkDialog(context, trip) : _unlink(context, ref),
-            itemBuilder: (_) => [
-              PopupMenuItem(value: 'edit', child: Text(l10n.linkChange)),
-              PopupMenuItem(value: 'unlink', child: Text(l10n.linkUnlink)),
-            ],
-          )
-        : null;
-    Widget title(bool compact) => Row(
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(color: AppColors.water.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
-          child: Icon(Icons.receipt_long_outlined, size: 20, color: AppColors.water),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.linkGroupSplits(name), style: textTheme.titleSmall),
-              Text(l10n.linkGroupSplitsHint, style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
-            ],
-          ),
-        ),
-        if (compact) ?menu,
-      ],
-    );
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
-      decoration: BoxDecoration(border: Border.all(color: AppColors.contour), borderRadius: BorderRadius.circular(8)),
-      // In spazi stretti (mobile, colonna del riepilogo su desktop) il pulsante va sotto il testo.
-      child: LayoutBuilder(
-        builder: (context, constraints) => constraints.maxWidth < 600
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [title(true), const SizedBox(height: 10), Padding(padding: const EdgeInsets.only(right: 8), child: open)],
-              )
-            : Row(children: [Expanded(child: title(false)), const SizedBox(width: 12), open, ?menu]),
-      ),
-    );
-  }
-}
-
-Future<void> showExpensesLinkDialog(BuildContext context, Trip trip) => showDialog<void>(context: context, builder: (_) => _ExpensesLinkDialog(trip: trip));
-
-class _ExpensesLinkDialog extends ConsumerStatefulWidget {
-  const _ExpensesLinkDialog({required this.trip});
-
-  final Trip trip;
-
-  @override
-  ConsumerState<_ExpensesLinkDialog> createState() => _ExpensesLinkDialogState();
-}
-
-class _ExpensesLinkDialogState extends ConsumerState<_ExpensesLinkDialog> {
-  late final _url = TextEditingController(text: widget.trip.expensesUrl);
-  var _busy = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _url.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    final url = _url.text.trim();
-    if (!url.startsWith('https://') || Uri.tryParse(url)?.host.isNotEmpty != true) {
-      setState(() => _error = l10n.linkInvalid);
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    final error = await ref.read(tripControllerProvider(widget.trip.id).notifier).mutate((r) => r.setExpensesLink(widget.trip.id, url));
-    if (!mounted) return;
-    if (error == null) {
-      Navigator.of(context).pop();
-    } else {
-      setState(() {
-        _busy = false;
-        _error = error;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(l10n.linkTricount),
-      content: SizedBox(
-        width: 440,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              l10n.linkTricountHelp,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.muted),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              key: const Key('expenses-url'),
-              controller: _url,
-              autofocus: true,
-              keyboardType: TextInputType.url,
-              decoration: InputDecoration(labelText: l10n.linkTricountField, hintText: 'https://tricount.com/…', errorText: _error),
-              onSubmitted: (_) => _busy ? null : _save(),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: Text(l10n.commonCancel)),
-        FilledButton(key: const Key('save-expenses-url'), onPressed: _busy ? null : _save, child: Text(l10n.linkConnect)),
       ],
     );
   }
@@ -836,31 +657,29 @@ class _ExpenseTile extends StatelessWidget {
   }
 }
 
-Future<void> showExpenseDialog(BuildContext context, Trip trip, {Expense? expense, ScannedReceipt? receipt}) => showAdaptiveSheet<void>(
+Future<void> showExpenseDialog(BuildContext context, Trip trip, {Expense? expense, ReceiptPhoto? receipt}) => showAdaptiveSheet<void>(
   context,
   builder: (_) => _ExpenseDialog(trip: trip, expense: expense, receipt: receipt),
 );
 
-/// Fotografa uno scontrino e apre la nuova spesa già compilata con quello che si è letto.
-Future<void> scanReceipt(BuildContext context, WidgetRef ref, Trip trip) async {
-  final ScannedReceipt? receipt;
+/// Fotografa uno scontrino e apre la nuova spesa con la foto da allegare; importo e descrizione si scrivono a mano.
+Future<void> photographReceipt(BuildContext context, WidgetRef ref, Trip trip) async {
+  final ReceiptPhoto? receipt;
   try {
-    receipt = await ref.read(receiptScannerProvider).scan();
+    receipt = await ref.read(receiptCameraProvider).take();
   } catch (_) {
-    if (context.mounted) showMessage(context, l10n.receiptScanFailed);
+    if (context.mounted) showMessage(context, l10n.receiptTakeFailed);
     return;
   }
   if (receipt == null || !context.mounted) return;
   await showExpenseDialog(context, trip, receipt: receipt);
 }
 
-/// Foto dello scontrino in cima alla nuova spesa: cosa si è letto, se allegarla e la copia del testo letto
-/// (da incollare in una segnalazione quando la lettura sbaglia).
+/// Foto dello scontrino in cima alla nuova spesa, con la scelta se allegarla.
 class _ReceiptPanel extends StatelessWidget {
-  const _ReceiptPanel({required this.receipt, required this.found, required this.attach, required this.onAttach});
+  const _ReceiptPanel({required this.receipt, required this.attach, required this.onAttach});
 
-  final ScannedReceipt receipt;
-  final bool found;
+  final ReceiptPhoto receipt;
   final bool attach;
   final ValueChanged<bool> onAttach;
 
@@ -887,11 +706,6 @@ class _ReceiptPanel extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(l10n.receiptPhoto, style: textTheme.titleSmall),
-                  const SizedBox(height: 2),
-                  Text(
-                    found ? l10n.receiptFound : l10n.receiptNoTotal,
-                    style: textTheme.bodySmall?.copyWith(color: found ? AppColors.muted : AppColors.attention),
-                  ),
                   CheckboxListTile(
                     key: const Key('receipt-attach'),
                     value: attach,
@@ -904,14 +718,6 @@ class _ReceiptPanel extends StatelessWidget {
                   ),
                 ],
               ),
-            ),
-            IconButton(
-              tooltip: l10n.receiptCopyText,
-              icon: const Icon(Icons.content_copy_outlined, size: 20),
-              onPressed: () {
-                Clipboard.setData(ClipboardData(text: jsonEncode(receipt.reading.toJson())));
-                showMessage(context, l10n.receiptCopied);
-              },
             ),
           ],
         ),
@@ -958,8 +764,8 @@ class _ExpenseDialog extends ConsumerStatefulWidget {
   final Trip trip;
   final Expense? expense;
 
-  /// Scontrino appena fotografato: precompila la nuova spesa e, se l'utente vuole, le si allega la foto.
-  final ScannedReceipt? receipt;
+  /// Scontrino appena fotografato: se l'utente vuole, la foto si allega alla nuova spesa.
+  final ReceiptPhoto? receipt;
 
   @override
   ConsumerState<_ExpenseDialog> createState() => _ExpenseDialogState();
@@ -967,14 +773,9 @@ class _ExpenseDialog extends ConsumerStatefulWidget {
 
 class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
   int? _baseVersion;
-  late final ReceiptDraft? _read = widget.receipt == null ? null : parseReceipt(widget.receipt!.reading);
   var _attach = true;
-  late final _description = TextEditingController(text: widget.expense?.description ?? _read?.merchant);
-  late final _amount = TextEditingController(
-    text: widget.expense != null
-        ? formatCentsInput(widget.expense!.amountCents)
-        : (_read?.totalCents == null ? null : formatCentsInput(_read!.totalCents!)),
-  );
+  late final _description = TextEditingController(text: widget.expense?.description);
+  late final _amount = TextEditingController(text: widget.expense == null ? null : formatCentsInput(widget.expense!.amountCents));
   late final _rate = TextEditingController(
     text: widget.expense == null || widget.expense!.currency == widget.trip.currency ? null : _formatRate(widget.expense!.exchangeRate),
   );
@@ -987,9 +788,8 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
 
   bool get _rateFromSuggestion => _rate.text.trim().isEmpty || _rate.text == _suggestedText;
 
-  /// Data per il cambio: la giornata scelta, altrimenti quella dello scontrino o della spesa, altrimenti oggi.
-  DateTime get _expenseDate =>
-      widget.trip.days.where((d) => d.id == _dayId).firstOrNull?.date ?? _read?.date ?? widget.expense?.createdAt ?? DateTime.now();
+  /// Data per il cambio: la giornata scelta, altrimenti quella della spesa, altrimenti oggi.
+  DateTime get _expenseDate => widget.trip.days.where((d) => d.id == _dayId).firstOrNull?.date ?? widget.expense?.createdAt ?? DateTime.now();
 
   Future<void> _suggestRate() async {
     final currency = _currency;
@@ -1004,8 +804,8 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
     });
   }
   late final _notes = TextEditingController(text: widget.expense?.notes);
-  late var _category = widget.expense?.category ?? _read?.category ?? ExpenseCategory.food;
-  late var _currency = widget.expense?.currency ?? _read?.currency ?? widget.trip.currency;
+  late var _category = widget.expense?.category ?? ExpenseCategory.food;
+  late var _currency = widget.expense?.currency ?? widget.trip.currency;
   String? _paidBy;
   late final Set<String> _split = {...?widget.expense?.splitBetween.map((p) => p.userId)};
   late var _mode = widget.expense?.splitMode ?? SplitMode.equal;
@@ -1046,7 +846,8 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
       }
     });
   }
-  late String? _dayId = widget.expense?.dayId ?? _dayOf(_read?.date);
+  // Scontrino appena fotografato: la giornata di oggi, se è una del viaggio.
+  late String? _dayId = widget.expense?.dayId ?? (widget.receipt == null ? null : _dayOf(DateTime.now()));
   late String? _stopId = widget.expense?.stopId;
   var _busy = false;
   String? _error;
@@ -1062,18 +863,9 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
         .values,
   ];
 
-  /// Nota sotto un campo compilato dallo scontrino: da controllare se il valore è stato indovinato.
-  InputDecoration _fromReceipt(InputDecoration decoration, Object? value, {required bool sure}) {
-    if (_read == null || value == null || decoration.errorText != null) return decoration;
-    return decoration.copyWith(
-      helperText: sure ? l10n.receiptRead : l10n.receiptCheck,
-      helperStyle: TextStyle(color: sure ? AppColors.muted : AppColors.attention),
-    );
-  }
-
-  /// Giornata del viaggio con la data dello scontrino, se c'è.
-  String? _dayOf(DateTime? date) =>
-      date == null ? null : widget.trip.days.where((d) => d.date.year == date.year && d.date.month == date.month && d.date.day == date.day).firstOrNull?.id;
+  /// Giornata del viaggio con questa data, se c'è.
+  String? _dayOf(DateTime date) =>
+      widget.trip.days.where((d) => d.date.year == date.year && d.date.month == date.month && d.date.day == date.day).firstOrNull?.id;
 
   @override
   void initState() {
@@ -1271,19 +1063,15 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
           if (widget.receipt case final receipt?) ...[
-            _ReceiptPanel(receipt: receipt, found: _read?.totalCents != null, attach: _attach, onAttach: (on) => setState(() => _attach = on)),
+            _ReceiptPanel(receipt: receipt, attach: _attach, onAttach: (on) => setState(() => _attach = on)),
             const SizedBox(height: 16),
           ],
           TextField(
             key: const Key('expense-description'),
             controller: _description,
-            autofocus: widget.expense == null && widget.receipt == null,
+            autofocus: widget.expense == null,
             textCapitalization: TextCapitalization.sentences,
-            decoration: _fromReceipt(
-              InputDecoration(labelText: l10n.expenseDescription, hintText: l10n.expenseDescriptionHint, errorText: _fieldErrors['description']),
-              _read?.merchant,
-              sure: _read?.merchantConfidence != Confidence.low,
-            ),
+            decoration: InputDecoration(labelText: l10n.expenseDescription, hintText: l10n.expenseDescriptionHint, errorText: _fieldErrors['description']),
           ),
           const SizedBox(height: 16),
           Row(
@@ -1297,7 +1085,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))],
                   onChanged: (_) => setState(() {}),
-                  decoration: _fromReceipt(InputDecoration(labelText: l10n.expenseAmount, errorText: _fieldErrors['amount']), _read?.totalCents, sure: _read?.totalConfidence == Confidence.high),
+                  decoration: InputDecoration(labelText: l10n.expenseAmount, errorText: _fieldErrors['amount']),
                 ),
               ),
               const SizedBox(width: 12),

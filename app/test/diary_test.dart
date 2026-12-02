@@ -4,7 +4,6 @@ import 'package:travel_planner/core/offline/offline_edits.dart';
 import 'package:travel_planner/features/places/data/place_models.dart';
 import 'package:travel_planner/features/places/presentation/place_visits.dart';
 import 'package:travel_planner/features/trips/application/trip_today.dart';
-import 'package:travel_planner/features/trips/data/memory_models.dart';
 import 'package:travel_planner/features/trips/data/trip_models.dart';
 
 import 'fake_server.dart';
@@ -67,12 +66,6 @@ void main() {
     expect(placeVisitsLabel(samplePlaceVisits['p-colosseo']), '4,5 su 5 · 2 voti · Ci siete stati: apr 2027, Roma in primavera e un altro viaggio');
     expect(placeVisitsLabel(samplePlaceVisits['p-pantheon']), 'Ci siete stati: apr 2027, Roma in primavera');
     expect(placeVisitsLabel(const PlaceVisits(placeId: 'p-x')), isNull);
-  });
-
-  test('pagina ricordo: "Diario e voti" è spento di base', () {
-    expect(const MemoryOptions().includeDiary, isFalse);
-    expect(MemoryOptions.fromJson(const {}).includeDiary, isFalse);
-    expect(const MemoryOptions(includeDiary: true).toJson()['includeDiary'], isTrue);
   });
 
   group('schermate', () {

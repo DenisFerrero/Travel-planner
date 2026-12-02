@@ -10,8 +10,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:travel_planner/features/notifications/application/device_notifications.dart';
 import 'package:travel_planner/features/notifications/device/device_state.dart';
 import 'package:travel_planner/features/trips/data/trip_models.dart';
-import 'package:travel_planner/features/trips/data/memory_models.dart';
-import 'package:travel_planner/features/trips/presentation/documents_view.dart';
 import 'package:travel_planner/features/trips/application/trip_today.dart';
 import 'package:travel_planner/features/trips/application/budget.dart';
 import 'package:travel_planner/core/map/regions.dart';
@@ -20,7 +18,7 @@ import 'package:travel_planner/core/offline/offline_interceptor.dart';
 import 'package:travel_planner/main.dart';
 
 import 'package:travel_planner/features/trips/data/trip_realtime.dart';
-import 'package:travel_planner/features/trips/receipts/receipt_scanner.dart';
+import 'package:travel_planner/features/trips/receipts/receipt_camera.dart';
 
 import 'fakes_notifications.dart';
 import 'fake_realtime.dart';
@@ -29,10 +27,9 @@ import 'offline_map_test.dart' show basemap, offlineMapOverrides, openOfflineMap
 import 'fakes_trips.dart';
 import 'nearby_test.dart' show openNearbyFromToday;
 import 'helpers.dart';
-import 'receipt_scan_test.dart' show FakeReceiptScanner, trattoriaReceipt;
+import 'receipt_photo_test.dart' show FakeReceiptCamera, receiptPhoto;
 import 'weather_test.dart' show sampleForecast;
 import 'photos_test.dart' show FakePhotosPlatform, sampleAlbum;
-import 'budget_test.dart' show FakeDocumentsPlatform;
 import 'places_import_test.dart' show openImport;
 import 'system_status_test.dart' show openStatus, scrollTo;
 import 'trip_budget_test.dart' show sampleBudget;
@@ -50,7 +47,7 @@ void goldenTest(String description, Future<void> Function(WidgetTester tester) b
     });
 
 /// Miniatura di uno scontrino (carta con righe di testo) per i riferimenti grafici, già nella cache delle immagini.
-Future<ScannedReceipt> receiptWithPhoto(WidgetTester tester) async {
+Future<ReceiptPhoto> receiptWithPhoto(WidgetTester tester) async {
   final bytes = (await tester.runAsync(() async {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder)..drawColor(const Color(0xFF9AA5A1), BlendMode.src);
@@ -65,7 +62,7 @@ Future<ScannedReceipt> receiptWithPhoto(WidgetTester tester) async {
     final image = await recorder.endRecording().toImage(120, 160);
     return (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
   }))!;
-  final receipt = trattoriaReceipt(bytes);
+  final receipt = receiptPhoto(bytes);
   await tester.runAsync(() => precacheImage(MemoryImage(bytes), tester.element(find.byType(TravelPlannerApp))));
   return receipt;
 }
@@ -347,7 +344,7 @@ void main() {
 
     goldenTest('spese - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'),
-          trips: FakeTripsRepository(withHotel: true, withBudget: true, expensesUrl: 'https://tricount.com/tRomaPrimavera2027'));
+          trips: FakeTripsRepository(withHotel: true, withBudget: true));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
       await tester.tap(findSection('Spese'));
@@ -584,10 +581,10 @@ void main() {
     });
 
     goldenTest('spesa da scontrino - $name', (tester) async {
-      final scanner = _LateReceiptScanner();
+      final camera = FakeReceiptCamera();
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withBudget: true),
-          overrides: [receiptScannerProvider.overrideWithValue(scanner)]);
-      scanner.receipt = await receiptWithPhoto(tester);
+          overrides: [receiptCameraProvider.overrideWithValue(camera)]);
+      camera.photo = await receiptWithPhoto(tester);
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
       await tester.tap(findSection('Spese'));
@@ -595,7 +592,7 @@ void main() {
       if (name == 'mobile') {
         await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/budget_receipt_$name.png'));
       }
-      await tester.tap(find.byKey(const Key('scan-receipt')));
+      await tester.tap(find.byKey(const Key('receipt-photo')));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/expense_receipt_$name.png'));
     });
@@ -821,21 +818,6 @@ void main() {
       await unmountApp(tester);
     });
 
-    goldenTest('pagina ricordo - $name', (tester) async {
-      final trips = FakeTripsRepository();
-      await trips.saveMemory('t-roma', days: 30, options: const MemoryOptions(includeExpenses: true));
-      // Sul telefono c'è anche "Condividi" (menu di sistema di Android), sul web no.
-      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: trips,
-          overrides: [documentsPlatformProvider.overrideWithValue(FakeDocumentsPlatform(null, canShare: size == mobileSize))]);
-      await tester.tap(find.text('Roma in primavera'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Altre azioni'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Pagina ricordo'));
-      await tester.pumpAndSettle();
-      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/memory_$name.png'));
-    });
-
     goldenTest('partecipanti - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
       await tester.tap(find.text('Roma in primavera'));
@@ -958,7 +940,7 @@ void main() {
 
     goldenTest('spese inglese - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), locale: const Locale('en'),
-          trips: FakeTripsRepository(withHotel: true, withBudget: true, expensesUrl: 'https://tricount.com/tRomaPrimavera2027'));
+          trips: FakeTripsRepository(withHotel: true, withBudget: true));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
       await tester.tap(findSection('Expenses'));
@@ -981,7 +963,7 @@ void main() {
 
     goldenTest('spese spagnolo - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), locale: const Locale('es'),
-          trips: FakeTripsRepository(withHotel: true, withBudget: true, budget: sampleBudget, expensesUrl: 'https://tricount.com/tRomaPrimavera2027'));
+          trips: FakeTripsRepository(withHotel: true, withBudget: true, budget: sampleBudget));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
       await tester.tap(findSection('Gastos'));
@@ -1064,7 +1046,7 @@ void main() {
 
     goldenTest('spese scuro - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), brightness: dark,
-          trips: FakeTripsRepository(withHotel: true, withBudget: true, expensesUrl: 'https://tricount.com/tRomaPrimavera2027'));
+          trips: FakeTripsRepository(withHotel: true, withBudget: true));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
       await tester.tap(findSection('Spese'));
@@ -1169,14 +1151,4 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_system_status_$name.png'));
     });
   }
-}
-
-/// Scanner per i riferimenti grafici: lo scontrino (con la miniatura) si prepara dopo l'avvio dell'app.
-class _LateReceiptScanner extends FakeReceiptScanner {
-  ScannedReceipt? _receipt;
-
-  set receipt(ScannedReceipt value) => _receipt = value;
-
-  @override
-  Future<ScannedReceipt?> scan() async => _receipt;
 }

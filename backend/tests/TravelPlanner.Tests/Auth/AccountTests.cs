@@ -62,7 +62,7 @@ public class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Export_IsAZipWithReadableJsonAndOwnFiles()
+    public async Task Export_IsAZipWithReadableJsonAndOwnFiles_WithoutPhotos()
     {
         var (anna, annaId, _) = await PersonAsync("Anna");
         var (bea, beaId, _) = await PersonAsync("Bea");
@@ -95,9 +95,9 @@ public class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Contains("Torino d'inverno", Text($"{folder}/trip.json"));
         Assert.Single(names, n => n.StartsWith($"{folder}/Documents/Biglietto Mole (", StringComparison.Ordinal));
         Assert.DoesNotContain(names, n => n.Contains("Prenotazione Bea", StringComparison.Ordinal));
-        Assert.Contains($"{folder}/Album/{photo}", names);
-        Assert.StartsWith("Original:", Text($"{folder}/Album/{photo}"));
-        Assert.Contains("Torino d’inverno", Text($"{folder}/Album/{photo}.xmp"));
+        // Le foto restano in Immich.
+        Assert.DoesNotContain(names, n => n.Contains(photo, StringComparison.Ordinal));
+        Assert.Contains("restano negli album di Immich", Text("LEGGIMI.txt"));
     }
 
     [Fact]

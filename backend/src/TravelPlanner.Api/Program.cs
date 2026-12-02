@@ -175,7 +175,6 @@ app.MapExportEndpoints();
 app.MapCalendarFeedEndpoints();
 app.MapWeatherEndpoints();
 app.MapPhotoEndpoints();
-app.MapMemoryEndpoints();
 app.MapNotificationEndpoints();
 app.MapMapEndpoints();
 app.MapRegionEndpoints();

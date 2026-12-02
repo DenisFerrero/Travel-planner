@@ -171,9 +171,6 @@ Nella schermata del viaggio le sezioni **Programma**, **Spese** e **Documenti**.
   per viaggio `<numero> - <nome>/` con `Receipt/` (scontrini) e `Documents/`, che segue il nome del viaggio; si
   aprono con un link firmato valido 10 minuti (`Attachments:LinkLifetime`), così il browser li apre in una nuova
   scheda senza token. Eliminando il viaggio si eliminano anche i suoi file.
-- **Tricount**: chi usa Tricount (o un altro gestore di spese) può collegare il link di condivisione del tricount
-  del gruppo; nella scheda Spese compare "Apri in Tricount" per tutti i partecipanti. È solo un collegamento:
-  Tricount non ha un'API pubblica, quindi le spese non vengono scambiate tra le due app.
 - Permessi: chi modifica aggiunge spese e documenti, chi può solo vedere li consulta e li scarica.
 
 ## Produzione

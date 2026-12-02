@@ -1335,11 +1335,6 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("end_date");
 
-                    b.Property<string>("ExpensesUrl")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("expenses_url");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -1541,90 +1536,6 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_trip_members_user_id");
 
                     b.ToTable("trip_members", (string)null);
-                });
-
-            modelBuilder.Entity("TravelPlanner.Domain.Trips.TripMemory", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<Guid>("CreatedByUserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("created_by_user_id");
-
-                    b.Property<DateTimeOffset>("ExpiresAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("expires_at");
-
-                    b.Property<bool>("IncludeDiary")
-                        .HasColumnType("boolean")
-                        .HasColumnName("include_diary");
-
-                    b.Property<bool>("IncludeExpenses")
-                        .HasColumnType("boolean")
-                        .HasColumnName("include_expenses");
-
-                    b.Property<bool>("IncludeMap")
-                        .HasColumnType("boolean")
-                        .HasColumnName("include_map");
-
-                    b.Property<bool>("IncludeNotes")
-                        .HasColumnType("boolean")
-                        .HasColumnName("include_notes");
-
-                    b.Property<bool>("IncludeParticipants")
-                        .HasColumnType("boolean")
-                        .HasColumnName("include_participants");
-
-                    b.Property<bool>("IncludePhotos")
-                        .HasColumnType("boolean")
-                        .HasColumnName("include_photos");
-
-                    b.Property<string>("Language")
-                        .IsRequired()
-                        .HasMaxLength(2)
-                        .HasColumnType("character varying(2)")
-                        .HasColumnName("language");
-
-                    b.Property<string>("TokenHash")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("token_hash");
-
-                    b.Property<Guid>("TokenSeed")
-                        .HasColumnType("uuid")
-                        .HasColumnName("token_seed");
-
-                    b.Property<Guid>("TripId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("trip_id");
-
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
-
-                    b.HasKey("Id")
-                        .HasName("pk_trip_memories");
-
-                    b.HasIndex("CreatedByUserId")
-                        .HasDatabaseName("ix_trip_memories_created_by_user_id");
-
-                    b.HasIndex("TokenHash")
-                        .IsUnique()
-                        .HasDatabaseName("ix_trip_memories_token_hash");
-
-                    b.HasIndex("TripId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_trip_memories_trip_id");
-
-                    b.ToTable("trip_memories", (string)null);
                 });
 
             modelBuilder.Entity("TravelPlanner.Domain.Trips.TripPhoto", b =>
@@ -2204,23 +2115,6 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_trip_members_users_user_id");
 
                     b.Navigation("User");
-                });
-
-            modelBuilder.Entity("TravelPlanner.Domain.Trips.TripMemory", b =>
-                {
-                    b.HasOne("TravelPlanner.Domain.Users.User", null)
-                        .WithMany()
-                        .HasForeignKey("CreatedByUserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_trip_memories_users_created_by_user_id");
-
-                    b.HasOne("TravelPlanner.Domain.Trips.Trip", null)
-                        .WithMany()
-                        .HasForeignKey("TripId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_trip_memories_trips_trip_id");
                 });
 
             modelBuilder.Entity("TravelPlanner.Domain.Trips.TripPhoto", b =>

@@ -9,7 +9,6 @@ import 'package:travel_planner/features/places/data/nearby_models.dart';
 import 'package:travel_planner/features/places/data/place_models.dart';
 import 'package:travel_planner/features/places/data/places_repository.dart';
 import 'package:travel_planner/features/trips/data/exchange_rate_models.dart';
-import 'package:travel_planner/features/trips/data/memory_models.dart';
 import 'package:travel_planner/features/trips/data/photo_models.dart';
 import 'package:travel_planner/features/trips/data/trip_models.dart';
 import 'package:travel_planner/features/trips/data/trips_repository.dart';
@@ -381,7 +380,7 @@ class FakeTripsRepository implements TripsRepository {
   /// Zone coperte dichiarate dal server finto (vuoto = nessuna, come in un'installazione senza REGIONS).
   final List<CoverageRegion> coverage;
 
-  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false, bool withBudget = false, bool withChecklist = false, bool withProposals = false, bool withTransfers = false, bool withDiary = false, this.expensesUrl, this.budget, this.basemapConfig, this.coverage = const [], this.forecast = const TripWeather(available: false), this.album = const TripPhotos(available: false)}) {
+  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false, bool withBudget = false, bool withChecklist = false, bool withProposals = false, bool withTransfers = false, bool withDiary = false, this.budget, this.basemapConfig, this.coverage = const [], this.forecast = const TripWeather(available: false), this.album = const TripPhotos(available: false)}) {
     if (empty) return;
     if (withBudget) _sampleBudget();
     if (withChecklist) _sampleChecklist();
@@ -607,7 +606,7 @@ class FakeTripsRepository implements TripsRepository {
         }(),
     ];
     return Trip(
-      id: 't-roma', name: _name, startDate: _days.first.date, endDate: _days.last.date, timeZone: 'Europe/Rome', currency: 'EUR', expensesUrl: expensesUrl,
+      id: 't-roma', name: _name, startDate: _days.first.date, endDate: _days.last.date, timeZone: 'Europe/Rome', currency: 'EUR',
       role: role, version: _version, members: List.of(members), days: days, photosByPerson: photosByPerson,
       lodgings: [for (final l in _lodgings..sort((a, b) => a.checkIn.compareTo(b.checkIn))) l.toModel()],
       expenses: List.of(expenses), attachments: List.of(attachments),
@@ -1158,14 +1157,6 @@ class FakeTripsRepository implements TripsRepository {
     ]);
   }
 
-  String? expensesUrl;
-
-  @override
-  Future<Trip> setExpensesLink(String tripId, String? url) async {
-    expensesUrl = url;
-    return _changed();
-  }
-
   TripBudget? budget;
 
   @override
@@ -1247,36 +1238,6 @@ class FakeTripsRepository implements TripsRepository {
     tripCopies.add((tripId, name, startDate));
     // Il fake ha un solo viaggio: la "copia" è lo stesso.
     return _trip();
-  }
-
-  /// Pagina ricordo del viaggio: nulla finché non si crea il link.
-  MemoryLink? memoryLink;
-  bool memoryPhotos = true;
-  int _memorySeed = 0;
-
-  MemorySettings _memorySettings() => MemorySettings(photosAvailable: memoryPhotos, link: memoryLink);
-
-  @override
-  Future<MemorySettings> memory(String tripId) async => _memorySettings();
-
-  @override
-  Future<MemorySettings> saveMemory(String tripId, {int? days, String? language, MemoryOptions? options, bool regenerate = false}) async {
-    final old = memoryLink;
-    if (old == null || regenerate) _memorySeed++;
-    memoryLink = MemoryLink(
-      url: 'https://viaggi.example.com/r/${'$_memorySeed'.padLeft(32, '0')}',
-      language: language ?? old?.language ?? 'it',
-      expiresAt: days == null && old != null ? old.expiresAt : DateTime(2026, 11, 30).add(Duration(days: days ?? 30)),
-      options: options ?? old?.options ?? const MemoryOptions(),
-      createdBy: const PersonRef(userId: 'u-admin', displayName: 'Giulia Bianchi'),
-    );
-    return _memorySettings();
-  }
-
-  @override
-  Future<MemorySettings> deleteMemory(String tripId) async {
-    memoryLink = null;
-    return _memorySettings();
   }
 
   @override

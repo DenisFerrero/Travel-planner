@@ -15,8 +15,7 @@
 :80 {
 	encode zstd gzip
 
-	# /r/* sono le pagine ricordo dei viaggi, generate dall'API.
-	@api path /api/* /hubs/* /health /health/* /r/*
+	@api path /api/* /hubs/* /health /health/*
 	handle @api {
 		# SignalR usa WebSocket: Caddy li inoltra senza configurazione aggiuntiva. Nome proprio dell'API sulla rete
 		# del progetto (alias nel compose), per non confondersi con servizi "api" di altri progetti sulla rete edge.

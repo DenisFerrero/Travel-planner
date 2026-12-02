@@ -35,8 +35,8 @@ pubblici. Il viaggio si modifica insieme in tempo reale e resta consultabile anc
 - **Collaborazione** in tempo reale, con [ruoli](ruoli.md) e gestione dei conflitti; **proposte e voti** per
   decidere insieme.
 - **Offline** su Android: viaggi, modifiche in coda e mappe scaricate.
-- **Spese e documenti** del viaggio, con i conti già pareggiati, budget previsto, cambi della BCE e spese lette
-  dagli scontrini.
+- **Spese e documenti** del viaggio, con i conti già pareggiati, budget previsto, cambi della BCE e foto degli
+  scontrini.
 - **Liste** da fare e dei bagagli, con **liste modello** da riusare in ogni viaggio.
 - **In viaggio**: la scheda Oggi, Naviga, il ritardo del gruppo, **Cosa c'è qui vicino**, il diario e il widget
   Android.
@@ -44,8 +44,7 @@ pubblici. Il viaggio si modifica insieme in tempo reale e resta consultabile anc
 - **Duplica** un viaggio o copia una giornata per usarli come modello.
 - **Meteo** delle giornate dei prossimi 16 giorni; **avviso pioggia** ora per ora sulle tappe all'aperto, con una
   notifica al gruppo la sera prima e lo scambio con una giornata vicina senza pioggia.
-- **Esportazione** in PDF, calendario (.ics) e tracce GPX, **calendario in abbonamento** sempre aggiornato e
-  pagina ricordo da condividere.
+- **Esportazione** in PDF, calendario (.ics) e tracce GPX, **calendario in abbonamento** sempre aggiornato.
 - **Notifiche** nell'app e sul telefono sulle modifiche degli altri e sulle spese che ti riguardano, senza servizi
   push esterni.
 - **Italiano, inglese e spagnolo**, scelti dalla lingua del dispositivo o dall'account.
