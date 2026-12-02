@@ -30,7 +30,15 @@ echo "Fermo l'API..."
 "${COMPOSE[@]}" stop api
 
 echo "Ripristino il database..."
-"${COMPOSE[@]}" exec -T postgres pg_restore --clean --if-exists --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB" < "$dump"
+# Con l'account dedicato di Travel Planner (non superutente) dal container del backup, che raggiunge il database in
+# entrambe le modalità (standalone o homelab-edge). Tutto tranne l'estensione PostGIS e la sua tabella dei sistemi di
+# riferimento: sono del superutente e sono già nel database.
+"${COMPOSE[@]}" run --rm --no-deps -T --entrypoint bash backup -c '
+  set -euo pipefail
+  cat > /tmp/restore.dump
+  skip=" EXTENSION - | COMMENT - EXTENSION | TABLE DATA public spatial_ref_sys "
+  pg_restore --list /tmp/restore.dump | grep -vE "$skip" > /tmp/restore.list
+  pg_restore --clean --if-exists --no-owner -L /tmp/restore.list -d "$PGDATABASE" /tmp/restore.dump' < "$dump"
 
 if [[ -n "$archive" ]]; then
   echo "Ripristino gli allegati..."

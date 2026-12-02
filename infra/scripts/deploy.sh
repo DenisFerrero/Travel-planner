@@ -49,6 +49,14 @@ elif [[ ! -f "$ROOT/infra/edge/data/prod/authelia/configuration.yml" ]]; then
   exit 1
 fi
 
+# Dietro homelab-edge il database è il suo PostgreSQL condiviso (docs/produzione.md#database).
+db_network="${DATABASE_NETWORK:-homelab-db}"
+if [[ "${DATABASE_EXTERNAL:-false}" == "true" ]] && ! docker network inspect "$db_network" >/dev/null 2>&1; then
+  echo "DATABASE_EXTERNAL=true ma la rete $db_network non c'è: avvia prima il database di homelab-edge" >&2
+  echo "(python3 database/database.py setup)." >&2
+  exit 1
+fi
+
 case "${BACKUP_DIR:-./backups}" in
   /*) mkdir -p "$BACKUP_DIR" ;;
   *) mkdir -p "$ROOT/infra/${BACKUP_DIR:-./backups}" ;;
