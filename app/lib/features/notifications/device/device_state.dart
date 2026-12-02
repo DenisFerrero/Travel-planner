@@ -21,6 +21,9 @@ class DeviceNotificationsState {
     this.shownGroupIds = const [],
     this.reminderIds = const [],
     this.widgetActive = false,
+    this.liveEnabled = false,
+    this.liveUntil,
+    this.liveAt,
   });
 
   /// Notifiche del gruppo (modifiche, spese, proposte…) anche con l'app chiusa.
@@ -48,10 +51,26 @@ class DeviceNotificationsState {
   /// C'è almeno un widget sulla schermata principale: anche lui va aggiornato con l'app chiusa.
   final bool widgetActive;
 
+  /// Durante il viaggio le notifiche del gruppo arrivano subito: un servizio in primo piano resta collegato al server.
+  final bool liveEnabled;
+
+  /// Fine del viaggio in corso (vedi [liveUntilOf]); null se non c'è un viaggio in corso.
+  final DateTime? liveUntil;
+
+  /// Ultimo segno di vita del servizio in primo piano: se è recente il controllo periodico non mostra le notifiche del
+  /// gruppo, per non farlo in due.
+  final DateTime? liveAt;
+
   bool get anyEnabled => groupEnabled || remindersEnabled;
 
   /// Serve il controllo periodico in background (con la sua sessione).
   bool get needsBackground => anyEnabled || widgetActive;
+
+  /// Scelta accesa: notifiche del gruppo subito durante i viaggi.
+  bool get liveWanted => groupEnabled && liveEnabled;
+
+  /// Il servizio in primo piano deve essere acceso adesso.
+  bool liveNow(DateTime now) => liveWanted && liveUntil != null && now.isBefore(liveUntil!);
 
   DeviceNotificationsState copyWith({
     bool? groupEnabled,
@@ -63,6 +82,9 @@ class DeviceNotificationsState {
     List<int>? shownGroupIds,
     List<int>? reminderIds,
     bool? widgetActive,
+    bool? liveEnabled,
+    DateTime? Function()? liveUntil,
+    DateTime? Function()? liveAt,
   }) => DeviceNotificationsState(
     groupEnabled: groupEnabled ?? this.groupEnabled,
     remindersEnabled: remindersEnabled ?? this.remindersEnabled,
@@ -73,6 +95,9 @@ class DeviceNotificationsState {
     shownGroupIds: shownGroupIds ?? this.shownGroupIds,
     reminderIds: reminderIds ?? this.reminderIds,
     widgetActive: widgetActive ?? this.widgetActive,
+    liveEnabled: liveEnabled ?? this.liveEnabled,
+    liveUntil: liveUntil == null ? this.liveUntil : liveUntil(),
+    liveAt: liveAt == null ? this.liveAt : liveAt(),
   );
 
   Map<String, dynamic> toJson() => {
@@ -85,6 +110,9 @@ class DeviceNotificationsState {
     'shownGroupIds': shownGroupIds,
     'reminderIds': reminderIds,
     'widgetActive': widgetActive,
+    'liveEnabled': liveEnabled,
+    'liveUntil': liveUntil?.toUtc().toIso8601String(),
+    'liveAt': liveAt?.toUtc().toIso8601String(),
   };
 
   factory DeviceNotificationsState.fromJson(Map<String, dynamic> json) => DeviceNotificationsState(
@@ -97,6 +125,9 @@ class DeviceNotificationsState {
     shownGroupIds: [for (final id in json['shownGroupIds'] as List? ?? const []) id as int],
     reminderIds: [for (final id in json['reminderIds'] as List? ?? const []) id as int],
     widgetActive: json['widgetActive'] as bool? ?? false,
+    liveEnabled: json['liveEnabled'] as bool? ?? false,
+    liveUntil: DateTime.tryParse(json['liveUntil'] as String? ?? '')?.toLocal(),
+    liveAt: DateTime.tryParse(json['liveAt'] as String? ?? '')?.toLocal(),
   );
 }
 

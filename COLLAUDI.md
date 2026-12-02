@@ -890,6 +890,30 @@ ricordo, la lettura degli scontrini (ML Kit) e le foto dall'esportazione dei dat
 - [ ] **C-471 App senza Play services.** Installare l'APK della release (Obtainium) su un telefono senza Google Play
   services, se c'è. Atteso: **Scontrino** apre la fotocamera e la foto si allega alla spesa come in C-94.
 
+## 49. Notifiche subito durante il viaggio 👥
+
+Riferimento: [docs/funzionalita.md](docs/funzionalita.md#notifiche-sul-telefono), [docs/android.md](docs/android.md).
+Due telefoni Android veri (non l'emulatore), un viaggio che comincia domani o è in corso, notifiche del gruppo accese.
+
+- [ ] **C-480 Accensione.** Account → **Subito durante il viaggio**. Atteso: Android chiede di usare la batteria
+  senza limitazioni; concesso, compare la notifica fissa *Notifiche immediate del viaggio*. Fuori dal viaggio
+  (giorno prima della partenza escluso) la notifica fissa non compare.
+- [ ] **C-481 Subito.** App chiusa (scorsa via), schermo spento da almeno 30 minuti; dall'altro telefono aggiungere
+  una spesa. Atteso: la notifica arriva entro pochi secondi; toccandola si aprono le Spese del viaggio.
+- [ ] **C-482 Doze.** Come C-481 dopo una notte con il telefono fermo, o con `adb shell dumpsys deviceidle
+  force-idle`. Atteso: la notifica arriva comunque (annotare il ritardo).
+- [ ] **C-483 Rete persa.** Modalità aereo per 10 minuti, poi una spesa dall'altro telefono e rete di nuovo accesa.
+  Atteso: la notifica arriva poco dopo il ritorno della rete.
+- [ ] **C-484 Inizio da solo.** Scelta accesa, app chiusa, il giorno prima della partenza (o spostare le date del
+  viaggio a domani). Atteso: entro circa 15 minuti compare la notifica fissa senza aprire l'app. Con la batteria
+  limitata compare solo alla prima apertura dell'app.
+- [ ] **C-485 Fine e riavvio.** Riavviare il telefono durante il viaggio; poi spostare la fine del viaggio a ieri.
+  Atteso: dopo il riavvio la notifica fissa torna da sola; a viaggio finito sparisce entro 5 minuti.
+- [ ] **C-486 Batteria.** Un giorno intero di viaggio con la scelta accesa. Atteso: in Impostazioni → Batteria il
+  consumo di Travel Planner resta contenuto (annotare la percentuale).
+- [ ] **C-487 Spegnere.** Spegnere la scelta, poi uscire dall'account. Atteso: la notifica fissa sparisce subito;
+  nel database la sessione con dispositivo `android-live` (tabella `refresh_tokens`) risulta revocata.
+
 ---
 
 ## Esiti

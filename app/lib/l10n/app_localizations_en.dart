@@ -4140,4 +4140,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountDeletedName => 'Deleted account';
+
+  @override
+  String get deviceLiveTitle => 'Instantly during the trip';
+
+  @override
+  String get deviceLiveBody =>
+      'From the day before departure to the last day, group notifications arrive as soon as something happens, instead of every 15 minutes or so. Meanwhile Android shows a permanent notification and the battery lasts a bit less.';
+
+  @override
+  String get deviceLiveBattery =>
+      'To connect by itself when the trip starts, even without opening it, the app needs unrestricted battery use.';
+
+  @override
+  String get deviceLiveBatteryAllow => 'Allow';
+
+  @override
+  String get liveChannelName => 'Connection during the trip';
+
+  @override
+  String get liveChannelDescription =>
+      'Permanent notification while the app stays connected for instant notifications';
+
+  @override
+  String get liveServiceTitle => 'Instant trip notifications';
+
+  @override
+  String get liveServiceText =>
+      'Until the last day. Turn them off in Account → Phone notifications.';
 }
