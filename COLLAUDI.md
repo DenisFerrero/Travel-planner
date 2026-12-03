@@ -948,6 +948,10 @@ controllo di integrità).
 - [ ] **C-496 File mancante.** `SECRETS_DIR` verso una cartella senza `hash_pepper` (creata a mano, senza
   `deploy.sh`) e `docker compose up -d api`. Atteso: l'API non parte e nel log c'è
   "Security:HashPepperFile: il file /run/secrets/hash_pepper non esiste". Poi ripristinare.
+- [ ] **C-498 Segreti nella copia fuori dal server.** In homelab-edge `python3 offsite/offsite.py setup`, poi dopo
+  la copia notturna (o lanciata a mano, sua guida) `restic ls latest` nel container `offsite`. Atteso: l'elenco ha
+  `infra/secrets/jwt_signing_key`, `hash_pepper` e `photos_api_key` oltre a `infra/backups`; ripristinati in una
+  cartella di prova hanno lo stesso contenuto degli originali.
 - [ ] **C-497 Rilascio protetto.** Impostazioni di [docs/ci-cd.md](docs/ci-cd.md#rilasci-protetti), poi un tag
   `v*` nuovo. Atteso: `images` e `android` si fermano dopo i test in attesa dell'approvazione; approvati, immagini e
   APK pubblicati. Spostare o cancellare il tag (`git push --force origin <tag>`, `git push origin :<tag>`) viene

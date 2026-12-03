@@ -20,8 +20,12 @@ finché non scadono: ripristinando uno di quei backup l'account torna com'era, e
 
 !!! tip "Copia fuori dalla VPS"
     Un backup sulla stessa macchina non protegge da un guasto del disco o della VPS. La copia fuori dal server di
-    homelab-edge (restic, cifrata) copia i suoi backup (database e accesso) e anche `infra/backups`: è il campo
-    `backup` di `infra/edge/service.toml`. Se `BACKUP_DIR` è un'altra cartella, cambiarlo anche lì.
+    homelab-edge (restic, cifrata) copia i suoi backup (database e accesso) e anche `infra/backups` e i
+    [segreti](produzione.md#segreti) di `infra/secrets`: è il campo `backup` di `infra/edge/service.toml`. Se
+    `BACKUP_DIR` o `SECRETS_DIR` sono altre cartelle, cambiarlo anche lì e rilanciare `python3 offsite/offsite.py
+    setup` in homelab-edge. Su un server nuovo i segreti vanno rimessi in `infra/secrets` **prima** del primo
+    `deploy.sh`, che altrimenti ne genera di nuovi: con una chiave dei token nuova tutti devono rientrare, con un pepe
+    nuovo i link del calendario già dati non funzionano più.
 
 ## Database
 

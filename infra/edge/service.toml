@@ -18,7 +18,9 @@ health = ["http://travelplanner-caddy-1/health"]
 # Avvisa anche per i container del progetto non sani (backup notturno degli allegati non riuscito o più vecchio di
 # 26 ore) o in riavvio continuo.
 compose_project = "travelplanner"
-# Copia fuori dal server di homelab-edge (offsite): allegati del backup notturno, BACKUP_DIR predefinito
-# (infra/backups). Se BACKUP_DIR nel .env.production è diverso, cambiare anche qui. Il database (travelplanner in
-# databases.toml) lo salva e lo copia homelab-edge.
-backup = ["../backups"]
+# Copia fuori dal server di homelab-edge (offsite, cifrata): allegati del backup notturno (BACKUP_DIR predefinito,
+# infra/backups) e segreti dell'API (SECRETS_DIR predefinito, infra/secrets: chiave dei token, pepe, chiave di
+# Immich), senza i quali un server ripristinato chiude le sessioni e invalida i link del calendario. Se BACKUP_DIR o
+# SECRETS_DIR nel .env.production sono diversi, cambiare anche qui. Il database (travelplanner in databases.toml) lo
+# salva e lo copia homelab-edge.
+backup = ["../backups", "../secrets"]
