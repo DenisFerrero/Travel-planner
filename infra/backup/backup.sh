@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Backup notturno di database e allegati in /backups, con cancellazione dei più vecchi di BACKUP_KEEP_DAYS giorni.
-# Authelia e lldap hanno il loro backup (quello di homelab-edge).
+# Backup notturno degli allegati in /backups, con cancellazione dei più vecchi di BACKUP_KEEP_DAYS giorni.
+# Il database lo salva homelab-edge (database/backups, con il controllo di integrità); Authelia e lldap il suo kit.
 #   backup.sh       resta in attesa e fa il backup ogni giorno alle BACKUP_HOUR
 #   backup.sh now   fa subito un backup ed esce
 # L'esito dell'ultimo backup va in /backups/last-backup.json: lo legge la pagina Stato del sistema dell'API.
@@ -25,16 +25,14 @@ write_status() {
 backup() {
   local stamp
   stamp="$(date +%Y%m%d-%H%M%S)"
-  # Formato custom di pg_dump: compresso, si ripristina con pg_restore (anche solo in parte).
-  pg_dump --format=custom --file="/backups/db-$stamp.dump.part" || return 1
-  mv "/backups/db-$stamp.dump.part" "/backups/db-$stamp.dump" || return 1
   # tar esce con 1 se un file cambia mentre lo legge (es. una foto caricata in quel momento): il backup vale lo stesso.
   tar -czf "/backups/attachments-$stamp.tar.gz.part" -C /data attachments || [[ $? -eq 1 ]] || return 1
   mv "/backups/attachments-$stamp.tar.gz.part" "/backups/attachments-$stamp.tar.gz" || return 1
-  # Anche gli archivi authelia-* delle versioni fino alla M42 (prima che Authelia passasse al kit).
+  # Anche i dump db-* delle versioni fino alla M47 (prima che il database passasse a homelab-edge) e gli archivi
+  # authelia-* di quelle fino alla M42: spariscono da soli dopo BACKUP_KEEP_DAYS giorni.
   find /backups -maxdepth 1 \( -name 'db-*.dump' -o -name 'attachments-*.tar.gz' -o -name 'authelia-*.tar.gz' \) -mtime +"$BACKUP_KEEP_DAYS" -delete
   rm -f /backups/*.part
-  log "Backup completato: db-$stamp.dump, attachments-$stamp.tar.gz"
+  log "Backup completato: attachments-$stamp.tar.gz"
 }
 
 run_backup() {
@@ -65,6 +63,6 @@ while true; do
   next="$(date -d "today $BACKUP_HOUR:00" +%s)"
   if (( next <= now )); then next="$(date -d "tomorrow $BACKUP_HOUR:00" +%s)"; fi
   sleep $(( next - now ))
-  # Un errore (es. database momentaneamente giù) non ferma i backup dei giorni successivi.
+  # Un errore (es. disco pieno) non ferma i backup dei giorni successivi.
   run_backup || log "Si riprova domani."
 done

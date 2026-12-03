@@ -15,9 +15,10 @@ id_token_claims = ["groups", "email", "email_verified", "preferred_username", "n
 # Monitoraggio di homelab-edge: Caddy sulla rete edge, /health passa all'API e al
 # database; se smette di rispondere scrive ai membri di travel-planner-admin.
 health = ["http://travelplanner-caddy-1/health"]
-# Avvisa anche per i container del progetto non sani (backup notturno non riuscito o più vecchio di 26 ore) o in
-# riavvio continuo.
+# Avvisa anche per i container del progetto non sani (backup notturno degli allegati non riuscito o più vecchio di
+# 26 ore) o in riavvio continuo.
 compose_project = "travelplanner"
-# Copia fuori dal server di homelab-edge (offsite): dump e allegati del backup notturno, BACKUP_DIR predefinito
-# (infra/backups). Se BACKUP_DIR nel .env.production è diverso, cambiare anche qui.
+# Copia fuori dal server di homelab-edge (offsite): allegati del backup notturno, BACKUP_DIR predefinito
+# (infra/backups). Se BACKUP_DIR nel .env.production è diverso, cambiare anche qui. Il database (travelplanner in
+# databases.toml) lo salva e lo copia homelab-edge.
 backup = ["../backups"]

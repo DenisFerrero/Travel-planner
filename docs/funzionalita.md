@@ -21,7 +21,8 @@ configurato), con i dati utili e, se qualcosa non va, il dettaglio tecnico dell'
 
 - **Server**: versione e commit dell'API, avvio e memoria usata; database con versioni di PostgreSQL e PostGIS,
   dimensione e migrazioni in attesa; spazio libero per i file dei viaggi; età e dimensione dell'ultimo backup
-  notturno, o il messaggio se non è riuscito.
+  notturno del database (con il controllo di integrità settimanale) e di quello degli allegati, o il messaggio se
+  non è riuscito.
 - **Accesso**: Authelia (risponde e l'emittente è quello configurato) e lldap; numeri degli account (bloccati,
   entrati negli ultimi 30 giorni, mai entrati con Authelia) e sessioni aperte; età dell'ultimo backup dell'accesso
   (Authelia e lldap), o il messaggio se non è riuscito.

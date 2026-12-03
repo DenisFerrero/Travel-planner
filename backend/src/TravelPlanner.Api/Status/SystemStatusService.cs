@@ -52,8 +52,14 @@ public class SystemStatusService(
 {
     public const string HttpClientName = "status";
 
-    /// <summary>File scritto da infra/backup/backup.sh alla fine di ogni backup, riuscito o no.</summary>
+    /// <summary>
+    /// File scritto alla fine di ogni backup, riuscito o no: da infra/backup/backup.sh (allegati), dal kit di homelab-edge
+    /// (accesso) e dal backup del database di homelab-edge.
+    /// </summary>
     public const string BackupStatusFile = "last-backup.json";
+
+    /// <summary>Esito dell'ultimo controllo di integrità del database (pg_amcheck di homelab-edge, ogni settimana).</summary>
+    public const string IntegrityStatusFile = "last-check.json";
 
     private const string CacheKey = "system-status";
 
@@ -103,6 +109,7 @@ public class SystemStatusService(
             Api(),
             database,
             Storage(attachments?.Count ?? 0, attachments?.Bytes ?? 0, dbUp),
+            DatabaseBackup(now),
             Backup(now),
             probe["authelia"],
             probe["lldap"],
@@ -211,9 +218,69 @@ public class SystemStatusService(
             : (StatusLevel.Ok, StatusStates.Working);
     }
 
-    // Un backup = db-<data>.dump con attachments-<data>.tar.gz.
+    // Allegati: attachments-<data>.tar.gz. Il database lo salva homelab-edge (DatabaseBackup).
     private StatusItemDto Backup(DateTimeOffset now) =>
-        BackupItem("backup", StatusGroup.Server, Options.BackupDirectory, "db-", ".dump", now);
+        BackupItem("backup", StatusGroup.Server, Options.BackupDirectory, "attachments-", ".tar.gz", now);
+
+    /// <summary>
+    /// Backup del database fatto da homelab-edge: i dump stanno in daily/, weekly/ e monthly/ (forse non leggibili da
+    /// qui), l'esito in last-backup.json ({time, ok, error, file, bytes}) e quello del controllo di integrità settimanale
+    /// in last-check.json ({time, ok, error}).
+    /// </summary>
+    private StatusItemDto DatabaseBackup(DateTimeOffset now)
+    {
+        const string key = "databaseBackup";
+        var directory = Options.DatabaseBackupDirectory;
+        if (string.IsNullOrWhiteSpace(directory))
+            return new StatusItemDto(key, StatusGroup.Server, StatusLevel.Off, StatusStates.NotConfigured, []);
+        if (!Directory.Exists(directory))
+            return new StatusItemDto(key, StatusGroup.Server, StatusLevel.Error, StatusStates.BackupMissing, [], Error: directory);
+
+        var facts = new List<StatusFactDto>();
+        var last = ReadStatus<DatabaseBackupStatus>(Path.Combine(directory, BackupStatusFile));
+        if (last is { Ok: true })
+        {
+            facts.Add(new("lastBackup", Iso(last.Time), StatusFactKind.DateTime));
+            if (last.Bytes is { } bytes)
+                facts.Add(new("backupSize", bytes.ToString(CultureInfo.InvariantCulture), StatusFactKind.Bytes));
+        }
+        if (CountDumps(directory) is { } count)
+            facts.Add(new("backups", count.ToString(CultureInfo.InvariantCulture), StatusFactKind.Count));
+        var check = ReadStatus<BackupStatus>(Path.Combine(directory, IntegrityStatusFile));
+        if (check is not null)
+            facts.Add(new("lastCheck", Iso(check.Time), StatusFactKind.DateTime));
+        if (DiskSpace.Of(directory) is { } space)
+            facts.Add(new("free", space.FreeBytes.ToString(CultureInfo.InvariantCulture), StatusFactKind.Bytes));
+
+        if (last is null)
+            return new StatusItemDto(key, StatusGroup.Server, StatusLevel.Error, StatusStates.BackupMissing, facts);
+        if (!last.Ok)
+            return new StatusItemDto(key, StatusGroup.Server, StatusLevel.Error, StatusStates.BackupFailed, facts, Error: last.Error);
+        if (check is { Ok: false })
+            return new StatusItemDto(key, StatusGroup.Server, StatusLevel.Error, StatusStates.IntegrityFailed, facts, Error: check.Error);
+        var age = now - last.Time;
+        if (age > Options.BackupMaxAge)
+            return new StatusItemDto(key, StatusGroup.Server, age > Options.BackupMaxAge * 2 ? StatusLevel.Error : StatusLevel.Warning,
+                StatusStates.BackupOld, facts);
+        // Il primo controllo arriva entro una settimana dall'installazione: senza file nessun avviso.
+        if (check is not null && now - check.Time > Options.IntegrityCheckMaxAge)
+            return new StatusItemDto(key, StatusGroup.Server, StatusLevel.Warning, StatusStates.IntegrityOld, facts);
+        return new StatusItemDto(key, StatusGroup.Server, StatusLevel.Ok, StatusStates.Working, facts);
+    }
+
+    // Dump conservati (giornalieri, settimanali, mensili); null se le cartelle non ci sono o non sono leggibili da qui.
+    private static int? CountDumps(string directory)
+    {
+        try
+        {
+            var folders = new[] { "daily", "weekly", "monthly" }.Select(f => Path.Combine(directory, f)).Where(Directory.Exists).ToList();
+            return folders.Count == 0 ? null : folders.Sum(f => Directory.GetFiles(f, "*.dump").Length);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 
     // Accesso (Authelia e lldap) salvato dal backup del kit di homelab-edge: edge-<data>.tar.gz con lo stesso
     // last-backup.json. Dietro homelab-edge è la sua cartella dei backup (ACCESS_BACKUP_DIR nel compose).
@@ -233,7 +300,7 @@ public class SystemStatusService(
         if (newest is not null)
         {
             facts.Add(new("lastBackup", Iso(newest.LastWriteTimeUtc), StatusFactKind.DateTime));
-            // Dimensione di tutti i file con la stessa data (per Travel Planner database e allegati).
+            // Dimensione di tutti i file con la stessa data (oggi un solo archivio per backup).
             var stamp = newest.Name[prefix.Length..^suffix.Length];
             var size = new DirectoryInfo(directory).GetFiles($"*-{stamp}.*").Where(f => !f.Name.EndsWith(".part", StringComparison.Ordinal)).Sum(f => f.Length);
             facts.Add(new("backupSize", size.ToString(CultureInfo.InvariantCulture), StatusFactKind.Bytes));
@@ -256,12 +323,15 @@ public class SystemStatusService(
 
     private sealed record BackupStatus(DateTimeOffset Time, bool Ok, string? Error);
 
-    private static BackupStatus? ReadBackupStatus(string directory)
+    private sealed record DatabaseBackupStatus(DateTimeOffset Time, bool Ok, string? Error, string? File, long? Bytes);
+
+    private static BackupStatus? ReadBackupStatus(string directory) => ReadStatus<BackupStatus>(Path.Combine(directory, BackupStatusFile));
+
+    private static T? ReadStatus<T>(string path) where T : class
     {
         try
         {
-            var path = Path.Combine(directory, BackupStatusFile);
-            return File.Exists(path) ? JsonSerializer.Deserialize<BackupStatus>(File.ReadAllText(path), JsonSerializerOptions.Web) : null;
+            return File.Exists(path) ? JsonSerializer.Deserialize<T>(File.ReadAllText(path), JsonSerializerOptions.Web) : null;
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
         {

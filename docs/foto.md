@@ -106,7 +106,12 @@ Immich lascia nella libreria la cartella vecchia vuota.
     PHOTOS_ENABLED=true
     PHOTOS_URL=http://immich_server:2283      # come l'API raggiunge Immich
     PHOTOS_PUBLIC_URL=https://foto.example.com  # link "Apri in Immich"; vuoto = PHOTOS_URL
-    PHOTOS_API_KEY=...
+    ```
+
+    e la chiave API nel suo file, mai nel `.env` ([Segreti](produzione.md#segreti)):
+
+    ```bash
+    printf '%s' '<chiave API>' > infra/secrets/photos_api_key
     ```
 
     Se Immich gira sullo stesso Docker, collegare il suo container alla rete di Travel Planner
@@ -145,7 +150,7 @@ Per le foto caricate da Travel Planner il proprietario è l'utente di servizio:
   restano nella sua cartella (`library/<sua etichetta>/<album>/`).
 
 In sviluppo le stesse impostazioni sono `Photos__Enabled`, `Photos__BaseUrl`, `Photos__PublicUrl` e
-`Photos__ApiKey`; Immich di sviluppo si prepara in un passo solo (vedi sotto).
+`Photos__ApiKey` (in produzione `Photos__ApiKeyFile`); Immich di sviluppo si prepara in un passo solo (vedi sotto).
 
 ## Accesso a Immich con Authelia
 
