@@ -225,9 +225,9 @@ public class AuthService(
     }
 
     /// <summary>
-    /// Stesso utente di Authelia (claim "sub"), oppure, al primo accesso, l'account con la stessa email (utenti
-    /// delle versioni con accesso via email). L'email in lldap la decide l'amministratore: è lei a identificare la
-    /// persona anche se Authelia cambiasse identificativo (es. database di Authelia ricreato).
+    /// Stesso utente di Authelia (claim "sub"), oppure l'account con la stessa email. L'email in lldap la decide
+    /// l'amministratore: è lei a identificare la persona anche se Authelia cambiasse identificativo (es. database di
+    /// Authelia ricreato).
     /// </summary>
     private async Task<User?> FindOrCreateUserAsync(OidcIdentity identity, string email, DateTimeOffset now, CancellationToken ct)
     {

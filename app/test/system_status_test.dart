@@ -78,7 +78,6 @@ void main() {
     final users = find.byKey(const Key('status-users'));
     await scrollTo(tester, users);
     expect(find.descendant(of: users, matching: find.text('Bloccati')), findsOneWidget);
-    expect(find.descendant(of: users, matching: find.text('Mai entrati con Authelia')), findsOneWidget);
   });
 
   testWidgets('se lo stato non si carica lo dice e si può riprovare', (tester) async {

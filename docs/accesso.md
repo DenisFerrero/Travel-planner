@@ -29,8 +29,8 @@ dello stesso server (Travel Planner, Immich, car-tracking), anche in sviluppo. T
 3. Authelia rimanda all'API, che controlla la risposta e rimanda all'app con un **codice monouso** valido
    2 minuti; l'app lo scambia con le proprie credenziali. Negli indirizzi non passano mai token.
 
-Da lì in poi tutto è come prima: sessione nell'app (cookie HttpOnly sul web, archivio sicuro su Android),
-aggiornamenti in tempo reale, uso offline, notifiche in background su Android.
+Da lì in poi la sessione è dell'app (cookie HttpOnly sul web, archivio sicuro su Android) e non dipende da
+Authelia: aggiornamenti in tempo reale, uso offline, promemoria e widget su Android.
 
 ### Primo accesso: registrare la passkey
 
@@ -110,14 +110,9 @@ L'eliminazione riguarda **solo Travel Planner**:
   già in corso con un token ancora valido vengono rifiutate.
 - I dati eliminati restano nei backup per `BACKUP_KEEP_DAYS` giorni (vedi [Backup](backup.md)).
 
-### Account delle versioni precedenti
+### Legame con l'utente di Authelia
 
-Fino alla versione con l'accesso via email gli account li creava l'amministratore nell'app. Al primo accesso con
-Authelia l'account esistente con **la stessa email** viene collegato all'utente di Authelia: viaggi, spese e foto
-restano. Basta creare in lldap gli utenti con le stesse email. Le sessioni aperte con il vecchio accesso non valgono
-più: alla prima apertura l'app chiede di entrare.
-
-Dopo il primo accesso il legame è con l'identificativo di Authelia (`sub`): se in lldap cambia l'email, si aggiorna
+L'account è legato all'identificativo dell'utente di Authelia (`sub`): se in lldap cambia l'email, si aggiorna
 anche in Travel Planner. Se l'email nuova è già di un altro account, l'accesso viene rifiutato (lo si vede nei log
 dell'API). Se il database di Authelia va perso (o si passa a un'Authelia nuova senza copiarlo) gli identificativi
 cambiano: al primo accesso gli account si ricollegano di nuovo per email.

@@ -13,7 +13,7 @@ COMPOSE=(docker compose -f "$ROOT/infra/docker-compose.yml" --env-file "$ENV_FIL
 archive="${1:?Indica il file attachments-....tar.gz da ripristinare}"
 [[ -f "$archive" ]] || { echo "File non trovato: $archive" >&2; exit 1; }
 case "$(basename "$archive")" in
-  authelia-*|edge-*) echo "$archive è un backup dell'accesso: usa kit/restore.sh di homelab-edge (docs/backup.md)." >&2; exit 1 ;;
+  edge-*) echo "$archive è un backup dell'accesso: usa kit/restore.sh di homelab-edge (docs/backup.md)." >&2; exit 1 ;;
   *.dump) echo "$archive è un dump del database: si ripristina con homelab-edge, python3 database/database.py restore (docs/backup.md)." >&2; exit 1 ;;
 esac
 

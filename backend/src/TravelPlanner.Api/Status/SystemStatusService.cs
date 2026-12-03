@@ -377,7 +377,6 @@ public class SystemStatusService(
             Total = g.Count(),
             Blocked = g.Count(u => !u.IsActive),
             Recent = g.Count(u => u.LastLoginAt >= since),
-            NotLinked = g.Count(u => u.ExternalSubject == null),
         }).FirstOrDefaultAsync(ct);
         var sessions = await db.RefreshTokens.CountAsync(t => t.RevokedAt == null && t.ExpiresAt > now, ct);
         string N(int value) => value.ToString(CultureInfo.InvariantCulture);
@@ -386,7 +385,6 @@ public class SystemStatusService(
             new("accounts", N(counts?.Total ?? 0), StatusFactKind.Count),
             new("blocked", N(counts?.Blocked ?? 0), StatusFactKind.Count),
             new("recentLogins", N(counts?.Recent ?? 0), StatusFactKind.Count),
-            new("notLinked", N(counts?.NotLinked ?? 0), StatusFactKind.Count),
             new("sessions", N(sessions), StatusFactKind.Count),
         ]);
     }

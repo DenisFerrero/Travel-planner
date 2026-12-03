@@ -23,8 +23,8 @@ configurato), con i dati utili e, se qualcosa non va, il dettaglio tecnico dell'
   dimensione e migrazioni in attesa; spazio libero per i file dei viaggi; età e dimensione dell'ultimo backup
   notturno del database (con il controllo di integrità settimanale) e di quello degli allegati, o il messaggio se
   non è riuscito.
-- **Accesso**: Authelia (risponde e l'emittente è quello configurato) e lldap; numeri degli account (bloccati,
-  entrati negli ultimi 30 giorni, mai entrati con Authelia) e sessioni aperte; età dell'ultimo backup dell'accesso
+- **Accesso**: Authelia (risponde e l'emittente è quello configurato) e lldap; numeri degli account (bloccati ed
+  entrati negli ultimi 30 giorni) e sessioni aperte; età dell'ultimo backup dell'accesso
   (Authelia e lldap), o il messaggio se non è riuscito.
 - **Servizi**: percorsi (Valhalla), mezzi pubblici (OpenTripPlanner), ricerca dei luoghi e la sua riserva (Photon),
   Overpass, meteo, cambi della BCE (con il giorno dei cambi più recenti) e Immich (versione e utente di servizio).
@@ -75,7 +75,7 @@ Nella pagina **Account**, sotto **I tuoi dati**:
       con la casella **Elimina anche le foto** vanno invece nel cestino di Immich. In quel caso Immich deve
       rispondere: se non risponde non si elimina niente e si riprova più tardi;
     - luoghi, raccolte, liste modello e notifiche si eliminano; si chiudono subito tutte le sessioni, anche il
-      controllo in background di notifiche e widget su Android, e il [calendario in
+      controllo in background di promemoria e widget su Android, le notifiche push si spengono e il [calendario in
       abbonamento](#calendario-in-abbonamento) smette di funzionare.
 
     Serve la connessione e non si può annullare.
@@ -639,7 +639,7 @@ altre il cambio resta da scrivere. Chi installa può spegnere i suggerimenti (`E
 
 Una spesa si divide in tre modi, scelti sotto *Divisa tra*:
 
-- **Parti uguali**: la stessa cifra per ognuno (il modo di sempre).
+- **Parti uguali**: la stessa cifra per ognuno (predefinito).
 - **Quote**: ognuno conta per un numero di parti, per esempio 2 per chi viene in coppia e 1 per chi è da solo;
   accanto a ogni quota si vede quanto fa. Vanno bene anche le mezze quote (0,5).
 - **Importi**: quanto spetta a ognuno, nella valuta della spesa (il menu di pesce, il biglietto ridotto); l'app

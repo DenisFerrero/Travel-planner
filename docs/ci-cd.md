@@ -71,8 +71,8 @@ loro vedono i segreti della chiave di firma. Le impostazioni si fanno una volta 
       pattern `v*`: da un ramo (anche `main`) i job non partono;
     - **Allow administrators to bypass configured protection rules**: spento.
 4. **Segreti solo nell'ambiente**: in *Environment secrets* di `release` i quattro `ANDROID_KEY*` e
-   `ANDROID_KEYSTORE_*` ([App Android con Obtainium](obtainium.md#3-segreti-e-variabile)); poi cancellarli da
-   *Settings → Secrets and variables → Actions → Repository secrets*, dove li vedrebbe qualunque workflow. La
+   `ANDROID_KEYSTORE_*` ([App Android con Obtainium](obtainium.md#3-segreti-e-variabile)), mai in *Settings →
+   Secrets and variables → Actions → Repository secrets*, dove li vedrebbe qualunque workflow. La
    variabile `API_BASE_URL` non è un segreto e può restare nel repository.
 5. Facoltativo: un ruleset sul ramo `main` (*New branch ruleset*, *Restrict deletions* e *Block force pushes*).
 

@@ -52,8 +52,7 @@ public class TripFolderQueue
 
 /// <summary>
 /// Tiene in ordine la cartella di un viaggio (<see cref="TripFolders"/>): sposta i file quando il viaggio cambia nome
-/// o un file passa da documento a scontrino (e viceversa), compresi quelli salvati prima della M37 in
-/// "trips/&lt;id&gt;/", poi allinea l'album delle foto (<see cref="PhotoService.SyncAsync"/>). Si può ripetere: ogni
+/// o un file passa da documento a scontrino (e viceversa), poi allinea l'album delle foto (<see cref="PhotoService.SyncAsync"/>). Si può ripetere: ogni
 /// file prima si sposta, poi si salva la nuova chiave; se il salvataggio non arriva, il giro dopo trova il file già
 /// al suo posto e salva soltanto.
 /// </summary>

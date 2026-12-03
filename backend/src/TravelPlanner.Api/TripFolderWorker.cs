@@ -4,8 +4,8 @@ namespace TravelPlanner.Api;
 
 /// <summary>
 /// Riallinea cartelle dei file e album delle foto (<see cref="TripFolderService"/>): subito per i viaggi appena
-/// modificati, e tutti all'avvio e ogni <see cref="FullSyncInterval"/> (file salvati prima della M37, giri non
-/// riusciti perché Immich non rispondeva).
+/// modificati, e tutti all'avvio e ogni <see cref="FullSyncInterval"/> (giri non riusciti perché Immich non
+/// rispondeva, file spostati a metà).
 /// </summary>
 public class TripFolderWorker(IServiceScopeFactory scopes, TripFolderQueue queue, ILogger<TripFolderWorker> logger) : BackgroundService
 {

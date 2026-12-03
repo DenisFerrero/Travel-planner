@@ -33,8 +33,8 @@ clonato accanto a questo repository.
 I client web passano `"useCookie": true` per ricevere il refresh token in un cookie HttpOnly.
 Esempi in `backend/src/TravelPlanner.Api/TravelPlanner.Api.http`.
 
-In produzione vanno impostati come segreti `Jwt__SigningKey`, `Security__HashPepper` (min. 32 caratteri) e la sezione `Oidc`
-(segreto del client generato da homelab-edge).
+In produzione `Jwt__SigningKey`, `Security__HashPepper` (min. 32 caratteri) e il segreto del client `Oidc`
+(generato da homelab-edge) arrivano come file montati in sola lettura (`...File`, vedi `docs/produzione.md`).
 
 ## Luoghi, collezioni e tag
 
