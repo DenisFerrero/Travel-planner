@@ -70,7 +70,7 @@ impostazione predefinita (`appsettings.json`): vanno attivati esplicitamente.
 
 Su una VPS con Docker: **Traefik** riceve l'HTTPS (certificati Let's Encrypt automatici) e passa il dominio
 all'immagine `travel-planner-web` (Caddy interno con l'app web già compilata), che serve l'app e, sotto `/api`,
-`/hubs`, `/health` e `/r`, l'API (`travel-planner-api`), tutto sullo stesso dominio. Le due immagini
+`/hubs` e `/health`, l'API (`travel-planner-api`), tutto sullo stesso dominio. Le due immagini
 le pubblica la pipeline `images` su `ghcr.io/denisferrero/` (amd64 e arm64) e **Watchtower** le aggiorna ogni
 notte alle 4:00. Gli allegati stanno in un volume Docker; un servizio ne fa il backup ogni notte alle 3:00 (il
 database lo salva homelab-edge). Valhalla e

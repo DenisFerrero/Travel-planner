@@ -74,21 +74,16 @@ elif [[ ! -f "$db_secret" ]]; then
 fi
 
 # Segreti dell'API come file (mai nelle variabili d'ambiente dei container, che si leggono dall'API di Docker): la
-# cartella è chiusa agli altri utenti, i file li apre Docker e l'API (non root) li legge. Si generano una volta; un
-# valore ancora nel .env (installazioni fino alla M47) viene spostato qui, perché cambiarlo chiuderebbe tutte le
-# sessioni (JWT) e invaliderebbe i link del calendario (pepe).
+# cartella è chiusa agli altri utenti, i file li apre Docker e l'API (non root) li legge. Si generano una volta sola:
+# cambiarli chiuderebbe tutte le sessioni (JWT) e invaliderebbe i link firmati e quelli del calendario (pepe).
 secrets_dir="${SECRETS_DIR:-./secrets}"
 [[ "$secrets_dir" == /* ]] || secrets_dir="$ROOT/infra/$secrets_dir"
 mkdir -p "$secrets_dir"
 chmod 700 "$secrets_dir"
-moved=()
 write_secret() {
-  local name="$1" legacy="$2" generate="$3" path="$secrets_dir/$1"
+  local name="$1" generate="$2" path="$secrets_dir/$1"
   if [[ ! -f "$path" ]]; then
-    if [[ -n "$legacy" ]]; then
-      printf '%s' "$legacy" > "$path"
-      moved+=("$name")
-    elif [[ "$generate" == true ]]; then
+    if [[ "$generate" == true ]]; then
       openssl rand -base64 48 | tr -d '\n' > "$path"
     else
       : > "$path"
@@ -96,16 +91,12 @@ write_secret() {
   fi
   chmod 644 "$path"
 }
-write_secret jwt_signing_key "${JWT_SIGNING_KEY:-}" true
-write_secret hash_pepper "${HASH_PEPPER:-}" true
-write_secret photos_api_key "${PHOTOS_API_KEY:-}" false
+write_secret jwt_signing_key true
+write_secret hash_pepper true
+write_secret photos_api_key false
 # Progetto Firebase delle notifiche push su Android (docs/notifiche-push.md): vuoti finché non li copi qui.
-write_secret fcm_service_account.json "" false
-write_secret google-services.json "" false
-if (( ${#moved[@]} > 0 )); then
-  echo "Segreti spostati dal .env in $secrets_dir: ${moved[*]}. Toglili dal .env (JWT_SIGNING_KEY, HASH_PEPPER," >&2
-  echo "PHOTOS_API_KEY, POSTGRES_PASSWORD): da ora valgono i file." >&2
-fi
+write_secret fcm_service_account.json false
+write_secret google-services.json false
 
 case "${BACKUP_DIR:-./backups}" in
   /*) mkdir -p "$BACKUP_DIR" ;;

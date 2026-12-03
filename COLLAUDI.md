@@ -841,11 +841,6 @@ Riferimento: [docs/produzione.md](docs/produzione.md#database), [docs/backup.md]
 [docs/obtainium.md](docs/obtainium.md). Servono la VPS e per C-455–C-456 un telefono Android e il repository
 GitHub con segreti e variabile della pipeline `android`. Dalla M45 il database è sempre quello di homelab-edge.
 
-- [ ] **C-453 Ripristino con l'account dedicato.** (Fino alla M47; dalla M48 C-494.) `restore.sh` con un `db-*.dump`. Atteso: nessun errore di
-  `pg_restore`, dati del dump, l'API ripartita.
-- [ ] **C-454 Backup non riuscito.** (Fino alla M47; dalla M48 C-423 e C-492.) Fermare il database a mano prima di
-  `run --rm backup now`. Atteso: `last-backup.json` con `"ok":false`; il container `backup` diventa `unhealthy`
-  entro mezz'ora e il monitoraggio di homelab-edge scrive ai membri di `travel-planner-admin`.
 - [ ] **C-455 Prima versione con Obtainium.** Tag `v…` pubblicato. Atteso: pipeline `android` verde, release con
   `travel-planner-<versione>.apk`; dal telefono Obtainium la aggiunge con l'URL del repository, installa l'app, si
   entra.
@@ -854,7 +849,7 @@ GitHub con segreti e variabile della pipeline `android`. Dalla M45 il database �
 
 ## 47. Solo homelab-edge
 
-Riferimento: [docs/produzione.md](docs/produzione.md#aggiornare-dalla-m44), [docs/accesso.md](docs/accesso.md),
+Riferimento: [docs/produzione.md](docs/produzione.md#prima-installazione), [docs/accesso.md](docs/accesso.md),
 [docs/sviluppo.md](docs/sviluppo.md). Travel Planner non ha più Traefik, Authelia, lldap, database e Watchtower suoi:
 sono di homelab-edge (2.0), in produzione e in sviluppo. Servono la VPS, una VPS di prova e homelab-edge accanto a
 Travel Planner (`/srv/homelab-edge`, `/srv/Travel-planner`).
@@ -866,10 +861,6 @@ Travel Planner (`/srv/homelab-edge`, `/srv/Travel-planner`).
 - [ ] **C-461 Senza homelab-edge.** Sulla VPS di prova, homelab-edge fermo (`docker compose down` lì) o
   `HOMELAB_EDGE_DIR` sbagliata, poi `deploy.sh`. Atteso: si ferma prima di avviare con "La rete edge non c'è",
   "La rete homelab-db non c'è" o "Manca il segreto del client", con il comando da lanciare.
-- [ ] **C-463 Dalla M44 dietro homelab-edge.** Sulla VPS i passi di
-  [Aggiornare dalla M44](docs/produzione.md#aggiornare-dalla-m44). Atteso: nessun container di Travel Planner
-  ricreato oltre a quelli aggiornati; accesso e dati invariati; nessun Postgres di Travel Planner (`docker ps`), con
-  la sua password `psql -d car_tracking` è rifiutato.
 - [x] **C-465 Sviluppo con homelab-edge.** Su un PC pulito: clonare Travel Planner e homelab-edge uno accanto
   all'altro, `infra/scripts/auth-dev.sh`, poi API e app. Atteso: `bea` entra, `ospite` vede "account non abilitato";
   senza homelab-edge accanto lo script dice dove clonarlo; senza car-tracking accanto homelab-edge lo salta con un
@@ -880,10 +871,6 @@ Travel Planner (`/srv/homelab-edge`, `/srv/Travel-planner`).
 Riferimento: [docs/funzionalita.md](docs/funzionalita.md#foto-degli-scontrini). Tolti il link a Tricount, la pagina
 ricordo, la lettura degli scontrini (ML Kit) e le foto dall'esportazione dei dati.
 
-- [ ] **C-470 Aggiornamento.** Sulla VPS, con un viaggio che aveva un tricount collegato e una pagina ricordo,
-  aggiornare. Atteso: l'API applica la migrazione `DropMemoriesAndExpensesLink` e parte; il viaggio si apre, nelle
-  Spese non c'è più il riquadro di Tricount, nel menu del viaggio non c'è **Pagina ricordo**; il vecchio link
-  `/r/...` non apre più la pagina.
 - [ ] **C-471 App senza Play services.** Installare l'APK della release (Obtainium) su un telefono senza Google Play
   services, se c'è. Atteso: **Scontrino** apre la fotocamera e la foto si allega alla spesa come in C-94.
 
@@ -893,17 +880,13 @@ Riferimento: [docs/produzione.md](docs/produzione.md#segreti), [docs/backup.md](
 [docs/ci-cd.md](docs/ci-cd.md#rilasci-protetti). Sulla VPS con homelab-edge aggiornato (backup dei database e
 controllo di integrità).
 
-- [ ] **C-490 Segreti spostati.** Su un'installazione della M47 (segreti nel `.env.production`), `git pull` e
-  `infra/scripts/deploy.sh`. Atteso: lo script dice che ha spostato `jwt_signing_key`, `hash_pepper` (e
-  `photos_api_key`) in `infra/secrets`; la cartella è `700`, i file `644`; chi era dentro resta dentro (stessa
-  chiave dei token), un link del calendario già dato funziona ancora (stesso pepe), le foto si vedono.
-- [ ] **C-491 Niente segreti nell'ambiente.** Tolti dal `.env.production` `POSTGRES_PASSWORD`, `JWT_SIGNING_KEY`,
-  `HASH_PEPPER` e `PHOTOS_API_KEY`, di nuovo `deploy.sh`. Atteso: `docker inspect travelplanner-api-1 --format
-  '{{json .Config.Env}}'` non contiene password né chiavi (solo i percorsi `/run/secrets/...`); nei log dell'API
-  nessun avviso "arriva dalla configurazione"; prima di toglierli (C-490) gli avvisi c'erano, uno per segreto.
+- [ ] **C-491 Niente segreti nell'ambiente.** Dopo la prima installazione con `deploy.sh`. Atteso: lo script crea
+  `infra/secrets` (`700`, file `644`) con `jwt_signing_key` e `hash_pepper`; `docker inspect travelplanner-api-1
+  --format '{{json .Config.Env}}'` non contiene password né chiavi (solo i percorsi `/run/secrets/...`); nei log
+  dell'API nessun avviso "arriva dalla configurazione".
 - [ ] **C-492 Backup del database.** Dopo la prima notte, pagina Stato del sistema. Atteso: "Backup del database"
-  verde con ultimo backup, dimensione e dump conservati; "Backup degli allegati" verde; nessun nuovo `db-*.dump` in
-  `infra/backups`. Con un backup non riuscito in homelab-edge (es. database fermo durante il backup) la voce diventa
+  verde con ultimo backup, dimensione e dump conservati; "Backup degli allegati" verde; in `infra/backups` solo
+  archivi degli allegati. Con un backup non riuscito in homelab-edge (es. database fermo durante il backup) la voce diventa
   rossa con il messaggio e arriva l'email del monitoraggio di homelab-edge.
 - [ ] **C-493 Controllo di integrità.** Dopo il primo controllo settimanale di homelab-edge (o lanciato a mano, sua
   guida). Atteso: "Ultimo controllo di integrità" con la data; con un `last-check.json` finto vecchio di 9 giorni la
@@ -912,8 +895,8 @@ controllo di integrità).
   --into travelplanner_prova`. Atteso: il database di prova ha i dati del dump, quello in uso non cambia. Poi il
   ripristino vero (API ferma, come in [Backup](docs/backup.md#ripristinare-il-database)): dati al momento del dump,
   l'API riparte.
-- [ ] **C-495 Ripristino degli allegati.** `infra/scripts/restore.sh` con un `attachments-*.tar.gz`; poi con un
-  `db-*.dump`. Atteso: gli allegati tornano; con il dump lo script rifiuta e indica `database.py restore`.
+- [ ] **C-495 Ripristino degli allegati.** `infra/scripts/restore.sh` con un `attachments-*.tar.gz`. Atteso: gli
+  allegati tornano.
 - [ ] **C-496 File mancante.** `SECRETS_DIR` verso una cartella senza `hash_pepper` (creata a mano, senza
   `deploy.sh`) e `docker compose up -d api`. Atteso: l'API non parte e nel log c'è
   "Security:HashPepperFile: il file /run/secrets/hash_pepper non esiste". Poi ripristinare.

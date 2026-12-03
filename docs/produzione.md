@@ -15,13 +15,13 @@ flowchart LR
       watchtower[Watchtower]
     end
     traefik -->|dominio| web["travel-planner-web<br/>Caddy + app web"]
-    web -->|/api, /hubs, /r| api[travel-planner-api]
+    web -->|/api, /hubs| api[travel-planner-api]
     traefik -->|auth.dominio| authelia
     traefik -->|utenti.dominio| lldap
     authelia --> lldap
     api -->|OpenID Connect| authelia
     api --> db
-    backup[backup notturno] --> db
+    backup[backup notturno degli allegati]
     watchtower -.->|nuove immagini| web
     watchtower -.-> api
     api -.->|facoltativi| routing[Valhalla, OpenTripPlanner, Photon]
@@ -32,9 +32,9 @@ flowchart LR
 Travel Planner avvia solo i suoi servizi:
 
 - **travel-planner-web**: Caddy con l'app web già compilata, solo interno (nessuna porta pubblica): serve l'app, il
-  basemap delle mappe e inoltra `/api`, `/hubs`, `/health` e `/r` all'API.
+  basemap delle mappe e inoltra `/api`, `/hubs` e `/health` all'API.
 - **travel-planner-api**: l'API .NET; all'avvio aggiorna lo schema del database.
-- **backup**: dump del database e archivio degli allegati ogni notte ([Backup e ripristino](backup.md)).
+- **backup**: archivio degli allegati ogni notte; il database lo salva homelab-edge ([Backup e ripristino](backup.md)).
 - facoltativi: Valhalla, OpenTripPlanner e Photon ([Mappe e percorsi](mappe-e-percorsi.md)).
 
 Entrambe le immagini sono pubblicate dalla [pipeline](ci-cd.md) su `ghcr.io/denisferrero/`, per amd64 e arm64.
@@ -85,7 +85,7 @@ homelab-edge Traefik, CrowdSec e il monitoraggio lo fanno (attraverso il proxy i
 | `database/data/secrets/db_travelplanner` di homelab-edge | password dell'account dedicato | `database.py setup` di homelab-edge |
 | `kit/data/prod/secrets/oidc_client_travel_planner` di homelab-edge | segreto del client OpenID Connect | `kit/setup.sh` di homelab-edge |
 | `infra/secrets/jwt_signing_key` | firma dei token dell'API | generato da `deploy.sh` |
-| `infra/secrets/hash_pepper` | pepe dei codici e dei link del calendario | generato da `deploy.sh` |
+| `infra/secrets/hash_pepper` | pepe di sessioni, codici monouso e link firmati (calendario, documenti, foto), chiave VAPID delle notifiche nel browser | generato da `deploy.sh` |
 | `infra/secrets/photos_api_key` | chiave API dell'utente di servizio di Immich ([Foto](foto.md)) | scritto a mano, vuoto senza foto |
 | `infra/secrets/fcm_service_account.json` | chiave dell'account di servizio di Firebase ([Notifiche push](notifiche-push.md)) | scaricato da Firebase, vuoto senza push su Android |
 | `infra/secrets/google-services.json` | progetto e app di Firebase (non è un segreto, sta qui per comodità) | scaricato da Firebase, vuoto senza push su Android |
@@ -107,20 +107,6 @@ Per la chiave di Immich:
 printf '%s' '<chiave API>' > infra/secrets/photos_api_key
 infra/scripts/deploy.sh
 ```
-
-### Aggiornare dalla M47
-
-Fino alla M47 i segreti stavano nel `.env.production`. Dopo il `git pull`:
-
-1. `infra/scripts/deploy.sh`: trova `JWT_SIGNING_KEY`, `HASH_PEPPER` e `PHOTOS_API_KEY` nel `.env`, li scrive nei
-   file di `infra/secrets` (sessioni e link del calendario restano validi) e lo dice alla fine; la password del
-   database la prende dal file di homelab-edge, che c'è già.
-2. Togliere dal `.env.production` `POSTGRES_PASSWORD`, `JWT_SIGNING_KEY`, `HASH_PEPPER` e `PHOTOS_API_KEY`.
-3. `infra/scripts/deploy.sh` di nuovo, per ricreare i container senza i valori vecchi.
-
-Un'API configurata ancora con le variabili (`Jwt__SigningKey`, una `Password=` nella stringa di connessione...)
-funziona lo stesso, ma all'avvio scrive nei log un avviso per ognuna. Il backup del database lo fa ora homelab-edge:
-serve la sua versione con il backup dei database (sua guida); i vecchi `infra/backups/db-*.dump` scadono da soli.
 
 ## Requisiti
 
@@ -160,24 +146,6 @@ serve la sua versione con il backup dei database (sua guida); i vecchi `infra/ba
    database, crea i segreti dell'API la prima volta, poi aspetta che `https://<dominio>/health/ready` risponda.
 5. Entrare con il primo amministratore di homelab-edge (è in tutti i gruppi) e creare gli altri utenti in lldap
    (**Utenti** → **Gestisci utenti**), nel gruppo `travel-planner`.
-
-## Aggiornare dalla M44
-
-Fino alla M44 Travel Planner poteva avviare da sé accesso, database e Watchtower; dalla M45 sono sempre di
-homelab-edge. Su un server già dietro homelab-edge (`EDGE_EXTERNAL=true`):
-
-1. `git pull` in homelab-edge (2.0 o successiva) e in Travel Planner.
-2. Da `.env.production` togliere le variabili che non ci sono più nell'esempio (`EDGE_*`, `DATABASE_EXTERNAL`,
-   `COMPOSE_PROFILES=standalone`, ...). `OIDC_CLIENT_SECRET_FILE` e `ACCESS_BACKUP_DIR` si possono togliere: li trova
-   da sé con `HOMELAB_EDGE_DIR`.
-3. `infra/scripts/deploy.sh`.
-
-Se il database era ancora quello di Travel Planner (`DATABASE_EXTERNAL=false`), **prima del `git pull`** backup e
-spegnimento (`C="docker compose -f infra/docker-compose.yml --env-file infra/.env.production"`, poi
-`$C run --rm backup now` e `$C stop postgres`); dopo il passo 2, `python3 database/database.py setup` in
-homelab-edge, poi il dump nel nuovo database con `python3 database/database.py restore travelplanner
-<percorso di infra/backups/db-<data>.dump>` (sempre in homelab-edge) e il passo 3. Il dump si carica anche se la
-versione di PostGIS è diversa. Quando tutto funziona: `docker volume rm travelplanner_postgres-data`.
 
 ## Aggiornamenti automatici
 

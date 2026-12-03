@@ -31,12 +31,10 @@ Le foto sono facoltative: finché non si configurano, la scheda **Foto** non com
 ## Album, cartelle e metadati
 
 **Nome dell'album.** L'album si chiama `<numero> - <nome del viaggio>`, per esempio `12 - Roma in primavera`. Il
-numero è quello progressivo del viaggio: lo assegna il database alla creazione (i viaggi già esistenti l'hanno
-ricevuto in ordine di creazione), non si riusa e non cambia mai. È corto, si legge bene in un elenco di cartelle e
+numero è quello progressivo del viaggio: lo assegna il database alla creazione, non si riusa e non cambia mai. È corto, si legge bene in un elenco di cartelle e
 tiene distinti due viaggi con lo stesso nome; l'id interno del viaggio (un UUID di 36 caratteri) sarebbe stato
 altrettanto stabile ma illeggibile. Lo stesso nome ha la cartella dei documenti del viaggio sul server (vedi
-[Backup](backup.md)). Quando il viaggio cambia nome l'album si rinomina da solo; gli album creati prima di questa
-versione si rinominano al primo avvio dell'API.
+[Backup](backup.md)). Quando il viaggio cambia nome l'album si rinomina da solo.
 
 Nel nome restano solo caratteri sicuri per i nomi dei file su Windows, Linux e macOS: `< > : " / \ | ? *` diventano
 spazi, l'apostrofo diritto diventa quello tipografico (`d’inverno`: il modello di archiviazione di Immich
@@ -73,8 +71,7 @@ ogni 30 minuti). Una descrizione scritta a mano in Immich resta finché non camb
 
 **Foto aggiunte dall'app Immich.** Restano di chi le ha aggiunte: Travel Planner non le modifica (l'utente di
 servizio non può), quindi non hanno descrizione né tag; nella divisione per persona compaiono sotto il loro
-proprietario. Le foto caricate prima di questa versione vengono adottate: ricevono descrizione e tag, ma chi le ha
-caricate non si sa più e stanno sotto *Altre foto*.
+proprietario.
 
 **Limiti di Immich.** I tag e la descrizione si vedono aprendo la foto, anche nell'album condiviso; la pagina
 *Tag* e la ricerca per descrizione di Immich mostrano invece solo le foto **proprie**, quindi funzionano per
@@ -144,8 +141,7 @@ Per le foto caricate da Travel Planner il proprietario è l'utente di servizio:
   amministratore): i file si spostano nella cartella nuova entro qualche minuto.
 - Le foto già in Immich prima di attivare il modello (anche quelle personali) restano dove sono finché non si
   rileggono: per spostarle tutte, l'amministratore avvia una volta *Amministrazione → Processi (Jobs) → Migrazione del
-  modello di archiviazione (Storage Template Migration)*. Le foto dei viaggi le sposta comunque Travel Planner al primo avvio dopo
-  l'aggiornamento, rinominando gli album.
+  modello di archiviazione (Storage Template Migration)*.
 - Una foto in più album finisce nella cartella di uno solo. Le foto aggiunte da un partecipante con l'app Immich
   restano nella sua cartella (`library/<sua etichetta>/<album>/`).
 

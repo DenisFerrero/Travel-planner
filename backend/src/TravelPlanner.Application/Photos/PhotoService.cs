@@ -108,9 +108,6 @@ public interface IPhotoLibrary
     /// <summary>Utenti Immich: id → email.</summary>
     Task<IReadOnlyDictionary<string, string>> UsersAsync(CancellationToken ct = default);
 
-    /// <summary>Id dell'utente di servizio.</summary>
-    Task<string> OwnUserIdAsync(CancellationToken ct = default);
-
     /// <summary>Versione di Immich e utente di servizio, per la pagina Stato del sistema.</summary>
     Task<PhotoServerStatus> ServerStatusAsync(CancellationToken ct = default);
 
@@ -259,8 +256,7 @@ public class PhotoService(
     /// <summary>
     /// Allinea l'album al viaggio: nome dell'album (con lo spostamento dei file in Immich, se usa il modello di
     /// archiviazione con l'album) e descrizione e tag delle foto caricate da Travel Planner, quando cambiano i nomi
-    /// del viaggio o delle tappe. La prima volta adotta anche le foto caricate prima che Travel Planner le
-    /// ricordasse. Rimette descrizione e tag che Immich ha perso (vuota la descrizione, senza i tag del viaggio).
+    /// del viaggio o delle tappe. Rimette descrizione e tag che Immich ha perso (vuota la descrizione, senza i tag del viaggio).
     /// Senza Immich o senza album non fa nulla; se Immich non risponde si riprova al giro successivo. Restituisce se
     /// ha cambiato qualcosa nelle foto (da ricontrollare poco dopo: Immich applica le modifiche in background).
     /// </summary>
@@ -276,11 +272,7 @@ public class PhotoService(
         var previous = trip.PhotoAlbumName;
         var renamed = previous != folder;
         if (renamed)
-        {
             await library.RenameAlbumAsync(albumId, folder, ct);
-            if (previous is null)
-                await AdoptAsync(trip, albumId, ct);
-        }
 
         var photos = await db.TripPhotos.AsNoTracking().Where(p => p.TripId == tripId).ToListAsync(ct);
         var changed = false;
@@ -525,22 +517,6 @@ public class PhotoService(
         await db.TripPhotos.Where(p => p.Id == photo.Id)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.AppliedDescription, description).SetProperty(p => p.AppliedTags, tags), ct);
         (photo.AppliedDescription, photo.AppliedTags) = (description, tags);
-    }
-
-    /// <summary>
-    /// Foto dell'album caricate da Travel Planner prima che le ricordasse (proprietario l'utente di servizio): da qui
-    /// in poi hanno anche loro descrizione e tag. Chi le aveva caricate non si sa più.
-    /// </summary>
-    private async Task AdoptAsync(Trip trip, string albumId, CancellationToken ct)
-    {
-        var own = await library.OwnUserIdAsync(ct);
-        var known = (await db.TripPhotos.Where(p => p.TripId == trip.Id).Select(p => p.AssetId).ToListAsync(ct)).ToHashSet();
-        foreach (var photo in (await library.ListAsync(albumId, ct)).Where(p => p.OwnerId == own && !known.Contains(p.Id)))
-        {
-            var day = photo.LocalTakenAt is { } at ? trip.Days.FirstOrDefault(d => d.Date == DateOnly.FromDateTime(at)) : null;
-            var stop = day is not null && photo is { Latitude: { } lat, Longitude: { } lon } ? NearestStop(day, lat, lon) : null;
-            await RememberAsync(trip.Id, photo.Id, null, new Placement(day?.Id, stop?.Id, null), ct);
-        }
     }
 
     /// <summary>Chi ha caricato le foto: da Travel Planner, oppure il proprietario Immich (un partecipante, per email).</summary>

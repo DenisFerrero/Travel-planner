@@ -178,8 +178,6 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
         foreach (var key in keys)
             await storage.DeleteAsync(key, ct);
         await storage.DeletePrefixAsync(TripFolders.FolderName(folder.Number, folder.Name) + "/", ct);
-        // Cartella usata prima della M37.
-        await storage.DeletePrefixAsync($"trips/{tripId}/", ct);
         await notifier.TripDeletedAsync(tripId, userId, ct);
         if (recipients.Count > 0)
             await notifier.NotificationsChangedAsync(recipients, ct);
