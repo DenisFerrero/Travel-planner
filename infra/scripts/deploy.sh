@@ -99,6 +99,9 @@ write_secret() {
 write_secret jwt_signing_key "${JWT_SIGNING_KEY:-}" true
 write_secret hash_pepper "${HASH_PEPPER:-}" true
 write_secret photos_api_key "${PHOTOS_API_KEY:-}" false
+# Progetto Firebase delle notifiche push su Android (docs/notifiche-push.md): vuoti finché non li copi qui.
+write_secret fcm_service_account.json "" false
+write_secret google-services.json "" false
 if (( ${#moved[@]} > 0 )); then
   echo "Segreti spostati dal .env in $secrets_dir: ${moved[*]}. Toglili dal .env (JWT_SIGNING_KEY, HASH_PEPPER," >&2
   echo "PHOTOS_API_KEY, POSTGRES_PASSWORD): da ora valgono i file." >&2

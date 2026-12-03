@@ -20,6 +20,7 @@ using TravelPlanner.Infrastructure.Photos;
 using TravelPlanner.Application.ExchangeRates;
 using TravelPlanner.Infrastructure.ExchangeRates;
 using TravelPlanner.Application.Places;
+using TravelPlanner.Infrastructure.Push;
 
 namespace TravelPlanner.Infrastructure;
 
@@ -110,6 +111,10 @@ public static class DependencyInjection
                 http.DefaultRequestHeaders.Add("x-api-key", options.ApiKey);
         });
         services.AddSingleton<IMediaMetadataReader, MediaMetadataReader>();
+
+        // Notifiche push: Firebase Cloud Messaging (Push:FcmServiceAccount e Push:FcmAppFile) e Web Push dei browser.
+        services.AddHttpClient(PushTransport.HttpClientName, http => http.Timeout = TimeSpan.FromSeconds(10));
+        services.AddSingleton<IPushTransport, PushTransport>();
 
         return services;
     }

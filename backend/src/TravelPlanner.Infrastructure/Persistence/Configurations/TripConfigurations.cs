@@ -351,3 +351,16 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
         builder.HasOne<Trip>().WithMany().HasForeignKey(n => n.TripId).OnDelete(DeleteBehavior.SetNull);
     }
 }
+
+public class PushTargetConfiguration : IEntityTypeConfiguration<PushTarget>
+{
+    public void Configure(EntityTypeBuilder<PushTarget> builder)
+    {
+        builder.HasIndex(t => t.Address).IsUnique();
+        builder.HasIndex(t => t.UserId);
+        builder.Property(t => t.Kind).HasConversion<string>().HasMaxLength(10);
+        builder.Property(t => t.Address).HasMaxLength(PushTarget.AddressMaxLength);
+        builder.Property(t => t.Language).HasMaxLength(5);
+        builder.HasOne<User>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

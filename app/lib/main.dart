@@ -7,6 +7,7 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/theme_choice.dart';
 import 'features/home_widget/home_widget_controller.dart';
 import 'features/notifications/application/device_notifications.dart';
+import 'features/notifications/application/push_notifications.dart';
 
 void main() {
   runApp(const ProviderScope(child: TravelPlannerApp()));
@@ -20,6 +21,8 @@ class TravelPlannerApp extends ConsumerWidget {
     final chosen = ref.watch(appLanguageProvider).locale;
     // Notifiche di Android (solo sul telefono): resta attivo per tutta la vita dell'app, senza ricostruirla.
     ref.listen(deviceNotificationsProvider, (_, _) {});
+    // Notifiche push del gruppo (telefono e browser), come sopra.
+    ref.listen(pushNotificationsProvider, (_, _) {});
     // Widget della schermata principale (solo sul telefono), come sopra.
     ref.listen(homeWidgetProvider, (_, _) {});
     return MaterialApp.router(

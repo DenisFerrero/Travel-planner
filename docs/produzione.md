@@ -87,13 +87,15 @@ homelab-edge Traefik, CrowdSec e il monitoraggio lo fanno (attraverso il proxy i
 | `infra/secrets/jwt_signing_key` | firma dei token dell'API | generato da `deploy.sh` |
 | `infra/secrets/hash_pepper` | pepe dei codici e dei link del calendario | generato da `deploy.sh` |
 | `infra/secrets/photos_api_key` | chiave API dell'utente di servizio di Immich ([Foto](foto.md)) | scritto a mano, vuoto senza foto |
+| `infra/secrets/fcm_service_account.json` | chiave dell'account di servizio di Firebase ([Notifiche push](notifiche-push.md)) | scaricato da Firebase, vuoto senza push su Android |
+| `infra/secrets/google-services.json` | progetto e app di Firebase (non è un segreto, sta qui per comodità) | scaricato da Firebase, vuoto senza push su Android |
 
 `deploy.sh` crea `infra/secrets` (altra cartella con `SECRETS_DIR`, ignorata da git) chiusa agli altri utenti
 (700), con i file leggibili (644) perché l'API, che nel container non è root, li possa aprire: Docker monta il
 singolo file, la cartella resta chiusa. I segreti si generano solo la prima volta (`openssl rand -base64 48`) e non
 cambiano più: una nuova chiave dei token chiuderebbe tutte le sessioni, un nuovo pepe renderebbe inutili i link del
 calendario già dati. Nell'API ogni segreto `X` si legge dal file indicato da `XFile` (`Jwt__SigningKeyFile`,
-`Security__HashPepperFile`, `Photos__ApiKeyFile`, `Oidc__ClientSecretFile`); `Database__PasswordFile` aggiunge la
+`Security__HashPepperFile`, `Photos__ApiKeyFile`, `Oidc__ClientSecretFile`, `Push__FcmServiceAccountFile`); `Database__PasswordFile` aggiunge la
 password alla stringa di connessione. Se un file indicato non c'è, l'API non parte e dice quale manca.
 
 La [copia fuori dal server](backup.md) di homelab-edge prende anche `infra/secrets` (cifrata con restic): su un server
@@ -277,6 +279,7 @@ indirizzi mostrati non ci sono mai credenziali, query o chiavi.
 | `GEOCODING_URL`, `GEOCODING_FALLBACK_URL`, `PHOTON_HEAP`, `PHOTON_VERSION` | ricerca dei luoghi ([Mappe e percorsi](mappe-e-percorsi.md#ricerca-dei-luoghi)) |
 | `NEARBY_OVERPASS_URL` | Overpass API facoltativa per "Cosa c'è qui vicino" (bagni, bancomat, parcheggi senza nome); vuota = solo Photon ([Mappe e percorsi](mappe-e-percorsi.md#cosa-ce-qui-vicino)) |
 | `VALHALLA_ENABLED`, `TRANSIT_ENABLED`, `TRANSIT_ATTRIBUTION`, `OTP_*` | percorsi reali |
+| `ANDROID_PACKAGE` | pacchetto dell'app Android in `google-services.json`, se diverso da `it.travelplanner.travel_planner` ([Notifiche push](notifiche-push.md)) |
 | `WEATHER_ENABLED`, `WEATHER_URL`, `WEATHER_RAIN_ALERTS` | meteo delle giornate e avvisi di pioggia ([Mappe e percorsi](mappe-e-percorsi.md#meteo)) |
 | `EXCHANGE_RATES_ENABLED`, `EXCHANGE_RATES_URL` | cambio proposto nelle spese in altra valuta, dai cambi di riferimento BCE ([Funzionalità](funzionalita.md#spese-e-documenti)); `false` = cambio sempre a mano |
 | `PHOTOS_ENABLED`, `PHOTOS_URL`, `PHOTOS_PUBLIC_URL` | foto ([Foto con Immich](foto.md)); la chiave API è nel file `photos_api_key` |

@@ -58,6 +58,8 @@ public interface IAppDbContext
 
     DbSet<Notification> Notifications { get; }
 
+    DbSet<PushTarget> PushTargets { get; }
+
     DbSet<ExchangeRate> ExchangeRates { get; }
 
     DbSet<RainAlert> RainAlerts { get; }

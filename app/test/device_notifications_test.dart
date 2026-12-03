@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -5,16 +9,20 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:travel_planner/core/l10n.dart';
 import 'package:travel_planner/features/notifications/application/device_notifications.dart';
 import 'package:travel_planner/features/notifications/application/notification_texts.dart';
+import 'package:travel_planner/features/notifications/application/push_notifications.dart';
 import 'package:travel_planner/features/notifications/data/notifications_repository.dart';
 import 'package:travel_planner/features/notifications/device/background_check.dart';
 import 'package:travel_planner/features/notifications/device/device_notifier.dart';
 import 'package:travel_planner/features/notifications/device/device_state.dart';
-import 'package:travel_planner/features/notifications/device/live_service.dart';
 import 'package:travel_planner/features/notifications/device/local_notifications.dart';
+import 'package:travel_planner/features/notifications/device/push.dart';
 import 'package:travel_planner/features/notifications/device/reminders.dart';
+import 'package:travel_planner/features/notifications/presentation/notifications_screen.dart';
 import 'package:travel_planner/features/trips/data/trip_models.dart';
 
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:pointycastle/export.dart';
+
 import 'fakes_trips.dart';
 import 'helpers.dart';
 
@@ -38,15 +46,27 @@ class FakeLocalNotifications implements LocalNotifications {
   Future<String?> launchRoute() async => null;
 
   @override
-  Future<void> show({required int id, required NotificationChannel channel, required String title, required String body, required String route, String? group}) async =>
-      shown[id] = (title: title, body: body, route: route, group: group);
+  Future<void> show({
+    required int id,
+    required NotificationChannel channel,
+    required String title,
+    required String body,
+    required String route,
+    String? group,
+  }) async => shown[id] = (title: title, body: body, route: route, group: group);
 
   @override
   Future<void> showGroupSummary({required int id, required String group, required String title}) async => summaries.add(group);
 
   @override
-  Future<void> schedule({required int id, required tz.TZDateTime at, required String title, required String body, required String route, required bool exact}) async =>
-      scheduled[id] = (at: at, title: title, body: body, exact: exact);
+  Future<void> schedule({
+    required int id,
+    required tz.TZDateTime at,
+    required String title,
+    required String body,
+    required String route,
+    required bool exact,
+  }) async => scheduled[id] = (at: at, title: title, body: body, exact: exact);
 
   @override
   Future<void> cancel(int id) async {
@@ -71,36 +91,70 @@ class FakeLocalNotifications implements LocalNotifications {
   Future<void> requestExactAlarms() async => exactRequests++;
 }
 
-/// Servizio in primo piano finto: registra accensioni e spegnimenti.
-class FakeLiveService implements LiveService {
-  FakeLiveService({this.battery = true, this.allowStart = true});
+/// Telefono o browser finto per le notifiche push: registra iscrizioni e disiscrizioni.
+class FakePushDevice implements PushDevice {
+  FakePushDevice({this.kind = 'Fcm', this.allow = true});
 
-  bool battery;
-  bool allowStart;
-  var isRunning = false;
-  var starts = 0;
-  var batteryRequests = 0;
+  final String kind;
+  bool allow;
+  var subscriptions = 0;
+  var token = 0;
+  PushRegistration? registration;
+  final receivedController = StreamController<PushMessage>.broadcast();
+  final openedController = StreamController<String>.broadcast();
+  final changedController = StreamController<void>.broadcast();
 
   @override
-  Future<bool> running() async => isRunning;
+  bool get available => true;
 
   @override
-  Future<bool> start() async {
-    starts++;
-    return isRunning = allowStart;
+  bool supported(PushConfig config) => kind == 'Fcm' ? config.android != null : config.webKey != null;
+
+  @override
+  Future<PushRegistration?> subscribe(PushConfig config, String language) async {
+    subscriptions++;
+    if (!allow) return null;
+    return registration ??= PushRegistration(
+      kind: kind,
+      address: 'device-${++token}',
+      key: kind == 'Fcm' ? 'phone-key' : 'p256dh',
+      auth: kind == 'Fcm' ? null : 'browser-auth',
+    );
   }
 
   @override
-  Future<void> stop() async => isRunning = false;
+  Future<PushRegistration?> current() async => registration;
 
   @override
-  Future<bool> batteryUnrestricted() async => battery;
+  Future<void> unsubscribe() async => registration = null;
 
   @override
-  Future<void> requestBatteryUnrestricted() async {
-    batteryRequests++;
-    battery = true;
-  }
+  Stream<PushMessage> get received => receivedController.stream;
+
+  @override
+  Stream<String> get opened => openedController.stream;
+
+  @override
+  Stream<void> get changed => changedController.stream;
+}
+
+/// API delle notifiche push finta: Firebase configurato o no, registrazioni e rimozioni ricevute.
+class FakePushApi implements PushApi {
+  FakePushApi({this.android = true});
+
+  bool android;
+  final registered = <Map<String, dynamic>>[];
+  final removed = <Map<String, dynamic>>[];
+
+  @override
+  Future<PushConfig> config() async =>
+      PushConfig(android: android ? const {'apiKey': 'k', 'appId': 'a', 'senderId': 's', 'projectId': 'p'} : null, webKey: 'web-key');
+
+  @override
+  Future<void> register(Map<String, dynamic> body) async => registered.add(body);
+
+  @override
+  Future<void> remove(Map<String, dynamic> body) async => removed.add(body);
 }
 
 class FakeScheduler implements BackgroundScheduler {
@@ -127,19 +181,20 @@ class FakeBackgroundSession implements BackgroundSession {
   Future<void> write(String? refreshToken) async => token = refreshToken;
 }
 
-AppNotification _notification(String id, DateTime at, {bool read = false, NotificationKind kind = NotificationKind.expenseAdded}) => AppNotification(
-  id: id,
-  kind: kind,
-  tripId: 't-roma',
-  tripName: 'Roma in primavera',
-  actorName: 'Marco Rossi',
-  subject: 'Cena a Trastevere',
-  amountCents: 8640,
-  currency: 'EUR',
-  count: 1,
-  createdAt: at,
-  read: read,
-);
+AppNotification _notification(String id, DateTime at, {bool read = false, NotificationKind kind = NotificationKind.expenseAdded}) =>
+    AppNotification(
+      id: id,
+      kind: kind,
+      tripId: 't-roma',
+      tripName: 'Roma in primavera',
+      actorName: 'Marco Rossi',
+      subject: 'Cena a Trastevere',
+      amountCents: 8640,
+      currency: 'EUR',
+      count: 1,
+      createdAt: at,
+      read: read,
+    );
 
 /// Lo stesso viaggio in un altro fuso orario.
 Trip _inZone(Trip trip, String timeZone) => Trip(
@@ -232,47 +287,41 @@ void main() {
   });
 
   group('notifiche del gruppo', () {
-    test('si mostrano una volta sola, raggruppate per viaggio', () async {
-      final local = FakeLocalNotifications();
-      final seen = DateTime(2027, 4, 2, 18);
-      final store = MemoryDeviceNotificationsStore(DeviceNotificationsState(groupEnabled: true, lastSeen: seen));
-      final notifier = DeviceNotifier(notifications: local, store: store);
-      final items = [
-        _notification('n-new', seen.add(const Duration(minutes: 5))),
-        _notification('n-read', seen.add(const Duration(minutes: 6)), read: true),
-        _notification('n-old', seen.subtract(const Duration(minutes: 5))),
-      ];
+    test('arrivano cifrate per il telefono e si mostrano raggruppate per viaggio', () async {
+      final key = Uint8List.fromList(List.generate(32, (i) => i));
+      final message = openPhoneMessage(
+        _seal(key, {
+          'id': 'n-1',
+          'trip': 't-roma',
+          'title': 'Roma in primavera',
+          'body': 'Marco Rossi ha aggiunto la spesa “Cena a Trastevere” (86,40 €)',
+          'route': '/trips/t-roma?section=budget',
+        }),
+        key,
+      );
+      expect(message.title, 'Roma in primavera');
+      // Con un'altra chiave non si apre.
+      expect(() => openPhoneMessage(_seal(Uint8List(32), {'id': 'n-1'}), key), throwsA(anything));
 
-      expect(await notifier.showNew(items), 1);
-      final shown = local.shown[notificationIdOf('group:n-new')]!;
-      expect(shown.title, 'Roma in primavera');
+      final local = FakeLocalNotifications();
+      final store = MemoryDeviceNotificationsStore();
+      final notifier = DeviceNotifier(notifications: local, store: store);
+      await notifier.showPushed(message);
+      final shown = local.shown[notificationIdOf('group:n-1')]!;
       expect(shown.body, 'Marco Rossi ha aggiunto la spesa “Cena a Trastevere” (86,40 €)');
       expect(shown.route, '/trips/t-roma?section=budget');
       expect(shown.group, 'trip:t-roma');
       expect(local.summaries, ['trip:t-roma']);
-      expect(store.state.lastSeen, seen.add(const Duration(minutes: 6)));
 
-      // Il giro successivo (app o controllo in background) non le ripete.
-      local.shown.clear();
-      expect(await notifier.showNew(items), 0);
-      expect(local.shown, isEmpty);
-
-      // Con l'app aperta davanti agli occhi si segnano solo come viste.
-      final later = _notification('n-later', seen.add(const Duration(minutes: 9)));
-      expect(await notifier.showNew([later, ...items], visible: true), 0);
-      expect(store.state.lastSeen, later.createdAt);
+      // La stessa notifica cresciuta ("ha fatto 3 modifiche") sostituisce quella sul telefono.
+      await notifier.showPushed(PushMessage(id: 'n-1', tripId: 't-roma', title: 'Roma in primavera', body: 'altro', route: '/'));
+      expect(local.shown[notificationIdOf('group:n-1')]!.body, 'altro');
+      expect(store.state.shownGroupIds, [notificationIdOf('group:n-1'), notificationIdOf('summary:trip:t-roma')]);
 
       // Aprendo l'app si tolgono dal telefono quelle mostrate.
       await notifier.clearShown();
-      expect(local.cancelled, containsAll([notificationIdOf('group:n-new'), notificationIdOf('summary:trip:t-roma')]));
+      expect(local.cancelled, containsAll([notificationIdOf('group:n-1'), notificationIdOf('summary:trip:t-roma')]));
       expect(store.state.shownGroupIds, isEmpty);
-    });
-
-    test('spente, non si mostra nulla', () async {
-      final local = FakeLocalNotifications();
-      final notifier = DeviceNotifier(notifications: local, store: MemoryDeviceNotificationsStore());
-      expect(await notifier.showNew([_notification('n-1', DateTime(2027, 4, 2))]), 0);
-      expect(local.shown, isEmpty);
     });
 
     test('ogni notifica porta alla sezione giusta', () {
@@ -293,18 +342,27 @@ void main() {
       final now = DateTime(2027, 4, 2, 18);
       // App viva da un minuto: nessuna chiamata, nemmeno il token.
       await runBackgroundCheck(
-        store: MemoryDeviceNotificationsStore(DeviceNotificationsState(groupEnabled: true, aliveAt: now.subtract(const Duration(minutes: 1)))),
+        store: MemoryDeviceNotificationsStore(
+          DeviceNotificationsState(remindersEnabled: true, aliveAt: now.subtract(const Duration(minutes: 1))),
+        ),
         session: session,
         notifications: FakeLocalNotifications(),
         clock: () => now,
       );
       expect(session.reads, 0);
       // Tutto spento: idem.
-      await runBackgroundCheck(store: MemoryDeviceNotificationsStore(), session: session, notifications: FakeLocalNotifications(), clock: () => now);
+      await runBackgroundCheck(
+        store: MemoryDeviceNotificationsStore(),
+        session: session,
+        notifications: FakeLocalNotifications(),
+        clock: () => now,
+      );
       expect(session.reads, 0);
       // App chiusa da tempo ma senza sessione: si ferma dopo averla cercata.
       await runBackgroundCheck(
-        store: MemoryDeviceNotificationsStore(DeviceNotificationsState(groupEnabled: true, aliveAt: now.subtract(const Duration(hours: 1)))),
+        store: MemoryDeviceNotificationsStore(
+          DeviceNotificationsState(remindersEnabled: true, aliveAt: now.subtract(const Duration(hours: 1))),
+        ),
         session: session,
         notifications: FakeLocalNotifications(),
         clock: () => now,
@@ -318,6 +376,8 @@ void main() {
     late MemoryDeviceNotificationsStore store;
     late FakeScheduler scheduler;
     late FakeBackgroundSession session;
+    late FakePushDevice device;
+    late FakePushApi api;
     late List<Override> overrides;
 
     setUp(() {
@@ -325,6 +385,8 @@ void main() {
       store = MemoryDeviceNotificationsStore();
       scheduler = FakeScheduler();
       session = FakeBackgroundSession();
+      device = FakePushDevice();
+      api = FakePushApi();
       overrides = [
         deviceNotificationsSupportedProvider.overrideWithValue(true),
         localNotificationsProvider.overrideWithValue(local),
@@ -333,32 +395,63 @@ void main() {
         backgroundSessionProvider.overrideWithValue(session),
         backgroundSessionIssuerProvider.overrideWithValue(() async => 'refresh-background'),
         backgroundSessionRevokerProvider.overrideWithValue((_) async {}),
-        liveServiceProvider.overrideWithValue(FakeLiveService()),
+        pushDeviceProvider.overrideWithValue(device),
+        pushApiProvider.overrideWithValue(api),
       ];
     });
 
-    testWidgets('accendere le notifiche chiede il permesso e avvia il controllo in background', (tester) async {
+    testWidgets('notifiche del gruppo per push, promemoria con il controllo in background', (tester) async {
       await pumpApp(tester, size: mobileSize, storage: FakeTokenStorage('refresh'), overrides: overrides);
       await tester.tap(find.text('Account'));
       await tester.pumpAndSettle();
       expect(find.text('Notifiche sul telefono'), findsOneWidget);
       expect(store.state.language, 'it');
+      // Spente finché l'utente non le accende.
+      expect(device.subscriptions, 0);
 
       // Sul telefono la sezione è sotto il calendario in abbonamento: si scorre.
       await tester.ensureVisible(find.byKey(const Key('device-group')));
       await tester.tap(find.byKey(const Key('device-group')));
       await tester.pumpAndSettle();
-      expect(store.state.groupEnabled, isTrue);
-      expect(store.state.lastSeen, isNotNull);
-      expect(local.permissionRequests, 1);
-      expect(scheduler.registered, isTrue);
-      expect(session.token, 'refresh-background');
+      expect(api.registered, [
+        {'kind': 'Fcm', 'address': 'device-1', 'key': 'phone-key', 'auth': null, 'language': 'it'},
+      ]);
+      // Le notifiche del gruppo non hanno bisogno del controllo in background.
+      expect(scheduler.registered, isFalse);
+      expect(session.token, isNull);
 
-      // Promemoria: anticipo a scelta e avviso sugli orari precisi.
+      // Nuovo token di Firebase: si registra di nuovo.
+      device.registration = null;
+      device.changedController.add(null);
+      await tester.pumpAndSettle();
+      expect(api.registered.last['address'], 'device-2');
+
+      // Con l'app in background la notifica arrivata all'app si mostra sul telefono; davanti agli occhi no.
+      const message = PushMessage(id: 'n-1', tripId: 't-roma', title: 'Roma in primavera', body: 'Ciao', route: '/trips/t-roma');
+      device.receivedController.add(message);
+      await tester.pumpAndSettle();
+      expect(local.shown, isEmpty);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      device.receivedController.add(message);
+      await tester.pumpAndSettle();
+      expect(local.shown[notificationIdOf('group:n-1')]?.body, 'Ciao');
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      // Stessa lingua e stesso account: niente registrazione in più.
+      expect(api.registered, hasLength(2));
+
+      // Promemoria: permesso, controllo in background, anticipo a scelta e avviso sugli orari precisi.
       await tester.ensureVisible(find.byKey(const Key('device-reminders')));
       await tester.tap(find.byKey(const Key('device-reminders')));
       await tester.pumpAndSettle();
       expect(store.state.remindersEnabled, isTrue);
+      expect(local.permissionRequests, 1);
+      expect(scheduler.registered, isTrue);
+      expect(session.token, 'refresh-background');
       await tester.ensureVisible(find.text('60 min'));
       await tester.tap(find.text('60 min'));
       await tester.pumpAndSettle();
@@ -368,10 +461,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(local.exactRequests, 1);
 
-      // Tutto spento: niente controllo in background né sessione.
+      // Tutto spento: dispositivo tolto dal server con la sua chiave, niente controllo in background né sessione.
       await tester.ensureVisible(find.byKey(const Key('device-group')));
       await tester.tap(find.byKey(const Key('device-group')));
       await tester.pumpAndSettle();
+      expect(api.removed, [
+        {'address': 'device-2', 'key': 'phone-key'},
+      ]);
+      expect(device.registration, isNull);
       await tester.ensureVisible(find.byKey(const Key('device-reminders')));
       await tester.tap(find.byKey(const Key('device-reminders')));
       await tester.pumpAndSettle();
@@ -379,28 +476,113 @@ void main() {
       expect(session.token, isNull);
     });
 
+    testWidgets('cambiando lingua il telefono si registra di nuovo', (tester) async {
+      await pumpApp(tester, size: mobileSize, storage: FakeTokenStorage('refresh'), overrides: overrides);
+      await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('device-group')));
+      await tester.tap(find.byKey(const Key('device-group')));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('English'));
+      await tester.tap(find.text('English'));
+      await tester.pumpAndSettle();
+      expect(api.registered.map((r) => r['language']), ['it', 'en']);
+      expect(find.text('Phone notifications'), findsOneWidget);
+    });
+
+    testWidgets('senza Firebase sul server l’interruttore resta spento', (tester) async {
+      api.android = false;
+      await pumpApp(tester, size: mobileSize, storage: FakeTokenStorage('refresh'), overrides: overrides);
+      await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('device-group')));
+      expect(tester.widget<SwitchListTile>(find.byKey(const Key('device-group'))).onChanged, isNull);
+      expect(find.textContaining('Non attive su questo server'), findsOneWidget);
+    });
+
     testWidgets('uscendo dall’account si spegne tutto', (tester) async {
-      store.state = const DeviceNotificationsState(groupEnabled: true, remindersEnabled: true, reminderIds: [7]);
+      store.state = const DeviceNotificationsState(remindersEnabled: true, reminderIds: [7]);
       session.token = 'refresh-background';
       scheduler.registered = true;
-      await pumpApp(tester, size: mobileSize, storage: FakeTokenStorage('refresh'), overrides: overrides);
+      device.registration = const PushRegistration(kind: 'Fcm', address: 'device-0', key: 'phone-key');
+      final offline = memoryOfflineStore();
+      await inFakeTime(tester, () => offline.setSetting('push_notifications', 'on'));
+      await pumpApp(tester, size: mobileSize, storage: FakeTokenStorage('refresh'), offline: offline, overrides: overrides);
       await tester.tap(find.text('Account'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Esci'));
       await tester.tap(find.text('Esci'));
       await tester.pumpAndSettle();
 
-      expect(store.state.anyEnabled, isFalse);
+      expect(store.state.remindersEnabled, isFalse);
       expect(local.cancelled, contains(7));
       expect(scheduler.registered, isFalse);
       expect(session.token, isNull);
+      // Tolto dal server senza sessione, con la chiave del telefono.
+      expect(api.removed, [
+        {'address': 'device-0', 'key': 'phone-key'},
+      ]);
+      expect(device.registration, isNull);
+      expect(await inFakeTime(tester, () => offline.setting('push_notifications')), 'off');
     });
 
-    testWidgets('nel browser la sezione non c’è', (tester) async {
+    testWidgets('nel browser solo le notifiche del gruppo', (tester) async {
+      final browser = FakePushDevice(kind: 'Web', allow: false);
+      await pumpApp(
+        tester,
+        size: mobileSize,
+        storage: FakeTokenStorage('refresh'),
+        overrides: [pushDeviceProvider.overrideWithValue(browser), pushApiProvider.overrideWithValue(api)],
+      );
+      await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+      expect(find.text('Notifiche nel browser'), findsOneWidget);
+      expect(find.byKey(const Key('device-reminders')), findsNothing);
+
+      // Permesso negato: si spiega dove ridarlo.
+      await tester.ensureVisible(find.byKey(const Key('device-group')));
+      await tester.tap(find.byKey(const Key('device-group')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('push-refused')), findsOneWidget);
+      expect(api.registered, isEmpty);
+
+      // Permesso ridato dalle impostazioni del sito: spente e riaccese.
+      browser.allow = true;
+      await tester.tap(find.byKey(const Key('device-group')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('device-group')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('push-refused')), findsNothing);
+      expect(api.registered.single, {'kind': 'Web', 'address': 'device-1', 'key': 'p256dh', 'auth': 'browser-auth', 'language': 'it'});
+
+      // Clic su una notifica: l'app va alla pagina.
+      browser.openedController.add('/notifications');
+      await tester.pumpAndSettle();
+      expect(find.byType(NotificationsScreen), findsOneWidget);
+
+      // Spente: tolte con il segreto del browser.
+      await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('device-group')));
+      await tester.tap(find.byKey(const Key('device-group')));
+      await tester.pumpAndSettle();
+      expect(api.removed.single, {'address': 'device-1', 'key': 'browser-auth'});
+    });
+
+    testWidgets('senza notifiche push la sezione non c’è', (tester) async {
       await pumpApp(tester, size: mobileSize, storage: FakeTokenStorage('refresh'));
       await tester.tap(find.text('Account'));
       await tester.pumpAndSettle();
       expect(find.text('Notifiche sul telefono'), findsNothing);
+      expect(find.text('Notifiche nel browser'), findsNothing);
     });
   });
+}
+
+/// Come il server: AES-256-GCM, IV di 12 byte davanti, in base64.
+String _seal(Uint8List key, Map<String, dynamic> payload) {
+  final iv = Uint8List.fromList(List.generate(12, (i) => 100 + i));
+  final cipher = GCMBlockCipher(AESEngine())..init(true, AEADParameters(KeyParameter(key), 128, iv, Uint8List(0)));
+  return base64.encode([...iv, ...cipher.process(Uint8List.fromList(utf8.encode(jsonEncode(payload))))]);
 }
