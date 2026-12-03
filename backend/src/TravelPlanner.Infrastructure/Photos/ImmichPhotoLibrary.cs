@@ -153,9 +153,6 @@ public class ImmichPhotoLibrary(HttpClient http) : IPhotoLibrary
     public async Task<IReadOnlyDictionary<string, string>> UsersAsync(CancellationToken ct = default) =>
         (await SendAsync<List<User>>(HttpMethod.Get, "users", null, ct)).ToDictionary(u => u.Id, u => u.Email);
 
-    public async Task<string> OwnUserIdAsync(CancellationToken ct = default) =>
-        (await SendAsync<User>(HttpMethod.Get, "users/me", null, ct)).Id;
-
     public async Task<PhotoServerStatus> ServerStatusAsync(CancellationToken ct = default)
     {
         var version = await SendAsync<ServerVersion>(HttpMethod.Get, "server/version", null, ct);

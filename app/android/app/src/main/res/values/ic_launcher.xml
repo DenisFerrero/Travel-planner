@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Inchiostro della palette dell'app (AppPalette.light.ink): fondo dell'icona e dell'avvio. -->
+    <color name="ic_launcher_background">#12343B</color>
+</resources>

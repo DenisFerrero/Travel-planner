@@ -249,12 +249,6 @@ public class FakePhotoLibrary : IPhotoLibrary, IMediaMetadataReader
         return Task.FromResult(new PhotoServerStatus("3.4.2", "travel-planner@foto.example", "Travel Planner", false));
     }
 
-    public Task<string> OwnUserIdAsync(CancellationToken ct = default)
-    {
-        Check();
-        return Task.FromResult(ServiceUserId);
-    }
-
     public Task<LibraryFile?> OpenAsync(string photoId, PhotoSize size, CancellationToken ct = default)
     {
         Check();

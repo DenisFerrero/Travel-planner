@@ -4019,7 +4019,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'accounts': 'Accounts',
       'blocked': 'Blocked',
       'recentLogins': 'Signed in during the last 30 days',
-      'notLinked': 'Never signed in with Authelia',
       'sessions': 'Open sessions',
       'rainAlerts': 'Rain alerts',
       'lastRates': 'Latest rates',

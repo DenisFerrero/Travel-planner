@@ -7,8 +7,7 @@ public enum UserRole
 }
 
 /// <summary>
-/// Persona che è entrata almeno una volta con Authelia (o con l'accesso via email delle versioni precedenti). Chi può
-/// entrare lo decidono i gruppi in lldap; <see cref="IsActive"/> permette all'amministratore di bloccare subito qualcuno.
+/// Persona che è entrata almeno una volta con Authelia. Chi può entrare lo decidono i gruppi in lldap; <see cref="IsActive"/> permette all'amministratore di bloccare subito qualcuno.
 /// </summary>
 public class User
 {

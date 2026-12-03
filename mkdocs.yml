@@ -31,8 +31,10 @@ theme:
     - navigation.footer
     - content.code.copy
     - search.highlight
+  # Logo e favicon generati da app/tool/app_icon.py, come le icone dell'app.
+  logo: assets/images/logo.svg
+  favicon: assets/images/favicon.png
   icon:
-    logo: material/map-marker-path
     repo: fontawesome/brands/github
 
 extra_css:

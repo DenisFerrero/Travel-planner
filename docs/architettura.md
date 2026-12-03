@@ -51,7 +51,7 @@ aveva davanti (`baseVersion`): se nel frattempo un altro ha cambiato lo stesso e
 **Accesso.** Authelia (con utenti e gruppi in lldap) è il fornitore OpenID Connect di Travel Planner e di Immich.
 L'API è un client confidenziale: flusso Authorization Code con PKCE, state e nonce in `LoginRequest`, verifica
 dell'`id_token` (`OidcClient`), gruppi per accesso e ruolo. Al ritorno rimanda all'app con un codice monouso che
-l'app scambia con i token dell'API: access token JWT di 15 minuti e refresh token a rotazione, gli stessi di prima.
+l'app scambia con i token dell'API: access token JWT di 15 minuti e refresh token a rotazione.
 Così SignalR, offline e sessione in background non dipendono da Authelia; Authelia si ripassa al più tardi ogni
 30 giorni. Authelia e lldap, con Traefik davanti a tutto, il database condiviso e Watchtower, sono di homelab-edge,
 in produzione e in sviluppo; Travel Planner si dichiara con `infra/edge/service.toml`. Dettagli in
@@ -222,12 +222,12 @@ Authelia, lldap, i servizi esterni e i lavori periodici registrati da `Backgroun
 risultato si riusa per 30 secondi. Gli indirizzi mostrati non contengono mai credenziali.
 
 **Esportare i dati ed eliminare l'account.** `AccountExportService` scrive l'archivio ZIP mentre si scarica (niente
-file temporanei) da un link firmato valido 30 minuti (`POST /api/me/export/link`): JSON leggibili, i file caricati
-dalla persona nelle cartelle del viaggio e gli originali delle sue foto da Immich con il loro XMP.
+file temporanei) da un link firmato valido 30 minuti (`POST /api/me/export/link`): JSON leggibili e i file
+caricati dalla persona nelle cartelle del viaggio; le foto no (restano negli album di Immich).
 `AccountDeletionService` (`GET /api/me/deletion` per l'anteprima, `POST /api/me/delete`, e le stesse rotte sotto
 `/api/admin/users/{id}`) elimina i viaggi in cui la persona è sola, passa a un altro partecipante quelli di cui è
 unica proprietaria, rende anonima la riga dell'utente (`deleted_at`) per le spese condivise e revoca sessioni,
-sessioni in background e link del calendario; `RevokedUsers` rifiuta subito anche gli access token ancora validi.
+sessioni in background, dispositivi delle notifiche push e link del calendario; `RevokedUsers` rifiuta subito anche gli access token ancora validi.
 
 **Zone coperte.** Le regioni di `infra/regions` indicate in `REGIONS` sono lette dall'API (montate in `/regions`)
 e pubblicate in `GET /api/regions`; l'app confronta tappe e alloggi con i loro riquadri, anche offline.
