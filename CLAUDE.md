@@ -10,7 +10,7 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 
 ## Stato
 
-- Milestone M0–M47 completate e unite in `main`. Ultime, 2026-11-30: M14 esportazione, M15 notifiche, M16 saldi,
+- Milestone M0–M49 completate e unite in `main`. Ultime, 2026-11-30: M14 esportazione, M15 notifiche, M16 saldi,
   M17 meteo, M18 copia di viaggi e giornate, M19 foto con Immich, M20 spese divise per quote o importi, M21
   spagnolo, M22 foto complete, M23 liste da fare e bagagli, M24 budget previsto, M25 proposte e voti, M26 pagina
   ricordo condivisibile, M27 notifiche Android. 2026-12-01: M28 modalità In viaggio (scheda Oggi, Naviga, ritardo
@@ -56,17 +56,19 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 - M46 "Alleggerimento" (unita in `main` il 2026-12-02): tolti il link a Tricount, la pagina ricordo (`/r/...`,
   migrazione `DropMemoriesAndExpensesLink`), la lettura degli scontrini con ML Kit (resta la foto con `image_picker`,
   allegata alla nuova spesa) e le foto da "Esporta i miei dati" (restano in Immich). Collaudi §48.
-- M48 "Segreti e backup" (ramo `feature/m48-segreti-e-backup`, non ancora unita): segreti dell'API come file
+- M48 "Segreti e backup" (unita in `main` il 2026-12-03): segreti dell'API come file
   (`SecretFiles`, chiavi `XFile` e `Database:PasswordFile`; `deploy.sh` li crea o li sposta dal `.env` in
   `infra/secrets`), backup del database da homelab-edge (voce `databaseBackup` con `last-backup.json` e
   `last-check.json` di `database/backups/travelplanner`), `backup.sh` solo allegati, ambiente `release` per i job
   che pubblicano. Collaudi §49.
-- M49 "Notifiche push" (ramo `feature/m49-notifiche-push`, non ancora unita): notifiche del gruppo con FCM
+- M49 "Notifiche push" (unita in `main` il 2026-12-03): notifiche del gruppo con FCM
   (Android, messaggi di soli dati cifrati AES-GCM con la chiave del telefono) e Web Push (browser, RFC 8291, VAPID
   ricavata dal pepe); `push_targets`, `notifications.pushed_at`, `PushService`/`PushWorker`/`PushTransport`, endpoint
   `/api/push` (rimozione anche senza sessione con la chiave del dispositivo); nell'app `PushNotificationsController`
   e `web/push-sw.js`; il controllo periodico resta solo per promemoria e widget. Vedi `docs/notifiche-push.md`.
   Collaudi §50.
+- Icona e pulizia (unite in `main` il 2026-12-03): icona da `app/tool/app_icon.py`; nessuno ha ancora installato,
+  quindi documentazione e codice senza guide di aggiornamento né compatibilità con versioni vecchie.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
