@@ -72,6 +72,7 @@ nav:
       - Accesso con Authelia: accesso.md
       - Mappe e percorsi: mappe-e-percorsi.md
       - Foto con Immich: foto.md
+      - Notifiche push: notifiche-push.md
       - Backup e ripristino: backup.md
       - App Android: android.md
       - App Android con Obtainium: obtainium.md

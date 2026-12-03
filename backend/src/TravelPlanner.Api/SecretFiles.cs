@@ -11,7 +11,7 @@ namespace TravelPlanner.Api;
 /// </summary>
 public static class SecretFiles
 {
-    public static readonly string[] Keys = ["Jwt:SigningKey", "Security:HashPepper", "Photos:ApiKey"];
+    public static readonly string[] Keys = ["Jwt:SigningKey", "Security:HashPepper", "Photos:ApiKey", "Push:FcmServiceAccount"];
 
     public const string DatabasePasswordFile = "Database:PasswordFile";
 

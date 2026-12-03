@@ -44,6 +44,9 @@ public static class DependencyInjection
         services.TryAddSingleton<ITripNotifier, NullTripNotifier>();
         services.AddScoped<NotificationWriter>();
         services.AddScoped<NotificationService>();
+        services.Configure<PushOptions>(configuration.GetSection(PushOptions.SectionName));
+        services.AddSingleton<PushQueue>();
+        services.AddScoped<PushService>();
         services.AddScoped<TripMutator>();
         services.AddScoped<TripService>();
         services.AddScoped<TripMemberService>();

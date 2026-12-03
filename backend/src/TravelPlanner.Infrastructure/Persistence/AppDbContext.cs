@@ -55,6 +55,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<Notification> Notifications => Set<Notification>();
 
+    public DbSet<PushTarget> PushTargets => Set<PushTarget>();
+
     public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
 
     public DbSet<RainAlert> RainAlerts => Set<RainAlert>();

@@ -36,8 +36,8 @@
 		file_server
 	}
 
-	# index.html e il service worker vanno sempre ricontrollati, altrimenti dopo un aggiornamento resta la versione vecchia.
-	@entry path / /index.html /flutter_service_worker.js /flutter_bootstrap.js /version.json
+	# index.html e i service worker vanno sempre ricontrollati, altrimenti dopo un aggiornamento resta la versione vecchia.
+	@entry path / /index.html /flutter_service_worker.js /push-sw.js /flutter_bootstrap.js /version.json
 	header @entry Cache-Control "no-cache"
 
 	# HSTS, nosniff e Referrer-Policy li aggiunge Traefik (security-headers@file): qui solo quelle dell'app.

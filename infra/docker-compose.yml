@@ -103,6 +103,11 @@ services:
       Photos__BaseUrl: ${PHOTOS_URL:-}
       Photos__PublicUrl: ${PHOTOS_PUBLIC_URL:-}
       Photos__ApiKeyFile: /run/secrets/photos_api_key
+      # Notifiche push sull'app Android (docs/notifiche-push.md): chiave dell'account di servizio e google-services.json
+      # del progetto Firebase, creati vuoti da deploy.sh (= notifiche solo nel browser e nell'app aperta).
+      Push__FcmServiceAccountFile: /run/secrets/fcm_service_account.json
+      Push__FcmAppFile: /run/secrets/google-services.json
+      Push__AndroidPackage: ${ANDROID_PACKAGE:-it.travelplanner.travel_planner}
       # Zone coperte, mostrate dall'app (GET /api/regions): i file di infra/regions indicati in REGIONS.
       Regions__Directory: /regions
       Regions__Active: ${REGIONS:-}
@@ -128,6 +133,8 @@ services:
       - ${SECRETS_DIR:-./secrets}/jwt_signing_key:/run/secrets/jwt_signing_key:ro
       - ${SECRETS_DIR:-./secrets}/hash_pepper:/run/secrets/hash_pepper:ro
       - ${SECRETS_DIR:-./secrets}/photos_api_key:/run/secrets/photos_api_key:ro
+      - ${SECRETS_DIR:-./secrets}/fcm_service_account.json:/run/secrets/fcm_service_account.json:ro
+      - ${SECRETS_DIR:-./secrets}/google-services.json:/run/secrets/google-services.json:ro
 
   # Ogni notte: archivio degli allegati in BACKUP_DIR, tenuto BACKUP_KEEP_DAYS giorni. Il database lo salva homelab-edge
   # (database/backups), Authelia e lldap il kit di homelab-edge.

@@ -194,5 +194,11 @@
   "Scrivi il nome dell'account per confermare.": "Escribe el nombre de la cuenta para confirmar.",
   "Il nuovo proprietario deve partecipare al viaggio.": "El nuevo propietario debe participar en el viaje.",
   "Immich non risponde: le foto non si possono eliminare ora. Riprova più tardi, oppure tienile nell'album.": "Immich no responde: las fotos no se pueden eliminar ahora. Inténtalo más tarde o mantenlas en el álbum.",
-  "Il tuo account si elimina dalla pagina Account.": "Tu propia cuenta se elimina desde la página Cuenta."
+  "Il tuo account si elimina dalla pagina Account.": "Tu propia cuenta se elimina desde la página Cuenta.",
+  "Lingua non valida.": "Idioma no válido.",
+  "Le notifiche push sull'app Android non sono attive su questo server.": "Las notificaciones push de la app Android no están activas en este servidor.",
+  "Indirizzo del dispositivo non valido.": "Dirección del dispositivo no válida.",
+  "Chiave del dispositivo non valida.": "Clave del dispositivo no válida.",
+  "Servizio push del browser non ammesso.": "Servicio push del navegador no permitido.",
+  "Tipo di dispositivo non valido.": "Tipo de dispositivo no válido."
 }

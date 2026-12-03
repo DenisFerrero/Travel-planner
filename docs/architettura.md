@@ -161,21 +161,33 @@ totale speso e le categorie no.
 autore che si aggiorna finché non è letta. Dopo il salvataggio l'hub avvisa le connessioni dell'utente
 (`NotificationsChanged`, gruppo `user:{id}`); l'app controlla comunque le non lette ogni minuto.
 
-**Notifiche sul telefono.** Solo Android e solo locali (`flutter_local_notifications`), senza FCM né altri
-servizi push: un server self-hosted non dipende da Google. `DeviceNotificationsController` le mostra mentre
-l'app è viva ma non in primo piano (controllo ogni minuto e dopo ogni cambio delle non lette); con l'app chiusa
-un lavoro periodico di WorkManager (`backgroundCheckDispatcher`, 15 minuti) fa lo stesso in un altro isolate.
-I due si parlano con un file JSON nella cartella dell'app (`device_notifications.json`, scritto per rinomina):
-scelte, lingua, ultima notifica vista (`lastSeen`), id mostrati e promemoria programmati, e `aliveAt`, il
-segno di vita che l'app scrive ogni minuto: se è più recente di 3 minuti il lavoro in background non fa nulla.
-Durante il viaggio, se l'utente lo sceglie, un servizio in primo piano (`LiveTaskHandler`, flutter_foreground_task,
-tipo `specialUse`) resta collegato all'hub e su `NotificationsChanged` mostra le notifiche con la stessa logica
-(`LiveWatcher`); lo accendono l'app e, con la batteria senza limitazioni, il lavoro periodico.
-Si mostra una notifica non letta solo se è più recente di `lastSeen`; l'id Android deriva da quello della
-notifica, così una notifica aggregata del programma sostituisce la precedente; gruppo `trip:{id}` con una
-notifica riassuntiva. Il lavoro in background non usa la sessione dell'app: con la rotazione dei refresh token
-due isolate che rinnovano lo stesso token farebbero scattare il riuso e chiudere tutte le sessioni. Per questo
-`POST /api/auth/background` emette una famiglia di token a parte, salvata con `flutter_secure_storage`.
+**Notifiche push.** Dopo il salvataggio di una notifica `SignalRTripNotifier` mette gli utenti in `PushQueue`;
+`PushWorker` (servizio in background dell'API) chiama `PushService.SendPendingAsync`, che manda ai dispositivi
+dell'utente (`push_targets`: tipo, indirizzo, chiavi, lingua) le notifiche non lette dell'ultima ora non ancora
+mandate in quella versione (`notifications.pushed_at` = `created_at` dell'ultima mandata: una notifica aggregata
+del programma riparte quando cresce). Il testo lo scrive `PushTexts` nella lingua del dispositivo, come
+`notificationText` dell'app; `PushTransport` lo cifra: AES-256-GCM con la chiave del telefono dentro un messaggio di
+soli dati di FCM (API HTTP v1, token OAuth da un JWT firmato con la chiave dell'account di servizio), o Web Push
+(RFC 8291 `aes128gcm`, VAPID ES256 con una chiave P-256 ricavata dal pepe). Un indirizzo che il servizio dà per
+inesistente (404/410) si toglie. Ogni 10 minuti il worker ripassa gli utenti con notifiche in sospeso e toglie i
+dispositivi fermi da più di `Auth:ReauthenticateAfter` e quelli degli account bloccati o eliminati. Le registrazioni
+sono per dispositivo, non per sessione: i refresh token ruotano, l'indirizzo no. `POST /api/push/remove` funziona
+senza sessione con la chiave del dispositivo come prova, così uscendo dall'account lo si toglie anche a sessione
+già chiusa. Nell'app `PushNotificationsController` registra il dispositivo a ogni avvio e quando cambia la lingua
+(`PushDevice`: `AndroidPushDevice` con firebase_messaging, `WebPushDevice` con il service worker `push-sw.js`).
+
+**Notifiche sul telefono.** I promemoria delle tappe sono locali (`flutter_local_notifications`) e solo su
+Android. `DeviceNotificationsController` li riprogramma mentre l'app è viva; con l'app chiusa un lavoro periodico
+di WorkManager (`backgroundCheckDispatcher`, 15 minuti) fa lo stesso in un altro isolate, e aggiorna il widget.
+App, lavoro periodico e ricezione delle notifiche push con l'app chiusa si parlano con un file JSON nella
+cartella dell'app (`device_notifications.json`, scritto per rinomina): scelte, lingua, id delle notifiche del
+gruppo mostrate (tolte quando si apre l'app) e promemoria programmati, e `aliveAt`, il segno di vita che l'app
+scrive ogni minuto: se è più recente di 3 minuti il lavoro in background non fa nulla. L'id Android di una
+notifica del gruppo deriva dal suo id, così una notifica aggregata del programma sostituisce la precedente; gruppo
+`trip:{id}` con una notifica riassuntiva. Il lavoro in background non usa la sessione dell'app: con la rotazione
+dei refresh token due isolate che rinnovano lo stesso token farebbero scattare il riuso e chiudere tutte le
+sessioni. Per questo `POST /api/auth/background` emette una famiglia di token a parte, salvata con
+`flutter_secure_storage`.
 I promemoria (`computeReminders`) si calcolano dai viaggi in corso o in arrivo: inizio giornata − anticipo e,
 per le tappe a orario fisso, arrivo − tratta − anticipo, nel fuso del viaggio (`timezone`); 7 giorni, al
 massimo 60, allarmi esatti se concessi (`SCHEDULE_EXACT_ALARM`), altrimenti inesatti.

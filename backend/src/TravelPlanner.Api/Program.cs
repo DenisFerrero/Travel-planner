@@ -84,6 +84,8 @@ builder.Services.AddTravelPlannerAuthorization();
 builder.Services.AddSignalR().AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSingleton<PresenceTracker>();
 builder.Services.AddSingleton<ITripNotifier, SignalRTripNotifier>();
+// Notifiche push: anche nei test, che le ricevono da servizi push finti.
+builder.Services.AddHostedService<PushWorker>();
 // Nei test gli avvisi di pioggia si controllano chiamando il servizio, con l'orologio finto; le cartelle dei viaggi
 // si riallineano chiamando TripFolderService.
 if (!builder.Environment.IsEnvironment("Testing"))
@@ -185,6 +187,7 @@ app.MapCalendarFeedEndpoints();
 app.MapWeatherEndpoints();
 app.MapPhotoEndpoints();
 app.MapNotificationEndpoints();
+app.MapPushEndpoints();
 app.MapMapEndpoints();
 app.MapRegionEndpoints();
 app.MapHub<TripHub>("/hubs/trips");

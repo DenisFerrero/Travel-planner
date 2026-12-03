@@ -62,6 +62,8 @@ public class UserAdminService(IAppDbContext db, IOptions<OidcOptions> oidcOption
                 await db.RefreshTokens
                     .Where(t => t.UserId == userId && t.RevokedAt == null)
                     .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), ct);
+                // Niente più notifiche push sui suoi dispositivi.
+                await db.PushTargets.Where(t => t.UserId == userId).ExecuteDeleteAsync(ct);
                 revoked.Revoke(userId);
             }
             else

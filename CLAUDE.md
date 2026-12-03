@@ -56,14 +56,17 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 - M46 "Alleggerimento" (unita in `main` il 2026-12-02): tolti il link a Tricount, la pagina ricordo (`/r/...`,
   migrazione `DropMemoriesAndExpensesLink`), la lettura degli scontrini con ML Kit (resta la foto con `image_picker`,
   allegata alla nuova spesa) e le foto da "Esporta i miei dati" (restano in Immich). Collaudi §48.
-- M47 "Notifiche subito durante il viaggio" (unita in `main` il 2026-12-02): scelta in Account,
-  servizio in primo piano (`flutter_foreground_task`, tipo `specialUse`) collegato all'hub dal giorno prima della
-  partenza all'ultimo giorno, sessione propria `android-live`. Collaudi §49.
 - M48 "Segreti e backup" (ramo `feature/m48-segreti-e-backup`, non ancora unita): segreti dell'API come file
   (`SecretFiles`, chiavi `XFile` e `Database:PasswordFile`; `deploy.sh` li crea o li sposta dal `.env` in
   `infra/secrets`), backup del database da homelab-edge (voce `databaseBackup` con `last-backup.json` e
   `last-check.json` di `database/backups/travelplanner`), `backup.sh` solo allegati, ambiente `release` per i job
-  che pubblicano. Collaudi §50.
+  che pubblicano. Collaudi §49.
+- M49 "Notifiche push" (ramo `feature/m49-notifiche-push`, non ancora unita): notifiche del gruppo con FCM
+  (Android, messaggi di soli dati cifrati AES-GCM con la chiave del telefono) e Web Push (browser, RFC 8291, VAPID
+  ricavata dal pepe); `push_targets`, `notifications.pushed_at`, `PushService`/`PushWorker`/`PushTransport`, endpoint
+  `/api/push` (rimozione anche senza sessione con la chiave del dispositivo); nell'app `PushNotificationsController`
+  e `web/push-sw.js`; il controllo periodico resta solo per promemoria e widget. Vedi `docs/notifiche-push.md`.
+  Collaudi §50.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
@@ -129,12 +132,15 @@ Scelte da rispettare:
   segreti della firma solo lì); tag `v*` protetti da un ruleset (`docs/ci-cd.md#rilasci-protetti`).
 - Spese **solo in Travel Planner** (niente collegamenti a Tricount o altri gestori); "Esporta i miei dati" **senza
   foto** (restano negli album di Immich).
-- Notifiche Android **locali + controllo periodico** (WorkManager, 15 min), **niente FCM** né servizi push esterni
-  né app di notifiche separate (ntfy). Durante il viaggio, se scelto, un **servizio in primo piano** resta collegato
-  all'hub (`live_service.dart`): avviato dall'app o, con la batteria senza limitazioni, dal controllo periodico;
-  niente wake lock.
-  Il controllo in background usa una sessione propria (`POST /api/auth/background`), mai il refresh token dell'app
-  (la rotazione chiuderebbe tutte le sessioni); app e background condividono `device_notifications.json`.
+- Notifiche del gruppo **solo push** (decisione del 2026-12-03, sostituisce "niente FCM"): **FCM** su Android e
+  **Web Push** standard nel browser (niente SDK JS di Firebase), contenuto **sempre cifrato** per il dispositivo, testo
+  scritto dal server nella lingua del dispositivo (`PushTexts`, allineato a `notificationText`). Firebase si avvia
+  con le opzioni date dall'API (`GET /api/push/config`): niente `google-services.json` nell'APK; senza Firebase sul
+  server o senza servizi Google le notifiche restano nell'elenco dell'app. Niente servizi in primo piano, ntfy o
+  UnifiedPush. Segreto dell'account di servizio come file (`Push:FcmServiceAccount`).
+- Promemoria Android **locali + controllo periodico** (WorkManager, 15 min). Il controllo in background usa una
+  sessione propria (`POST /api/auth/background`), mai il refresh token dell'app (la rotazione chiuderebbe tutte le
+  sessioni); app, background e ricezione push con l'app chiusa condividono `device_notifications.json`.
 - Widget Android **senza logica nativa**: l'app (e il controllo in background, attivo finché c'è un widget) scrive
   in `files/home_widget.json` le voci dei prossimi giorni già tradotte; `TripWidgetProvider.kt` sceglie quella del
   momento e si ridisegna all'inizio della successiva. Nessuna dipendenza (niente `home_widget`).

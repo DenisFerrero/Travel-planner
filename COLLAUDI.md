@@ -336,29 +336,22 @@ tolti).
 
 Tolta nella M46 (C-270–C-274).
 
-## 29. Notifiche sul telefono 👥
+## 29. Promemoria delle tappe
 
-- [ ] **C-280 Accensione e permessi.** Su Android 14+ appena installata, Account → accendere le notifiche del
-  gruppo e i promemoria. Atteso: Android chiede il permesso; compare "Orari precisi" che porta a Sveglie e
+Le notifiche del gruppo sul telefono sono nella sezione 50 (notifiche push).
+
+- [ ] **C-280 Accensione e permessi.** Su Android 14+ appena installata, Account → accendere i promemoria.
+  Atteso: Android chiede il permesso; compare "Orari precisi" che porta a Sveglie e
   promemoria; dopo averlo concesso l'avviso sparisce.
-- [ ] **C-281 App in background.** App aperta e poi Home; un altro partecipante aggiunge una spesa. Atteso: entro
-  un minuto una notifica del viaggio, nella lingua dell'app; toccandola si aprono le Spese del viaggio.
-- [ ] **C-282 App chiusa.** Chiudere l'app scorrendola via e lasciare il telefono per mezz'ora; intanto un altro
-  partecipante cambia il programma più volte e affida una voce delle Liste. Atteso: le notifiche arrivano (con il
-  ritardo di Android), una sola per le modifiche al programma, raggruppate per viaggio; riaprendo l'app spariscono
-  dalla tendina.
 - [ ] **C-283 Promemoria.** Viaggio di oggi con la partenza tra 40 minuti e una tappa a orario fisso. Atteso:
   promemoria 30 minuti prima della partenza e della partenza per la tappa (tratta compresa); cambiando l'anticipo
   a 15 o spostando l'orario, arriva all'ora nuova.
 - [ ] **C-284 Fuso e riavvio.** Un viaggio in un altro fuso (es. Lisbona) e poi riavviare il telefono senza aprire
   l'app. Atteso: promemoria all'ora del luogo; arrivano anche dopo il riavvio.
-- [ ] **C-285 Spegnere e uscire.** Spegnere tutto, poi riaccendere e uscire dall'account. Atteso: nessuna notifica
-  né promemoria; la sessione `android-background` risulta ritirata sul server.
-- [ ] **C-287 Contatore dopo il tocco.** Con l'app chiusa, un altro partecipante aggiunge due spese; toccare la
-  notifica sul telefono. Atteso: si aprono le Spese del viaggio e il numero sulla voce Notifiche non compare (le
-  notifiche del viaggio sono lette), anche dopo un minuto.
+- [ ] **C-285 Spegnere e uscire.** Spegnere i promemoria, poi riaccenderli e uscire dall'account. Atteso: nessun
+  promemoria; la sessione `android-background` risulta ritirata sul server.
 - [ ] **C-286 Telefono vero.** Su un telefono Xiaomi/Samsung con l'ottimizzazione della batteria attiva, lasciare
-  l'app chiusa per una notte. Annotare se e quando arrivano le notifiche.
+  l'app chiusa per una notte con un promemoria al mattino. Annotare se e quando arriva.
 
 ## 30. In viaggio 👥
 
@@ -799,7 +792,7 @@ tappe. Ha il calendario in abbonamento in un calendario e il widget Android sul 
   `Caricato da/Anna`; il viaggio da sola è sparito (cartella degli allegati e album compresi).
 - [ ] **C-434 Sessioni chiuse.** Prima di confermare tenere Anna aperta anche su un secondo dispositivo e sul
   telefono con il widget. Atteso: dopo l'eliminazione il secondo dispositivo torna alla pagina di accesso alla prima
-  richiesta; il controllo in background non scrive più notifiche né aggiorna il widget; il calendario in
+  richiesta; non arrivano più notifiche push e il controllo in background non aggiorna il widget; il calendario in
   abbonamento risponde 404 e al successivo aggiornamento i viaggi spariscono dal calendario.
 - [ ] **C-435 Nuovo accesso.** Anna entra di nuovo con lo stesso utente di Authelia. Atteso: account vuoto, nessun
   viaggio né luogo; nella pagina **Utenti** l'amministratore vede un solo "Anna", senza l'account eliminato.
@@ -894,31 +887,7 @@ ricordo, la lettura degli scontrini (ML Kit) e le foto dall'esportazione dei dat
 - [ ] **C-471 App senza Play services.** Installare l'APK della release (Obtainium) su un telefono senza Google Play
   services, se c'è. Atteso: **Scontrino** apre la fotocamera e la foto si allega alla spesa come in C-94.
 
-## 49. Notifiche subito durante il viaggio 👥
-
-Riferimento: [docs/funzionalita.md](docs/funzionalita.md#notifiche-sul-telefono), [docs/android.md](docs/android.md).
-Due telefoni Android veri (non l'emulatore), un viaggio che comincia domani o è in corso, notifiche del gruppo accese.
-
-- [ ] **C-480 Accensione.** Account → **Subito durante il viaggio**. Atteso: Android chiede di usare la batteria
-  senza limitazioni; concesso, compare la notifica fissa *Notifiche immediate del viaggio*. Fuori dal viaggio
-  (giorno prima della partenza escluso) la notifica fissa non compare.
-- [ ] **C-481 Subito.** App chiusa (scorsa via), schermo spento da almeno 30 minuti; dall'altro telefono aggiungere
-  una spesa. Atteso: la notifica arriva entro pochi secondi; toccandola si aprono le Spese del viaggio.
-- [ ] **C-482 Doze.** Come C-481 dopo una notte con il telefono fermo, o con `adb shell dumpsys deviceidle
-  force-idle`. Atteso: la notifica arriva comunque (annotare il ritardo).
-- [ ] **C-483 Rete persa.** Modalità aereo per 10 minuti, poi una spesa dall'altro telefono e rete di nuovo accesa.
-  Atteso: la notifica arriva poco dopo il ritorno della rete.
-- [ ] **C-484 Inizio da solo.** Scelta accesa, app chiusa, il giorno prima della partenza (o spostare le date del
-  viaggio a domani). Atteso: entro circa 15 minuti compare la notifica fissa senza aprire l'app. Con la batteria
-  limitata compare solo alla prima apertura dell'app.
-- [ ] **C-485 Fine e riavvio.** Riavviare il telefono durante il viaggio; poi spostare la fine del viaggio a ieri.
-  Atteso: dopo il riavvio la notifica fissa torna da sola; a viaggio finito sparisce entro 5 minuti.
-- [ ] **C-486 Batteria.** Un giorno intero di viaggio con la scelta accesa. Atteso: in Impostazioni → Batteria il
-  consumo di Travel Planner resta contenuto (annotare la percentuale).
-- [ ] **C-487 Spegnere.** Spegnere la scelta, poi uscire dall'account. Atteso: la notifica fissa sparisce subito;
-  nel database la sessione con dispositivo `android-live` (tabella `refresh_tokens`) risulta revocata.
-
-## 50. Segreti, backup del database e rilasci protetti
+## 49. Segreti, backup del database e rilasci protetti
 
 Riferimento: [docs/produzione.md](docs/produzione.md#segreti), [docs/backup.md](docs/backup.md#database),
 [docs/ci-cd.md](docs/ci-cd.md#rilasci-protetti). Sulla VPS con homelab-edge aggiornato (backup dei database e
@@ -958,6 +927,47 @@ controllo di integrità).
   rifiutato; **Run workflow** su `main` ferma i job di pubblicazione; i segreti `ANDROID_*` non sono più tra quelli
   del repository.
 
+## 50. Notifiche push 👥
+
+Riferimento: [docs/notifiche-push.md](docs/notifiche-push.md), [docs/funzionalita.md](docs/funzionalita.md#notifiche-sul-telefono).
+Server con un progetto Firebase configurato, due telefoni Android veri con i servizi Google (uno può essere un
+browser), un viaggio con entrambi i partecipanti; un browser desktop (Chrome o Firefox) e, se c'è, un iPhone.
+
+- [ ] **C-510 Firebase.** File di Firebase in `infra/secrets` come nella guida, `deploy.sh`. Atteso: nei log
+  dell'API `Notifiche push su Android attive (progetto Firebase ...)`. Con un `google-services.json` di un altro
+  pacchetto: avviso "Notifiche push su Android spente" e l'API parte lo stesso; sull'app l'interruttore è spento con
+  *Non attive su questo server*.
+- [ ] **C-511 Accensione su Android.** Nuova versione dell'app, Account → Notifiche del gruppo. Atteso: Android 13+
+  chiede il permesso; concesso, in `push_targets` c'è una riga `Fcm` con la lingua dell'app.
+- [ ] **C-512 Subito, app chiusa.** App chiusa (scorsa via), schermo spento da almeno 30 minuti; dall'altro
+  telefono aggiungere una spesa. Atteso: la notifica arriva entro pochi secondi, sotto il nome del viaggio, nella
+  lingua scelta; toccandola si aprono le Spese del viaggio. Tre modifiche di fila al programma: una sola notifica
+  che diventa "ha fatto 3 modifiche".
+- [ ] **C-513 Doze e rete persa.** Come C-512 dopo una notte con il telefono fermo (o `adb shell dumpsys deviceidle
+  force-idle`), poi con 10 minuti di modalità aereo. Atteso: la notifica arriva (annotare il ritardo); dopo la
+  modalità aereo arriva al ritorno della rete.
+- [ ] **C-520 Contatore dopo il tocco.** Con l'app chiusa, un altro partecipante aggiunge due spese; toccare la
+  notifica sul telefono. Atteso: si aprono le Spese del viaggio e il numero sulla voce Notifiche non compare (le
+  notifiche del viaggio sono lette), anche dopo un minuto.
+- [ ] **C-514 App aperta.** App aperta davanti agli occhi, spesa dall'altro telefono. Atteso: nessuna notifica nella
+  tendina, il numero delle non lette sale; con l'app in background (tasto Home) la notifica arriva; riaprendo l'app
+  sparisce dalla tendina.
+- [ ] **C-515 Browser.** App web su HTTPS, Account → Notifiche nel browser. Atteso: il browser chiede il permesso;
+  con la scheda chiusa (browser aperto) una spesa dall'altro telefono fa comparire la notifica di sistema; il clic
+  apre l'app sulle Spese. Con la scheda in primo piano non compare. Permesso negato: sotto l'interruttore la
+  spiegazione delle impostazioni del sito.
+- [ ] **C-516 Lingua.** Cambiare la lingua dell'app in inglese e ripetere C-512. Atteso: notifica in inglese, importo
+  "€86.40".
+- [ ] **C-517 Spegnere e uscire.** Spegnere l'interruttore sul telefono, uscire dall'account nel browser, poi un
+  terzo dispositivo: bloccare l'utente dalla pagina Utenti. Atteso: niente più notifiche su nessuno dei tre; in
+  `push_targets` nessuna riga per loro. Uscendo dall'account in modalità aereo la riga resta finché il servizio push
+  non risponde che l'iscrizione non esiste più (al primo invio).
+- [ ] **C-518 Cosa vede Google.** Con `adb logcat` o un proxy sul server: il messaggio verso FCM contiene solo il
+  campo cifrato `c`, nessun nome di viaggio o persona; nei log dell'API nessun token né indirizzo dei dispositivi.
+- [ ] **C-519 Senza servizi Google.** Su un telefono senza Google Play services (o l'emulatore senza Play). Atteso:
+  accendendo l'interruttore nessun errore bloccante; le notifiche restano nell'elenco dell'app; i promemoria
+  funzionano.
+
 ---
 
 ## Esiti
@@ -989,8 +999,6 @@ controllo di integrità).
 | 2026-11-30 | C-205 | ok | Immich vero fermato: le foto rispondono 503 con il messaggio, il viaggio si apre. |
 | 2026-11-30 | C-230, C-231, C-233 | ok (emulatore) | Android 15: permesso concesso, foto scelta dal Photo Picker con il GPS, finita sotto il Colosseo; in modalità aereo in coda con la miniatura, partita da sola al ritorno della rete; mappa con le tessere reali. Da ripetere su un telefono vero. |
 | 2026-11-30 | C-280 | ok (emulatore) | Android 15: permesso chiesto accendendo le notifiche del gruppo; "Orari precisi" porta a Sveglie e promemoria e, concesso, gli allarmi risultano esatti (`exactAllowReason=permission` in `dumpsys alarm`). |
-| 2026-11-30 | C-281 | corretto | Con l'app in background la spesa di Bea arriva come notifica entro un minuto, in inglese come l'app. Toccandola si apriva il programma: ora le spese aprono le Spese e i documenti i Documenti (anche dall'elenco delle notifiche). |
-| 2026-11-30 | C-282 | ok (emulatore) | Processo chiuso e segno di vita scaduto, lavoro forzato con `cmd jobscheduler run -f -n androidx.work.systemjobscheduler`: arriva solo la spesa nuova (quella già vista no); il tocco avvia l'app sulle Spese del viaggio. Ritardi reali di Android e telefono vero da provare. |
 | 2026-11-30 | C-283 | ok (emulatore) | Partenza alle 18:55 e tappa a orario fisso alle 19:09 (12 min a piedi): promemoria alle 18:25 e 18:27 con anticipo 30, testi "Setting off in 30 min" e "Leave for Museo Egizio in 30 min". |
 | 2026-12-01 | C-410 (sviluppo) | ok | Immich 3.4.2 di sviluppo, utente di servizio amministratore (solo in sviluppo): all'avvio gli album di due viaggi rinominati in `5 - …` e `7 - …`, foto adottate con descrizione e tag e spostate nella cartella dell'album; un file salvato in `trips/<id>/` spostato in `Documents/` e la cartella vecchia tolta. |
 | 2026-12-01 | C-412, C-413 (sviluppo) | corretto | Descrizione, tag e posizione ricavata giuste, ora non spostata. Mettendo descrizione e tag anche via API subito dopo il caricamento Immich ne perdeva alcuni (due letture dei metadati insieme mentre sposta il file): ora al caricamento bastano il file XMP e un ricontrollo dopo un minuto. |

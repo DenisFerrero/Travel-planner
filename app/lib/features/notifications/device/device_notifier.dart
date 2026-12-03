@@ -1,13 +1,12 @@
 import '../../trips/data/trip_models.dart';
 import '../../trips/data/trips_repository.dart';
-import '../application/notification_texts.dart';
-import '../data/notifications_repository.dart';
 import 'device_state.dart';
 import 'local_notifications.dart';
+import 'push.dart';
 import 'reminders.dart';
 
-/// Cosa mostrare e programmare sul telefono. La stessa logica gira nell'app (aperta o in background) e nel controllo
-/// periodico di WorkManager con l'app chiusa; lo stato condiviso evita di mostrare due volte la stessa notifica.
+/// Cosa mostrare e programmare sul telefono. La stessa logica gira nell'app (aperta o in background), nel controllo
+/// periodico di WorkManager e nella ricezione delle notifiche push con l'app chiusa, con lo stato condiviso.
 class DeviceNotifier {
   DeviceNotifier({required this.notifications, required this.store, DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
 
@@ -15,51 +14,28 @@ class DeviceNotifier {
   final DeviceNotificationsStore store;
   final DateTime Function() _clock;
 
-  /// Mostra le notifiche del gruppo arrivate dopo l'ultima già vista; con [visible] (app aperta davanti agli occhi)
-  /// le segna solo come viste, perché l'app le mostra già. Una notifica che si somma a una precedente ("ha fatto
-  /// 3 modifiche") ha una data nuova e sostituisce quella sul telefono, che ha lo stesso id.
-  Future<int> showNew(List<AppNotification> items, {bool visible = false}) async {
-    var state = await store.load();
-    if (!state.groupEnabled) return 0;
-    final lastSeen = state.lastSeen;
-    final fresh = [
-      for (final n in items)
-        if (!n.read && (lastSeen == null || n.createdAt.isAfter(lastSeen))) n,
-    ]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
-    final newest = items.isEmpty ? null : items.map((n) => n.createdAt).reduce((a, b) => a.isAfter(b) ? a : b);
-    if (newest != null && (lastSeen == null || newest.isAfter(lastSeen))) state = state.copyWith(lastSeen: newest);
-    if (visible || fresh.isEmpty) {
-      await store.save(state);
-      return 0;
+  /// Mostra una notifica del gruppo arrivata per push. Una notifica che si somma a una precedente ("ha fatto 3
+  /// modifiche") ha lo stesso id e sostituisce quella sul telefono; quelle dello stesso viaggio stanno insieme, sotto
+  /// il suo nome.
+  Future<void> showPushed(PushMessage message) async {
+    final id = notificationIdOf('group:${message.id}');
+    final group = message.tripId == null ? null : 'trip:${message.tripId}';
+    await notifications.show(
+      id: id,
+      channel: NotificationChannel.group,
+      title: message.title,
+      body: message.body,
+      route: message.route,
+      group: group,
+    );
+    final ids = [id];
+    if (group != null) {
+      ids.add(notificationIdOf('summary:$group'));
+      await notifications.showGroupSummary(id: ids.last, group: group, title: message.title);
     }
-
-    final shown = [...state.shownGroupIds];
-    final trips = <String, String>{};
-    for (final n in fresh) {
-      final id = notificationIdOf('group:${n.id}');
-      final group = n.tripId == null ? null : 'trip:${n.tripId}';
-      await notifications.show(
-        id: id,
-        channel: NotificationChannel.group,
-        title: n.tripName,
-        body: notificationText(n),
-        route: notificationRoute(n),
-        group: group,
-      );
-      shown.remove(id);
-      shown.add(id);
-      if (group != null) trips[group] = n.tripName;
-    }
-    // Riepilogo per viaggio: Android raccoglie sotto il nome del viaggio le sue notifiche.
-    for (final MapEntry(key: group, value: name) in trips.entries) {
-      final id = notificationIdOf('summary:$group');
-      await notifications.showGroupSummary(id: id, group: group, title: name);
-      shown.remove(id);
-      shown.add(id);
-    }
-    final kept = shown.length > 100 ? shown.sublist(shown.length - 100) : shown;
-    await store.save(state.copyWith(shownGroupIds: kept));
-    return fresh.length;
+    final state = await store.load();
+    final shown = [...state.shownGroupIds.where((s) => !ids.contains(s)), ...ids];
+    await store.save(state.copyWith(shownGroupIds: shown.length > 100 ? shown.sublist(shown.length - 100) : shown));
   }
 
   /// Toglie dal telefono le notifiche del gruppo già mostrate (l'utente ha aperto l'app e le vede lì).

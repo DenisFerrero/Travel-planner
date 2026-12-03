@@ -2202,7 +2202,11 @@
   "channelRemindersDescription": "Prima della partenza delle giornate e delle tappe a orario fisso",
   "deviceSection": "Notifiche sul telefono",
   "deviceGroupTitle": "Notifiche del gruppo",
-  "deviceGroupBody": "Modifiche, spese e proposte dei compagni di viaggio, anche con l'app chiusa (in quel caso con qualche minuto di ritardo).",
+  "deviceGroupBody": "Modifiche, spese e proposte dei compagni di viaggio, appena succedono, anche con l'app chiusa.",
+  "deviceSectionBrowser": "Notifiche nel browser",
+  "browserGroupBody": "Modifiche, spese e proposte dei compagni di viaggio, appena succedono, anche con la scheda chiusa (finché il browser è aperto).",
+  "pushUnavailable": "Non attive su questo server: le notifiche restano nell'elenco dell'app.",
+  "pushRefused": "Il browser non permette a questo sito di mostrare notifiche: si consentono dalle impostazioni del sito.",
   "deviceRemindersTitle": "Promemoria delle tappe",
   "deviceRemindersBody": "Prima della partenza di ogni giornata e prima di mettersi in strada verso le tappe a orario fisso, nei prossimi 7 giorni.",
   "deviceLead": "Anticipo",
@@ -3204,13 +3208,5 @@
       }
     }
   },
-  "accountDeletedName": "Account eliminato",
-  "deviceLiveTitle": "Subito durante il viaggio",
-  "deviceLiveBody": "Dal giorno prima della partenza all’ultimo giorno le notifiche del gruppo arrivano appena succede qualcosa, invece che ogni 15 minuti circa. Intanto Android mostra una notifica fissa e la batteria dura un po’ meno.",
-  "deviceLiveBattery": "Per collegarsi da sola all’inizio del viaggio, anche senza aprirla, l’app deve poter usare la batteria senza limitazioni.",
-  "deviceLiveBatteryAllow": "Consenti",
-  "liveChannelName": "Collegamento durante il viaggio",
-  "liveChannelDescription": "Notifica fissa mentre l’app resta collegata per le notifiche immediate",
-  "liveServiceTitle": "Notifiche immediate del viaggio",
-  "liveServiceText": "Fino all’ultimo giorno. Si spengono da Account → Notifiche sul telefono."
+  "accountDeletedName": "Account eliminato"
 }
