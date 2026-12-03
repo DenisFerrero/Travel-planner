@@ -50,7 +50,7 @@ Tutto il resto è di homelab-edge, condiviso con gli altri servizi dello stesso 
 | Database | database `travelplanner` del **PostgreSQL condiviso** (rete `homelab-db`), con un account dedicato ([Database](#database)) |
 | Aggiornamenti | **Watchtower**, per i container con l'etichetta `com.centurylinklabs.watchtower.enable` ([Aggiornamenti automatici](#aggiornamenti-automatici)) |
 | Backup dell'accesso | backup notturno di Authelia e lldap in `kit/backups` ([Backup](backup.md#accesso)) |
-| Copia dei backup fuori dal server | restic, cifrata: copia anche `infra/backups` (campo `backup` di `infra/edge/service.toml`) |
+| Copia dei backup fuori dal server | restic, cifrata: copia anche `infra/backups` e `infra/secrets` (campo `backup` di `infra/edge/service.toml`) |
 | Avvisi | monitoraggio: controlla `/health` (campo `health` di `infra/edge/service.toml`) e i container del progetto (backup non riuscito o più vecchio di 26 ore: healthcheck del servizio `backup`) e scrive ai membri di `travel-planner-admin` |
 
 Travel Planner si dichiara a homelab-edge con `infra/edge/service.toml`: client di Authelia, gruppi, monitoraggio e
@@ -95,6 +95,9 @@ cambiano più: una nuova chiave dei token chiuderebbe tutte le sessioni, un nuov
 calendario già dati. Nell'API ogni segreto `X` si legge dal file indicato da `XFile` (`Jwt__SigningKeyFile`,
 `Security__HashPepperFile`, `Photos__ApiKeyFile`, `Oidc__ClientSecretFile`); `Database__PasswordFile` aggiunge la
 password alla stringa di connessione. Se un file indicato non c'è, l'API non parte e dice quale manca.
+
+La [copia fuori dal server](backup.md) di homelab-edge prende anche `infra/secrets` (cifrata con restic): su un server
+nuovo si rimettono lì prima del primo `deploy.sh`.
 
 Per la chiave di Immich:
 
