@@ -22,7 +22,7 @@ entrambe), un dominio con la porta 443 aperta e un server SMTP per le email di A
 tutto, e dietro homelab-edge sono in comune con gli altri servizi del server.
 
 !!! tip "Lo spazio su disco"
-    Oltre ai servizi servono le immagini Docker (qualche GB), i backup giornalieri del database
+    Oltre ai servizi servono le immagini Docker (qualche GB), i backup giornalieri di database e allegati
     ([Backup](backup.md)), i documenti e gli scontrini caricati (volume `attachments`) e, con Immich, le foto:
     calcolare circa 3–5 MB a foto e molto di più per i video.
 
@@ -35,7 +35,7 @@ tutto, e dietro homelab-edge sono in comune con gli altri servizi del server.
 | API (.NET) | tutto | ~150–300 MB | < 200 MB | sempre; i fusi orari degli spostamenti (GeoTimeZone, dati inclusi) aggiungono ~26 MB all'immagine e ~13 MB di RAM dopo il primo uso |
 | PostgreSQL + PostGIS | dati dei viaggi | ~50–200 MB | < 1 GB per un gruppo di amici | sempre; database condiviso di homelab-edge |
 | Authelia + lldap | accesso, utenti e gruppi | ~100 MB in tutto | < 100 MB | sempre ([Accesso](accesso.md)), di homelab-edge con il loro backup notturno (trascurabile) |
-| Backup | copie notturne del database | trascurabile | qualche MB per copia | sempre |
+| Backup | copie notturne degli allegati (il database lo salva homelab-edge) | trascurabile | quanto gli allegati, per copia | sempre |
 | Basemap PMTiles | mappa vettoriale propria | — (file servito da Caddy) | ~15 MB per una città, centinaia di MB per un paese | facoltativo, consigliato |
 | **Valhalla** | a piedi, bici, auto | **~560 MB** | ~200 MB per una città | profilo `routing` |
 | **OpenTripPlanner** | tram, metro, bus, treni (GTFS) | **~1,2 GB** in uso, **3 GB** durante la costruzione del grafo | ~100 MB per una città | profilo `routing`; `OTP_MEMORY`, `OTP_BUILD_MEMORY` |

@@ -37,9 +37,16 @@ SystemStatus sampleSystemStatus({DateTime? checkedAt}) {
         count('files', 214),
         bytes('filesSize', 412 * mb),
       ]),
+      StatusItem(key: 'databaseBackup', group: 'server', level: StatusLevel.ok, state: 'working', facts: [
+        time('lastBackup', const Duration(hours: 11, minutes: 35)),
+        bytes('backupSize', 21 * mb),
+        count('backups', 21),
+        time('lastCheck', const Duration(days: 3, hours: 11)),
+        bytes('free', 33500 * mb),
+      ]),
       StatusItem(key: 'backup', group: 'server', level: StatusLevel.ok, state: 'working', facts: [
         time('lastBackup', const Duration(hours: 11, minutes: 5)),
-        bytes('backupSize', 96 * mb),
+        bytes('backupSize', 75 * mb),
         count('backups', 14),
         bytes('free', 33500 * mb),
       ]),

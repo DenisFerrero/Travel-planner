@@ -21,6 +21,7 @@ public class StatusApiFactory : ApiFactory
     /// <summary>Dentro la cartella degli allegati, così si cancella con lei alla fine.</summary>
     public string BackupDirectory => Path.Combine(StorageRoot, "backups");
     public string AccessBackupDirectory => Path.Combine(StorageRoot, "access-backups");
+    public string DatabaseBackupDirectory => Path.Combine(StorageRoot, "database-backups");
 
     public FakeStatusEndpoints Endpoints { get; } = new();
 
@@ -29,6 +30,7 @@ public class StatusApiFactory : ApiFactory
         base.ConfigureWebHost(builder);
         builder.UseSetting("Status:BackupDirectory", BackupDirectory);
         builder.UseSetting("Status:AccessBackupDirectory", AccessBackupDirectory);
+        builder.UseSetting("Status:DatabaseBackupDirectory", DatabaseBackupDirectory);
         builder.UseSetting("Status:LldapUrl", "http://lldap.test:17170");
         builder.UseSetting("Status:ProbeTimeout", "00:00:02");
         builder.UseSetting("Status:SlowAfter", "00:00:01");
@@ -101,7 +103,7 @@ public class SystemStatusTests(StatusApiFactory factory) : IClassFixture<StatusA
         var status = (await response.Content.ReadFromJsonAsync<SystemStatusDto>(ApiJson.Options))!;
 
         Assert.Equal(
-            ["api", "database", "storage", "backup", "authelia", "lldap", "users", "accessBackup", "valhalla", "otp", "photon",
+            ["api", "database", "storage", "databaseBackup", "backup", "authelia", "lldap", "users", "accessBackup", "valhalla", "otp", "photon",
                 "photonFallback", "overpass", "weather", "exchangeRates", "immich", "rainJob", "folderJob", "ratesJob"],
             status.Items.Select(i => i.Key));
         Assert.DoesNotContain(StatusApiFactory.ImmichApiKey, json);
@@ -198,30 +200,77 @@ public class SystemStatusTests(StatusApiFactory factory) : IClassFixture<StatusA
         var now = factory.Clock.GetUtcNow();
         void Write(string stamp, TimeSpan age)
         {
-            foreach (var (name, bytes) in new[] { ($"db-{stamp}.dump", 1000), ($"attachments-{stamp}.tar.gz", 2000) })
-            {
-                var path = Path.Combine(factory.BackupDirectory, name);
-                File.WriteAllBytes(path, new byte[bytes]);
-                File.SetLastWriteTimeUtc(path, (now - age).UtcDateTime);
-            }
+            var path = Path.Combine(factory.BackupDirectory, $"attachments-{stamp}.tar.gz");
+            File.WriteAllBytes(path, new byte[2000]);
+            File.SetLastWriteTimeUtc(path, (now - age).UtcDateTime);
         }
 
+        // Solo gli allegati: il database lo salva homelab-edge (DatabaseBackup_ReadsTheEdgeStatusFiles).
         Write("20261130-030000", TimeSpan.FromHours(27));
         Write("20261201-030000", TimeSpan.FromHours(3));
         var fresh = Item(await StatusAsync(admin), "backup");
         Assert.Equal((StatusLevel.Ok, StatusStates.Working), (fresh.Level, fresh.State));
-        Assert.Equal("3000", Fact(fresh, "backupSize"));
+        Assert.Equal("2000", Fact(fresh, "backupSize"));
         Assert.Equal("2", Fact(fresh, "backups"));
 
-        File.SetLastWriteTimeUtc(Path.Combine(factory.BackupDirectory, "db-20261201-030000.dump"), (now - TimeSpan.FromHours(30)).UtcDateTime);
+        File.SetLastWriteTimeUtc(Path.Combine(factory.BackupDirectory, "attachments-20261201-030000.tar.gz"), (now - TimeSpan.FromHours(30)).UtcDateTime);
         var old = Item(await StatusAsync(admin), "backup");
         Assert.Equal((StatusLevel.Warning, StatusStates.BackupOld), (old.Level, old.State));
 
         // backup.sh scrive l'esito: un errore dopo l'ultimo backup riuscito è rosso, con il messaggio.
         await File.WriteAllTextAsync(Path.Combine(factory.BackupDirectory, SystemStatusService.BackupStatusFile),
-            $$"""{"time":"{{now:yyyy-MM-ddTHH:mm:sszzz}}","ok":false,"error":"pg_dump: connessione rifiutata"}""");
+            $$"""{"time":"{{now:yyyy-MM-ddTHH:mm:sszzz}}","ok":false,"error":"tar: disco pieno"}""");
         var failed = Item(await StatusAsync(admin), "backup");
+        Assert.Equal((StatusLevel.Error, StatusStates.BackupFailed, "tar: disco pieno"), (failed.Level, failed.State, failed.Error));
+    }
+
+    [Fact]
+    public async Task DatabaseBackup_ReadsTheEdgeStatusFiles()
+    {
+        var admin = await AdminAsync();
+        var directory = factory.DatabaseBackupDirectory;
+        if (Directory.Exists(directory))
+            Directory.Delete(directory, recursive: true);
+
+        var absent = Item(await StatusAsync(admin), "databaseBackup");
+        Assert.Equal((StatusGroup.Server, StatusLevel.Error, StatusStates.BackupMissing), (absent.Group, absent.Level, absent.State));
+
+        // Cartella di homelab-edge senza ancora un backup (prima notte).
+        Directory.CreateDirectory(Path.Combine(directory, "daily"));
+        var missing = Item(await StatusAsync(admin), "databaseBackup");
+        Assert.Equal((StatusLevel.Error, StatusStates.BackupMissing), (missing.Level, missing.State));
+
+        var now = factory.Clock.GetUtcNow();
+        async Task Status(string file, TimeSpan age, bool ok, string? error = null, string extra = "") =>
+            await File.WriteAllTextAsync(Path.Combine(directory, file),
+                $$"""{"time":"{{now - age:yyyy-MM-ddTHH:mm:sszzz}}","ok":{{(ok ? "true" : "false")}},"error":{{(error is null ? "null" : $"\"{error}\"")}}{{extra}}}""");
+
+        File.WriteAllBytes(Path.Combine(directory, "daily", "travelplanner-20261201-033000.dump"), new byte[10]);
+        File.WriteAllBytes(Path.Combine(directory, "daily", "travelplanner-20261130-033000.dump"), new byte[10]);
+        await Status(SystemStatusService.BackupStatusFile, TimeSpan.FromHours(2), true, extra: ""","file":"daily/travelplanner-20261201-033000.dump","bytes":4096""");
+        var fresh = Item(await StatusAsync(admin), "databaseBackup");
+        Assert.Equal((StatusLevel.Ok, StatusStates.Working), (fresh.Level, fresh.State));
+        Assert.Equal(("4096", "2", null), (Fact(fresh, "backupSize"), Fact(fresh, "backups"), Fact(fresh, "lastCheck")));
+
+        // Controllo di integrità settimanale: vecchio = giallo, non riuscito = rosso con il messaggio.
+        await Status(SystemStatusService.IntegrityStatusFile, TimeSpan.FromDays(9), true);
+        var late = Item(await StatusAsync(admin), "databaseBackup");
+        Assert.Equal((StatusLevel.Warning, StatusStates.IntegrityOld), (late.Level, late.State));
+        Assert.NotNull(Fact(late, "lastCheck"));
+
+        await Status(SystemStatusService.IntegrityStatusFile, TimeSpan.FromDays(1), false, "pg_amcheck: indice rovinato");
+        var broken = Item(await StatusAsync(admin), "databaseBackup");
+        Assert.Equal((StatusLevel.Error, StatusStates.IntegrityFailed, "pg_amcheck: indice rovinato"), (broken.Level, broken.State, broken.Error));
+
+        await Status(SystemStatusService.IntegrityStatusFile, TimeSpan.FromDays(1), true);
+        await Status(SystemStatusService.BackupStatusFile, TimeSpan.FromHours(30), true, extra: ""","file":"daily/travelplanner-20261201-033000.dump","bytes":4096""");
+        var old = Item(await StatusAsync(admin), "databaseBackup");
+        Assert.Equal((StatusLevel.Warning, StatusStates.BackupOld), (old.Level, old.State));
+
+        await Status(SystemStatusService.BackupStatusFile, TimeSpan.FromHours(1), false, "pg_dump: connessione rifiutata", ""","file":null,"bytes":null""");
+        var failed = Item(await StatusAsync(admin), "databaseBackup");
         Assert.Equal((StatusLevel.Error, StatusStates.BackupFailed, "pg_dump: connessione rifiutata"), (failed.Level, failed.State, failed.Error));
+        Assert.Null(Fact(failed, "lastBackup"));
     }
 
     [Fact]
