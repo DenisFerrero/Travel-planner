@@ -18,8 +18,8 @@ Prerequisiti: VPS con Docker e homelab-edge installato accanto a Travel Planner 
 `auth.` e `utenti.`, porta 443 aperta, SMTP con SPF e DKIM: sua guida). Riferimento:
 [docs/produzione.md](docs/produzione.md), [docs/accesso.md](docs/accesso.md).
 
-- [ ] **C-01 Prima installazione.** `infra/.env.production` da `.env.production.example` (segreti generati con
-  `openssl rand -base64 48`), `kit/setup.sh` e `database/database.py setup` in homelab-edge, poi
+- [ ] **C-01 Prima installazione.** `infra/.env.production` da `.env.production.example` (nessun segreto: li genera
+  `deploy.sh` in `infra/secrets`), `kit/setup.sh` e `database/database.py setup` in homelab-edge, poi
   `infra/scripts/deploy.sh`.
   Atteso: lo script termina con `/health/ready` raggiungibile; certificati HTTPS validi sul dominio, su `auth.` e
   su `utenti.`.
@@ -166,11 +166,14 @@ tolti).
 
 ## 15. Backup e ripristino
 
-- [ ] **C-130 Backup notturno.** Il mattino dopo: `db-*.dump` e `attachments-*.tar.gz` in `BACKUP_DIR`.
-- [ ] **C-131 Ripristino.** Backup immediato, poi una modifica di prova, poi `infra/scripts/restore.sh` con i file.
-  Atteso: dati e allegati tornano al momento del backup; l'API riparte da sola.
-- [ ] **C-132 Copia esterna.** Copia fuori dal server di homelab-edge attiva (offsite). Atteso: un `db-*.dump` di
-  `infra/backups` si recupera dalla copia (`restic restore`, sua guida).
+- [ ] **C-130 Backup notturno.** Il mattino dopo: `attachments-*.tar.gz` in `BACKUP_DIR` e un dump in
+  `database/backups/travelplanner/daily` di homelab-edge.
+- [ ] **C-131 Ripristino.** Backup immediato (allegati qui, database in homelab-edge), poi una modifica di prova,
+  poi `database.py restore travelplanner` e `infra/scripts/restore.sh` con l'archivio ([Backup](docs/backup.md)).
+  Atteso: dati e allegati tornano al momento del backup; l'API riparte.
+- [ ] **C-132 Copia esterna.** Copia fuori dal server di homelab-edge attiva (offsite). Atteso: un
+  `attachments-*.tar.gz` di `infra/backups` e un dump del database si recuperano dalla copia (`restic restore`, sua
+  guida).
 
 ## 16. Pipeline e documentazione
 
@@ -600,7 +603,7 @@ Immich con l'accesso OAuth configurato ([docs/foto.md](docs/foto.md)).
 - [ ] **C-378 Authelia ferma.** `docker compose ... stop authelia`, poi **Accedi**. Atteso: "Il servizio di
   accesso non risponde"; chi è già dentro continua a usare l'app. Riaccesa, l'accesso torna.
 - [ ] **C-379 Backup e ripristino.** `run --rm backup now` qui e `run --rm edge-backup now` in homelab-edge, poi su
-  una VPS di prova `restore.sh` con database e allegati e `kit/restore.sh` di homelab-edge con l'archivio dell'accesso. Atteso: stessi utenti,
+  una VPS di prova `database.py restore`, `restore.sh` con gli allegati e `kit/restore.sh` di homelab-edge con l'archivio dell'accesso. Atteso: stessi utenti,
   gruppi, password e passkey; i token emessi prima del ripristino restano validi (stessa chiave).
 
 ## 39. Avviso pioggia
@@ -751,10 +754,11 @@ normale, accesso SSH alla VPS per spegnere i servizi e riempire una cartella di 
   pochi secondi la voce è rossa, "Non raggiungibile" con il dettaglio; il riepilogo dice "1 problema". Riacceso il
   servizio e ricontrollato, torna verde. Con Immich spento, entro 30 minuti anche "Cartelle e foto dei viaggi" è
   gialla con l'errore.
-- [ ] **C-423 Backup.** `docker compose run --rm backup now`, poi ricontrollare. Atteso: "Ultimo backup" di pochi
-  minuti fa con la dimensione; con `PGPASSWORD` sbagliata nel comando (`-e PGPASSWORD=x`) il backup esce con
-  errore e la voce diventa rossa "L'ultimo backup non è riuscito" con il messaggio di `pg_dump`; il backup notturno
-  successivo la rimette verde.
+- [ ] **C-423 Backup.** `docker compose run --rm backup now`, poi ricontrollare. Atteso: in "Backup degli
+  allegati" "Ultimo backup" di pochi minuti fa con la dimensione; con un valore sbagliato nel comando
+  (`run --rm -e BACKUP_KEEP_DAYS=x backup now`) il backup esce con errore e la voce diventa rossa "L'ultimo backup
+  non è riuscito" con il messaggio di `find`; il backup notturno successivo la rimette verde. Il backup del
+  database è in C-492.
 - [ ] **C-424 Disco quasi pieno.** Su una VPS di prova riempire il disco (es. `fallocate -l <GB> /var/tmp/pieno`)
   sotto il 10% libero. Atteso: "Spazio per i file" gialla "Spazio quasi esaurito"; tolto il file, verde.
 - [ ] **C-425 Lavori periodici.** Il giorno prima di un viaggio con tappe all'aperto, dopo le 18. Atteso: "Avvisi di
@@ -844,9 +848,9 @@ Riferimento: [docs/produzione.md](docs/produzione.md#database), [docs/backup.md]
 [docs/obtainium.md](docs/obtainium.md). Servono la VPS e per C-455–C-456 un telefono Android e il repository
 GitHub con segreti e variabile della pipeline `android`. Dalla M45 il database è sempre quello di homelab-edge.
 
-- [ ] **C-453 Ripristino con l'account dedicato.** `restore.sh` con un `db-*.dump`. Atteso: nessun errore di
+- [ ] **C-453 Ripristino con l'account dedicato.** (Fino alla M47; dalla M48 C-494.) `restore.sh` con un `db-*.dump`. Atteso: nessun errore di
   `pg_restore`, dati del dump, l'API ripartita.
-- [ ] **C-454 Backup non riuscito.** Fermare il database a mano prima di
+- [ ] **C-454 Backup non riuscito.** (Fino alla M47; dalla M48 C-423 e C-492.) Fermare il database a mano prima di
   `run --rm backup now`. Atteso: `last-backup.json` con `"ok":false`; il container `backup` diventa `unhealthy`
   entro mezz'ora e il monitoraggio di homelab-edge scrive ai membri di `travel-planner-admin`.
 - [ ] **C-455 Prima versione con Obtainium.** Tag `v…` pubblicato. Atteso: pipeline `android` verde, release con
@@ -913,6 +917,46 @@ Due telefoni Android veri (non l'emulatore), un viaggio che comincia domani o è
   consumo di Travel Planner resta contenuto (annotare la percentuale).
 - [ ] **C-487 Spegnere.** Spegnere la scelta, poi uscire dall'account. Atteso: la notifica fissa sparisce subito;
   nel database la sessione con dispositivo `android-live` (tabella `refresh_tokens`) risulta revocata.
+
+## 50. Segreti, backup del database e rilasci protetti
+
+Riferimento: [docs/produzione.md](docs/produzione.md#segreti), [docs/backup.md](docs/backup.md#database),
+[docs/ci-cd.md](docs/ci-cd.md#rilasci-protetti). Sulla VPS con homelab-edge aggiornato (backup dei database e
+controllo di integrità).
+
+- [ ] **C-490 Segreti spostati.** Su un'installazione della M47 (segreti nel `.env.production`), `git pull` e
+  `infra/scripts/deploy.sh`. Atteso: lo script dice che ha spostato `jwt_signing_key`, `hash_pepper` (e
+  `photos_api_key`) in `infra/secrets`; la cartella è `700`, i file `644`; chi era dentro resta dentro (stessa
+  chiave dei token), un link del calendario già dato funziona ancora (stesso pepe), le foto si vedono.
+- [ ] **C-491 Niente segreti nell'ambiente.** Tolti dal `.env.production` `POSTGRES_PASSWORD`, `JWT_SIGNING_KEY`,
+  `HASH_PEPPER` e `PHOTOS_API_KEY`, di nuovo `deploy.sh`. Atteso: `docker inspect travelplanner-api-1 --format
+  '{{json .Config.Env}}'` non contiene password né chiavi (solo i percorsi `/run/secrets/...`); nei log dell'API
+  nessun avviso "arriva dalla configurazione"; prima di toglierli (C-490) gli avvisi c'erano, uno per segreto.
+- [ ] **C-492 Backup del database.** Dopo la prima notte, pagina Stato del sistema. Atteso: "Backup del database"
+  verde con ultimo backup, dimensione e dump conservati; "Backup degli allegati" verde; nessun nuovo `db-*.dump` in
+  `infra/backups`. Con un backup non riuscito in homelab-edge (es. database fermo durante il backup) la voce diventa
+  rossa con il messaggio e arriva l'email del monitoraggio di homelab-edge.
+- [ ] **C-493 Controllo di integrità.** Dopo il primo controllo settimanale di homelab-edge (o lanciato a mano, sua
+  guida). Atteso: "Ultimo controllo di integrità" con la data; con un `last-check.json` finto vecchio di 9 giorni la
+  voce è gialla, con `"ok":false` rossa con il messaggio.
+- [ ] **C-494 Ripristino del database.** In homelab-edge `python3 database/database.py restore travelplanner <dump>
+  --into travelplanner_prova`. Atteso: il database di prova ha i dati del dump, quello in uso non cambia. Poi il
+  ripristino vero (API ferma, come in [Backup](docs/backup.md#ripristinare-il-database)): dati al momento del dump,
+  l'API riparte.
+- [ ] **C-495 Ripristino degli allegati.** `infra/scripts/restore.sh` con un `attachments-*.tar.gz`; poi con un
+  `db-*.dump`. Atteso: gli allegati tornano; con il dump lo script rifiuta e indica `database.py restore`.
+- [ ] **C-496 File mancante.** `SECRETS_DIR` verso una cartella senza `hash_pepper` (creata a mano, senza
+  `deploy.sh`) e `docker compose up -d api`. Atteso: l'API non parte e nel log c'è
+  "Security:HashPepperFile: il file /run/secrets/hash_pepper non esiste". Poi ripristinare.
+- [ ] **C-498 Segreti nella copia fuori dal server.** In homelab-edge `python3 offsite/offsite.py setup`, poi dopo
+  la copia notturna (o lanciata a mano, sua guida) `restic ls latest` nel container `offsite`. Atteso: l'elenco ha
+  `infra/secrets/jwt_signing_key`, `hash_pepper` e `photos_api_key` oltre a `infra/backups`; ripristinati in una
+  cartella di prova hanno lo stesso contenuto degli originali.
+- [ ] **C-497 Rilascio protetto.** Impostazioni di [docs/ci-cd.md](docs/ci-cd.md#rilasci-protetti), poi un tag
+  `v*` nuovo. Atteso: `images` e `android` si fermano dopo i test in attesa dell'approvazione; approvati, immagini e
+  APK pubblicati. Spostare o cancellare il tag (`git push --force origin <tag>`, `git push origin :<tag>`) viene
+  rifiutato; **Run workflow** su `main` ferma i job di pubblicazione; i segreti `ANDROID_*` non sono più tra quelli
+  del repository.
 
 ---
 

@@ -1,56 +1,43 @@
 #!/usr/bin/env bash
-# Ripristina un backup creato dal servizio "backup": SOSTITUISCE i dati attuali.
-# Uso: infra/scripts/restore.sh <db-AAAAMMGG-HHMMSS.dump> [attachments-AAAAMMGG-HHMMSS.tar.gz]
-# Authelia e lldap (utenti, gruppi, passkey, segreti) hanno il loro backup, quello di homelab-edge: si ripristinano
-# con il suo kit/restore.sh (docs/backup.md).
+# Ripristina gli allegati da un backup del servizio "backup": SOSTITUISCE i file attuali.
+# Uso: infra/scripts/restore.sh <attachments-AAAAMMGG-HHMMSS.tar.gz>
+# Il database si ripristina con homelab-edge, che ne fa il backup (docs/backup.md):
+#   python3 database/database.py restore travelplanner <dump>
+# Authelia e lldap (utenti, gruppi, passkey, segreti) con il kit/restore.sh di homelab-edge.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 ENV_FILE="${ENV_FILE:-$ROOT/infra/.env.production}"
 COMPOSE=(docker compose -f "$ROOT/infra/docker-compose.yml" --env-file "$ENV_FILE")
 
-dump="${1:?Indica il file .dump da ripristinare}"
-[[ -f "$dump" ]] || { echo "File non trovato: $dump" >&2; exit 1; }
-archive="${2:-}"
-if [[ -n "$archive" && ! -f "$archive" ]]; then echo "File non trovato: $archive" >&2; exit 1; fi
-case "$(basename "${archive:-x}")" in
+archive="${1:?Indica il file attachments-....tar.gz da ripristinare}"
+[[ -f "$archive" ]] || { echo "File non trovato: $archive" >&2; exit 1; }
+case "$(basename "$archive")" in
   authelia-*|edge-*) echo "$archive è un backup dell'accesso: usa kit/restore.sh di homelab-edge (docs/backup.md)." >&2; exit 1 ;;
+  *.dump) echo "$archive è un dump del database: si ripristina con homelab-edge, python3 database/database.py restore (docs/backup.md)." >&2; exit 1 ;;
 esac
 
 # shellcheck source=lib/env.sh
 source "$ROOT/infra/scripts/lib/env.sh"
 load_env "$ENV_FILE"
 
-read -r -p "I dati attuali di ${DOMAIN} verranno sostituiti. Scrivi RIPRISTINA per continuare: " answer
+read -r -p "Gli allegati attuali di ${DOMAIN} verranno sostituiti. Scrivi RIPRISTINA per continuare: " answer
 [[ "$answer" == "RIPRISTINA" ]] || { echo "Annullato."; exit 1; }
 
 echo "Fermo l'API..."
 "${COMPOSE[@]}" stop api
 
-echo "Ripristino il database..."
-# Con l'account dedicato di Travel Planner (non superutente) dal container del backup, sulla rete del database
-# condiviso di homelab-edge. Tutto tranne l'estensione PostGIS e la sua tabella dei sistemi di riferimento: sono del
-# superutente e sono già nel database.
-"${COMPOSE[@]}" run --rm --no-deps -T --entrypoint bash backup -c '
-  set -euo pipefail
-  cat > /tmp/restore.dump
-  skip=" EXTENSION - | COMMENT - EXTENSION | TABLE DATA public spatial_ref_sys "
-  pg_restore --list /tmp/restore.dump | grep -vE "$skip" > /tmp/restore.list
-  pg_restore --clean --if-exists --no-owner -L /tmp/restore.list -d "$PGDATABASE" /tmp/restore.dump' < "$dump"
-
-if [[ -n "$archive" ]]; then
-  echo "Ripristino gli allegati..."
-  # L'archivio (cartella "attachments") arriva da stdin e si estrae a parte; solo se l'estrazione riesce
-  # il contenuto del volume viene sostituito.
-  "${COMPOSE[@]}" run --rm --no-deps -T --user root --entrypoint sh api -c '
-    set -e
-    mkdir -p /tmp/restore
-    tar -xzf - -C /tmp/restore
-    test -d /tmp/restore/attachments
-    find /data/attachments -mindepth 1 -delete
-    cp -a /tmp/restore/attachments/. /data/attachments/
-    chown -R "$APP_UID" /data/attachments' < "$archive"
-fi
+echo "Ripristino gli allegati..."
+# L'archivio (cartella "attachments") arriva da stdin e si estrae a parte; solo se l'estrazione riesce il contenuto del
+# volume viene sostituito.
+"${COMPOSE[@]}" run --rm --no-deps -T --user root --entrypoint sh api -c '
+  set -e
+  mkdir -p /tmp/restore
+  tar -xzf - -C /tmp/restore
+  test -d /tmp/restore/attachments
+  find /data/attachments -mindepth 1 -delete
+  cp -a /tmp/restore/attachments/. /data/attachments/
+  chown -R "$APP_UID" /data/attachments' < "$archive"
 
 echo "Riavvio l'API..."
 "${COMPOSE[@]}" start api

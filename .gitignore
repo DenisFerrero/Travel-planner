@@ -24,6 +24,7 @@ backend/src/TravelPlanner.Api/data/
 # Produzione
 infra/.env.production
 infra/backups/
+infra/secrets/
 
 # Documentazione: screenshot copiati dai golden e sito generato
 docs/screens/

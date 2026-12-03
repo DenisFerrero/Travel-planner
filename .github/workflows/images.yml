@@ -5,6 +5,7 @@ name: images
 # Un push su main non pubblica nulla: i test li fanno backend.yml e app.yml.
 # In produzione Watchtower scarica la nuova immagine del tag scelto (IMAGE_TAG) e riavvia il servizio.
 # Avvio manuale: scegliere il tag (non un ramo) in "Use workflow from".
+# I job che pubblicano usano l'ambiente "release": partono solo da un tag v* e dopo l'approvazione (docs/ci-cd.md).
 on:
   push:
     tags: ["v*"]
@@ -24,6 +25,7 @@ jobs:
   publish:
     needs: [backend, app]
     runs-on: ubuntu-latest
+    environment: release
     permissions:
       contents: read
       packages: write
@@ -83,6 +85,7 @@ jobs:
   # Il compose di produzione la fissa con PHOTON_VERSION e Watchtower non la aggiorna.
   photon:
     runs-on: ubuntu-latest
+    environment: release
     permissions:
       contents: read
       packages: write

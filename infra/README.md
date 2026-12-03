@@ -72,7 +72,8 @@ Su una VPS con Docker: **Traefik** riceve l'HTTPS (certificati Let's Encrypt aut
 all'immagine `travel-planner-web` (Caddy interno con l'app web già compilata), che serve l'app e, sotto `/api`,
 `/hubs`, `/health` e `/r`, l'API (`travel-planner-api`), tutto sullo stesso dominio. Le due immagini
 le pubblica la pipeline `images` su `ghcr.io/denisferrero/` (amd64 e arm64) e **Watchtower** le aggiorna ogni
-notte alle 4:00. Gli allegati stanno in un volume Docker; un servizio fa i backup ogni notte alle 3:00. Valhalla e
+notte alle 4:00. Gli allegati stanno in un volume Docker; un servizio ne fa il backup ogni notte alle 3:00 (il
+database lo salva homelab-edge). Valhalla e
 OTP restano facoltativi. L'accesso passa da **Authelia** (OpenID Connect, `auth.<dominio>`) con utenti e gruppi in
 **lldap** (`utenti.<dominio>`). Traefik, Authelia, lldap, il PostgreSQL condiviso e Watchtower sono di
 **homelab-edge**, nel suo repository accanto a questo; Travel Planner si dichiara con `edge/service.toml`. Guida
@@ -85,9 +86,10 @@ completa: `docs/produzione.md` e `docs/accesso.md`.
 2. Configurare:
    ```bash
    cp infra/.env.production.example infra/.env.production
-   openssl rand -base64 48   # una volta per JWT_SIGNING_KEY e una per HASH_PEPPER
    ```
-   `AUTH_HOST` e `USERS_HOST` come in homelab-edge, `POSTGRES_PASSWORD` dal suo `database/data/secrets/db_travelplanner`.
+   `AUTH_HOST` e `USERS_HOST` come in homelab-edge. Nessun segreto nel `.env`: la password del database è il file
+   `database/data/secrets/db_travelplanner` di homelab-edge, chiave dei token e pepe li genera `deploy.sh` in
+   `infra/secrets/` (ignorata da git), tutti montati in sola lettura nell'API (`docs/produzione.md#segreti`).
    L'API non parte se mancano o se sono rimasti i segreti di sviluppo: il motivo è nei log.
 3. Pubblicare:
    ```bash
@@ -112,17 +114,19 @@ semver), oppure un tag fisso per non aggiornare. Per un aggiornamento immediato:
 
 ### Backup e ripristino
 
-Ogni notte alle `BACKUP_HOUR` il servizio `backup` salva in `BACKUP_DIR` il dump del database (`db-*.dump`),
-e l'archivio degli allegati (`attachments-*.tar.gz`); tiene `BACKUP_KEEP_DAYS` giorni. Authelia e lldap hanno il
-backup di homelab-edge, che copia anche `infra/backups` fuori dal server (restic, cifrata).
+Ogni notte alle `BACKUP_HOUR` il servizio `backup` salva in `BACKUP_DIR` l'archivio degli allegati
+(`attachments-*.tar.gz`) e tiene `BACKUP_KEEP_DAYS` giorni. Il database lo salva homelab-edge (con un controllo di
+integrità settimanale), Authelia e lldap il suo kit; homelab-edge copia anche `infra/backups` fuori dal server
+(restic, cifrata).
 
 ```bash
 docker compose -f infra/docker-compose.yml --env-file infra/.env.production run --rm backup now   # backup immediato
-infra/scripts/restore.sh infra/backups/db-20270410-030000.dump infra/backups/attachments-20270410-030000.tar.gz
+infra/scripts/restore.sh infra/backups/attachments-20270410-030000.tar.gz                        # allegati
+python3 database/database.py restore travelplanner <dump>     # database, nella cartella di homelab-edge
 ```
 
-Il ripristino chiede conferma, ferma l'API, sostituisce database e allegati e la riavvia. L'accesso si ripristina in
-homelab-edge con il suo `kit/restore.sh`.
+Il ripristino degli allegati chiede conferma, ferma l'API, li sostituisce e la riavvia. L'accesso si ripristina in
+homelab-edge con il suo `kit/restore.sh` (`docs/backup.md`).
 
 ### Percorsi reali per una o più regioni
 
