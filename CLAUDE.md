@@ -123,8 +123,8 @@ Scelte da rispettare:
 - Segreti **solo come file** montati in sola lettura (`/run/secrets/...`, letti con `XFile`), mai in `environment`
   dei compose né nel `.env`: il proxy dell'API di Docker di homelab-edge mostra le variabili d'ambiente dei
   container. Password del database = il file di homelab-edge (`database/data/secrets/db_travelplanner`); chiave dei
-  token, pepe e chiave di Immich in `infra/secrets` (ignorata da git). I valori dalle variabili funzionano ancora,
-  con un avviso nei log.
+  token, pepe, chiave di Immich e file di Firebase in `infra/secrets` (ignorata da git). Senza i file (sviluppo, test)
+  valgono gli user-secrets o appsettings.
 - Backup del **database da homelab-edge** (dump notturni e `pg_amcheck` settimanale, ripristino con
   `database.py restore`); Travel Planner salva solo gli allegati (`backup.sh`, senza rete) e mostra entrambi in
   Stato del sistema.
@@ -185,6 +185,8 @@ il getter globale `l10n`. Il server traduce i messaggi italiani in inglese e spa
   `waterFill`, `errorFill`; testo sul sentiero `onTrail`; colori di categorie o scelti dall'utente con
   `AppColors.adapt`. Le schermate principali hanno anche golden scuri (`goldens/dark_*`). Lo stile scuro della
   mappa vettoriale si rigenera con `python app/tool/dark_map_theme.py` se cambia quello chiaro.
+- Icona (launcher Android adattiva e monocromatica, avvio, icone e favicon del web, badge delle notifiche nel
+  browser, logo del sito) disegnata da `python app/tool/app_icon.py`: si cambia lì e si rilancia, mai a mano.
 - Git:
   - un ramo per milestone o correzione (`feature/m14-...`, `fix/...`), commit in italiano;
   - i commit terminano con `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`;

@@ -80,13 +80,12 @@ public class ProductionTests(ApiFactory factory) : IClassFixture<ApiFactory>
             values["Security:HashPepperFile"] = Secret("hash_pepper", "q3Lm9QaZ7xC2vB5nM8kJ1hG4fD6sA0wE3rT5yU7iO9p");
             values[SecretFiles.DatabasePasswordFile] = Secret("db_travelplanner", "0a1b2c3d");
 
-            var (secrets, warnings) = SecretFiles.Read(Config(values));
+            var secrets = SecretFiles.Read(Config(values));
 
             Assert.Equal("f9Jw2VqR0sXcN5mTzA1bLp7eYhU3dFgK9oWiQ4rS6tV", secrets["Jwt:SigningKey"]);
             Assert.Equal("q3Lm9QaZ7xC2vB5nM8kJ1hG4fD6sA0wE3rT5yU7iO9p", secrets["Security:HashPepper"]);
             Assert.Contains("Password=0a1b2c3d", secrets["ConnectionStrings:Default"]);
             Assert.Contains("Host=homelab-db", secrets["ConnectionStrings:Default"]);
-            Assert.Empty(warnings);
             // I valori dei file vincono su quelli della configurazione (Security:HashPepper è anche in Valid()).
             var merged = new ConfigurationBuilder().AddInMemoryCollection(values).AddInMemoryCollection(secrets).Build();
             Assert.Empty(ProductionChecks.Problems(merged));
@@ -99,14 +98,10 @@ public class ProductionTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public void SecretsFromTheEnvironment_StillWork_WithAWarning()
+    public void WithoutSecretFiles_TheConfigurationIsUsedAsItIs()
     {
-        var (secrets, warnings) = SecretFiles.Read(Config(Valid()));
-
-        Assert.Empty(secrets);
-        Assert.Equal(3, warnings.Count);
-        Assert.Contains(warnings, w => w.StartsWith("Jwt:SigningKey arriva dalla configurazione"));
-        Assert.Contains(warnings, w => w.StartsWith("La password del database è nella stringa di connessione"));
+        // Sviluppo e test: i segreti arrivano dagli user-secrets o da appsettings.
+        Assert.Empty(SecretFiles.Read(Config(Valid())));
     }
 
     [Fact]

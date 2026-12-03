@@ -4025,7 +4025,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'accounts': 'Cuentas',
       'blocked': 'Bloqueadas',
       'recentLogins': 'Entraron en los últimos 30 días',
-      'notLinked': 'Nunca entraron con Authelia',
       'sessions': 'Sesiones abiertas',
       'rainAlerts': 'Avisos de lluvia',
       'lastRates': 'Tipos más recientes',

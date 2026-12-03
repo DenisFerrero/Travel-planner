@@ -323,32 +323,14 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task OlderPhotos_AreAdopted_AndPhotosAddedFromImmich_BelongToTheirOwner()
+    public async Task PhotosAddedFromImmich_BelongToTheirOwner()
     {
         var (owner, friend, friendEmail, trip) = await TripAsync();
         var photos = await Read<TripPhotosDto>(await owner.PostAsync($"/api/trips/{trip.Id}/photos", Upload(Name())));
-        var albumId = AlbumIdOf(photos);
-        var oldId = photos.Photos.Single().Id;
-        // Album di prima della M37: nome libero, nessuna foto ricordata.
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
-            await db.Trips.Where(t => t.Id == trip.Id).ExecuteUpdateAsync(s => s.SetProperty(t => t.PhotoAlbumName, (string?)null));
-            await db.TripPhotos.Where(p => p.TripId == trip.Id).ExecuteDeleteAsync();
-        }
-        var old = factory.Photos.Assets[oldId];
-        old.Tags.Clear();
-        factory.Photos.AddToAlbum(albumId, new LibraryPhoto("dall-app", false, new DateTime(2027, 3, 5, 12, 0, 0), null, null, 100, 100, "IMG.jpg", "u-" + friendEmail));
+        // Un partecipante aggiunge una foto all'album direttamente in Immich (utente collegato per email).
+        factory.Photos.AddToAlbum(AlbumIdOf(photos), new LibraryPhoto("dall-app", false, new DateTime(2027, 3, 5, 12, 0, 0), null, null, 100, 100, "IMG.jpg", "u-" + friendEmail));
 
-        // Primo giro: album rinominato e foto adottata, solo riletta (Immich sposta il file); poi descrizione e tag.
-        await SyncAsync(trip.Id);
-        Assert.Equal((1, 0), (old.Refreshes, old.Tags.Count));
-        await SyncAsync(trip.Id);
-
-        Assert.Contains(old.Tags, t => t.StartsWith("Travel Planner/", StringComparison.Ordinal));
-        Assert.DoesNotContain(old.Tags, t => t.StartsWith("Caricato da/", StringComparison.Ordinal));
         var listed = await Read<TripPhotosDto>(await friend.GetAsync($"/api/trips/{trip.Id}/photos"));
-        Assert.Null(listed.Photos.Single(p => p.Id == oldId).UploadedByUserId);
         Assert.Equal(trip.Members.Single(m => m.Email == friendEmail).UserId, listed.Photos.Single(p => p.Id == "dall-app").UploadedByUserId);
     }
 

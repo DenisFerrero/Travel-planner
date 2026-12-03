@@ -56,7 +56,6 @@ SystemStatus sampleSystemStatus({DateTime? checkedAt}) {
         count('accounts', 6),
         count('blocked', 1),
         count('recentLogins', 5),
-        count('notLinked', 0),
         count('sessions', 9),
       ]),
       StatusItem(key: 'accessBackup', group: 'access', level: StatusLevel.ok, state: 'working', facts: [

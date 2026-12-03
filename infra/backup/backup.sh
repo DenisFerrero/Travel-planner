@@ -28,9 +28,7 @@ backup() {
   # tar esce con 1 se un file cambia mentre lo legge (es. una foto caricata in quel momento): il backup vale lo stesso.
   tar -czf "/backups/attachments-$stamp.tar.gz.part" -C /data attachments || [[ $? -eq 1 ]] || return 1
   mv "/backups/attachments-$stamp.tar.gz.part" "/backups/attachments-$stamp.tar.gz" || return 1
-  # Anche i dump db-* delle versioni fino alla M47 (prima che il database passasse a homelab-edge) e gli archivi
-  # authelia-* di quelle fino alla M42: spariscono da soli dopo BACKUP_KEEP_DAYS giorni.
-  find /backups -maxdepth 1 \( -name 'db-*.dump' -o -name 'attachments-*.tar.gz' -o -name 'authelia-*.tar.gz' \) -mtime +"$BACKUP_KEEP_DAYS" -delete
+  find /backups -maxdepth 1 -name 'attachments-*.tar.gz' -mtime +"$BACKUP_KEEP_DAYS" -delete
   rm -f /backups/*.part
   log "Backup completato: attachments-$stamp.tar.gz"
 }

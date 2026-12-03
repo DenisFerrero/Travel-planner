@@ -39,9 +39,6 @@ La cartella è montata in sola lettura nell'API: la voce **Backup del database**
 (gruppo Server) è gialla se l'ultimo backup ha più di 26 ore o il controllo di integrità più di 8 giorni, rossa se il
 backup ha più di 52 ore o se backup o controllo non sono riusciti (con il messaggio).
 
-Fino alla M47 il dump lo faceva Travel Planner (`infra/backups/db-*.dump`): quei file restano finché non scadono
-(`BACKUP_KEEP_DAYS`) e si ripristinano allo stesso modo.
-
 ### Ripristinare il database
 
 Nella cartella di homelab-edge:
@@ -73,8 +70,7 @@ Nell'archivio ogni viaggio ha una cartella `<numero> - <nome del viaggio>` (lo s
 [foto](foto.md)), con `Receipt/` per gli scontrini (i file collegati a una spesa) e `Documents/` per tutti gli altri;
 ogni file tiene il suo nome con un pezzo del suo id, per esempio
 `12 - Roma in primavera/Receipt/scontrino bar (0193ab12).jpg`. Quando il viaggio cambia nome, o un file passa da
-documento a scontrino, l'API sposta i file entro pochi secondi (e ricontrolla tutto ogni 30 minuti); i file salvati
-prima di questa versione in `trips/<id del viaggio>/` si spostano al primo avvio. Il database dice dove sta ogni
+documento a scontrino, l'API sposta i file entro pochi secondi (e ricontrolla tutto ogni 30 minuti). Il database dice dove sta ogni
 file, quindi un backup preso durante uno spostamento si ripristina comunque: al primo avvio l'API rimette a posto
 quello che non è nella cartella giusta. Backup e ripristino copiano la cartella degli allegati intera, quindi non
 dipendono da questa struttura.
