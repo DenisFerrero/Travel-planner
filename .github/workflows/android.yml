@@ -5,7 +5,9 @@ name: android
 # dell'APK con la chiave di rilascio, release creata se non c'è (o APK aggiunto a quella già creata dalla pagina
 # Releases). Avvio manuale per ricostruire l'APK di un tag già pubblicato.
 #
-# Impostazioni del repository (Settings → Secrets and variables → Actions):
+# Il job apk usa l'ambiente "release" (docs/ci-cd.md): parte solo da un tag v*, dopo l'approvazione, e solo lì ci
+# sono i segreti della chiave. Avvio manuale: scegliere il tag anche in "Use workflow from".
+# Impostazioni dell'ambiente release (Settings → Environments → release):
 #   segreti    ANDROID_KEYSTORE_BASE64    chiave di rilascio (.jks) in base64, sempre la stessa: Android e Obtainium
 #                                         aggiornano l'app solo se il certificato non cambia
 #              ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
@@ -30,6 +32,7 @@ jobs:
   apk:
     needs: test
     runs-on: ubuntu-latest
+    environment: release
     permissions:
       contents: write
     env:

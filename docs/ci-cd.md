@@ -6,8 +6,8 @@ Workflow GitHub Actions in `.github/workflows/`:
 |---|---|---|
 | `backend` | push e pull request che toccano `backend/` | build e test .NET (Postgres in Testcontainers), compila l'immagine Docker |
 | `app` | push e pull request che toccano `app/` | `flutter analyze` e test (esclusi i golden) |
-| `images` | tag `v*`, avvio manuale su un tag | lancia `backend` e `app`; se passano, pubblica le immagini |
-| `android` | tag `v*`, avvio manuale con un tag | lancia `app`; se passa, APK firmato allegato alla release del tag, per [Obtainium](obtainium.md) |
+| `images` | tag `v*`, avvio manuale su un tag | lancia `backend` e `app`; se passano e il rilascio è approvato, pubblica le immagini |
+| `android` | tag `v*`, avvio manuale con un tag | lancia `app`; se passa e il rilascio è approvato, APK firmato allegato alla release del tag, per [Obtainium](obtainium.md) |
 | `docs` | push su `main` che tocca il sito o i golden | pubblica questo sito su GitHub Pages |
 
 ## Immagini
@@ -39,8 +39,45 @@ git tag v1.2.0
 git push origin v1.2.0
 ```
 
-Le installazioni con `IMAGE_TAG=latest`, `1` o `1.2` la ricevono la notte stessa; i telefoni con Obtainium ricevono
-il nuovo APK appena la pipeline `android` lo allega alla release ([App Android con Obtainium](obtainium.md)).
+Dopo i test le due pipeline si fermano in attesa: **Actions** → la pipeline → **Review deployments** → `release` →
+**Approve and deploy** (una volta per pipeline). Le installazioni con `IMAGE_TAG=latest`, `1` o `1.2` ricevono la
+versione la notte stessa; i telefoni con Obtainium ricevono il nuovo APK appena la pipeline `android` lo allega alla
+release ([App Android con Obtainium](obtainium.md)).
+
+## Rilasci protetti
+
+Un tag `v*` arriva in produzione da solo (Watchtower) e sui telefoni (Obtainium): chi può crearlo o spostarlo, o
+leggere la chiave di firma, controlla tutte le installazioni. Per questo i job che pubblicano (`publish` e `photon` di
+`images`, `apk` di `android`) usano l'**ambiente** `release`: partono solo da un tag `v*`, dopo l'approvazione, e solo
+loro vedono i segreti della chiave di firma. Le impostazioni si fanno una volta su GitHub:
+
+1. **Account**: *Settings* (del profilo) → *Password and authentication*: una **passkey** (o almeno l'autenticazione
+   a due fattori con un'app TOTP) e i codici di recupero conservati fuori dal computer. Chi entra nell'account può
+   cambiare tutto quello che segue.
+2. **Ruleset sui tag**: nel repository *Settings → Rules → Rulesets → New ruleset → New tag ruleset*:
+    - nome `rilasci`, *Enforcement status* **Active**;
+    - *Target tags* → *Add target* → *Include by pattern* `v*`;
+    - *Bypass list*: vuota (con solo il proprietario del repository, nessun altro può creare tag `v*`; chi ha
+      altri collaboratori con permesso di scrittura aggiunge **Restrict creations** e mette sé stesso nella
+      *Bypass list* come *Repository admin*);
+    - regole **Restrict updates** (un tag non si sposta su un altro commit) e **Restrict deletions** (non si
+      cancella), più **Block force pushes**.
+
+    Una versione sbagliata non si corregge spostando il tag: se ne pubblica una nuova (`v1.2.1`).
+3. **Ambiente `release`**: *Settings → Environments → New environment* `release`:
+    - **Required reviewers**: sé stessi (con *Prevent self-review* spento, altrimenti nessuno può approvare il
+      proprio rilascio);
+    - **Deployment branches and tags** → *Selected branches and tags* → *Add deployment branch or tag rule* → *Tag*,
+      pattern `v*`: da un ramo (anche `main`) i job non partono;
+    - **Allow administrators to bypass configured protection rules**: spento.
+4. **Segreti solo nell'ambiente**: in *Environment secrets* di `release` i quattro `ANDROID_KEY*` e
+   `ANDROID_KEYSTORE_*` ([App Android con Obtainium](obtainium.md#3-segreti-e-variabile)); poi cancellarli da
+   *Settings → Secrets and variables → Actions → Repository secrets*, dove li vedrebbe qualunque workflow. La
+   variabile `API_BASE_URL` non è un segreto e può restare nel repository.
+5. Facoltativo: un ruleset sul ramo `main` (*New branch ruleset*, *Restrict deletions* e *Block force pushes*).
+
+Avvio manuale (**Run workflow**): scegliere il tag anche in *Use workflow from*, non `main`, altrimenti l'ambiente
+rifiuta il job.
 
 ## Impostazioni del repository (una volta)
 
@@ -48,5 +85,6 @@ il nuovo APK appena la pipeline `android` lo allega alla release ([App Android c
 - **Pacchetti**: al primo push le immagini sono private. Per installare senza credenziali: pagina del
   pacchetto → Package settings → Change visibility → *Public* (per entrambe). In alternativa, sulla VPS
   `docker login ghcr.io` (vedi [Produzione](produzione.md#aggiornamenti-automatici)).
-- Le immagini usano solo `GITHUB_TOKEN`. L'APK Android vuole i segreti della chiave di rilascio e la variabile
-  `API_BASE_URL`: vedi [App Android con Obtainium](obtainium.md#preparare-il-repository-una-volta).
+- Le immagini usano solo `GITHUB_TOKEN`. L'APK Android vuole i segreti della chiave di rilascio (nell'ambiente
+  `release`) e la variabile `API_BASE_URL`: vedi [App Android con Obtainium](obtainium.md#preparare-il-repository-una-volta).
+- **Rilasci protetti**: account, ruleset sui tag e ambiente `release` ([sopra](#rilasci-protetti)).

@@ -204,7 +204,8 @@ accesso con Authelia è più vecchio di `Auth:CalendarFeedMaxIdle` (90 giorni). 
 cambiato) e `REFRESH-INTERVAL` di un'ora.
 
 **Stato del sistema.** `SystemStatusService` (`GET /api/admin/status`, solo amministratori) controlla in
-parallelo, ognuno con un tempo massimo, database e migrazioni, disco, ultimo backup (`last-backup.json`),
+parallelo, ognuno con un tempo massimo, database e migrazioni, disco, ultimi backup (`last-backup.json` degli
+allegati, del database e dell'accesso di homelab-edge, `last-check.json` per l'integrità del database),
 Authelia, lldap, i servizi esterni e i lavori periodici registrati da `BackgroundJobMonitor` (in memoria); il
 risultato si riusa per 30 secondi. Gli indirizzi mostrati non contengono mai credenziali.
 

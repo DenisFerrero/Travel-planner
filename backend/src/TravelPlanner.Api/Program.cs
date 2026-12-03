@@ -20,6 +20,10 @@ using TravelPlanner.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Segreti dai file montati (Jwt:SigningKeyFile, Database:PasswordFile...): prima dei controlli di produzione.
+var (secretValues, secretWarnings) = SecretFiles.Read(builder.Configuration);
+builder.Configuration.AddInMemoryCollection(secretValues);
+
 if (builder.Environment.IsProduction())
 {
     ProductionChecks.Ensure(builder.Configuration);
@@ -126,6 +130,11 @@ builder.Services.AddHealthChecks()
     .AddCheck<RoutingHealthCheck>("routing");
 
 var app = builder.Build();
+if (app.Environment.IsProduction())
+{
+    foreach (var warning in secretWarnings)
+        app.Logger.LogWarning("{Warning}", warning);
+}
 // Subito, non al primo uso: il suo orario di avvio dice se un lavoro periodico è in ritardo o non è ancora partito.
 app.Services.GetRequiredService<BackgroundJobMonitor>();
 

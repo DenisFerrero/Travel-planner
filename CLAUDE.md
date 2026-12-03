@@ -59,6 +59,11 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 - M47 "Notifiche subito durante il viaggio" (unita in `main` il 2026-12-02): scelta in Account,
   servizio in primo piano (`flutter_foreground_task`, tipo `specialUse`) collegato all'hub dal giorno prima della
   partenza all'ultimo giorno, sessione propria `android-live`. Collaudi §49.
+- M48 "Segreti e backup" (ramo `feature/m48-segreti-e-backup`, non ancora unita): segreti dell'API come file
+  (`SecretFiles`, chiavi `XFile` e `Database:PasswordFile`; `deploy.sh` li crea o li sposta dal `.env` in
+  `infra/secrets`), backup del database da homelab-edge (voce `databaseBackup` con `last-backup.json` e
+  `last-check.json` di `database/backups/travelplanner`), `backup.sh` solo allegati, ambiente `release` per i job
+  che pubblicano. Collaudi §50.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
@@ -112,6 +117,16 @@ Scelte da rispettare:
 - Configurazione della mappa servita dall'API (`GET /api/map`): l'app non si ricompila per cambiarla.
 - Scontrini **solo come foto** (fotocamera, `image_picker`): niente lettura del testo né Google Play services;
   importo e descrizione si scrivono a mano.
+- Segreti **solo come file** montati in sola lettura (`/run/secrets/...`, letti con `XFile`), mai in `environment`
+  dei compose né nel `.env`: il proxy dell'API di Docker di homelab-edge mostra le variabili d'ambiente dei
+  container. Password del database = il file di homelab-edge (`database/data/secrets/db_travelplanner`); chiave dei
+  token, pepe e chiave di Immich in `infra/secrets` (ignorata da git). I valori dalle variabili funzionano ancora,
+  con un avviso nei log.
+- Backup del **database da homelab-edge** (dump notturni e `pg_amcheck` settimanale, ripristino con
+  `database.py restore`); Travel Planner salva solo gli allegati (`backup.sh`, senza rete) e mostra entrambi in
+  Stato del sistema.
+- Rilasci: i job che pubblicano (immagini, APK) usano l'ambiente GitHub `release` (approvazione, solo tag `v*`,
+  segreti della firma solo lì); tag `v*` protetti da un ruleset (`docs/ci-cd.md#rilasci-protetti`).
 - Spese **solo in Travel Planner** (niente collegamenti a Tricount o altri gestori); "Esporta i miei dati" **senza
   foto** (restano negli album di Immich).
 - Notifiche Android **locali + controllo periodico** (WorkManager, 15 min), **niente FCM** né servizi push esterni

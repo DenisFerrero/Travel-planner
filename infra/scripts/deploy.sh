@@ -62,6 +62,48 @@ elif [[ ! -f "$secret" ]]; then
   exit 1
 fi
 
+# Password dell'account dedicato: il file generato da homelab-edge (database.py setup), montato così com'è.
+db_secret="${POSTGRES_PASSWORD_FILE:-$edge_dir/database/data/secrets/db_${POSTGRES_DB:-travelplanner}}"
+[[ "$db_secret" == /* ]] || db_secret="$ROOT/infra/$db_secret"
+db_secret_dir="$(dirname "$db_secret")"
+if [[ -d "$db_secret_dir" && ! -x "$db_secret_dir" ]]; then
+  :
+elif [[ ! -f "$db_secret" ]]; then
+  echo "Manca la password del database $db_secret: lancia python3 database/database.py setup in homelab-edge." >&2
+  exit 1
+fi
+
+# Segreti dell'API come file (mai nelle variabili d'ambiente dei container, che si leggono dall'API di Docker): la
+# cartella è chiusa agli altri utenti, i file li apre Docker e l'API (non root) li legge. Si generano una volta; un
+# valore ancora nel .env (installazioni fino alla M47) viene spostato qui, perché cambiarlo chiuderebbe tutte le
+# sessioni (JWT) e invaliderebbe i link del calendario (pepe).
+secrets_dir="${SECRETS_DIR:-./secrets}"
+[[ "$secrets_dir" == /* ]] || secrets_dir="$ROOT/infra/$secrets_dir"
+mkdir -p "$secrets_dir"
+chmod 700 "$secrets_dir"
+moved=()
+write_secret() {
+  local name="$1" legacy="$2" generate="$3" path="$secrets_dir/$1"
+  if [[ ! -f "$path" ]]; then
+    if [[ -n "$legacy" ]]; then
+      printf '%s' "$legacy" > "$path"
+      moved+=("$name")
+    elif [[ "$generate" == true ]]; then
+      openssl rand -base64 48 | tr -d '\n' > "$path"
+    else
+      : > "$path"
+    fi
+  fi
+  chmod 644 "$path"
+}
+write_secret jwt_signing_key "${JWT_SIGNING_KEY:-}" true
+write_secret hash_pepper "${HASH_PEPPER:-}" true
+write_secret photos_api_key "${PHOTOS_API_KEY:-}" false
+if (( ${#moved[@]} > 0 )); then
+  echo "Segreti spostati dal .env in $secrets_dir: ${moved[*]}. Toglili dal .env (JWT_SIGNING_KEY, HASH_PEPPER," >&2
+  echo "PHOTOS_API_KEY, POSTGRES_PASSWORD): da ora valgono i file." >&2
+fi
+
 case "${BACKUP_DIR:-./backups}" in
   /*) mkdir -p "$BACKUP_DIR" ;;
   *) mkdir -p "$ROOT/infra/${BACKUP_DIR:-./backups}" ;;

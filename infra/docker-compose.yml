@@ -1,9 +1,11 @@
-# Produzione: app web e API dietro homelab-edge, backup notturni. homelab-edge (repository accanto a questo, es.
-# /srv/homelab-edge) fornisce Traefik (HTTPS con Let's Encrypt, rete "edge"), l'accesso con Authelia (OpenID Connect)
-# e utenti in lldap, il PostgreSQL condiviso (rete "homelab-db") e gli aggiornamenti automatici (Watchtower). Travel
-# Planner si dichiara lì con infra/edge/service.toml (docs/produzione.md, docs/accesso.md).
-# API e backup usano l'account dedicato POSTGRES_USER, proprietario del solo database di Travel Planner: mai il
-# superutente.
+# Produzione: app web e API dietro homelab-edge, backup notturno degli allegati. homelab-edge (repository accanto a
+# questo, es. /srv/homelab-edge) fornisce Traefik (HTTPS con Let's Encrypt, rete "edge"), l'accesso con Authelia
+# (OpenID Connect) e utenti in lldap, il PostgreSQL condiviso (rete "homelab-db") con il suo backup notturno e il
+# controllo di integrità, e gli aggiornamenti automatici (Watchtower). Travel Planner si dichiara lì con
+# infra/edge/service.toml (docs/produzione.md, docs/accesso.md).
+# L'API usa l'account dedicato POSTGRES_USER, proprietario del solo database di Travel Planner: mai il superutente.
+# Segreti solo come file montati in sola lettura, mai in "environment": le variabili d'ambiente dei container le
+# legge chiunque possa chiedere la loro configurazione all'API di Docker (docs/produzione.md#segreti).
 # Valhalla e OpenTripPlanner sono facoltativi (profilo "routing"): senza, l'API usa tempi stimati.
 # Photon, la ricerca dei luoghi self-hosted, pure (profilo "geocoding"): senza, si usa l'istanza pubblica.
 #
@@ -61,9 +63,12 @@ services:
       # PostgreSQL condiviso di homelab-edge.
       db:
     environment:
-      ConnectionStrings__Default: Host=${POSTGRES_HOST:-homelab-db};Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
-      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Imposta JWT_SIGNING_KEY}
-      Security__HashPepper: ${HASH_PEPPER:?Imposta HASH_PEPPER}
+      # Senza password: l'API la legge dal file dell'account dedicato generato da homelab-edge (Database__PasswordFile).
+      ConnectionStrings__Default: Host=${POSTGRES_HOST:-homelab-db};Database=${POSTGRES_DB:-travelplanner};Username=${POSTGRES_USER:-travelplanner}
+      Database__PasswordFile: /run/secrets/db_password
+      # Segreti dell'API, generati da deploy.sh in SECRETS_DIR (infra/secrets).
+      Jwt__SigningKeyFile: /run/secrets/jwt_signing_key
+      Security__HashPepperFile: /run/secrets/hash_pepper
       # Accesso con Authelia: chi entra lo decidono i gruppi in lldap (docs/accesso.md).
       Oidc__Authority: https://${AUTH_HOST:-auth.${BASE_DOMAIN:-${DOMAIN}}}
       Oidc__RedirectUri: https://${DOMAIN}/api/auth/oidc/callback
@@ -97,14 +102,15 @@ services:
       Photos__Enabled: ${PHOTOS_ENABLED:-false}
       Photos__BaseUrl: ${PHOTOS_URL:-}
       Photos__PublicUrl: ${PHOTOS_PUBLIC_URL:-}
-      Photos__ApiKey: ${PHOTOS_API_KEY:-}
+      Photos__ApiKeyFile: /run/secrets/photos_api_key
       # Zone coperte, mostrate dall'app (GET /api/regions): i file di infra/regions indicati in REGIONS.
       Regions__Directory: /regions
       Regions__Active: ${REGIONS:-}
       # Pagina Stato del sistema (solo amministratori): lldap raggiunto sulla rete edge, backup in sola lettura
-      # (quello di Travel Planner e quello dell'accesso di homelab-edge).
+      # (allegati di Travel Planner, database e accesso di homelab-edge).
       Status__LldapUrl: http://lldap:17170
       Status__BackupDirectory: /backups
+      Status__DatabaseBackupDirectory: /database-backups
       Status__AccessBackupDirectory: /access-backups
     volumes:
       - attachments:/data/attachments
@@ -114,19 +120,23 @@ services:
       # kit/setup.sh di homelab-edge. HOMELAB_EDGE_DIR è relativo a questa cartella (infra).
       - ${ACCESS_BACKUP_DIR:-${HOMELAB_EDGE_DIR:-../../homelab-edge}/kit/backups}:/access-backups:ro
       - ${OIDC_CLIENT_SECRET_FILE:-${HOMELAB_EDGE_DIR:-../../homelab-edge}/kit/data/prod/secrets/oidc_client_travel_planner}:/run/secrets/oidc_client_travel_planner:ro
+      # Backup del database fatti da homelab-edge (database/backups/<database>): solo i file di stato per la pagina.
+      - ${DATABASE_BACKUP_DIR:-${HOMELAB_EDGE_DIR:-../../homelab-edge}/database/backups/${POSTGRES_DB:-travelplanner}}:/database-backups:ro
+      # Segreti come singoli file (la cartella resta chiusa agli altri utenti del server, il file lo apre Docker).
+      # Password dell'account dedicato: quella generata da homelab-edge (database/data/secrets/db_<database>).
+      - ${POSTGRES_PASSWORD_FILE:-${HOMELAB_EDGE_DIR:-../../homelab-edge}/database/data/secrets/db_${POSTGRES_DB:-travelplanner}}:/run/secrets/db_password:ro
+      - ${SECRETS_DIR:-./secrets}/jwt_signing_key:/run/secrets/jwt_signing_key:ro
+      - ${SECRETS_DIR:-./secrets}/hash_pepper:/run/secrets/hash_pepper:ro
+      - ${SECRETS_DIR:-./secrets}/photos_api_key:/run/secrets/photos_api_key:ro
 
-  # Ogni notte: dump del database e archivio degli allegati in BACKUP_DIR, tenuti BACKUP_KEEP_DAYS giorni.
-  # Authelia e lldap hanno il loro backup, quello di homelab-edge.
+  # Ogni notte: archivio degli allegati in BACKUP_DIR, tenuto BACKUP_KEEP_DAYS giorni. Il database lo salva homelab-edge
+  # (database/backups), Authelia e lldap il kit di homelab-edge.
   # Backup immediato: docker compose ... run --rm backup now
   backup:
-    image: postgis/postgis:17-3.5
+    image: debian:bookworm-slim
     restart: unless-stopped
     entrypoint: ["bash", "/backup/backup.sh"]
     environment:
-      PGHOST: ${POSTGRES_HOST:-homelab-db}
-      PGDATABASE: ${POSTGRES_DB}
-      PGUSER: ${POSTGRES_USER}
-      PGPASSWORD: ${POSTGRES_PASSWORD}
       BACKUP_HOUR: ${BACKUP_HOUR:-3}
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
       TZ: ${TZ:-Europe/Rome}
@@ -134,8 +144,8 @@ services:
       - ./backup:/backup:ro
       - ${BACKUP_DIR:-./backups}:/backups
       - attachments:/data/attachments:ro
-    networks:
-      - db
+    # Legge solo file locali: nessuna rete.
+    network_mode: none
     # Non sano se l'ultimo backup non è riuscito o ha più di 26 ore (docker ps; il monitoraggio di homelab-edge
     # scrive ai membri di travel-planner-admin). Il primo giorno resta "starting" fino al primo backup notturno.
     healthcheck:

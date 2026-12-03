@@ -10,8 +10,18 @@ public class StatusOptions
     /// </summary>
     public string? LldapUrl { get; set; }
 
-    /// <summary>Cartella dei backup notturni montata in sola lettura (es. /backups). Vuota = backup non controllati.</summary>
+    /// <summary>
+    /// Cartella dei backup notturni degli allegati montata in sola lettura (es. /backups). Vuota = backup non
+    /// controllati.
+    /// </summary>
     public string? BackupDirectory { get; set; }
+
+    /// <summary>
+    /// Cartella dei backup del database fatti da homelab-edge (database/backups/&lt;database&gt;), in sola lettura (es.
+    /// /database-backups): last-backup.json e last-check.json (controllo di integrità settimanale). Vuota = non
+    /// controllati.
+    /// </summary>
+    public string? DatabaseBackupDirectory { get; set; }
 
     /// <summary>
     /// Cartella dei backup dell'accesso (Authelia e lldap) fatti dal kit di homelab-edge, in sola lettura (es.
@@ -21,6 +31,9 @@ public class StatusOptions
 
     /// <summary>Oltre questa età l'ultimo backup è in ritardo (giallo); oltre il doppio è un errore (rosso).</summary>
     public TimeSpan BackupMaxAge { get; set; } = TimeSpan.FromHours(26);
+
+    /// <summary>Oltre questa età l'ultimo controllo di integrità del database (settimanale) è in ritardo (giallo).</summary>
+    public TimeSpan IntegrityCheckMaxAge { get; set; } = TimeSpan.FromDays(8);
 
     /// <summary>Attesa massima di ogni controllo: i controlli partono tutti insieme.</summary>
     public TimeSpan ProbeTimeout { get; set; } = TimeSpan.FromSeconds(5);
@@ -106,6 +119,8 @@ public static class StatusStates
     public const string BackupOld = "backupOld";
     public const string BackupMissing = "backupMissing";
     public const string BackupFailed = "backupFailed";
+    public const string IntegrityFailed = "integrityFailed";
+    public const string IntegrityOld = "integrityOld";
     public const string NotRunYet = "notRunYet";
     public const string JobLate = "jobLate";
     public const string JobFailed = "jobFailed";
