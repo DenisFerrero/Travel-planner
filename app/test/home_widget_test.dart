@@ -158,7 +158,6 @@ void main() {
     test('lo stato del telefono ricorda se c’è un widget', () {
       const state = DeviceNotificationsState(widgetActive: true);
       expect(state.needsBackground, isTrue);
-      expect(state.anyEnabled, isFalse);
       expect(DeviceNotificationsState.fromJson(state.toJson()).widgetActive, isTrue);
       expect(const DeviceNotificationsState().needsBackground, isFalse);
     });

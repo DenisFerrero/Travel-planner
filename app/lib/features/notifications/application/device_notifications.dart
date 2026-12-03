@@ -10,16 +10,12 @@ import '../../../core/device_platform.dart';
 import '../../../core/l10n.dart';
 import '../../../core/router.dart';
 import '../../auth/application/auth_controller.dart';
-import '../../trips/application/trip_today.dart';
 import '../../trips/data/trip_realtime.dart';
 import '../../trips/data/trips_repository.dart';
-import '../data/notifications_repository.dart';
 import '../device/background_check.dart';
 import '../device/device_notifier.dart';
 import '../device/device_state.dart';
-import '../device/live_service.dart';
 import '../device/local_notifications.dart';
-import 'unread_notifications.dart';
 
 /// Notifiche di Android disponibili: solo nell'app per Android (non nel browser né nei test sul computer).
 final deviceNotificationsSupportedProvider = Provider<bool>((ref) => isAndroidDevice);
@@ -34,18 +30,6 @@ final backgroundSessionProvider = Provider<BackgroundSession>((ref) => SecureBac
 final backgroundSessionIssuerProvider = Provider<Future<String?> Function()>(
   (ref) => () async {
     final response = await callApi(() => ref.read(apiClientProvider).post('/api/auth/background', data: {'device': 'android-background'}));
-    return (response.data as Map<String, dynamic>)['refreshToken'] as String?;
-  },
-);
-
-/// Servizio in primo piano durante il viaggio e la sua sessione.
-final liveServiceProvider = Provider<LiveService>((ref) => const ForegroundLiveService());
-
-final liveSessionProvider = Provider<BackgroundSession>((ref) => SecureBackgroundSession.live());
-
-final liveSessionIssuerProvider = Provider<Future<String?> Function()>(
-  (ref) => () async {
-    final response = await callApi(() => ref.read(apiClientProvider).post('/api/auth/background', data: {'device': 'android-live'}));
     return (response.data as Map<String, dynamic>)['refreshToken'] as String?;
   },
 );
@@ -89,7 +73,7 @@ class WorkmanagerScheduler implements BackgroundScheduler {
 
 final backgroundSchedulerProvider = Provider<BackgroundScheduler>((ref) => WorkmanagerScheduler());
 
-/// Controlli a intervalli (segno di vita, notifiche con l'app in background, promemoria); spenti nei test.
+/// Controlli a intervalli (segno di vita, promemoria); spenti nei test.
 final deviceNotificationsTimersProvider = Provider<bool>((ref) => true);
 
 /// Scelte e permessi per la sezione dell'account.
@@ -98,7 +82,6 @@ class DeviceNotificationsView {
     this.settings = const DeviceNotificationsState(),
     this.allowed = true,
     this.exactAllowed = true,
-    this.batteryUnrestricted = true,
     this.ready = false,
   });
 
@@ -110,15 +93,14 @@ class DeviceNotificationsView {
   /// Allarmi esatti consentiti (Android 12+; da Android 14 li concede l'utente).
   final bool exactAllowed;
 
-  /// Batteria senza limitazioni: il servizio durante il viaggio può accendersi anche con l'app chiusa.
-  final bool batteryUnrestricted;
   final bool ready;
 }
 
 final deviceNotificationsProvider = NotifierProvider<DeviceNotificationsController, DeviceNotificationsView>(DeviceNotificationsController.new);
 
-/// Notifiche di Android mentre l'app è viva (anche in background): notifiche del gruppo appena arrivano, promemoria
-/// riprogrammati quando cambiano i viaggi, segno di vita per il controllo di WorkManager, tocchi sulle notifiche.
+/// Notifiche di Android mentre l'app è viva (anche in background): promemoria riprogrammati quando cambiano i viaggi,
+/// segno di vita per il controllo di WorkManager, tocchi sulle notifiche (anche quelle arrivate per push, vedi
+/// [PushNotificationsController]).
 class DeviceNotificationsController extends Notifier<DeviceNotificationsView> {
   Timer? _minute;
   Timer? _quarter;
@@ -135,10 +117,6 @@ class DeviceNotificationsController extends Notifier<DeviceNotificationsView> {
     final auth = ref.watch(authControllerProvider);
     ref.onDispose(_stop);
     if (auth is Authenticated) {
-      // Una notifica nuova (o letta altrove) cambia il numero delle non lette: si guarda se mostrarla.
-      ref.listen(unreadNotificationsProvider, (previous, next) {
-        if (next != previous) checkGroup();
-      });
       Future.microtask(_start);
     } else if (auth is! AuthRestoring) {
       Future.microtask(_signedOut);
@@ -173,7 +151,6 @@ class DeviceNotificationsController extends Notifier<DeviceNotificationsView> {
     final settings = (await _store.load());
     if (settings.needsBackground) await _applyBackground(settings);
     await syncReminders();
-    await syncLive();
     await _notifier.clearShown();
     if (await _notifications.launchRoute() case final route?) _open(route);
   }
@@ -207,9 +184,7 @@ class DeviceNotificationsController extends Notifier<DeviceNotificationsView> {
       // Di ritorno dall'app: quello che c'è da leggere lo mostra l'app; i permessi possono essere cambiati.
       _notifier.clearShown();
       refreshPermissions();
-      checkGroup();
       syncReminders();
-      syncLive();
     }
   }
 
@@ -218,31 +193,13 @@ class DeviceNotificationsController extends Notifier<DeviceNotificationsView> {
     final settings = await _store.load();
     await _store.save(settings.copyWith(aliveAt: DateTime.now(), language: currentLanguage));
     if (ref.mounted) {
-      state = DeviceNotificationsView(
-        settings: settings,
-        allowed: state.allowed,
-        exactAllowed: state.exactAllowed,
-        batteryUnrestricted: state.batteryUnrestricted,
-        ready: true,
-      );
+      state = DeviceNotificationsView(settings: settings, allowed: state.allowed, exactAllowed: state.exactAllowed, ready: true);
     }
   }
 
   Future<void> _tick() async {
     await _heartbeat();
     if (_channelsLanguage != currentLanguage) await _initChannels();
-    if (!_resumed) await checkGroup();
-  }
-
-  /// Notifiche del gruppo arrivate: sul telefono se l'app non è davanti agli occhi, altrimenti solo segnate come viste.
-  Future<void> checkGroup() async {
-    if (!ref.mounted || !(await _store.load()).groupEnabled) return;
-    try {
-      final page = await ref.read(notificationsRepositoryProvider).list();
-      await _notifier.showNew(page.items, visible: _resumed);
-    } catch (_) {
-      // Offline o server non raggiungibile: si riprova al giro successivo.
-    }
   }
 
   /// Promemoria dei prossimi giorni dai viaggi (anche dai dati salvati per l'offline).
@@ -261,68 +218,8 @@ class DeviceNotificationsController extends Notifier<DeviceNotificationsView> {
   Future<void> refreshPermissions() async {
     final allowed = await _notifications.notificationsAllowed();
     final exact = await _notifications.exactAlarmsAllowed();
-    final battery = await ref.read(liveServiceProvider).batteryUnrestricted();
     if (!ref.mounted) return;
-    state = DeviceNotificationsView(settings: await _store.load(), allowed: allowed, exactAllowed: exact, batteryUnrestricted: battery, ready: true);
-  }
-
-  /// Servizio in primo piano: acceso durante il viaggio (dal giorno prima della partenza all'ultimo giorno) se la
-  /// scelta è accesa, spento altrimenti.
-  Future<void> syncLive() async {
-    if (!ref.mounted) return;
-    final live = ref.read(liveServiceProvider);
-    try {
-      var settings = await _store.load();
-      if (!settings.liveWanted) {
-        await live.stop();
-        return;
-      }
-      final now = ref.read(tripClockProvider)();
-      final until = liveUntilOf(await ref.read(tripsRepositoryProvider).list(), now);
-      settings = (await _store.load()).copyWith(liveUntil: () => until);
-      await _store.save(settings);
-      if (!settings.liveNow(now)) {
-        await live.stop();
-        return;
-      }
-      final session = ref.read(liveSessionProvider);
-      if (await session.read() == null) {
-        final token = await ref.read(liveSessionIssuerProvider)();
-        if (token == null) return;
-        await session.write(token);
-      }
-      await live.start();
-    } catch (_) {
-      // Offline: si riprova al prossimo ritorno nell'app o dal controllo periodico.
-    }
-  }
-
-  Future<void> setGroup(bool enabled) async {
-    final settings = (await _store.load()).copyWith(groupEnabled: enabled, lastSeen: enabled ? DateTime.now() : null);
-    await _save(settings);
-    if (!enabled) await _notifier.clearAll(reminders: false);
-    await syncLive();
-  }
-
-  /// Notifiche del gruppo subito durante il viaggio. Accendendole si chiede la batteria senza limitazioni, perché il
-  /// servizio possa partire da solo all'inizio del viaggio; spegnendole si chiude anche la sua sessione.
-  Future<void> setLive(bool enabled) async {
-    await _store.save((await _store.load()).copyWith(liveEnabled: enabled));
-    final live = ref.read(liveServiceProvider);
-    if (enabled) {
-      if (!await live.batteryUnrestricted()) await live.requestBatteryUnrestricted();
-      await refreshPermissions();
-      await syncLive();
-    } else {
-      await live.stop();
-      await _revokeLiveSession();
-      await refreshPermissions();
-    }
-  }
-
-  Future<void> requestBatteryUnrestricted() async {
-    await ref.read(liveServiceProvider).requestBatteryUnrestricted();
-    await refreshPermissions();
+    state = DeviceNotificationsView(settings: await _store.load(), allowed: allowed, exactAllowed: exact, ready: true);
   }
 
   Future<void> setReminders(bool enabled) async {
@@ -348,7 +245,7 @@ class DeviceNotificationsController extends Notifier<DeviceNotificationsView> {
 
   Future<void> _save(DeviceNotificationsState settings) async {
     await _store.save(settings);
-    if (settings.anyEnabled && !await _notifications.notificationsAllowed()) await _notifications.requestNotifications();
+    if (settings.remindersEnabled && !await _notifications.notificationsAllowed()) await _notifications.requestNotifications();
     await refreshPermissions();
     await _applyBackground(settings);
   }
@@ -363,7 +260,7 @@ class DeviceNotificationsController extends Notifier<DeviceNotificationsView> {
     await _applyBackground(updated);
   }
 
-  /// Con almeno una scelta accesa (o un widget) serve il controllo periodico con la sua sessione; con tutto spento si
+  /// Con i promemoria accesi (o un widget) serve il controllo periodico con la sua sessione; con tutto spento si
   /// chiudono.
   Future<void> _applyBackground(DeviceNotificationsState settings) async {
     final session = ref.read(backgroundSessionProvider);
@@ -384,18 +281,6 @@ class DeviceNotificationsController extends Notifier<DeviceNotificationsView> {
     }
   }
 
-  Future<void> _revokeLiveSession() async {
-    final session = ref.read(liveSessionProvider);
-    final token = await session.read();
-    if (token == null) return;
-    await session.write(null);
-    try {
-      await ref.read(backgroundSessionRevokerProvider)(token);
-    } catch (_) {
-      // Il token scade da solo.
-    }
-  }
-
   Future<void> _revokeSession() async {
     final session = ref.read(backgroundSessionProvider);
     final token = await session.read();
@@ -411,14 +296,12 @@ class DeviceNotificationsController extends Notifier<DeviceNotificationsView> {
   /// Uscendo dall'account: niente più notifiche né promemoria su questo telefono, scelte azzerate.
   Future<void> _signedOut() async {
     final settings = await _store.load();
-    if (!settings.needsBackground && !settings.liveEnabled && settings.reminderIds.isEmpty && settings.shownGroupIds.isEmpty) return;
+    if (!settings.needsBackground && settings.reminderIds.isEmpty && settings.shownGroupIds.isEmpty) return;
     await _notifier.clearAll();
     await _store.save(const DeviceNotificationsState());
     try {
-      await ref.read(liveServiceProvider).stop();
       await ref.read(backgroundSchedulerProvider).cancel();
       await _revokeSession();
-      await _revokeLiveSession();
     } catch (_) {
       // Meglio comunque azzerare le scelte sul telefono.
     }

@@ -288,8 +288,8 @@ celle; si può restringere fino a una sola riga (2×1), dove restano viaggio, ta
 lingua dell'app, i colori seguono il tema chiaro o scuro del telefono.
 
 Il widget si aggiorna quando si esce dall'app, quando un altro partecipante cambia il viaggio mentre l'app è
-aperta e, con l'app chiusa, con il controllo periodico delle notifiche (ogni 15 minuti o più, vedi
-[Notifiche sul telefono](#notifiche-sul-telefono)), che con un widget resta attivo anche con le notifiche spente.
+aperta e, con l'app chiusa, con il controllo periodico dei promemoria (ogni 15 minuti o più, vedi
+[Notifiche sul telefono](#notifiche-sul-telefono)), che con un widget resta attivo anche con i promemoria spenti.
 Gli orari della giornata sono calcolati in anticipo: il passaggio da una tappa all'altra avviene da solo, anche
 senza rete. Uscendo dall'account il widget invita ad accedere; se l'app non si apre da più di una settimana
 invita ad aprirla.
@@ -492,35 +492,33 @@ minuto.
 
 ### Notifiche sul telefono
 
-Nell'app per Android, in **Account → Notifiche sul telefono**, si possono accendere due cose, ognuna per conto
-suo:
+In **Account → Notifiche sul telefono** (nell'app per Android) si possono accendere due cose, ognuna per conto suo:
 
-- **Notifiche del gruppo**: le stesse notifiche qui sopra arrivano anche come notifiche del telefono, raggruppate
-  per viaggio, quando l'app non è aperta davanti a te. Con l'app in background arrivano entro un minuto; con
-  l'app chiusa Android controlla circa ogni 15 minuti (anche di più se la batteria è bassa o il telefono è
-  fermo da tempo). Ogni notifica arriva una volta sola; quelle del programma che si aggiornano sostituiscono la
-  precedente. Riaprendo l'app spariscono dalla tendina e restano nella voce Notifiche.
-    - **Subito durante il viaggio** (sotto le notifiche del gruppo): dal giorno prima della partenza fino all'ultimo
-      giorno del viaggio l'app resta collegata al server e le notifiche arrivano appena succede qualcosa, anche con
-      l'app chiusa. Intanto Android mostra una notifica fissa (*Notifiche immediate del viaggio*) e la batteria dura
-      un po' meno; a fine viaggio il collegamento si chiude da solo e si torna al controllo ogni 15 minuti circa.
-      Accendendola l'app chiede di usare la batteria **senza limitazioni**: serve perché il collegamento parta da
-      solo all'inizio del viaggio anche senza aprire l'app (altrimenti parte alla prima apertura).
+- **Notifiche del gruppo**: le stesse notifiche qui sopra arrivano anche come notifiche del telefono, appena
+  succede qualcosa, anche con l'app chiusa, raggruppate per viaggio. Con l'app aperta davanti a te non compaiono
+  (sono già nell'elenco); quelle del programma che si aggiornano sostituiscono la precedente. Riaprendo l'app
+  spariscono dalla tendina e restano nella voce Notifiche. Servono i servizi Google del telefono e un server
+  configurato ([Notifiche push](notifiche-push.md)); altrimenti l'interruttore resta spento.
 - **Promemoria delle tappe**: un avviso prima della partenza di ogni giornata con tappe e prima di partire per
   ogni tappa a orario fisso (contando la tratta), e prima dell'ora in cui essere alla partenza di uno
   [spostamento](#spostamenti-tra-citta) in cui si viaggia, con 15, 30 o 60 minuti di anticipo. Gli orari sono quelli
   del fuso del viaggio. Si preparano per i 7 giorni successivi e si aggiornano quando il programma cambia (anche
   per il ritardo indicato prima della partenza), a ogni apertura dell'app e dopo il riavvio del telefono.
 
+Nel browser, in **Account → Notifiche nel browser**, ci sono solo le notifiche del gruppo: arrivano anche con la
+scheda chiusa, finché il browser è aperto. Al primo tocco il browser chiede il permesso; se lo si nega, l'app spiega
+che si ridà dalle impostazioni del sito.
+
 Toccando una notifica si apre il viaggio, già sulla scheda giusta (Spese, Liste, Proposte, Documenti; le
 modifiche al programma aprono il programma); un promemoria apre la scheda Oggi.
 Le notifiche sono nella lingua dell'app e i canali (*Notifiche del gruppo*, *Promemoria delle tappe*) si possono
 regolare anche dalle impostazioni di Android. Al primo uso l'app chiede il permesso per le notifiche; per i
 promemoria all'ora precisa Android 14 e successivi chiedono un secondo permesso (**Sveglie e promemoria**):
-senza, arrivano con qualche minuto di tolleranza. Uscendo dall'account le notifiche si spengono.
+senza, arrivano con qualche minuto di tolleranza. Uscendo dall'account le notifiche si spengono, sul telefono e
+nel browser.
 
-Nessun servizio esterno: niente Google Firebase né altri servizi di notifiche push. È il telefono a chiedere al
-server se c'è qualcosa di nuovo, o a restare collegato durante il viaggio. Nel browser questa sezione non c'è.
+Le notifiche del gruppo passano da Google (Firebase Cloud Messaging) o dal servizio push del browser **cifrate**:
+chi le trasporta non vede né il viaggio né il testo ([Notifiche push](notifiche-push.md)).
 
 ## Senza rete
 

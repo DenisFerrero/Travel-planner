@@ -100,4 +100,10 @@ public class Notification
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset? ReadAt { get; set; }
+
+    /// <summary>
+    /// <see cref="CreatedAt"/> dell'ultima versione mandata come notifica push (o scartata perché l'utente non ha
+    /// dispositivi): una notifica che si somma a un'altra cambia data e si manda di nuovo.
+    /// </summary>
+    public DateTimeOffset? PushedAt { get; set; }
 }

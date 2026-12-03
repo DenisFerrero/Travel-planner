@@ -19,6 +19,7 @@ using TravelPlanner.Application.ExchangeRates;
 
 using TravelPlanner.Application.Weather;
 using TravelPlanner.Domain.Users;
+using TravelPlanner.Infrastructure.Push;
 
 namespace TravelPlanner.Tests.Infrastructure;
 
@@ -55,9 +56,19 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Attachments:MaxBytes", MaxAttachmentBytes.ToString());
         builder.UseSetting("Photos:Enabled", "true");
         builder.UseSetting("Photos:PublicUrl", "https://foto.example");
+        // Notifiche push verso Google e un browser finti (FakePushService).
+        Directory.CreateDirectory(StorageRoot);
+        var googleServices = Path.Combine(StorageRoot, "google-services.json");
+        File.WriteAllText(googleServices, FakePushService.GoogleServicesJson("it.travelplanner.travel_planner"));
+        builder.UseSetting("Push:FcmServiceAccount", Push.ServiceAccountJson);
+        builder.UseSetting("Push:FcmAppFile", googleServices);
+        builder.UseSetting("Push:FcmTokenUrl", FakePushService.TokenUrl);
+        builder.UseSetting("Push:FcmApiUrl", FakePushService.FcmUrl);
+        builder.UseSetting("Push:AllowLocalEndpoints", "true");
         builder.ConfigureTestServices(services =>
         {
             services.AddHttpClient(OidcClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => Oidc);
+            services.AddHttpClient(PushTransport.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => Push);
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
             services.RemoveAll<IGeocodingService>();
@@ -74,6 +85,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     }
 
     public FakeGeocodingService Geocoding { get; } = new();
+
+    public FakePushService Push { get; } = new();
 
     public FakeWeatherProvider Weather { get; } = new();
 

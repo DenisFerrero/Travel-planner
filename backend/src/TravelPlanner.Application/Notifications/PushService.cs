@@ -1,0 +1,231 @@
+using System.Buffers.Text;
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Threading.Channels;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using TravelPlanner.Application.Abstractions;
+using TravelPlanner.Application.Auth;
+using TravelPlanner.Application.Common;
+using TravelPlanner.Domain.Notifications;
+
+namespace TravelPlanner.Application.Notifications;
+
+/// <summary>Configurazione per l'app: Firebase dell'app Android (null = niente push su Android) e chiave di Web Push.</summary>
+public record PushConfigDto(FirebaseAppOptions? Android, string WebKey);
+
+/// <summary>
+/// Dispositivo da registrare. Android: <paramref name="Address"/> = token di FCM, <paramref name="Key"/> = chiave
+/// AES di 32 byte in base64. Browser: <paramref name="Address"/> = endpoint dell'iscrizione, <paramref name="Key"/> e
+/// <paramref name="Auth"/> = chiavi "p256dh" e "auth" in base64url.
+/// </summary>
+public record PushRegistrationInput(PushKind? Kind, string? Address, string? Key, string? Auth, string? Language);
+
+/// <summary>
+/// Dispositivo da togliere: l'indirizzo e, come prova di averlo in mano, la sua chiave segreta (la chiave AES per
+/// Android, il segreto "auth" per il browser). Così si toglie anche dopo l'uscita dall'account, senza più una sessione.
+/// </summary>
+public record PushRemovalInput(string? Address, string? Key);
+
+/// <summary>Utenti con notifiche nuove da mandare: li elabora il servizio in background dell'API, uno alla volta.</summary>
+public class PushQueue
+{
+    private readonly Channel<Guid> channel = Channel.CreateUnbounded<Guid>();
+    private readonly ConcurrentDictionary<Guid, byte> pending = new();
+
+    public void Enqueue(IEnumerable<Guid> userIds)
+    {
+        foreach (var userId in userIds)
+            if (pending.TryAdd(userId, 0))
+                channel.Writer.TryWrite(userId);
+    }
+
+    public async ValueTask<Guid> DequeueAsync(CancellationToken ct)
+    {
+        var userId = await channel.Reader.ReadAsync(ct);
+        pending.TryRemove(userId, out _);
+        return userId;
+    }
+}
+
+/// <summary>
+/// Notifiche push: registrazione dei dispositivi e invio delle notifiche appena salvate. Il testo lo scrive il server
+/// (<see cref="PushTexts"/>) nella lingua del dispositivo e il trasporto lo cifra per lui: Google e i servizi push dei
+/// browser vedono solo che arriva un messaggio.
+/// </summary>
+public class PushService(IAppDbContext db, IPushTransport transport, IOptions<PushOptions> options, IOptions<AuthOptions> auth,
+    TimeProvider clock, ILogger<PushService> logger)
+{
+    /// <summary>Servizi push dei browser ammessi (anche i loro sottodomini): il server non chiama altri indirizzi.</summary>
+    public static readonly string[] WebPushHosts =
+        ["fcm.googleapis.com", "updates.push.services.mozilla.com", "push.services.mozilla.com", "push.apple.com", "notify.windows.com"];
+
+    public PushConfigDto Config() => new(transport.Android, transport.WebPublicKey);
+
+    public async Task<ServiceResult<bool>> RegisterAsync(Guid userId, PushRegistrationInput input, CancellationToken ct = default)
+    {
+        var errors = new ValidationErrors();
+        var address = input.Address?.Trim() ?? "";
+        var language = PushTexts.Language(input.Language);
+        errors.Require(language is not null, "language", "Lingua non valida.");
+        byte[]? key = null, secret = null;
+        switch (input.Kind)
+        {
+            case PushKind.Fcm:
+                if (transport.Android is null)
+                    return ServiceResult<bool>.Invalid(new() { ["kind"] = ["Le notifiche push sull'app Android non sono attive su questo server."] });
+                errors.Require(address.Length is >= 20 and <= PushTarget.AddressMaxLength, "address", "Indirizzo del dispositivo non valido.");
+                key = Decode(input.Key, url: false, 32);
+                errors.Require(key is not null, "key", "Chiave del dispositivo non valida.");
+                break;
+            case PushKind.Web:
+                errors.Require(address.Length <= PushTarget.AddressMaxLength && AllowedEndpoint(address), "address", "Servizio push del browser non ammesso.");
+                key = Decode(input.Key, url: true, 65);
+                secret = Decode(input.Auth, url: true, 16);
+                errors.Require(key is [0x04, ..] && secret is not null, "key", "Chiave del dispositivo non valida.");
+                break;
+            default:
+                errors.Add("kind", "Tipo di dispositivo non valido.");
+                break;
+        }
+        if (errors.Any)
+            return ServiceResult<bool>.Invalid(errors.ToDictionary());
+
+        // Lo stesso dispositivo dopo un nuovo accesso (anche di un'altra persona) sostituisce la registrazione di prima.
+        var now = clock.GetUtcNow();
+        var target = await db.PushTargets.FirstOrDefaultAsync(t => t.Address == address, ct);
+        if (target is null)
+        {
+            target = new PushTarget { Address = address, Key = key!, Language = language!, CreatedAt = now };
+            db.PushTargets.Add(target);
+        }
+        target.UserId = userId;
+        target.Kind = input.Kind!.Value;
+        target.Key = key!;
+        target.Auth = secret;
+        target.Language = language!;
+        target.SeenAt = now;
+        await db.SaveChangesAsync(ct);
+        return ServiceResult<bool>.Ok(true);
+    }
+
+    /// <summary>Dispositivo tolto: notifiche spente o uscita dall'account. False se indirizzo e chiave non corrispondono.</summary>
+    public async Task<bool> UnregisterAsync(PushRemovalInput input, CancellationToken ct = default)
+    {
+        var target = await db.PushTargets.FirstOrDefaultAsync(t => t.Address == input.Address, ct);
+        if (target is null)
+            return true;
+        var secret = Decode(input.Key, url: target.Kind == PushKind.Web, target.Kind == PushKind.Web ? 16 : 32);
+        var expected = target.Kind == PushKind.Web ? target.Auth : target.Key;
+        if (secret is null || expected is null || !CryptographicOperations.FixedTimeEquals(secret, expected))
+            return false;
+        db.PushTargets.Remove(target);
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
+    /// <summary>
+    /// Manda ai dispositivi di un utente le notifiche nuove o cresciute (una modifica in più al programma) e non
+    /// ancora lette. Senza dispositivi le segna soltanto, così accendere le notifiche non ne fa arrivare di vecchie.
+    /// </summary>
+    public async Task<int> SendPendingAsync(Guid userId, CancellationToken ct = default)
+    {
+        var now = clock.GetUtcNow();
+        var from = now - options.Value.MaxDelay;
+        var notifications = await db.Notifications
+            .Where(n => n.UserId == userId && n.ReadAt == null && n.CreatedAt >= from && (n.PushedAt == null || n.PushedAt < n.CreatedAt))
+            .OrderBy(n => n.CreatedAt)
+            .ToListAsync(ct);
+        if (notifications.Count == 0)
+            return 0;
+
+        var active = await db.Users.AnyAsync(u => u.Id == userId && u.IsActive && u.DeletedAt == null, ct);
+        var targets = active ? await db.PushTargets.Where(t => t.UserId == userId).ToListAsync(ct) : [];
+        // Firebase tolto dalla configurazione: i telefoni aspettano che torni.
+        targets.RemoveAll(t => t.Kind == PushKind.Fcm && transport.Android is null);
+        var tripIds = notifications.Where(n => n.Kind == NotificationKind.RainExpected && n.TripId is not null).Select(n => n.TripId!.Value).Distinct().ToList();
+        var zones = tripIds.Count == 0 ? [] : await db.Trips.Where(t => tripIds.Contains(t.Id)).ToDictionaryAsync(t => t.Id, t => t.TimeZone, ct);
+
+        var sent = 0;
+        foreach (var target in targets)
+        {
+            foreach (var n in notifications)
+            {
+                var zone = n.TripId is { } id && zones.TryGetValue(id, out var name) && TimeZoneInfo.TryFindSystemTimeZoneById(name, out var z) ? z : null;
+                var payload = JsonSerializer.SerializeToUtf8Bytes(new
+                {
+                    id = n.Id,
+                    trip = n.TripId,
+                    title = n.TripName,
+                    body = PushTexts.Body(n, target.Language, zone),
+                    route = PushTexts.Route(n),
+                });
+                var result = await SendAsync(target, payload, ct);
+                if (result == PushResult.Invalid)
+                {
+                    db.PushTargets.Remove(target);
+                    break;
+                }
+                if (result == PushResult.Sent)
+                    sent++;
+            }
+        }
+        foreach (var n in notifications)
+            n.PushedAt = n.CreatedAt;
+        await db.SaveChangesAsync(ct);
+        return sent;
+    }
+
+    /// <summary>
+    /// Toglie i dispositivi che non si registrano da più di <see cref="AuthOptions.ReauthenticateAfter"/> (la loro
+    /// sessione non può più rinnovarsi) e quelli degli account bloccati o eliminati.
+    /// </summary>
+    public async Task<int> CleanupAsync(CancellationToken ct = default)
+    {
+        var limit = clock.GetUtcNow() - auth.Value.ReauthenticateAfter - TimeSpan.FromDays(1);
+        return await db.PushTargets
+            .Where(t => t.SeenAt < limit || !db.Users.Any(u => u.Id == t.UserId && u.IsActive && u.DeletedAt == null))
+            .ExecuteDeleteAsync(ct);
+    }
+
+    private async Task<PushResult> SendAsync(PushTarget target, byte[] payload, CancellationToken ct)
+    {
+        try
+        {
+            return await transport.SendAsync(target, payload, ct);
+        }
+        catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            // L'indirizzo del dispositivo lo identifica: mai nei log.
+            logger.LogWarning("Notifica push non consegnata ({Kind}): {Error}", target.Kind, e.Message);
+            return PushResult.Failed;
+        }
+    }
+
+    private bool AllowedEndpoint(string address)
+    {
+        if (!Uri.TryCreate(address, UriKind.Absolute, out var uri) || !string.IsNullOrEmpty(uri.UserInfo))
+            return false;
+        if (uri.Scheme == Uri.UriSchemeHttps && WebPushHosts.Any(h => uri.Host == h || uri.Host.EndsWith("." + h, StringComparison.Ordinal)))
+            return true;
+        // Sviluppo e test: un servizio push locale.
+        return options.Value.AllowLocalEndpoints && uri.IsLoopback;
+    }
+
+    private static byte[]? Decode(string? value, bool url, int length)
+    {
+        if (string.IsNullOrEmpty(value))
+            return null;
+        try
+        {
+            var bytes = url ? Base64Url.DecodeFromChars(value) : Convert.FromBase64String(value);
+            return bytes.Length == length ? bytes : null;
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+    }
+}
