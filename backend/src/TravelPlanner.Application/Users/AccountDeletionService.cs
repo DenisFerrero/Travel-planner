@@ -208,6 +208,7 @@ public class AccountDeletionService(
         await db.ChecklistTemplates.Where(t => t.OwnerId == userId).ExecuteDeleteAsync(ct);
         await db.Notifications.Where(n => n.UserId == userId).ExecuteDeleteAsync(ct);
         await db.RefreshTokens.Where(t => t.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.PushTargets.Where(t => t.UserId == userId).ExecuteDeleteAsync(ct);
         await db.LoginRequests.Where(r => r.UserId == userId).ExecuteDeleteAsync(ct);
         await db.DiaryEntries.Where(e => e.UserId == userId).ExecuteDeleteAsync(ct);
         await db.StopReviews.Where(r => r.UserId == userId).ExecuteDeleteAsync(ct);

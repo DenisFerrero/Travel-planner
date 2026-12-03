@@ -2731,7 +2731,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deviceGroupBody =>
-      'Changes, expenses and proposals from your travel companions, even with the app closed (then a few minutes late).';
+      'Changes, expenses and proposals from your travel companions, as soon as they happen, even with the app closed.';
+
+  @override
+  String get deviceSectionBrowser => 'Browser notifications';
+
+  @override
+  String get browserGroupBody =>
+      'Changes, expenses and proposals from your travel companions, as soon as they happen, even with the tab closed (while the browser is open).';
+
+  @override
+  String get pushUnavailable =>
+      'Not enabled on this server: notifications stay in the app\'s list.';
+
+  @override
+  String get pushRefused =>
+      'The browser doesn\'t allow this site to show notifications: allow them in the site settings.';
 
   @override
   String get deviceRemindersTitle => 'Stop reminders';
@@ -4144,32 +4159,4 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountDeletedName => 'Deleted account';
-
-  @override
-  String get deviceLiveTitle => 'Instantly during the trip';
-
-  @override
-  String get deviceLiveBody =>
-      'From the day before departure to the last day, group notifications arrive as soon as something happens, instead of every 15 minutes or so. Meanwhile Android shows a permanent notification and the battery lasts a bit less.';
-
-  @override
-  String get deviceLiveBattery =>
-      'To connect by itself when the trip starts, even without opening it, the app needs unrestricted battery use.';
-
-  @override
-  String get deviceLiveBatteryAllow => 'Allow';
-
-  @override
-  String get liveChannelName => 'Connection during the trip';
-
-  @override
-  String get liveChannelDescription =>
-      'Permanent notification while the app stays connected for instant notifications';
-
-  @override
-  String get liveServiceTitle => 'Instant trip notifications';
-
-  @override
-  String get liveServiceText =>
-      'Until the last day. Turn them off in Account → Phone notifications.';
 }

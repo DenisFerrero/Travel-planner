@@ -2731,7 +2731,22 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get deviceGroupBody =>
-      'Cambios, gastos y propuestas de tus compañeros de viaje, incluso con la app cerrada (en ese caso con unos minutos de retraso).';
+      'Cambios, gastos y propuestas de tus compañeros de viaje, en cuanto ocurren, incluso con la app cerrada.';
+
+  @override
+  String get deviceSectionBrowser => 'Notificaciones en el navegador';
+
+  @override
+  String get browserGroupBody =>
+      'Cambios, gastos y propuestas de tus compañeros de viaje, en cuanto ocurren, incluso con la pestaña cerrada (mientras el navegador esté abierto).';
+
+  @override
+  String get pushUnavailable =>
+      'No activas en este servidor: las notificaciones quedan en la lista de la app.';
+
+  @override
+  String get pushRefused =>
+      'El navegador no permite a este sitio mostrar notificaciones: se permiten en la configuración del sitio.';
 
   @override
   String get deviceRemindersTitle => 'Recordatorios de paradas';
@@ -4152,32 +4167,4 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accountDeletedName => 'Cuenta eliminada';
-
-  @override
-  String get deviceLiveTitle => 'Al instante durante el viaje';
-
-  @override
-  String get deviceLiveBody =>
-      'Desde el día antes de la salida hasta el último día, las notificaciones del grupo llegan en cuanto pasa algo, en lugar de cada 15 minutos más o menos. Mientras tanto Android muestra una notificación fija y la batería dura un poco menos.';
-
-  @override
-  String get deviceLiveBattery =>
-      'Para conectarse sola al empezar el viaje, incluso sin abrirla, la app necesita usar la batería sin restricciones.';
-
-  @override
-  String get deviceLiveBatteryAllow => 'Permitir';
-
-  @override
-  String get liveChannelName => 'Conexión durante el viaje';
-
-  @override
-  String get liveChannelDescription =>
-      'Notificación fija mientras la app sigue conectada para las notificaciones al instante';
-
-  @override
-  String get liveServiceTitle => 'Notificaciones del viaje al instante';
-
-  @override
-  String get liveServiceText =>
-      'Hasta el último día. Se desactivan en Cuenta → Notificaciones en el teléfono.';
 }

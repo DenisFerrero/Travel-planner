@@ -45,8 +45,8 @@ pubblici. Il viaggio si modifica insieme in tempo reale e resta consultabile anc
 - **Meteo** delle giornate dei prossimi 16 giorni; **avviso pioggia** ora per ora sulle tappe all'aperto, con una
   notifica al gruppo la sera prima e lo scambio con una giornata vicina senza pioggia.
 - **Esportazione** in PDF, calendario (.ics) e tracce GPX, **calendario in abbonamento** sempre aggiornato.
-- **Notifiche** nell'app e sul telefono sulle modifiche degli altri e sulle spese che ti riguardano, senza servizi
-  push esterni.
+- **Notifiche** nell'app, sul telefono e nel browser sulle modifiche degli altri e sulle spese che ti riguardano,
+  subito e cifrate per il dispositivo.
 - **Italiano, inglese e spagnolo**, scelti dalla lingua del dispositivo o dall'account.
 - **Tema chiaro e scuro**, dal dispositivo o scelto nell'account, mappa compresa.
 - **Accesso unico con Authelia**, lo stesso per Travel Planner e le foto in Immich; utenti e gruppi in lldap.

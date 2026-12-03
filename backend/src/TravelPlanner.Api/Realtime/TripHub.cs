@@ -3,6 +3,7 @@ using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using TravelPlanner.Api.Auth;
+using TravelPlanner.Application.Notifications;
 using TravelPlanner.Application.Realtime;
 using TravelPlanner.Application.Trips;
 
@@ -136,8 +137,8 @@ public class PresenceTracker
             .ToList());
 }
 
-/// <summary>Avvisi in tempo reale via SignalR.</summary>
-public class SignalRTripNotifier(IHubContext<TripHub, ITripClient> hub, PresenceTracker presence) : ITripNotifier
+/// <summary>Avvisi in tempo reale via SignalR; le notifiche nuove partono anche come notifiche push.</summary>
+public class SignalRTripNotifier(IHubContext<TripHub, ITripClient> hub, PresenceTracker presence, PushQueue push) : ITripNotifier
 {
     public Task TripChangedAsync(TripChangedEvent change, CancellationToken ct = default) =>
         hub.Clients.Group(TripHub.Group(change.TripId)).TripChanged(change);
@@ -156,6 +157,9 @@ public class SignalRTripNotifier(IHubContext<TripHub, ITripClient> hub, Presence
         await hub.Clients.Group(TripHub.Group(tripId)).Presence(presence.Of(tripId));
     }
 
-    public Task NotificationsChangedAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct = default) =>
-        hub.Clients.Groups(userIds.Select(TripHub.UserGroup).ToList()).NotificationsChanged();
+    public Task NotificationsChangedAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct = default)
+    {
+        push.Enqueue(userIds);
+        return hub.Clients.Groups(userIds.Select(TripHub.UserGroup).ToList()).NotificationsChanged();
+    }
 }

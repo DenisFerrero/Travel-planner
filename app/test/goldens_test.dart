@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:travel_planner/features/notifications/application/device_notifications.dart';
+import 'package:travel_planner/features/notifications/application/push_notifications.dart';
 import 'package:travel_planner/features/notifications/device/device_state.dart';
 import 'package:travel_planner/features/trips/data/trip_models.dart';
 import 'package:travel_planner/features/trips/application/trip_today.dart';
@@ -34,7 +35,7 @@ import 'places_import_test.dart' show openImport;
 import 'system_status_test.dart' show openStatus, scrollTo;
 import 'trip_budget_test.dart' show sampleBudget;
 import 'package:travel_planner/features/trips/presentation/photos_view.dart';
-import 'device_notifications_test.dart' show FakeBackgroundSession, FakeLiveService, FakeLocalNotifications, FakeScheduler;
+import 'device_notifications_test.dart' show FakeBackgroundSession, FakeLocalNotifications, FakePushApi, FakePushDevice, FakeScheduler;
 
 /// flutter_test disegna le ombre come bordi pieni: nei riferimenti grafici le vogliamo come le vede l'utente.
 void goldenTest(String description, Future<void> Function(WidgetTester tester) body) => testWidgets(description, (tester) async {
@@ -905,19 +906,22 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/account_delete_confirm_$name.png'));
     });
 
-    // Sull'app Android: le notifiche del telefono, con i promemoria accesi, senza il permesso per gli orari precisi e
-    // con le notifiche immediate in viaggio senza la batteria libera.
+    // Sull'app Android: le notifiche del telefono, quelle del gruppo per push e i promemoria accesi, senza il permesso
+    // per gli orari precisi.
     goldenTest('account con le notifiche del telefono - $name', (tester) async {
+      final offline = memoryOfflineStore();
+      await inFakeTime(tester, () => offline.setSetting('push_notifications', 'on'));
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), overrides: [
         deviceNotificationsSupportedProvider.overrideWithValue(true),
         localNotificationsProvider.overrideWithValue(FakeLocalNotifications(exact: false)),
         deviceNotificationsStoreProvider.overrideWithValue(
-          MemoryDeviceNotificationsStore(const DeviceNotificationsState(groupEnabled: true, remindersEnabled: true, liveEnabled: true)),
+          MemoryDeviceNotificationsStore(const DeviceNotificationsState(remindersEnabled: true)),
         ),
         backgroundSchedulerProvider.overrideWithValue(FakeScheduler()),
         backgroundSessionProvider.overrideWithValue(FakeBackgroundSession()..token = 'refresh-background'),
-        liveServiceProvider.overrideWithValue(FakeLiveService(battery: false)),
-      ]);
+        pushDeviceProvider.overrideWithValue(FakePushDevice()),
+        pushApiProvider.overrideWithValue(FakePushApi()),
+      ], offline: offline);
       await tester.tap(find.text('Account'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/account_device_$name.png'));

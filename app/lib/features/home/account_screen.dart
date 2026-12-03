@@ -9,6 +9,7 @@ import '../../core/widgets/app_shell.dart';
 import '../../core/widgets/language.dart';
 import '../auth/application/auth_controller.dart';
 import '../notifications/application/device_notifications.dart';
+import '../notifications/application/push_notifications.dart';
 import '../notifications/presentation/device_notifications_section.dart';
 import '../trips/presentation/checklist_templates_view.dart';
 import 'account_deletion_dialog.dart';
@@ -184,7 +185,8 @@ class AccountScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
-                if (ref.watch(deviceNotificationsSupportedProvider)) ...[const Divider(), const DeviceNotificationsSection()],
+                if (ref.watch(deviceNotificationsSupportedProvider) || ref.watch(pushNotificationsProvider).available)
+                  ...[const Divider(), const DeviceNotificationsSection()],
                 const Divider(),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 14),

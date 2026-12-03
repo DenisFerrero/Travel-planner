@@ -4201,8 +4201,32 @@ abstract class AppLocalizations {
   /// No description provided for @deviceGroupBody.
   ///
   /// In it, this message translates to:
-  /// **'Modifiche, spese e proposte dei compagni di viaggio, anche con l\'app chiusa (in quel caso con qualche minuto di ritardo).'**
+  /// **'Modifiche, spese e proposte dei compagni di viaggio, appena succedono, anche con l\'app chiusa.'**
   String get deviceGroupBody;
+
+  /// No description provided for @deviceSectionBrowser.
+  ///
+  /// In it, this message translates to:
+  /// **'Notifiche nel browser'**
+  String get deviceSectionBrowser;
+
+  /// No description provided for @browserGroupBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifiche, spese e proposte dei compagni di viaggio, appena succedono, anche con la scheda chiusa (finché il browser è aperto).'**
+  String get browserGroupBody;
+
+  /// No description provided for @pushUnavailable.
+  ///
+  /// In it, this message translates to:
+  /// **'Non attive su questo server: le notifiche restano nell\'elenco dell\'app.'**
+  String get pushUnavailable;
+
+  /// No description provided for @pushRefused.
+  ///
+  /// In it, this message translates to:
+  /// **'Il browser non permette a questo sito di mostrare notifiche: si consentono dalle impostazioni del sito.'**
+  String get pushRefused;
 
   /// No description provided for @deviceRemindersTitle.
   ///
@@ -6141,54 +6165,6 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Account eliminato'**
   String get accountDeletedName;
-
-  /// No description provided for @deviceLiveTitle.
-  ///
-  /// In it, this message translates to:
-  /// **'Subito durante il viaggio'**
-  String get deviceLiveTitle;
-
-  /// No description provided for @deviceLiveBody.
-  ///
-  /// In it, this message translates to:
-  /// **'Dal giorno prima della partenza all’ultimo giorno le notifiche del gruppo arrivano appena succede qualcosa, invece che ogni 15 minuti circa. Intanto Android mostra una notifica fissa e la batteria dura un po’ meno.'**
-  String get deviceLiveBody;
-
-  /// No description provided for @deviceLiveBattery.
-  ///
-  /// In it, this message translates to:
-  /// **'Per collegarsi da sola all’inizio del viaggio, anche senza aprirla, l’app deve poter usare la batteria senza limitazioni.'**
-  String get deviceLiveBattery;
-
-  /// No description provided for @deviceLiveBatteryAllow.
-  ///
-  /// In it, this message translates to:
-  /// **'Consenti'**
-  String get deviceLiveBatteryAllow;
-
-  /// No description provided for @liveChannelName.
-  ///
-  /// In it, this message translates to:
-  /// **'Collegamento durante il viaggio'**
-  String get liveChannelName;
-
-  /// No description provided for @liveChannelDescription.
-  ///
-  /// In it, this message translates to:
-  /// **'Notifica fissa mentre l’app resta collegata per le notifiche immediate'**
-  String get liveChannelDescription;
-
-  /// No description provided for @liveServiceTitle.
-  ///
-  /// In it, this message translates to:
-  /// **'Notifiche immediate del viaggio'**
-  String get liveServiceTitle;
-
-  /// No description provided for @liveServiceText.
-  ///
-  /// In it, this message translates to:
-  /// **'Fino all’ultimo giorno. Si spengono da Account → Notifiche sul telefono.'**
-  String get liveServiceText;
 }
 
 class _AppLocalizationsDelegate
