@@ -35,9 +35,9 @@ si perde, i telefoni non possono più aggiornare l'app** e bisogna disinstallarl
 
 ### 3. Segreti e variabile
 
-GitHub → repository → **Settings → Secrets and variables → Actions**.
-
-Nella scheda **Secrets** (*New repository secret*):
+I segreti della chiave vanno nell'**ambiente** `release` ([Rilasci protetti](ci-cd.md#rilasci-protetti)), che solo
+il job di rilascio vede: GitHub → repository → **Settings → Environments → release → Environment secrets** (*Add
+environment secret*):
 
 | Segreto | Valore |
 |---|---|
@@ -46,7 +46,7 @@ Nella scheda **Secrets** (*New repository secret*):
 | `ANDROID_KEY_ALIAS` | alias della chiave (`travel-planner` con il comando sopra) |
 | `ANDROID_KEY_PASSWORD` | password della chiave (con `keytool` di solito la stessa del keystore) |
 
-Nella scheda **Variables** (*New repository variable*):
+In **Settings → Secrets and variables → Actions**, scheda **Variables** (*New repository variable*):
 
 | Variabile | Valore |
 |---|---|
@@ -67,7 +67,8 @@ git tag v1.2.0
 git push origin v1.2.0
 ```
 
-Con il tag partono due pipeline: `images` (immagini del server, [Pipeline CI/CD](ci-cd.md)) e `android`:
+Con il tag partono due pipeline: `images` (immagini del server, [Pipeline CI/CD](ci-cd.md)) e `android`; dopo i
+test aspettano l'approvazione dell'ambiente `release` (**Review deployments**):
 
 1. `flutter analyze` e test dell'app (gli stessi di `app.yml`);
 2. APK di rilascio, unico per tutte le architetture, con versione `1.2.0` e `versionCode` `10200`
@@ -83,7 +84,7 @@ Regole perché Obtainium la veda:
 - ogni versione maggiore della precedente: Android non installa un `versionCode` più basso.
 
 Per ricostruire l'APK di una versione già pubblicata (es. dopo aver corretto un segreto): **Actions → android →
-Run workflow**, con il tag.
+Run workflow**, con il tag sia in *Use workflow from* sia nel campo del tag.
 
 ## Installare l'app con Obtainium
 
