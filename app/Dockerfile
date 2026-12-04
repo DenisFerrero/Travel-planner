@@ -22,6 +22,6 @@ COPY app/ ./
 # la stessa immagine vale per ogni installazione.
 RUN flutter pub get && flutter build web --release --dart-define=API_BASE_URL=
 
-FROM caddy:2.10
+FROM caddy:2.11
 COPY infra/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /src/build/web /srv/web
