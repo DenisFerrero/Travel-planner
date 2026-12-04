@@ -1,6 +1,6 @@
 # La compilazione gira sulla piattaforma di chi compila e produce l'API per quella di destinazione (amd64 o arm64):
 # niente emulazione nelle build multi-architettura.
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 ARG TARGETARCH
 # Versione e commit mostrati nella pagina Stato del sistema (la pipeline li passa con --build-arg).
 ARG APP_VERSION=0.0.0-locale
@@ -9,7 +9,7 @@ WORKDIR /src
 COPY . .
 RUN dotnet publish src/TravelPlanner.Api/TravelPlanner.Api.csproj -c Release -a $TARGETARCH -o /app/publish     -p:InformationalVersion=$APP_VERSION -p:SourceRevisionId=$SOURCE_REVISION
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 COPY --from=build /app/publish .
 # Cartella degli allegati (volume in produzione), di proprietà dell'utente senza privilegi dell'immagine.
