@@ -67,6 +67,11 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   `/api/push` (rimozione anche senza sessione con la chiave del dispositivo); nell'app `PushNotificationsController`
   e `web/push-sw.js`; il controllo periodico resta solo per promemoria e widget. Vedi `docs/notifiche-push.md`.
   Collaudi §50.
+- M50 "Promemoria dei conti" (ramo `feature/m50-promemoria-debiti`): a viaggio finito notifica `DebtReminder` a chi
+  deve dare o ricevere, il giorno dopo e poi ogni `trip_members.debt_reminder_days` (3, 7, 14; 0 = mai; predefinito
+  7), tra le 10 e le 20 ora del viaggio (`DebtReminderService`/`DebtReminderWorker`); saldi rifatti sul server in
+  `Balances`, identico a `BudgetSummary` dell'app (stessi casi nei test); scelta personale con
+  `PUT /api/trips/{id}/debt-reminders` (anche offline). Collaudi §51.
 - Icona e pulizia (unite in `main` il 2026-12-03): icona da `app/tool/app_icon.py`; nessuno ha ancora installato,
   quindi documentazione e codice senza guide di aggiornamento né compatibilità con versioni vecchie.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un

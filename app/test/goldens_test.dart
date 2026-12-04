@@ -353,6 +353,19 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/budget_$name.png'));
     });
 
+    goldenTest('spese a viaggio finito - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withBudget: true),
+          overrides: [tripClockProvider.overrideWithValue(() => DateTime.utc(2027, 4, 20, 10))]);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(findSection('Spese'));
+      await tester.pumpAndSettle();
+      // In basso, con i rimborsi da fare sopra.
+      await Scrollable.ensureVisible(tester.element(find.byKey(const Key('debt-reminders'))), alignment: 0.8);
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/budget_reminders_$name.png'));
+    });
+
     goldenTest('spese con budget previsto - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withBudget: true, budget: sampleBudget));
       await tester.tap(find.text('Roma in primavera'));

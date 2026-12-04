@@ -31,7 +31,8 @@ class Settlement {
   final int cents;
 }
 
-/// Riepilogo delle spese nella valuta del viaggio. Si calcola sul dispositivo, così funziona anche offline.
+/// Riepilogo delle spese nella valuta del viaggio. Si calcola sul dispositivo, così funziona anche offline. Il server
+/// rifà lo stesso calcolo per i promemoria dei conti (`Balances.cs`): se cambia uno va cambiato l'altro.
 class BudgetSummary {
   const BudgetSummary({
     required this.totalCents,
@@ -107,7 +108,10 @@ class BudgetSummary {
     final order = [for (var i = 0; i < people.length; i++) i]..sort((a, b) => people[a].userId.compareTo(people[b].userId));
     final parts = {for (final i in order) i: cents * units[i] ~/ total};
     var left = cents - parts.values.fold(0, (a, b) => a + b);
-    final byRemainder = [...order]..sort((a, b) => (cents * units[b] % total).compareTo(cents * units[a] % total));
+    final byRemainder = [...order]..sort((a, b) {
+      final byLeft = (cents * units[b] % total).compareTo(cents * units[a] % total);
+      return byLeft != 0 ? byLeft : order.indexOf(a).compareTo(order.indexOf(b));
+    });
     for (final i in byRemainder) {
       if (left == 0) break;
       parts[i] = parts[i]! + 1;
@@ -116,14 +120,15 @@ class BudgetSummary {
     return [for (final i in order) (people[i], parts[i]!)];
   }
 
-  /// Pochi pagamenti per pareggiare: chi deve di più paga chi deve ricevere di più, finché i conti tornano.
+  /// Pochi pagamenti per pareggiare: chi deve di più paga chi deve ricevere di più, finché i conti tornano. A parità di
+  /// importo, in ordine di id (come sul server).
   static List<Settlement> settle(List<PersonBalance> balances) {
     final creditors = [for (final b in balances) if (b.balanceCents > 0) (b.person, b.balanceCents)];
     final debtors = [for (final b in balances) if (b.balanceCents < 0) (b.person, -b.balanceCents)];
     final result = <Settlement>[];
     while (creditors.isNotEmpty && debtors.isNotEmpty) {
-      creditors.sort((a, b) => b.$2.compareTo(a.$2));
-      debtors.sort((a, b) => b.$2.compareTo(a.$2));
+      creditors.sort(_larger);
+      debtors.sort(_larger);
       final (to, credit) = creditors.first;
       final (from, debt) = debtors.first;
       final cents = credit < debt ? credit : debt;
@@ -141,6 +146,9 @@ class BudgetSummary {
     }
     return result;
   }
+
+  static int _larger((PersonRef, int) a, (PersonRef, int) b) =>
+      a.$2 != b.$2 ? b.$2.compareTo(a.$2) : a.$1.userId.compareTo(b.$1.userId);
 }
 
 /// Come vanno le spese rispetto al budget.

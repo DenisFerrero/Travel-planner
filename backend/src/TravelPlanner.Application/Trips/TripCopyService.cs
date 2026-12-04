@@ -130,7 +130,7 @@ public class TripCopyService(IAppDbContext db, TripService trips, TripMutator mu
 
         db.Trips.Add(trip);
         await db.SaveChangesAsync(ct);
-        return ServiceResult<TripDto>.Ok(await dtos.BuildAsync((await trips.LoadAsync(trip.Id, ct))!, TripRole.Owner, callProviders: true, ct));
+        return ServiceResult<TripDto>.Ok(await dtos.BuildAsync((await trips.LoadAsync(trip.Id, ct))!, TripRole.Owner, callProviders: true, ct, userId));
     }
 
     /// <summary>

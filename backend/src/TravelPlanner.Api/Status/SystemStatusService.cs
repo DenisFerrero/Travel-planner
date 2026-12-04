@@ -127,6 +127,7 @@ public class SystemStatusService(
             Job("folderJob", BackgroundJob.TripFolders, true, TripFolderWorker.FullSyncInterval, "tripsChecked", now,
                 [new StatusFactDto("queue", folderQueue.Pending.ToString(CultureInfo.InvariantCulture), StatusFactKind.Count)]),
             Job("ratesJob", BackgroundJob.ExchangeRates, rateOptions.Value.Enabled, null, "ratesDays", now),
+            Job("debtJob", BackgroundJob.DebtReminders, true, DebtReminderWorker.Interval, "remindersSent", now),
         ];
         var overall = items.Where(i => i.Level != StatusLevel.Off).Select(i => i.Level).DefaultIfEmpty(StatusLevel.Ok).Max();
         return new SystemStatusDto(now, overall, items);

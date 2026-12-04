@@ -21,6 +21,10 @@ public static class TripEndpoints
         trips.MapGet("/{id:guid}", async (Guid id, ClaimsPrincipal user, TripService service, CancellationToken ct) =>
             await service.GetAsync(user.GetUserId(), id, ct) is { } trip ? Results.Ok(trip) : Results.NotFound());
 
+        // Promemoria dei conti a viaggio finito: scelta personale, la può cambiare ogni partecipante.
+        trips.MapPut("/{id:guid}/debt-reminders", async (Guid id, DebtRemindersInput body, ClaimsPrincipal user, TripService service, CancellationToken ct) =>
+            (await service.SetDebtRemindersAsync(user.GetUserId(), id, body, ct)).ToHttpResult());
+
         trips.MapPut("/{id:guid}", async (Guid id, TripInput body, ClaimsPrincipal user, TripService service, CancellationToken ct) =>
             (await service.UpdateAsync(user.GetUserId(), id, body, ct)).ToHttpResult());
 

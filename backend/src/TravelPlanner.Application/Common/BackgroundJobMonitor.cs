@@ -13,6 +13,9 @@ public enum BackgroundJob
 
     /// <summary>Scaricamento dei cambi BCE (ExchangeRateService): al bisogno, non a orari fissi.</summary>
     ExchangeRates,
+
+    /// <summary>Promemoria dei conti aperti a viaggio finito (DebtReminderService), ogni 30 minuti.</summary>
+    DebtReminders,
 }
 
 /// <summary>

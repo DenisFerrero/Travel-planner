@@ -3098,7 +3098,7 @@
       }
     }
   },
-  "statusItem": "{key, select, api{API di Travel Planner} database{Database} storage{Spazio per i file} databaseBackup{Backup del database} backup{Backup degli allegati} accessBackup{Backup dell’accesso} authelia{Authelia (accesso)} lldap{lldap (utenti e gruppi)} users{Account} valhalla{Percorsi (Valhalla)} otp{Mezzi pubblici (OpenTripPlanner)} photon{Ricerca dei luoghi (Photon)} photonFallback{Ricerca di riserva (Photon)} overpass{Qui vicino (Overpass)} weather{Meteo (Open-Meteo)} exchangeRates{Cambi (BCE)} immich{Foto (Immich)} rainJob{Avvisi di pioggia} folderJob{Cartelle e foto dei viaggi} ratesJob{Scaricamento dei cambi} other{{key}}}",
+  "statusItem": "{key, select, api{API di Travel Planner} database{Database} storage{Spazio per i file} databaseBackup{Backup del database} backup{Backup degli allegati} accessBackup{Backup dell’accesso} authelia{Authelia (accesso)} lldap{lldap (utenti e gruppi)} users{Account} valhalla{Percorsi (Valhalla)} otp{Mezzi pubblici (OpenTripPlanner)} photon{Ricerca dei luoghi (Photon)} photonFallback{Ricerca di riserva (Photon)} overpass{Qui vicino (Overpass)} weather{Meteo (Open-Meteo)} exchangeRates{Cambi (BCE)} immich{Foto (Immich)} rainJob{Avvisi di pioggia} folderJob{Cartelle e foto dei viaggi} ratesJob{Scaricamento dei cambi} debtJob{Promemoria dei conti} other{{key}}}",
   "@statusItem": {
     "placeholders": {
       "key": {
@@ -3114,7 +3114,7 @@
       }
     }
   },
-  "statusFact": "{key, select, version{Versione} commit{Commit} environment{Ambiente} startedAt{Avviata} runtime{Runtime} memory{Memoria usata} postgres{PostgreSQL} postgis{PostGIS} databaseSize{Dimensione} lastMigration{Ultima migrazione} pendingMigrations{Migrazioni in attesa} free{Spazio libero} total{Spazio totale} files{File dei viaggi} filesSize{Spazio dei file} lastBackup{Ultimo backup} backupSize{Dimensione dell’ultimo} backups{Backup conservati} lastCheck{Ultimo controllo di integrità} url{Indirizzo} accounts{Account} blocked{Bloccati} recentLogins{Entrati negli ultimi 30 giorni} sessions{Sessioni aperte} rainAlerts{Avvisi di pioggia} lastRates{Cambi più recenti} serviceUser{Utente di servizio} serviceUserAdmin{Utente di servizio amministratore} interval{Intervallo} lastRun{Ultimo giro} lastSuccess{Ultimo giro riuscito} alertsSent{Avvisi inviati nell’ultimo giro} tripsChecked{Viaggi controllati} ratesDays{Giorni di cambi scaricati} failures{Non riusciti} queue{Viaggi in coda} other{{key}}}",
+  "statusFact": "{key, select, version{Versione} commit{Commit} environment{Ambiente} startedAt{Avviata} runtime{Runtime} memory{Memoria usata} postgres{PostgreSQL} postgis{PostGIS} databaseSize{Dimensione} lastMigration{Ultima migrazione} pendingMigrations{Migrazioni in attesa} free{Spazio libero} total{Spazio totale} files{File dei viaggi} filesSize{Spazio dei file} lastBackup{Ultimo backup} backupSize{Dimensione dell’ultimo} backups{Backup conservati} lastCheck{Ultimo controllo di integrità} url{Indirizzo} accounts{Account} blocked{Bloccati} recentLogins{Entrati negli ultimi 30 giorni} sessions{Sessioni aperte} rainAlerts{Avvisi di pioggia} lastRates{Cambi più recenti} serviceUser{Utente di servizio} serviceUserAdmin{Utente di servizio amministratore} interval{Intervallo} lastRun{Ultimo giro} lastSuccess{Ultimo giro riuscito} alertsSent{Avvisi inviati nell’ultimo giro} tripsChecked{Viaggi controllati} ratesDays{Giorni di cambi scaricati} failures{Non riusciti} queue{Viaggi in coda} remindersSent{Promemoria inviati nell’ultimo giro} other{{key}}}",
   "@statusFact": {
     "placeholders": {
       "key": {
@@ -3208,5 +3208,45 @@
       }
     }
   },
-  "accountDeletedName": "Account eliminato"
+  "accountDeletedName": "Account eliminato",
+  "debtRemindersTitle": "Promemoria dei conti",
+  "debtRemindersHint": "Finché i tuoi conti non tornano",
+  "debtRemindersOff": "Mai",
+  "debtRemindersEvery": "Ogni {days} giorni",
+  "@debtRemindersEvery": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineEditDebtReminders": "Promemoria dei conti",
+  "notifDebtYouOwe": "Conti ancora aperti: {count, plural, =1{devi {amount} a {name}} other{devi {amount} a {count} persone}}",
+  "@notifDebtYouOwe": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifDebtOwedToYou": "Conti ancora aperti: {count, plural, =1{{name} ti deve {amount}} other{{count} persone ti devono {amount}}}",
+  "@notifDebtOwedToYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

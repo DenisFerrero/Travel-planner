@@ -458,6 +458,15 @@ class FakeTripsRepository implements TripsRepository {
     return _changed();
   }
 
+  /// Promemoria dei conti di chi usa l'app (scelta personale: non cambia la versione).
+  int? debtReminderDays = 7;
+
+  @override
+  Future<Trip> setDebtReminders(String tripId, int days) async {
+    debtReminderDays = days;
+    return _trip();
+  }
+
   /// Se impostato, le tratte sono stime con questo motivo (es. 'disabled': routing spento sul server).
   String? estimateReason;
   final _days = <_Day>[];
@@ -608,6 +617,7 @@ class FakeTripsRepository implements TripsRepository {
     return Trip(
       id: 't-roma', name: _name, startDate: _days.first.date, endDate: _days.last.date, timeZone: 'Europe/Rome', currency: 'EUR',
       role: role, version: _version, members: List.of(members), days: days, photosByPerson: photosByPerson,
+      debtReminderDays: debtReminderDays,
       lodgings: [for (final l in _lodgings..sort((a, b) => a.checkIn.compareTo(b.checkIn))) l.toModel()],
       expenses: List.of(expenses), attachments: List.of(attachments),
       checklist: [for (final i in checklist) i.toModel(_person)],

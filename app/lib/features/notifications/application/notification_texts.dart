@@ -27,8 +27,14 @@ String notificationText(AppNotification n) {
     NotificationKind.proposalClosed => l10n.notifProposalClosed(actor, subject, n.detail ?? ''),
     NotificationKind.diaryAdded => l10n.notifDiaryAdded(actor, n.count),
     NotificationKind.rainExpected => l10n.notifRainExpected(_rainDay(n), n.detail ?? '', n.count),
+    // Importo negativo: devi dare; positivo: devi ricevere.
+    NotificationKind.debtReminder => (n.amountCents ?? 0) < 0
+        ? l10n.notifDebtYouOwe(subject, _money(-(n.amountCents ?? 0), n.currency), n.count)
+        : l10n.notifDebtOwedToYou(subject, _money(n.amountCents ?? 0, n.currency), n.count),
   };
 }
+
+String _money(int cents, String? currency) => currency == null ? '' : Fmt.money(cents, currency);
 
 /// "oggi" o "domani" rispetto a quando è partito l'avviso, altrimenti la data (oggetto: yyyy-MM-dd).
 String _rainDay(AppNotification n) {
@@ -53,7 +59,8 @@ String notificationRoute(AppNotification n) {
     NotificationKind.expenseAdded ||
     NotificationKind.expenseChanged ||
     NotificationKind.expenseDeleted ||
-    NotificationKind.settlementAdded => '?section=${TripSection.budget.name}',
+    NotificationKind.settlementAdded ||
+    NotificationKind.debtReminder => '?section=${TripSection.budget.name}',
     NotificationKind.attachmentAdded => '?section=${TripSection.documents.name}',
     NotificationKind.proposalAdded || NotificationKind.proposalClosed => '?section=${TripSection.proposals.name}',
     NotificationKind.tripChanged || NotificationKind.diaryAdded => '?section=${TripSection.plan.name}',

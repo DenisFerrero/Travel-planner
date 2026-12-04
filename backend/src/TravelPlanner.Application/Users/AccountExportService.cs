@@ -116,7 +116,7 @@ public class AccountExportService(
             if (await trips.LoadAsync(membership.TripId, ct) is not { } trip)
                 continue;
             var folder = TripFolders.FolderName(trip);
-            await WriteJson($"{folder}/trip.json", await dtos.BuildAsync(trip, membership.Role, callProviders: false, ct));
+            await WriteJson($"{folder}/trip.json", await dtos.BuildAsync(trip, membership.Role, callProviders: false, ct, userId));
             foreach (var attachment in trip.Attachments.Where(a => a.UploadedByUserId == userId).OrderBy(a => a.CreatedAt))
             {
                 var name = TripFolders.AttachmentKey(folder, attachment);

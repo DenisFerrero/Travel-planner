@@ -31,6 +31,7 @@ public static class PushTexts
         Func<string, string, string, string> ProposalClosed,
         Func<string, int, string> DiaryAdded,
         Func<string, string, int, string> RainExpected,
+        Func<bool, string, string, int, string> DebtReminder,
         string Today,
         string Tomorrow,
         string DeletedAccount,
@@ -58,6 +59,9 @@ public static class PushTexts
             (a, s, d) => $"{a} ha chiuso “{s}”: {d}",
             (a, n) => n == 1 ? $"{a} ha scritto nel diario" : $"{a} ha scritto {n} voci nel diario",
             (w, t, n) => $"Pioggia prevista {w} dalle {t}: " + (n == 1 ? "1 tappa all’aperto" : $"{n} tappe all’aperto"),
+            (owes, s, m, n) => "Conti ancora aperti: " + (owes
+                ? n == 1 ? $"devi {m} a {s}" : $"devi {m} a {n} persone"
+                : n == 1 ? $"{s} ti deve {m}" : $"{n} persone ti devono {m}"),
             "oggi", "domani", "Account eliminato", "Può vedere", "Può modificare", "Proprietario"),
         ["en"] = new(
             (a, n) => n == 1 ? $"{a} changed the itinerary" : $"{a} made {n} changes to the itinerary",
@@ -77,6 +81,9 @@ public static class PushTexts
             (a, s, d) => $"{a} closed “{s}”: {d}",
             (a, n) => n == 1 ? $"{a} wrote in the diary" : $"{a} wrote {n} diary entries",
             (w, t, n) => $"Rain expected {w} from {t}: " + (n == 1 ? "1 outdoor stop" : $"{n} outdoor stops"),
+            (owes, s, m, n) => "Still to settle: " + (owes
+                ? n == 1 ? $"you owe {s} {m}" : $"you owe {m} to {n} people"
+                : n == 1 ? $"{s} owes you {m}" : $"{n} people owe you {m}"),
             "today", "tomorrow", "Deleted account", "Can view", "Can edit", "Owner"),
         ["es"] = new(
             (a, n) => n == 1 ? $"{a} ha modificado el itinerario" : $"{a} ha hecho {n} cambios en el itinerario",
@@ -96,6 +103,9 @@ public static class PushTexts
             (a, s, d) => $"{a} ha cerrado “{s}”: {d}",
             (a, n) => n == 1 ? $"{a} ha escrito en el diario" : $"{a} ha escrito {n} entradas en el diario",
             (w, t, n) => $"Lluvia prevista {w} desde las {t}: " + (n == 1 ? "1 parada al aire libre" : $"{n} paradas al aire libre"),
+            (owes, s, m, n) => "Cuentas pendientes: " + (owes
+                ? n == 1 ? $"debes {m} a {s}" : $"debes {m} a {n} personas"
+                : n == 1 ? $"{s} te debe {m}" : $"{n} personas te deben {m}"),
             "hoy", "mañana", "Cuenta eliminada", "Puede ver", "Puede editar", "Propietario"),
     };
 
@@ -138,6 +148,8 @@ public static class PushTexts
             NotificationKind.ProposalClosed => t.ProposalClosed(actor, subject, n.Detail ?? ""),
             NotificationKind.DiaryAdded => t.DiaryAdded(actor, n.Count),
             NotificationKind.RainExpected => t.RainExpected(RainDay(n, t, language, zone), n.Detail ?? "", n.Count),
+            NotificationKind.DebtReminder => t.DebtReminder(n.Amount < 0, subject,
+                n.Amount is { } debt && n.Currency is { } debtCurrency ? Money(Math.Abs(debt), debtCurrency, language) : "", n.Count),
             _ => "",
         };
     }
@@ -154,7 +166,8 @@ public static class PushTexts
         {
             NotificationKind.ChecklistAssigned => "?section=lists",
             NotificationKind.BudgetAlmostReached or NotificationKind.BudgetExceeded or NotificationKind.ExpenseAdded
-                or NotificationKind.ExpenseChanged or NotificationKind.ExpenseDeleted or NotificationKind.SettlementAdded => "?section=budget",
+                or NotificationKind.ExpenseChanged or NotificationKind.ExpenseDeleted or NotificationKind.SettlementAdded
+                or NotificationKind.DebtReminder => "?section=budget",
             NotificationKind.AttachmentAdded => "?section=documents",
             NotificationKind.ProposalAdded or NotificationKind.ProposalClosed => "?section=proposals",
             NotificationKind.TripChanged or NotificationKind.DiaryAdded => "?section=plan",

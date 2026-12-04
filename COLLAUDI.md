@@ -952,6 +952,23 @@ browser), un viaggio con entrambi i partecipanti; un browser desktop (Chrome o F
   accendendo l'interruttore nessun errore bloccante; le notifiche restano nell'elenco dell'app; i promemoria
   funzionano.
 
+## 51. Promemoria dei conti 👥
+
+Riferimento: [docs/funzionalita.md](docs/funzionalita.md#promemoria-dei-conti). Un viaggio finito ieri con tre
+partecipanti e una spesa pagata da uno solo, divisa tra tutti; notifiche del gruppo accese su almeno un telefono.
+
+- [ ] **C-520 Primo promemoria.** Il giorno dopo la fine, dopo le 10 (ora del viaggio). Atteso: chi ha pagato riceve
+  "Conti ancora aperti: 2 persone ti devono …", gli altri "devi … a …", con gli importi della scheda Spese; toccando
+  la notifica si aprono le Spese. Prima delle 10 o il giorno stesso della fine niente.
+- [ ] **C-521 Scelta personale.** Nella scheda Spese, sotto *Per pareggiare*, una persona sceglie *Ogni 3 giorni*,
+  un'altra *Mai* (una delle due offline). Atteso: gli altri non vedono cambiare niente; dopo 3 giorni il promemoria
+  arriva solo alla prima, dopo 7 anche a chi ha lasciato il predefinito, mai a chi l'ha spento.
+- [ ] **C-522 Conti che tornano.** Segnare come pagato il rimborso di una persona. Atteso: lei e chi l'ha ricevuto
+  (se non ha altri conti aperti) non ricevono più promemoria; a conti chiusi nessuno, e la riga dei promemoria
+  sparisce dalla scheda Spese.
+- [ ] **C-523 Stato del sistema.** Come amministratore. Atteso: "Promemoria dei conti" tra i lavori periodici, con
+  intervallo di 30 minuti e i promemoria inviati nell'ultimo giro.
+
 ---
 
 ## Esiti

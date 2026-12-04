@@ -68,6 +68,16 @@ void main() {
     expect(find.text('Vaticano e Prati'), findsWidgets);
   });
 
+  test('M50: il promemoria dei conti dice chi deve a chi, come il server', () {
+    AppNotification debt(int cents, int count, String? subject) => AppNotification(
+          id: 'n-debt', kind: NotificationKind.debtReminder, tripId: 't-roma', tripName: 'Roma in primavera', actorName: '',
+          subject: subject, amountCents: cents, currency: 'EUR', count: count, createdAt: DateTime(2027, 4, 13, 10), read: false,
+        );
+    expect(notificationText(debt(-3000, 1, 'Marco Rossi')), 'Conti ancora aperti: devi 30,00 € a Marco Rossi');
+    expect(notificationText(debt(6000, 2, null)), 'Conti ancora aperti: 2 persone ti devono 60,00 €');
+    expect(notificationRoute(debt(6000, 2, null)), '/trips/t-roma?section=budget');
+  });
+
   testWidgets('segna tutte come lette', (tester) async {
     final notifications = FakeNotificationsRepository(sample: true);
     await pumpApp(tester, size: desktopSize, storage: FakeTokenStorage('refresh'), notifications: notifications);
