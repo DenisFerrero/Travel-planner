@@ -79,6 +79,25 @@ loro vedono i segreti della chiave di firma. Le impostazioni si fanno una volta 
 Avvio manuale (**Run workflow**): scegliere il tag anche in *Use workflow from*, non `main`, altrimenti l'ambiente
 rifiuta il job.
 
+## Dipendenze
+
+Ogni lunedì alle 7 **Dependabot** (`.github/dependabot.yml`) confronta le dipendenze con le ultime versioni e apre
+una pull request per gruppo: pacchetti NuGet del backend, pacchetti Dart dell'app, immagini dei Dockerfile, immagini
+dei compose in `infra/`, pacchetti Python della documentazione e azioni dei workflow. Versioni minori e correzioni
+arrivano insieme; una versione maggiore ha una pull request sua, da leggere con le note di rilascio.
+
+Sulla pull request girano `backend`, `app` e `docs` come su ogni ramo. Prima di unire:
+
+- se cambia un pacchetto che disegna l'interfaccia, rigenerare e guardare i golden in locale (in CI non girano):
+  `flutter test --update-goldens test/goldens_test.dart`;
+- dopo l'unione niente si aggiorna da solo sul server: le immagini nuove arrivano con il prossimo tag `v*` (e
+  Watchtower), i compose con `git pull` e `deploy.sh`.
+
+Restano fuori, da aggiornare a mano: Flutter e .NET stessi (con SDK, immagini e workflow insieme; per questo le
+versioni maggiori di ASP.NET Core, EF Core, Npgsql e delle immagini di .NET sono escluse), Gradle e Kotlin di
+Android (li allinea Flutter), PostgreSQL di sviluppo in versione maggiore, il database di Immich e Valhalla
+(immagine `latest`).
+
 ## Impostazioni del repository (una volta)
 
 - **Pages**: Settings → Pages → Source: *GitHub Actions*.
@@ -88,3 +107,5 @@ rifiuta il job.
 - Le immagini usano solo `GITHUB_TOKEN`. L'APK Android vuole i segreti della chiave di rilascio (nell'ambiente
   `release`) e la variabile `API_BASE_URL`: vedi [App Android con Obtainium](obtainium.md#preparare-il-repository-una-volta).
 - **Rilasci protetti**: account, ruleset sui tag e ambiente `release` ([sopra](#rilasci-protetti)).
+- **Dependabot**: gli aggiornamenti partono da soli con il file; per gli avvisi sulle vulnerabilità note,
+  Settings → Advanced Security → *Dependabot alerts* e *Dependabot security updates* accesi.
