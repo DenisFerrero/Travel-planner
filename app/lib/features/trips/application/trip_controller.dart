@@ -131,6 +131,7 @@ class TripController extends AsyncNotifier<Trip> {
         reviews: trip.reviews,
         diary: trip.diary,
         photosByPerson: trip.photosByPerson,
+        debtReminderDays: trip.debtReminderDays,
         days: days ?? trip.days,
       );
 }

@@ -281,6 +281,10 @@ class TripsRepository {
     return TripPhotos.fromJson(response.data!, apiBaseUrl);
   }
 
+  /// Ogni quanti giorni ricordare i propri conti aperti a viaggio finito (0 = mai). Si può cambiare anche offline.
+  Future<Trip> setDebtReminders(String tripId, int days) async =>
+      _trip(await callApi(() => _dio.put('/api/trips/$tripId/debt-reminders', data: {'days': days})));
+
   /// Galleria delle foto per persona o per giornata: impostazione del viaggio, per tutto il gruppo.
   Future<Trip> setPhotoGrouping(String tripId, {required bool byPerson}) async =>
       _trip(await callApi(() => _dio.put('/api/trips/$tripId/photo-grouping', data: {'byPerson': byPerson})));

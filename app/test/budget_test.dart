@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:travel_planner/core/formatting.dart';
 import 'package:travel_planner/core/offline/offline_edits.dart';
 import 'package:travel_planner/features/trips/application/budget.dart';
+import 'package:travel_planner/features/trips/application/trip_today.dart';
 import 'package:travel_planner/features/trips/data/trip_models.dart';
 import 'package:travel_planner/features/trips/presentation/budget_view.dart';
 import 'package:travel_planner/features/trips/presentation/documents_view.dart';
@@ -136,6 +137,33 @@ void main() {
       expect([for (final s in BudgetSummary.settle([payer, b, c])) (s.from.userId, s.to.userId, s.cents)], [('b', 'ex', 450), ('c', 'ex', 450)]);
     });
 
+    test('M50: stessi rimborsi del server (BalanceTests in DebtReminderTests.cs)', () {
+      const a = '00000000-0000-0000-0000-00000000000a', b = '00000000-0000-0000-0000-00000000000b';
+      const c = '00000000-0000-0000-0000-00000000000c', d = '00000000-0000-0000-0000-00000000000d';
+      Map<String, dynamic> person(String id) => {'userId': id, 'displayName': id.substring(35)};
+      var n = 0;
+      Map<String, dynamic> expense(num amount, String paidBy, List<String> split, {String category = 'Food', String mode = 'Equal', List<num> weights = const []}) => {
+            'id': 'e-${n++}', 'description': 'x', 'category': category, 'amount': amount, 'currency': 'EUR', 'exchangeRate': 1,
+            'amountInTripCurrency': amount, 'paidBy': person(paidBy), 'splitBetween': [for (final id in split) person(id)],
+            'splitMode': mode, 'splitWeights': weights,
+          };
+      List<(String, String, int)> settle(List<String> members, List<Map<String, dynamic>> expenses) {
+        final trip = Trip.fromJson(tripJson()
+          ..['members'] = [for (final id in members) {...person(id), 'email': '$id@example.com', 'role': 'Editor'}]
+          ..['expenses'] = expenses);
+        return [for (final s in BudgetSummary.of(trip).settlements) (s.from.userId.substring(35), s.to.userId.substring(35), s.cents)];
+      }
+
+      expect(settle([d, c, b, a], [
+        expense(100, a, [c, b, a]),
+        expense(50, b, [c, d], mode: 'Shares', weights: [2, 1]),
+        expense(20, c, [a], category: 'Settlement'),
+        expense(10, d, [a, b], mode: 'Amounts', weights: [3.335, 6.665]),
+      ]), [('c', 'a', 4332), ('d', 'b', 667), ('c', 'b', 334)]);
+      // A parità di importo, in ordine di id.
+      expect(settle([d, c, b, a], [expense(30, a, [d, c, b, a])]), [('b', 'a', 750), ('c', 'a', 750), ('d', 'a', 750)]);
+    });
+
     test('importi scritti all’italiana', () {
       expect([parseCents('12,5'), parseCents('12.50'), parseCents('1.234,56'), parseCents(' 7 '), parseCents('3,456'), parseCents('abc')],
           [1250, 1250, 123456, 700, null, null]);
@@ -169,6 +197,11 @@ void main() {
 
       final deleted = applyOffline(updated.trip, 'DELETE', '/api/trips/t-1/expenses/e-local', null)!;
       expect(deleted.trip['expenses'], isEmpty);
+    });
+
+    test('M50: i promemoria dei conti si cambiano anche offline', () {
+      final edit = applyOffline(trip()..['debtReminderDays'] = 7, 'PUT', '/api/trips/t-1/debt-reminders', {'days': 0})!;
+      expect((Trip.fromJson(edit.trip).debtReminderDays, edit.label), (0, 'Promemoria dei conti'));
     });
 
     test('senza cambio o senza descrizione serve la connessione (il server darebbe errore)', () {
@@ -219,6 +252,30 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Per pareggiare'), findsOneWidget);
       expect(find.byKey(Key('settle-${first.paidBy.userId}-${first.splitBetween.single.userId}')), findsOneWidget);
+    });
+
+    testWidgets('M50: a viaggio finito chi ha conti aperti sceglie ogni quanto il promemoria', (tester) async {
+      final trips = FakeTripsRepository(withBudget: true);
+      await pumpApp(tester, size: desktopSize, storage: FakeTokenStorage('refresh'), trips: trips,
+          overrides: [tripClockProvider.overrideWithValue(() => DateTime.utc(2027, 4, 20, 10))]);
+      await openSection(tester, 'Spese');
+      await tester.ensureVisible(find.byKey(const Key('debt-reminders'), skipOffstage: false));
+      await tester.pumpAndSettle();
+      expect(find.text('Ogni 7 giorni'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('debt-reminders')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ogni 3 giorni').last);
+      await tester.pumpAndSettle();
+      expect(trips.debtReminderDays, 3);
+      expect(find.text('Ogni 3 giorni'), findsOneWidget);
+    });
+
+    testWidgets('M50: prima della fine del viaggio niente promemoria dei conti', (tester) async {
+      await pumpApp(tester, size: desktopSize, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withBudget: true),
+          overrides: [tripClockProvider.overrideWithValue(() => DateTime.utc(2027, 4, 11, 10))]);
+      await openSection(tester, 'Spese');
+      expect(find.byKey(const Key('debt-reminders'), skipOffstage: false), findsNothing);
     });
 
     testWidgets('aggiungere una spesa aggiorna totale e conti', (tester) async {

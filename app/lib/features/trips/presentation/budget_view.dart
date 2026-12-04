@@ -14,6 +14,7 @@ import '../../auth/application/auth_controller.dart';
 import '../application/budget.dart';
 import '../application/offline_sync.dart';
 import '../application/trip_controller.dart';
+import '../application/trip_today.dart';
 import '../data/exchange_rate_models.dart';
 import '../data/exchange_rates.dart';
 import '../data/trip_models.dart';
@@ -431,7 +432,64 @@ class _Balances extends ConsumerWidget {
             ],
           ),
         ),
+        _DebtReminders(trip: trip, summary: summary),
       ],
+    );
+  }
+}
+
+/// A viaggio finito, chi deve dare o ricevere sceglie ogni quanto ricevere il promemoria (scelta solo sua).
+class _DebtReminders extends ConsumerWidget {
+  const _DebtReminders({required this.trip, required this.summary});
+
+  static const intervals = [0, 3, 7, 14];
+
+  final Trip trip;
+  final BudgetSummary summary;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final me = switch (ref.watch(authControllerProvider)) {
+      Authenticated(:final user) => user.id,
+      _ => null,
+    };
+    final days = trip.debtReminderDays;
+    final ended = tripLocalNow(trip.timeZone, ref.watch(tripClockProvider)()).date.isAfter(trip.endDate);
+    final involved = summary.settlements.any((s) => s.from.userId == me || s.to.userId == me);
+    if (days == null || !ended || !involved) return const SizedBox.shrink();
+
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        children: [
+          Icon(days == 0 ? Icons.notifications_off_outlined : Icons.notifications_active_outlined, size: 20, color: AppColors.inkSoft),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.debtRemindersTitle, style: textTheme.bodyLarge),
+                Text(l10n.debtRemindersHint, style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          DropdownButton<int>(
+            key: const Key('debt-reminders'),
+            value: intervals.contains(days) ? days : null,
+            underline: const SizedBox.shrink(),
+            items: [
+              for (final d in intervals) DropdownMenuItem(value: d, child: Text(d == 0 ? l10n.debtRemindersOff : l10n.debtRemindersEvery(d))),
+            ],
+            onChanged: (value) async {
+              if (value == null || value == days) return;
+              final error = await ref.read(tripControllerProvider(trip.id).notifier).mutate((r) => r.setDebtReminders(trip.id, value));
+              if (error != null && context.mounted) showMessage(context, error);
+            },
+          ),
+        ],
+      ),
     );
   }
 }
