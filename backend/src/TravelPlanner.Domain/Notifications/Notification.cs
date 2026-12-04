@@ -53,6 +53,13 @@ public enum NotificationKind
     /// (yyyy-MM-dd); dettaglio: l'ora da cui piove (HH:mm); conteggio: le tappe; importo: la probabilità massima.
     /// </summary>
     RainExpected,
+
+    /// <summary>
+    /// Promemoria dei conti ancora aperti a viaggio finito (nessun autore). Importo: il saldo nella valuta del viaggio,
+    /// negativo se devi dare, positivo se devi ricevere; conteggio: i rimborsi che ti riguardano; soggetto: l'altra
+    /// persona se il rimborso è uno solo.
+    /// </summary>
+    DebtReminder,
 }
 
 /// <summary>

@@ -20,6 +20,7 @@ final _dayPath = RegExp(r'^/api/trips/([^/]+)/days/([^/]+)$');
 final _delayPath = RegExp(r'^/api/trips/([^/]+)/days/([^/]+)/delay$');
 final _expensesPath = RegExp(r'^/api/trips/([^/]+)/expenses(?:/([^/]+))?$');
 final _budgetPath = RegExp(r'^/api/trips/([^/]+)/budget$');
+final _debtRemindersPath = RegExp(r'^/api/trips/([^/]+)/debt-reminders$');
 final _checklistPath = RegExp(r'^/api/trips/([^/]+)/checklist(?:/([^/]+)(?:/done/([^/]+))?)?$');
 final _proposalsPath = RegExp(r'^/api/trips/([^/]+)/proposals(?:/([^/]+)(?:/(options|votes|close|stop)(?:/([^/]+))?)?)?$');
 final _transferPath = RegExp(r'^/api/trips/([^/]+)/transfers/([^/]+)$');
@@ -33,7 +34,7 @@ String? tripOfPath(String path) => RegExp(r'^/api/trips/([^/]+)/').firstMatch(pa
 /// Applica offline una modifica al viaggio salvato. Sono possibili solo quelle che non richiedono di ricalcolare
 /// i percorsi: dettagli di una tappa, titolo/note/ora di partenza della giornata, ritardo del gruppo, eliminazione di
 /// una tappa, spese, budget, liste, proposte e voti, dettagli di uno spostamento (non luoghi né orari), "ci siamo stati",
-/// voti alle tappe e diario.
+/// voti alle tappe, diario e promemoria dei conti.
 /// Restituisce null se la modifica richiede la connessione.
 OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String path, Map<String, dynamic>? body) {
   final trip = mutableJson(cachedTrip);
@@ -53,6 +54,10 @@ OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String
         ? null
         : {'total': body['total'], 'perPerson': body['perPerson'] ?? false, 'categories': categories};
     return OfflineEdit(trip, l10n.offlineEditBudget);
+  }
+  if (_debtRemindersPath.hasMatch(path) && method == 'PUT' && body?['days'] is int) {
+    trip['debtReminderDays'] = body!['days'];
+    return OfflineEdit(trip, l10n.offlineEditDebtReminders);
   }
 
   if (_stopPath.firstMatch(path) case final m?) {

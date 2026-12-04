@@ -5983,7 +5983,7 @@ abstract class AppLocalizations {
   /// No description provided for @statusItem.
   ///
   /// In it, this message translates to:
-  /// **'{key, select, api{API di Travel Planner} database{Database} storage{Spazio per i file} databaseBackup{Backup del database} backup{Backup degli allegati} accessBackup{Backup dell’accesso} authelia{Authelia (accesso)} lldap{lldap (utenti e gruppi)} users{Account} valhalla{Percorsi (Valhalla)} otp{Mezzi pubblici (OpenTripPlanner)} photon{Ricerca dei luoghi (Photon)} photonFallback{Ricerca di riserva (Photon)} overpass{Qui vicino (Overpass)} weather{Meteo (Open-Meteo)} exchangeRates{Cambi (BCE)} immich{Foto (Immich)} rainJob{Avvisi di pioggia} folderJob{Cartelle e foto dei viaggi} ratesJob{Scaricamento dei cambi} other{{key}}}'**
+  /// **'{key, select, api{API di Travel Planner} database{Database} storage{Spazio per i file} databaseBackup{Backup del database} backup{Backup degli allegati} accessBackup{Backup dell’accesso} authelia{Authelia (accesso)} lldap{lldap (utenti e gruppi)} users{Account} valhalla{Percorsi (Valhalla)} otp{Mezzi pubblici (OpenTripPlanner)} photon{Ricerca dei luoghi (Photon)} photonFallback{Ricerca di riserva (Photon)} overpass{Qui vicino (Overpass)} weather{Meteo (Open-Meteo)} exchangeRates{Cambi (BCE)} immich{Foto (Immich)} rainJob{Avvisi di pioggia} folderJob{Cartelle e foto dei viaggi} ratesJob{Scaricamento dei cambi} debtJob{Promemoria dei conti} other{{key}}}'**
   String statusItem(String key);
 
   /// No description provided for @statusState.
@@ -5995,7 +5995,7 @@ abstract class AppLocalizations {
   /// No description provided for @statusFact.
   ///
   /// In it, this message translates to:
-  /// **'{key, select, version{Versione} commit{Commit} environment{Ambiente} startedAt{Avviata} runtime{Runtime} memory{Memoria usata} postgres{PostgreSQL} postgis{PostGIS} databaseSize{Dimensione} lastMigration{Ultima migrazione} pendingMigrations{Migrazioni in attesa} free{Spazio libero} total{Spazio totale} files{File dei viaggi} filesSize{Spazio dei file} lastBackup{Ultimo backup} backupSize{Dimensione dell’ultimo} backups{Backup conservati} lastCheck{Ultimo controllo di integrità} url{Indirizzo} accounts{Account} blocked{Bloccati} recentLogins{Entrati negli ultimi 30 giorni} sessions{Sessioni aperte} rainAlerts{Avvisi di pioggia} lastRates{Cambi più recenti} serviceUser{Utente di servizio} serviceUserAdmin{Utente di servizio amministratore} interval{Intervallo} lastRun{Ultimo giro} lastSuccess{Ultimo giro riuscito} alertsSent{Avvisi inviati nell’ultimo giro} tripsChecked{Viaggi controllati} ratesDays{Giorni di cambi scaricati} failures{Non riusciti} queue{Viaggi in coda} other{{key}}}'**
+  /// **'{key, select, version{Versione} commit{Commit} environment{Ambiente} startedAt{Avviata} runtime{Runtime} memory{Memoria usata} postgres{PostgreSQL} postgis{PostGIS} databaseSize{Dimensione} lastMigration{Ultima migrazione} pendingMigrations{Migrazioni in attesa} free{Spazio libero} total{Spazio totale} files{File dei viaggi} filesSize{Spazio dei file} lastBackup{Ultimo backup} backupSize{Dimensione dell’ultimo} backups{Backup conservati} lastCheck{Ultimo controllo di integrità} url{Indirizzo} accounts{Account} blocked{Bloccati} recentLogins{Entrati negli ultimi 30 giorni} sessions{Sessioni aperte} rainAlerts{Avvisi di pioggia} lastRates{Cambi più recenti} serviceUser{Utente di servizio} serviceUserAdmin{Utente di servizio amministratore} interval{Intervallo} lastRun{Ultimo giro} lastSuccess{Ultimo giro riuscito} alertsSent{Avvisi inviati nell’ultimo giro} tripsChecked{Viaggi controllati} ratesDays{Giorni di cambi scaricati} failures{Non riusciti} queue{Viaggi in coda} remindersSent{Promemoria inviati nell’ultimo giro} other{{key}}}'**
   String statusFact(String key);
 
   /// No description provided for @accountDataLabel.
@@ -6165,6 +6165,48 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Account eliminato'**
   String get accountDeletedName;
+
+  /// No description provided for @debtRemindersTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Promemoria dei conti'**
+  String get debtRemindersTitle;
+
+  /// No description provided for @debtRemindersHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Finché i tuoi conti non tornano'**
+  String get debtRemindersHint;
+
+  /// No description provided for @debtRemindersOff.
+  ///
+  /// In it, this message translates to:
+  /// **'Mai'**
+  String get debtRemindersOff;
+
+  /// No description provided for @debtRemindersEvery.
+  ///
+  /// In it, this message translates to:
+  /// **'Ogni {days} giorni'**
+  String debtRemindersEvery(int days);
+
+  /// No description provided for @offlineEditDebtReminders.
+  ///
+  /// In it, this message translates to:
+  /// **'Promemoria dei conti'**
+  String get offlineEditDebtReminders;
+
+  /// No description provided for @notifDebtYouOwe.
+  ///
+  /// In it, this message translates to:
+  /// **'Conti ancora aperti: {count, plural, =1{devi {amount} a {name}} other{devi {amount} a {count} persone}}'**
+  String notifDebtYouOwe(String name, String amount, int count);
+
+  /// No description provided for @notifDebtOwedToYou.
+  ///
+  /// In it, this message translates to:
+  /// **'Conti ancora aperti: {count, plural, =1{{name} ti deve {amount}} other{{count} persone ti devono {amount}}}'**
+  String notifDebtOwedToYou(String name, String amount, int count);
 }
 
 class _AppLocalizationsDelegate

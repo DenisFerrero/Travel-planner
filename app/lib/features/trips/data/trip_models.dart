@@ -125,6 +125,7 @@ class Trip {
     this.reviews = const [],
     this.diary = const [],
     this.photosByPerson = false,
+    this.debtReminderDays,
     this.description,
   });
 
@@ -166,6 +167,10 @@ class Trip {
   /// Galleria delle foto divisa per chi le ha caricate invece che per giornata (scelta del gruppo).
   final bool photosByPerson;
 
+  /// Ogni quanti giorni ricordare a chi usa l'app i suoi conti aperti a viaggio finito (0 = mai): scelta personale,
+  /// null se il server non l'ha mandata.
+  final int? debtReminderDays;
+
   /// Voti di una tappa, dal più vecchio.
   List<StopReview> reviewsOf(String stopId) => [for (final r in reviews) if (r.stopId == stopId) r];
 
@@ -204,6 +209,7 @@ class Trip {
         reviews: [for (final r in json['reviews'] as List? ?? const []) StopReview.fromJson(r as Map<String, dynamic>)],
         diary: [for (final e in json['diary'] as List? ?? const []) DiaryEntry.fromJson(e as Map<String, dynamic>)],
         photosByPerson: json['photosByPerson'] as bool? ?? false,
+        debtReminderDays: json['debtReminderDays'] as int?,
       );
 }
 

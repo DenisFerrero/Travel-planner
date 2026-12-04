@@ -71,6 +71,7 @@ public static class DependencyInjection
         services.AddMemoryCache();
         services.AddScoped<WeatherService>();
         services.AddScoped<RainAlertService>();
+        services.AddScoped<DebtReminderService>();
         services.Configure<ExchangeRateOptions>(configuration.GetSection(ExchangeRateOptions.SectionName));
         services.AddScoped<ExchangeRateService>();
         services.Configure<AttachmentOptions>(configuration.GetSection(AttachmentOptions.SectionName));

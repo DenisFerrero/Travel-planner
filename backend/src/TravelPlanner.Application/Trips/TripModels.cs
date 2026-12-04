@@ -16,7 +16,10 @@ public record TripSummaryDto(
     long Version,
     DateTimeOffset UpdatedAt);
 
-/// <summary>Viaggio completo con partecipanti, giornate e tappe. <see cref="Role"/> è il ruolo dell'utente corrente.</summary>
+/// <summary>
+/// Viaggio completo con partecipanti, giornate e tappe. <see cref="Role"/> è il ruolo dell'utente corrente,
+/// <see cref="DebtReminderDays"/> ogni quanti giorni gli si ricordano i conti aperti a viaggio finito (0 = mai).
+/// </summary>
 public record TripDto(
     Guid Id,
     string Name,
@@ -38,7 +41,8 @@ public record TripDto(
     List<TransferDto> Transfers,
     List<StopReviewDto>? Reviews = null,
     List<DiaryEntryDto>? Diary = null,
-    bool PhotosByPerson = false);
+    bool PhotosByPerson = false,
+    int? DebtReminderDays = null);
 
 /// <summary>Voto di un partecipante a una tappa (1–5) con la frase facoltativa.</summary>
 public record StopReviewDto(Guid StopId, PersonDto User, int Rating, string? Comment, DateTimeOffset UpdatedAt);
@@ -203,6 +207,9 @@ public record TripInput(string? Name, string? Description, DateOnly? StartDate, 
 
 /// <summary>Galleria delle foto per persona (true) o per giornata.</summary>
 public record PhotoGroupingInput(bool ByPerson);
+
+/// <summary>Ogni quanti giorni ricordare i conti aperti a viaggio finito: 0 (mai), 3, 7 o 14.</summary>
+public record DebtRemindersInput(int? Days);
 
 /// <summary>
 /// Budget previsto: <see cref="Total"/> e/o <see cref="Categories"/>, nella valuta del viaggio, a persona se

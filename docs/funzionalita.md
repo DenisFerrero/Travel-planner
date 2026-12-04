@@ -28,8 +28,8 @@ configurato), con i dati utili e, se qualcosa non va, il dettaglio tecnico dell'
   (Authelia e lldap), o il messaggio se non è riuscito.
 - **Servizi**: percorsi (Valhalla), mezzi pubblici (OpenTripPlanner), ricerca dei luoghi e la sua riserva (Photon),
   Overpass, meteo, cambi della BCE (con il giorno dei cambi più recenti) e Immich (versione e utente di servizio).
-- **Lavori periodici**: avvisi di pioggia, cartelle e foto dei viaggi (con i viaggi in coda) e scaricamento dei
-  cambi, con l'ultimo giro e l'ultimo errore.
+- **Lavori periodici**: avvisi di pioggia, cartelle e foto dei viaggi (con i viaggi in coda), scaricamento dei
+  cambi e promemoria dei conti, con l'ultimo giro e l'ultimo errore.
 
 I controlli partono tutti insieme e ognuno aspetta al più 5 secondi; il risultato si riusa per 30 secondi,
 **Ricontrolla** li rifà subito. Configurazione in [Produzione](produzione.md#stato-del-sistema).
@@ -480,6 +480,7 @@ La voce **Notifiche** della navigazione, con il numero delle non lette, raccogli
 - voci nuove del diario (una sola notifica per persona, che conta le voci finché non la leggi; apre il programma).
   Voti e "ci siamo stati" non generano notifiche;
 - spese che superano il 90% del budget previsto o il budget intero (una volta per soglia, apre le Spese);
+- conti ancora aperti a viaggio finito, finché non tornano (vedi [Promemoria dei conti](#promemoria-dei-conti));
 - pioggia prevista sulle tappe all'aperto, la sera prima o la mattina (una volta per giornata, apre la giornata;
   vedi [Avviso pioggia](#avviso-pioggia));
 - quando ti aggiungono a un viaggio, cambiano il tuo ruolo o ti tolgono, e quando un viaggio viene eliminato.
@@ -669,6 +670,17 @@ un rimborso che conta nei saldi ma non nel totale speso, compare tra i *Rimborsi
 Per ogni persona i conti mostrano quanto ha pagato, la sua quota delle spese e, a parte, i rimborsi dati o
 ricevuti: la somma delle quote resta il totale speso.
 Quando nessuno deve più niente il riepilogo mostra **Conti chiusi**. Chi riceve o fa il rimborso riceve una notifica.
+
+### Promemoria dei conti
+
+A viaggio finito, chi deve ancora dare o ricevere soldi riceve un **promemoria**: il giorno dopo l'ultima giornata e
+poi ogni 7 giorni, tra le 10 e le 20 (ora del viaggio), finché i suoi conti non tornano. Dice chi deve a chi, come
+la scheda Spese ("devi 30,00 € a Bea", "2 persone ti devono 60,00 €") e la notifica apre le Spese. Ognuno sceglie
+per sé, viaggio per viaggio, sotto *Per pareggiare*: **ogni 3, 7 o 14 giorni** oppure **mai** (anche offline). La
+scelta non cambia niente per gli altri. I promemoria arrivano nell'elenco delle notifiche e, se sono accese, sul
+telefono.
+
+![Promemoria dei conti](screens/budget_reminders_mobile.png){ .screen }
 Biglietti e prenotazioni (PDF, immagini, testo, fino a 20 MB) si caricano e si collegano a giornate, tappe,
 pernottamenti o spese.
 

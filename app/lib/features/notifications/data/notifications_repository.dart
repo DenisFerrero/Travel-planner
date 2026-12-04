@@ -23,7 +23,8 @@ enum NotificationKind {
   proposalAdded('ProposalAdded'),
   proposalClosed('ProposalClosed'),
   diaryAdded('DiaryAdded'),
-  rainExpected('RainExpected');
+  rainExpected('RainExpected'),
+  debtReminder('DebtReminder');
 
   const NotificationKind(this.apiName);
 
