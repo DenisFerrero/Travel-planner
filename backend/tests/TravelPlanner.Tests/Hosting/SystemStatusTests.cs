@@ -104,7 +104,8 @@ public class SystemStatusTests(StatusApiFactory factory) : IClassFixture<StatusA
 
         Assert.Equal(
             ["api", "database", "storage", "databaseBackup", "backup", "authelia", "lldap", "users", "accessBackup", "valhalla", "otp", "photon",
-                "photonFallback", "overpass", "weather", "exchangeRates", "immich", "rainJob", "folderJob", "ratesJob", "debtJob"],
+                "photonFallback", "overpass", "weather", "exchangeRates", "immich", "rainJob", "folderJob", "ratesJob", "debtJob",
+                "cleanupJob"],
             status.Items.Select(i => i.Key));
         Assert.DoesNotContain(StatusApiFactory.ImmichApiKey, json);
         Assert.DoesNotContain(FakeOidcProvider.ClientSecret, json);
