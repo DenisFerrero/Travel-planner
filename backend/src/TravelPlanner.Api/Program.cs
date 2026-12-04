@@ -87,11 +87,13 @@ builder.Services.AddSingleton<ITripNotifier, SignalRTripNotifier>();
 // Notifiche push: anche nei test, che le ricevono da servizi push finti.
 builder.Services.AddHostedService<PushWorker>();
 // Nei test gli avvisi di pioggia si controllano chiamando il servizio, con l'orologio finto; le cartelle dei viaggi
-// si riallineano chiamando TripFolderService, i promemoria dei conti chiamando DebtReminderService.
+// si riallineano chiamando TripFolderService, i promemoria dei conti chiamando DebtReminderService, la pulizia dei dati
+// chiamando DataRetentionService.
 if (!builder.Environment.IsEnvironment("Testing"))
 {
     builder.Services.AddHostedService<RainAlertWorker>();
     builder.Services.AddHostedService<DebtReminderWorker>();
+    builder.Services.AddHostedService<DataRetentionWorker>();
     builder.Services.AddHostedService<TripFolderWorker>();
 }
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));

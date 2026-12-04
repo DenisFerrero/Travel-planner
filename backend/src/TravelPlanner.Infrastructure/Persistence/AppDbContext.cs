@@ -65,8 +65,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public async Task UpsertRouteCacheAsync(RouteCacheEntry entry, CancellationToken cancellationToken = default) =>
         await Database.ExecuteSqlAsync($"""
-            INSERT INTO route_cache (key, mode, provider, options, created_at)
-            VALUES ({entry.Key}, {entry.Mode.ToString()}, {entry.Provider}, CAST({entry.Options} AS jsonb), {entry.CreatedAt})
+            INSERT INTO route_cache (key, mode, provider, options, created_at, used_at)
+            VALUES ({entry.Key}, {entry.Mode.ToString()}, {entry.Provider}, CAST({entry.Options} AS jsonb), {entry.CreatedAt}, {entry.CreatedAt})
             ON CONFLICT (key) DO NOTHING
             """, cancellationToken);
 

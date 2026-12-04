@@ -29,7 +29,7 @@ configurato), con i dati utili e, se qualcosa non va, il dettaglio tecnico dell'
 - **Servizi**: percorsi (Valhalla), mezzi pubblici (OpenTripPlanner), ricerca dei luoghi e la sua riserva (Photon),
   Overpass, meteo, cambi della BCE (con il giorno dei cambi più recenti) e Immich (versione e utente di servizio).
 - **Lavori periodici**: avvisi di pioggia, cartelle e foto dei viaggi (con i viaggi in coda), scaricamento dei
-  cambi e promemoria dei conti, con l'ultimo giro e l'ultimo errore.
+  cambi, promemoria dei conti e pulizia dei dati vecchi, con l'ultimo giro e l'ultimo errore.
 
 I controlli partono tutti insieme e ognuno aspetta al più 5 secondi; il risultato si riusa per 30 secondi,
 **Ricontrolla** li rifà subito. Configurazione in [Produzione](produzione.md#stato-del-sistema).

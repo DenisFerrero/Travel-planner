@@ -128,6 +128,7 @@ public class SystemStatusService(
                 [new StatusFactDto("queue", folderQueue.Pending.ToString(CultureInfo.InvariantCulture), StatusFactKind.Count)]),
             Job("ratesJob", BackgroundJob.ExchangeRates, rateOptions.Value.Enabled, null, "ratesDays", now),
             Job("debtJob", BackgroundJob.DebtReminders, true, DebtReminderWorker.Interval, "remindersSent", now),
+            Job("cleanupJob", BackgroundJob.DataRetention, true, DataRetentionWorker.Interval, "rowsDeleted", now),
         ];
         var overall = items.Where(i => i.Level != StatusLevel.Off).Select(i => i.Level).DefaultIfEmpty(StatusLevel.Ok).Max();
         return new SystemStatusDto(now, overall, items);
