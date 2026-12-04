@@ -174,7 +174,7 @@ services:
       - ./data/valhalla:/custom_files
 
   otp-build:
-    image: opentripplanner/opentripplanner:2.6.0
+    image: opentripplanner/opentripplanner:2.10.0
     profiles: ["routing-build"]
     command: ["--build", "--save"]
     environment:
@@ -184,7 +184,7 @@ services:
 
   # Mezzi pubblici (GTFS).
   otp:
-    image: opentripplanner/opentripplanner:2.6.0
+    image: opentripplanner/opentripplanner:2.10.0
     profiles: ["routing"]
     restart: unless-stopped
     command: ["--load", "--serve"]
