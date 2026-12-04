@@ -210,6 +210,9 @@ il getter globale `l10n`. Il server traduce i messaggi italiani in inglese e spa
   in `runAsync`.
 - Build Android di rilascio: il lint di rilascio è spento perché si blocca su `image_picker_android`. L'SDK Android è installato.
 - In sviluppo OTP è sulla porta 8090 (la 8080 è occupata da un altro container).
+- Valhalla di sviluppo: `valhalla_build_tiles` può fermarsi con "Tile file might be corrupted" (scrittura sulla
+  cartella di Windows); al riavvio servirebbe le tile incomplete senza dirlo. Fermarlo, cancellare
+  `infra/data/valhalla/valhalla_tiles*` e `file_hashes.txt` (resta il `.osm.pbf`) e ricrearlo.
 - Immich di sviluppo: il database sta in un volume Docker (Postgres su una cartella di Windows non parte); i test
   di integrazione usano l'ambiente `Testing`, quindi i segreti utente (foto attive) non li toccano.
 - Su Android le foto si scelgono con il canale nativo `travel_planner/media` (`MainActivity.kt`): con
