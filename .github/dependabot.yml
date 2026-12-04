@@ -69,9 +69,10 @@ updates:
     # SDK e runtime di .NET restano sulla 10 (vedi sopra): l'immagine aspnet 11 non fa girare un'app per .NET 10, e
     # la pipeline compila l'immagine senza avviarla. Java resta sulla 21 (LTS) di Photon: la prossima LTS a mano.
     ignore:
-      - dependency-name: "mcr.microsoft.com/dotnet/sdk"
+      # Per le immagini fuori da Docker Hub Dependabot usa il nome senza il registro ("dotnet/sdk"): "*" davanti.
+      - dependency-name: "*dotnet/sdk"
         versions: [">= 11"]
-      - dependency-name: "mcr.microsoft.com/dotnet/aspnet"
+      - dependency-name: "*dotnet/aspnet"
         versions: [">= 11"]
       - dependency-name: "eclipse-temurin"
         versions: [">= 22"]
@@ -97,7 +98,7 @@ updates:
       - dependency-name: "postgis/postgis"
         versions: [">= 18"]
       # Il database di Immich segue la versione di Immich: lo aggiorna la sua guida, non Dependabot.
-      - dependency-name: "ghcr.io/immich-app/postgres"
+      - dependency-name: "*immich-app/postgres"
     commit-message:
       prefix: "Servizi"
 
