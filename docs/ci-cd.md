@@ -83,7 +83,7 @@ rifiuta il job.
 
 - **Pages**: Settings → Pages → Source: *GitHub Actions*.
 - **Pacchetti**: al primo push le immagini sono private. Per installare senza credenziali: pagina del
-  pacchetto → Package settings → Change visibility → *Public* (per entrambe). In alternativa, sulla VPS
+  pacchetto → Package settings → Change visibility → *Public* (per entrambe). In alternativa, sul server
   `docker login ghcr.io` (vedi [Produzione](produzione.md#aggiornamenti-automatici)).
 - Le immagini usano solo `GITHUB_TOKEN`. L'APK Android vuole i segreti della chiave di rilascio (nell'ambiente
   `release`) e la variabile `API_BASE_URL`: vedi [App Android con Obtainium](obtainium.md#preparare-il-repository-una-volta).

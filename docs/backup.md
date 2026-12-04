@@ -18,8 +18,8 @@ Watchtower (alle 4:00), così prima di ogni migrazione del database c'è una cop
 Dopo l'[eliminazione di un account](accesso.md#eliminare-un-account) i suoi dati restano nei backup più vecchi
 finché non scadono: ripristinando uno di quei backup l'account torna com'era, e va eliminato di nuovo.
 
-!!! tip "Copia fuori dalla VPS"
-    Un backup sulla stessa macchina non protegge da un guasto del disco o della VPS. La copia fuori dal server di
+!!! tip "Copia fuori dal server"
+    Un backup sulla stessa macchina non protegge da un guasto del disco, da un furto o da un incendio in casa. La copia fuori dal server di
     homelab-edge (restic, cifrata) copia i suoi backup (database e accesso) e anche `infra/backups` e i
     [segreti](produzione.md#segreti) di `infra/secrets`: è il campo `backup` di `infra/edge/service.toml`. Se
     `BACKUP_DIR` o `SECRETS_DIR` sono altre cartelle, cambiarlo anche lì e rilanciare `python3 offsite/offsite.py

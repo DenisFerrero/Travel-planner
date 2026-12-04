@@ -1,12 +1,12 @@
 # Produzione e aggiornamenti
 
-Su una VPS con Docker, dietro **homelab-edge**: l'ingresso e i servizi comuni del server, nel suo repository
+Sul server di casa con Docker, dietro **homelab-edge**: l'ingresso e i servizi comuni del server, nel suo repository
 accanto a quello di Travel Planner (es. `/srv/homelab-edge` e `/srv/Travel-planner`).
 
 ```mermaid
 flowchart LR
   user([Browser e telefoni]) -->|HTTPS| traefik[Traefik]
-  subgraph VPS
+  subgraph server[Server di casa]
     subgraph edge[homelab-edge]
       traefik
       authelia[Authelia]
@@ -110,12 +110,15 @@ infra/scripts/deploy.sh
 
 ## Requisiti
 
-- VPS Linux con Docker Engine e il plugin Compose; 2 GB di RAM bastano senza servizi di percorso. CPU, RAM e
+- Server di casa Linux (Debian 13 o Ubuntu 24.04 LTS) preparato come in `docs/server.md` di homelab-edge, con
+  Docker Engine e il plugin Compose; 2 GB di RAM bastano senza servizi di percorso. CPU, RAM e
   disco minimi e consigliati, con e senza Valhalla, OpenTripPlanner, Photon e Immich, sono in
   [Requisiti del server](requisiti.md).
-- homelab-edge installato e avviato, con i suoi requisiti: DNS di `auth.<dominio>` e `utenti.<dominio>` verso la VPS,
-  porta 443 aperta, server SMTP per le email di Authelia (codice per registrare le passkey, reimpostare la password).
-- Il record A/AAAA del dominio di Travel Planner verso la VPS.
+- homelab-edge installato e avviato, con i suoi requisiti: DNS di `auth.<dominio>` e `utenti.<dominio>` verso
+  l'indirizzo pubblico di casa (con un DNS dinamico se cambia), porta 443 inoltrata dal router al server, server SMTP per le email di Authelia (codice
+  per registrare le passkey, reimpostare la password).
+- Il record A del dominio di Travel Planner verso l'indirizzo pubblico di casa, senza record AAAA (Traefik di
+  homelab-edge risponde solo su IPv4).
 
 ## Prima installazione
 
@@ -178,7 +181,7 @@ infra/scripts/deploy.sh
 
 ## Compilare in locale
 
-Con modifiche non ancora pubblicate, le immagini si possono costruire sulla VPS dai sorgenti:
+Con modifiche non ancora pubblicate, le immagini si possono costruire sul server dai sorgenti:
 
 ```bash
 infra/scripts/deploy.sh --build

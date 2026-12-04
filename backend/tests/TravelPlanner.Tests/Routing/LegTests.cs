@@ -131,7 +131,7 @@ internal static class TripApi
     }
 }
 
-/// <summary>Configurazione predefinita dei test: Valhalla e OTP disattivati, come su una VPS sotto carico.</summary>
+/// <summary>Configurazione predefinita dei test: Valhalla e OTP disattivati, come su un server sotto carico.</summary>
 public class LegsWithoutRoutingTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     [Fact]
