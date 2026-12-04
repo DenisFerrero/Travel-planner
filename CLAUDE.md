@@ -72,7 +72,7 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   7), tra le 10 e le 20 ora del viaggio (`DebtReminderService`/`DebtReminderWorker`); saldi rifatti sul server in
   `Balances`, identico a `BudgetSummary` dell'app (stessi casi nei test); scelta personale con
   `PUT /api/trips/{id}/debt-reminders` (anche offline). Collaudi §51.
-- Pulizia dei dati vecchi (ramo `feature/pulizia-dati`): `DataRetentionService`/`DataRetentionWorker` ogni giorno
+- Pulizia dei dati vecchi (unita in `main` il 2026-12-05): `DataRetentionService`/`DataRetentionWorker` ogni giorno
   (refresh token scaduti da 30 giorni, notifiche oltre 90, avvisi di pioggia passati da 30, `trip_changes` oltre un
   anno, `route_cache` non letta da un anno con `used_at`); voce `cleanupJob` in Stato del sistema. Vedi
   `docs/architettura.md`.
