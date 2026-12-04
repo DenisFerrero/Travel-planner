@@ -12,9 +12,9 @@ controllare dopo la prima installazione con `docker stats` e `df -h`.
 
 | Configurazione | Cosa offre | Minimo | Consigliato |
 |---|---|---|---|
-| **Base** | tutto tranne i percorsi reali: tratte stimate, ricerca sull'istanza di riserva | 1 vCPU, 2 GB RAM, 20 GB disco | 2 vCPU, 2 GB RAM, 40 GB SSD |
-| **Base + percorsi** (Valhalla e OpenTripPlanner, una città) | tratte reali a piedi, in bici, in auto e con tram, metro e bus | 2 vCPU, 4 GB RAM, 30 GB disco | 4 vCPU, 8 GB RAM, 60 GB SSD |
-| **Completa** (percorsi, Photon per un paese, Immich) | anche ricerca dei luoghi propria e foto dei viaggi | 4 vCPU, 8 GB RAM, 80 GB disco + foto | 4–8 vCPU, 16 GB RAM, 150 GB SSD + spazio per le foto |
+| **Base** | tutto tranne i percorsi reali: tratte stimate, ricerca sull'istanza di riserva | 1 core, 2 GB RAM, 20 GB disco | 2 core, 2 GB RAM, 40 GB SSD |
+| **Base + percorsi** (Valhalla e OpenTripPlanner, una città) | tratte reali a piedi, in bici, in auto e con tram, metro e bus | 2 core, 4 GB RAM, 30 GB disco | 4 core, 8 GB RAM, 60 GB SSD |
+| **Completa** (percorsi, Photon per un paese, Immich) | anche ricerca dei luoghi propria e foto dei viaggi | 4 core, 8 GB RAM, 80 GB disco + foto | 4–8 core, 16 GB RAM, 150 GB SSD + spazio per le foto |
 
 Su tutte serve Linux con Docker Engine e il plugin Compose, amd64 o arm64 (le immagini sono pubblicate per
 entrambe), un dominio con la porta 443 aperta e un server SMTP per le email di Authelia (vedi
@@ -57,8 +57,8 @@ tutto, e dietro homelab-edge sono in comune con gli altri servizi del server.
 ### CPU
 
 L'uso abituale è basso (pochi utenti). I picchi sono la costruzione del grafo OTP, l'importazione di Photon
-(decine di minuti per un paese) e, con Immich, la generazione delle miniature: con 2 vCPU tutto funziona, solo
-più lentamente; 4 vCPU rendono le ricostruzioni periodiche più rapide e l'app reattiva durante quei lavori.
+(decine di minuti per un paese) e, con Immich, la generazione delle miniature: con 2 core tutto funziona, solo
+più lentamente; 4 core rendono le ricostruzioni periodiche più rapide e l'app reattiva durante quei lavori.
 
 ## Telefoni e browser
 

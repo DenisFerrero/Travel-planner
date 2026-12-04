@@ -23,7 +23,7 @@ L'app chiede all'API quale sfondo usare (`GET /api/map`), quindi si cambia dalla
 
 Un solo file PMTiles con la zona delle regioni che interessano, estratto dal basemap mondiale di
 [Protomaps](https://docs.protomaps.com/basemaps/downloads) (dati OpenStreetMap, aggiornato ogni giorno) e
-servito dalla VPS. L'app ne legge solo i pezzi che servono; su Android scarica la zona di un viaggio per l'uso
+servito dal server. L'app ne legge solo i pezzi che servono; su Android scarica la zona di un viaggio per l'uso
 offline.
 
 ```bash
@@ -83,7 +83,7 @@ indicativi.
 
 ### Spegnerli
 
-Quando la VPS è sotto carico si possono fermare (`docker compose … stop valhalla otp`): l'API passa alle stime
+Quando il server è sotto carico si possono fermare (`docker compose … stop valhalla otp`): l'API passa alle stime
 alla prima richiesta e riprova da sola ogni minuto. Per non chiamarli affatto: `VALHALLA_ENABLED=false`,
 `TRANSIT_ENABLED=false`. Lo stato è in `GET /api/routing/status` e in `/health`.
 
