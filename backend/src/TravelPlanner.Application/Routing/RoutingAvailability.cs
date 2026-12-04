@@ -5,7 +5,7 @@ namespace TravelPlanner.Application.Routing;
 
 public class RoutingServiceOptions
 {
-    /// <summary>False per spegnere il servizio (es. VPS sotto carico): l'API usa le stime.</summary>
+    /// <summary>False per spegnere il servizio (es. server sotto carico): l'API usa le stime.</summary>
     public bool Enabled { get; set; }
 
     public string BaseUrl { get; set; } = "";
