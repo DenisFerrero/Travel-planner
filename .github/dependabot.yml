@@ -4,7 +4,7 @@
 # Le pipeline app e backend girano sulla pull request; i golden no (docs/ci-cd.md): con pacchetti che disegnano
 # l'interfaccia si rigenerano e si guardano in locale prima di unire.
 # Fuori di qui: Flutter e .NET stessi (versioni in CLAUDE.md, nei workflow e nei Dockerfile), Gradle e Kotlin di
-# Android (li allinea flutter create/flutter upgrade), Valhalla (immagine latest).
+# Android (li allinea flutter create/flutter upgrade), Valhalla (immagine latest), Java di Photon oltre la 21.
 version: 2
 updates:
   - package-ecosystem: nuget
@@ -20,19 +20,23 @@ updates:
     groups:
       backend:
         update-types: [minor, patch]
-    # Le versioni maggiori di ASP.NET Core, EF Core e Npgsql seguono quella di .NET: arrivano con l'aggiornamento
-    # del runtime, fatto a mano insieme a SDK e immagini.
+    # ASP.NET Core, EF Core e Npgsql seguono la versione di .NET (10): la 11 arriva con l'aggiornamento del runtime,
+    # fatto a mano insieme a SDK e immagini. Intervalli espliciti: "update-types" sulle maggiori non bastava.
     ignore:
       - dependency-name: "Microsoft.AspNetCore.*"
-        update-types: ["version-update:semver-major"]
+        versions: [">= 11"]
       - dependency-name: "Microsoft.EntityFrameworkCore*"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "Microsoft.Extensions.*"
-        update-types: ["version-update:semver-major"]
+        versions: [">= 11"]
+      - dependency-name: "Microsoft.Extensions.Http"
+        versions: [">= 11"]
+      - dependency-name: "Microsoft.Extensions.Options.ConfigurationExtensions"
+        versions: [">= 11"]
+      - dependency-name: "Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore"
+        versions: [">= 11"]
       - dependency-name: "Npgsql.EntityFrameworkCore.*"
-        update-types: ["version-update:semver-major"]
+        versions: [">= 11"]
       - dependency-name: "EFCore.NamingConventions"
-        update-types: ["version-update:semver-major"]
+        versions: [">= 11"]
     commit-message:
       prefix: "Backend"
 
@@ -62,10 +66,15 @@ updates:
     groups:
       immagini:
         patterns: ["*"]
-    # SDK e runtime di .NET restano sulla 10 (vedi sopra).
+    # SDK e runtime di .NET restano sulla 10 (vedi sopra): l'immagine aspnet 11 non fa girare un'app per .NET 10, e
+    # la pipeline compila l'immagine senza avviarla. Java resta sulla 21 (LTS) di Photon: la prossima LTS a mano.
     ignore:
-      - dependency-name: "mcr.microsoft.com/dotnet/*"
-        update-types: ["version-update:semver-major"]
+      - dependency-name: "mcr.microsoft.com/dotnet/sdk"
+        versions: [">= 11"]
+      - dependency-name: "mcr.microsoft.com/dotnet/aspnet"
+        versions: [">= 11"]
+      - dependency-name: "eclipse-temurin"
+        versions: [">= 22"]
     commit-message:
       prefix: "Immagini"
 
@@ -77,13 +86,16 @@ updates:
       day: monday
       time: "07:00"
       timezone: Europe/Rome
+    # OpenTripPlanner in una pull request sua: una versione nuova vuole il grafo ricostruito (build-region.sh) e una
+    # prova dei percorsi con i mezzi prima di unire.
     groups:
       servizi:
         patterns: ["*"]
+        exclude-patterns: ["opentripplanner/*"]
     ignore:
       # Una versione maggiore di PostgreSQL non legge i dati di sviluppo: si cambia a mano, come quella di homelab-edge.
       - dependency-name: "postgis/postgis"
-        update-types: ["version-update:semver-major"]
+        versions: [">= 18"]
       # Il database di Immich segue la versione di Immich: lo aggiorna la sua guida, non Dependabot.
       - dependency-name: "ghcr.io/immich-app/postgres"
     commit-message:

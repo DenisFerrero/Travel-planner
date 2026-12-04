@@ -84,7 +84,9 @@ rifiuta il job.
 Ogni lunedì alle 7 **Dependabot** (`.github/dependabot.yml`) confronta le dipendenze con le ultime versioni e apre
 una pull request per gruppo: pacchetti NuGet del backend, pacchetti Dart dell'app, immagini dei Dockerfile, immagini
 dei compose in `infra/`, pacchetti Python della documentazione e azioni dei workflow. Versioni minori e correzioni
-arrivano insieme; una versione maggiore ha una pull request sua, da leggere con le note di rilascio.
+arrivano insieme; una versione maggiore ha una pull request sua, da leggere con le note di rilascio. OpenTripPlanner
+ha sempre una pull request sua: una versione nuova vuole il grafo ricostruito (`build-region.sh`) e una prova dei
+percorsi con i mezzi.
 
 Sulla pull request girano `backend`, `app` e `docs` come su ogni ramo. Prima di unire:
 
@@ -95,8 +97,8 @@ Sulla pull request girano `backend`, `app` e `docs` come su ogni ramo. Prima di 
 
 Restano fuori, da aggiornare a mano: Flutter e .NET stessi (con SDK, immagini e workflow insieme; per questo le
 versioni maggiori di ASP.NET Core, EF Core, Npgsql e delle immagini di .NET sono escluse), Gradle e Kotlin di
-Android (li allinea Flutter), PostgreSQL di sviluppo in versione maggiore, il database di Immich e Valhalla
-(immagine `latest`).
+Android (li allinea Flutter), Java di Photon oltre la 21 (LTS), PostgreSQL di sviluppo in versione maggiore, il
+database di Immich e Valhalla (immagine `latest`).
 
 ## Impostazioni del repository (una volta)
 
