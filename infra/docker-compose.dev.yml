@@ -49,7 +49,7 @@ services:
 
   # Costruzione grafo OpenTripPlanner: richiede in infra/data/otp un .osm.pbf e uno o più GTFS .zip
   otp-build:
-    image: opentripplanner/opentripplanner:2.6.0
+    image: opentripplanner/opentripplanner:2.10.0
     profiles: ["routing-build"]
     command: ["--build", "--save"]
     environment:
@@ -60,7 +60,7 @@ services:
   # Trasporto pubblico: serve il grafo costruito da otp-build. UI/API su http://localhost:8090
   # Facoltativo: l'API funziona anche senza (tempi stimati).
   otp:
-    image: opentripplanner/opentripplanner:2.6.0
+    image: opentripplanner/opentripplanner:2.10.0
     profiles: ["routing"]
     command: ["--load", "--serve"]
     environment:
