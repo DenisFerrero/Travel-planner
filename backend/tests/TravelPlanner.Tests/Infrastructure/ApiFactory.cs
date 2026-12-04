@@ -26,7 +26,7 @@ namespace TravelPlanner.Tests.Infrastructure;
 /// <summary>API reale su Postgres/PostGIS in container, con Authelia e orologio finti.</summary>
 public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _db = new PostgreSqlBuilder("postgis/postgis:17-3.5")
+    private readonly PostgreSqlContainer _db = new PostgreSqlBuilder("postgis/postgis:17-3.6")
         .Build();
 
     public FakeOidcProvider Oidc { get; } = new();

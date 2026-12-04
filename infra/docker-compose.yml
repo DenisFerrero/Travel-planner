@@ -64,7 +64,8 @@ services:
       db:
     environment:
       # Senza password: l'API la legge dal file dell'account dedicato generato da homelab-edge (Database__PasswordFile).
-      ConnectionStrings__Default: Host=${POSTGRES_HOST:-homelab-db};Database=${POSTGRES_DB:-travelplanner};Username=${POSTGRES_USER:-travelplanner}
+      # Al più 20 connessioni: il PostgreSQL condiviso ne ha 50 anche per car-tracking (docs/produzione.md#database).
+      ConnectionStrings__Default: Host=${POSTGRES_HOST:-homelab-db};Database=${POSTGRES_DB:-travelplanner};Username=${POSTGRES_USER:-travelplanner};Maximum Pool Size=20
       Database__PasswordFile: /run/secrets/db_password
       # Segreti dell'API, generati da deploy.sh in SECRETS_DIR (infra/secrets).
       Jwt__SigningKeyFile: /run/secrets/jwt_signing_key

@@ -104,8 +104,9 @@ Scelte da rispettare:
   `HOMELAB_EDGE_DIR` (predefinita `../../homelab-edge` rispetto a `infra/`). Caddy non ha porte pubbliche; l'API ha
   l'alias `travel-planner-api` e risale `X-Forwarded-For` sugli indirizzi privati.
 - Database: in produzione il PostgreSQL condiviso di homelab-edge (`databases.toml` lì), con l'**account dedicato**
-  `POSTGRES_USER` (proprietario del solo database, non superutente) per API e backup; in sviluppo il Postgres di
-  `docker-compose.dev.yml`. Niente nelle migrazioni che richieda il superutente (estensioni nuove: in
+  `POSTGRES_USER` (proprietario del solo database, non superutente) per API e backup, al più 20 connessioni
+  (`Maximum Pool Size`: il server ne ha 50 anche per car-tracking; parametri regolati da `database.py setup` di
+  homelab-edge); in sviluppo il Postgres di `docker-compose.dev.yml`. Niente nelle migrazioni che richieda il superutente (estensioni nuove: in
   `databases.toml` di homelab-edge).
 - Servizi di percorso e ricerca (Valhalla, OpenTripPlanner, Photon) **facoltativi**: senza, l'API stima le tratte
   e usa l'istanza Photon di riserva. Le zone coperte arrivano da `GET /api/regions`.
