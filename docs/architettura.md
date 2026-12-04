@@ -156,6 +156,17 @@ porta con sé.
 riceve: così passa per la stessa API, la coda offline e il registro modifiche delle spese. I saldi la contano, il
 totale speso e le categorie no.
 
+**Promemoria dei conti.** I saldi li calcola l'app (`BudgetSummary`, anche offline); per i promemoria il server
+rifà lo stesso calcolo al centesimo in `Balances` (parti con i centesimi avanzati per resto e id, pesi letti come
+double come li legge l'app dal JSON, rimborsi suggeriti con chi deve di più che paga chi deve ricevere di più, a
+parità in ordine di id); gli stessi casi di prova sono nei test delle due parti. `DebtReminderWorker` (spento nei
+test) chiama ogni 30 minuti `DebtReminderService`: per i viaggi finiti nel loro fuso, tra le 10 e le 20, scrive una
+notifica `DebtReminder` (importo = saldo con il segno, conteggio = rimborsi, oggetto = l'altra persona se è una sola)
+ai partecipanti con rimborsi da fare o da ricevere e `trip_members.debt_reminder_days` > 0 (3, 7 o 14, predefinito
+7), se dall'ultimo (`debt_reminder_sent_at`) sono passati abbastanza giorni. La scelta arriva con il viaggio
+(`TripDto.DebtReminderDays`, solo quella di chi lo legge) e si cambia con `PUT /api/trips/{id}/debt-reminders`, senza
+versione nuova né avvisi al gruppo.
+
 **Notifiche.** Le scrive `TripMutator` nella stessa transazione della modifica: i servizi chiedono quelle mirate
 (`TripMutation.Notify`: partecipanti, spese, documenti), le modifiche al programma diventano una notifica per
 autore che si aggiorna finché non è letta. Dopo il salvataggio l'hub avvisa le connessioni dell'utente

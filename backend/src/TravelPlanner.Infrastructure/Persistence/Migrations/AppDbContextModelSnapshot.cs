@@ -1586,6 +1586,14 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("added_at");
 
+                    b.Property<int>("DebtReminderDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("debt_reminder_days");
+
+                    b.Property<DateTimeOffset?>("DebtReminderSentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("debt_reminder_sent_at");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .HasMaxLength(20)

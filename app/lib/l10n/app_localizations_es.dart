@@ -3964,6 +3964,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'rainJob': 'Avisos de lluvia',
       'folderJob': 'Carpetas y fotos de los viajes',
       'ratesJob': 'Descarga de tipos de cambio',
+      'debtJob': 'Recordatorios de cuentas',
       'other': '$key',
     });
     return '$_temp0';
@@ -4038,6 +4039,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'ratesDays': 'Días de tipos descargados',
       'failures': 'Fallidos',
       'queue': 'Viajes en cola',
+      'remindersSent': 'Recordatorios enviados en la última vuelta',
       'other': '$key',
     });
     return '$_temp0';
@@ -4166,4 +4168,43 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accountDeletedName => 'Cuenta eliminada';
+
+  @override
+  String get debtRemindersTitle => 'Recordatorios de cuentas';
+
+  @override
+  String get debtRemindersHint => 'Hasta que tus cuentas cuadren';
+
+  @override
+  String get debtRemindersOff => 'Nunca';
+
+  @override
+  String debtRemindersEvery(int days) {
+    return 'Cada $days días';
+  }
+
+  @override
+  String get offlineEditDebtReminders => 'Recordatorios de cuentas';
+
+  @override
+  String notifDebtYouOwe(String name, String amount, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'debes $amount a $count personas',
+      one: 'debes $amount a $name',
+    );
+    return 'Cuentas pendientes: $_temp0';
+  }
+
+  @override
+  String notifDebtOwedToYou(String name, String amount, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personas te deben $amount',
+      one: '$name te debe $amount',
+    );
+    return 'Cuentas pendientes: $_temp0';
+  }
 }

@@ -106,6 +106,20 @@ public class TripMember
     public TripRole Role { get; set; }
 
     public DateTimeOffset AddedAt { get; set; }
+
+    /// <summary>
+    /// Ogni quanti giorni ricordargli i conti aperti a viaggio finito (<see cref="DebtReminderIntervals"/>), 0 = mai.
+    /// Scelta personale: ognuno decide per sé, viaggio per viaggio.
+    /// </summary>
+    public int DebtReminderDays { get; set; } = DefaultDebtReminderDays;
+
+    /// <summary>Ultimo promemoria dei conti inviato.</summary>
+    public DateTimeOffset? DebtReminderSentAt { get; set; }
+
+    public const int DefaultDebtReminderDays = 7;
+
+    /// <summary>Intervalli che si possono scegliere per i promemoria dei conti (0 = spenti).</summary>
+    public static readonly int[] DebtReminderIntervals = [0, 3, 7, 14];
 }
 
 public class TripDay

@@ -8,8 +8,9 @@ namespace TravelPlanner.Application.Trips;
 
 public static class TripMappings
 {
+    /// <param name="viewerId">Chi riceve il viaggio, per le sue scelte personali (promemoria dei conti); null nelle esportazioni.</param>
     public static TripDto ToDto(this Trip trip, TripRole role, List<TripDayDto> days, List<ExpenseDto> expenses, List<AttachmentDto> attachments,
-        List<ChecklistItemDto> checklist, List<ProposalDto> proposals, List<StopReviewDto> reviews, List<DiaryEntryDto> diary) => new(
+        List<ChecklistItemDto> checklist, List<ProposalDto> proposals, List<StopReviewDto> reviews, List<DiaryEntryDto> diary, Guid? viewerId = null) => new(
         trip.Id,
         trip.Name,
         trip.Description,
@@ -34,7 +35,8 @@ public static class TripMappings
         trip.Transfers.OrderBy(t => t.DepartureAt).Select(t => t.ToDto()).ToList(),
         reviews,
         diary,
-        trip.PhotosByPerson);
+        trip.PhotosByPerson,
+        trip.Members.FirstOrDefault(m => m.UserId == viewerId)?.DebtReminderDays);
 
     public static LodgingDto ToDto(this Lodging l) =>
         new(l.Id, l.PlaceId, l.Name, l.Location.Y, l.Location.X, l.Address, l.CheckIn, l.Nights, l.CheckOut, l.Notes);
@@ -110,7 +112,7 @@ public static class TripMappings
 /// <summary>Costruisce i DTO di viaggi e giornate calcolando le tratte.</summary>
 public class TripDtoBuilder(LegPlanner legs, IAppDbContext db)
 {
-    public async Task<TripDto> BuildAsync(Trip trip, TripRole role, bool callProviders, CancellationToken ct = default)
+    public async Task<TripDto> BuildAsync(Trip trip, TripRole role, bool callProviders, CancellationToken ct = default, Guid? viewerId = null)
     {
         var days = new List<TripDayDto>();
         foreach (var day in trip.Days.OrderBy(d => d.Date))
@@ -130,7 +132,7 @@ public class TripDtoBuilder(LegPlanner legs, IAppDbContext db)
                 o.Id, o.Text, o.Latitude, o.Longitude, o.Address, o.Category, o.Note, people(o.CreatedByUserId), o.Votes.Select(people).ToList())).ToList())).ToList();
         var reviews = trip.Reviews.OrderBy(r => r.UpdatedAt).Select(r => new StopReviewDto(r.StopId, people(r.UserId), r.Rating, r.Comment, r.UpdatedAt)).ToList();
         var diary = trip.Diary.OrderBy(e => e.CreatedAt).Select(e => new DiaryEntryDto(e.Id, e.DayId, people(e.UserId), e.Text, e.CreatedAt, e.UpdatedAt)).ToList();
-        return trip.ToDto(role, days, expenses, attachments, checklist, proposals, reviews, diary);
+        return trip.ToDto(role, days, expenses, attachments, checklist, proposals, reviews, diary, viewerId);
     }
 
     public static ExpenseDto ToDto(Expense e, Func<Guid, PersonDto> people) => new(

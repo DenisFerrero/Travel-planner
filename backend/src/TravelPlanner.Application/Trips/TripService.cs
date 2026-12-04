@@ -37,7 +37,7 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
         if (await mutator.GetRoleAsync(tripId, userId, ct) is not { } role)
             return null;
         var trip = await LoadAsync(tripId, ct);
-        return trip is null ? null : await dtos.BuildAsync(trip, role, callProviders: true, ct);
+        return trip is null ? null : await dtos.BuildAsync(trip, role, callProviders: true, ct, userId);
     }
 
     public async Task<ServiceResult<TripDto>> CreateAsync(Guid userId, TripInput input, CancellationToken ct = default)
@@ -64,7 +64,7 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
 
         db.Trips.Add(trip);
         await db.SaveChangesAsync(ct);
-        return ServiceResult<TripDto>.Ok(await dtos.BuildAsync((await LoadAsync(trip.Id, ct))!, TripRole.Owner, callProviders: true, ct));
+        return ServiceResult<TripDto>.Ok(await dtos.BuildAsync((await LoadAsync(trip.Id, ct))!, TripRole.Owner, callProviders: true, ct, userId));
     }
 
     /// <summary>
@@ -231,7 +231,7 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
 
         db.ChangeTracker.Clear();
         var trip = await LoadAsync(tripId, ct);
-        return trip is null ? ServiceResult<TripDto>.NotFound() : ServiceResult<TripDto>.Ok(await dtos.BuildAsync(trip, role, callProviders: true, ct));
+        return trip is null ? ServiceResult<TripDto>.NotFound() : ServiceResult<TripDto>.Ok(await dtos.BuildAsync(trip, role, callProviders: true, ct, userId));
     }
 
     internal Task<Trip?> LoadAsync(Guid tripId, CancellationToken ct) =>
@@ -258,6 +258,23 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             m.Upsert("trip", trip.Id, new { trip.PhotosByPerson });
             return ServiceResult<bool>.Ok(true);
         }, ct);
+
+    /// <summary>
+    /// Promemoria dei conti aperti a viaggio finito: scelta personale di ogni partecipante, anche di chi può solo
+    /// vedere. Non cambia il viaggio per gli altri, quindi niente versione nuova né avvisi al gruppo.
+    /// </summary>
+    public async Task<ServiceResult<TripDto>> SetDebtRemindersAsync(Guid userId, Guid tripId, DebtRemindersInput input, CancellationToken ct = default)
+    {
+        if (input.Days is not { } days || !TripMember.DebtReminderIntervals.Contains(days))
+            return ServiceResult<TripDto>.Invalid(new() { ["days"] = ["I promemoria dei conti si possono avere ogni 3, 7 o 14 giorni, oppure mai."] });
+        if (await db.TripMembers.FirstOrDefaultAsync(m => m.TripId == tripId && m.UserId == userId, ct) is not { } member)
+            return ServiceResult<TripDto>.NotFound();
+
+        member.DebtReminderDays = days;
+        await db.SaveChangesAsync(ct);
+        db.ChangeTracker.Clear();
+        return await GetAsync(userId, tripId, ct) is { } trip ? ServiceResult<TripDto>.Ok(trip) : ServiceResult<TripDto>.NotFound();
+    }
 
     /// <summary>Imposta (o toglie) il budget previsto del viaggio.</summary>
     public Task<ServiceResult<TripDto>> SetBudgetAsync(Guid userId, Guid tripId, BudgetInput input, CancellationToken ct = default) =>
