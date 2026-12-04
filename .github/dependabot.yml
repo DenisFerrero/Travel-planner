@@ -1,0 +1,116 @@
+# Aggiornamento delle dipendenze (docs/ci-cd.md#dipendenze): ogni lunedì Dependabot confronta pacchetti NuGet,
+# pacchetti Dart, immagini Docker, pacchetti Python della documentazione e azioni dei workflow con le ultime versioni,
+# e apre una pull request per gruppo (versioni minori e correzioni insieme, quelle maggiori una per pull request).
+# Le pipeline app e backend girano sulla pull request; i golden no (docs/ci-cd.md): con pacchetti che disegnano
+# l'interfaccia si rigenerano e si guardano in locale prima di unire.
+# Fuori di qui: Flutter e .NET stessi (versioni in CLAUDE.md, nei workflow e nei Dockerfile), Gradle e Kotlin di
+# Android (li allinea flutter create/flutter upgrade), Valhalla (immagine latest).
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directories:
+      - "/backend"
+      - "/backend/src/*"
+      - "/backend/tests/*"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Rome
+    groups:
+      backend:
+        update-types: [minor, patch]
+    # Le versioni maggiori di ASP.NET Core, EF Core e Npgsql seguono quella di .NET: arrivano con l'aggiornamento
+    # del runtime, fatto a mano insieme a SDK e immagini.
+    ignore:
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Npgsql.EntityFrameworkCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "EFCore.NamingConventions"
+        update-types: ["version-update:semver-major"]
+    commit-message:
+      prefix: "Backend"
+
+  - package-ecosystem: pub
+    directory: "/app"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Rome
+    groups:
+      app:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "App"
+
+  - package-ecosystem: docker
+    directories:
+      - "/app"
+      - "/backend/src/TravelPlanner.Api"
+      - "/infra/photon"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Rome
+    groups:
+      immagini:
+        patterns: ["*"]
+    # SDK e runtime di .NET restano sulla 10 (vedi sopra).
+    ignore:
+      - dependency-name: "mcr.microsoft.com/dotnet/*"
+        update-types: ["version-update:semver-major"]
+    commit-message:
+      prefix: "Immagini"
+
+  # Compose di produzione (OpenTripPlanner, Debian del backup) e di sviluppo (PostGIS, Caddy, Immich).
+  - package-ecosystem: docker-compose
+    directory: "/infra"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Rome
+    groups:
+      servizi:
+        patterns: ["*"]
+    ignore:
+      # Una versione maggiore di PostgreSQL non legge i dati di sviluppo: si cambia a mano, come quella di homelab-edge.
+      - dependency-name: "postgis/postgis"
+        update-types: ["version-update:semver-major"]
+      # Il database di Immich segue la versione di Immich: lo aggiorna la sua guida, non Dependabot.
+      - dependency-name: "ghcr.io/immich-app/postgres"
+    commit-message:
+      prefix: "Servizi"
+
+  - package-ecosystem: pip
+    directory: "/docs"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Rome
+    groups:
+      documentazione:
+        patterns: ["*"]
+    commit-message:
+      prefix: "Documentazione"
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Rome
+    groups:
+      azioni:
+        patterns: ["*"]
+    commit-message:
+      prefix: "CI"
