@@ -52,6 +52,9 @@ public class LegPlanner(
 {
     public const string SourceEstimate = "estimate";
 
+    /// <summary>Ogni quanto si aggiorna <see cref="RouteCacheEntry.UsedAt"/> di un percorso letto dalla cache.</summary>
+    public static readonly TimeSpan UsedAtResolution = TimeSpan.FromDays(1);
+
     private static readonly JsonSerializerOptions Json = TripMutation.Json;
 
     /// <param name="callProviders">False dentro le modifiche al viaggio: niente chiamate esterne mentre la riga è bloccata.</param>
@@ -131,6 +134,10 @@ public class LegPlanner(
         {
             options = JsonSerializer.Deserialize<List<RouteOption>>(cached.Options, Json) ?? [];
             source = cached.Provider;
+            // Ancora in uso: la pulizia dei percorsi vecchi lo lascia (al più una scrittura al giorno per percorso).
+            var now = clock.GetUtcNow();
+            if (cached.UsedAt < now - UsedAtResolution)
+                await db.RouteCache.Where(e => e.Key == key).ExecuteUpdateAsync(s => s.SetProperty(e => e.UsedAt, now), ct);
         }
         else if (callProviders && availability.IsUsable(service))
         {
