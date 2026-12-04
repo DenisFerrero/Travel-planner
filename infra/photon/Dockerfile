@@ -1,7 +1,7 @@
 # Photon (https://github.com/komoot/photon): ricerca dei luoghi su OpenStreetMap, self-hosted.
 # Il database sta nel volume /photon (infra/data/photon): lo prepara infra/scripts/build-geocoding.sh dai dump
 # per paese di download1.graphhopper.com. Cambiando versione di Photon va reimportato.
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:24-jre
 
 ARG PHOTON_VERSION=1.3.0
 RUN apt-get update && apt-get install -y --no-install-recommends zstd curl && rm -rf /var/lib/apt/lists/* \
