@@ -71,6 +71,11 @@ setup` lì e la password è in `database/data/secrets/db_travelplanner`: l'API l
 lettura (altro file con `POSTGRES_PASSWORD_FILE`), e si collega alla rete interna `homelab-db` (`POSTGRES_HOST` e
 `DATABASE_NETWORK`, predefiniti `homelab-db`).
 
+L'API apre al più **20 connessioni** (`Maximum Pool Size` nella stringa di connessione di `infra/docker-compose.yml`):
+il PostgreSQL condiviso ne accetta 50 in tutto e car-tracking ne usa fino a 10. I parametri del database (memoria,
+autovacuum, log delle query lente) li regola homelab-edge da `DATABASE_MEMORY` (`database.py setup`, vedi la sua
+guida *Database condiviso*); le query sopra un secondo finiscono in `docker compose logs database` di homelab-edge.
+
 Il backup del database lo fa homelab-edge ogni notte, con un controllo di integrità settimanale: vedi
 [Backup e ripristino](backup.md#database).
 
