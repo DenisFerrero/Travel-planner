@@ -16,7 +16,7 @@ segreto del client e il certificato da `homelab-edge/kit/data/dev/secrets`.
 ## Percorsi: Valhalla e OpenTripPlanner (facoltativi)
 
 L'API funziona anche senza questi due servizi: le tratte vengono **stimate** dalla distanza in linea d'aria
-(× 1,3, con velocità tipiche per mezzo) e l'app le segna come stime. Si possono quindi spegnere quando la VPS
+(× 1,3, con velocità tipiche per mezzo) e l'app le segna come stime. Si possono quindi spegnere quando il server
 è sotto carico e riaccendere dopo, senza toccare il resto.
 
 | Servizio | Mezzi | RAM indicativa (Torino) | Porta dev |
@@ -68,7 +68,7 @@ impostazione predefinita (`appsettings.json`): vanno attivati esplicitamente.
 
 ## Produzione
 
-Su una VPS con Docker: **Traefik** riceve l'HTTPS (certificati Let's Encrypt automatici) e passa il dominio
+Sul server di casa con Docker: **Traefik** riceve l'HTTPS (certificati Let's Encrypt automatici) e passa il dominio
 all'immagine `travel-planner-web` (Caddy interno con l'app web già compilata), che serve l'app e, sotto `/api`,
 `/hubs` e `/health`, l'API (`travel-planner-api`), tutto sullo stesso dominio. Le due immagini
 le pubblica la pipeline `images` su `ghcr.io/denisferrero/` (amd64 e arm64) e **Watchtower** le aggiorna ogni
@@ -94,7 +94,7 @@ completa: `docs/produzione.md` e `docs/accesso.md`.
 3. Pubblicare:
    ```bash
    infra/scripts/deploy.sh             # scarica le immagini da GHCR e avvia tutto
-   infra/scripts/deploy.sh --build     # compila le immagini sulla VPS dai sorgenti
+   infra/scripts/deploy.sh --build     # compila le immagini sul server dai sorgenti
    ```
    Le migrazioni del database partono da sole all'avvio dell'API.
 
@@ -156,7 +156,7 @@ dice anche all'app quali zone sono coperte (`GET /api/regions`). Dettagli: `docs
 
 ### Mappa e mappe offline
 
-La mappa consigliata è un basemap vettoriale servito dalla VPS: un solo file PMTiles con la zona delle regioni,
+La mappa consigliata è un basemap vettoriale servito dal server: un solo file PMTiles con la zona delle regioni,
 estratto dal basemap mondiale di [Protomaps](https://docs.protomaps.com/basemaps/downloads) (dati OpenStreetMap,
 aggiornato ogni giorno). L'app ne legge solo i pezzi che servono; su Android, dal menu del viaggio
 ("Mappa offline"), scarica la zona di tappe e alloggi per consultarla senza rete.

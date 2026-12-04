@@ -175,7 +175,7 @@ Nella schermata del viaggio le sezioni **Programma**, **Spese** e **Documenti**.
 
 ## Produzione
 
-Deploy su VPS con Docker: immagini pubblicate su GitHub Container Registry dalla pipeline `images`
+Deploy sul server di casa con Docker: immagini pubblicate su GitHub Container Registry dalla pipeline `images`
 (test, poi `ghcr.io/denisferrero/travel-planner-api` e `-web` per amd64/arm64), dietro homelab-edge (Traefik con
 HTTPS, Authelia e lldap, PostgreSQL condiviso, Watchtower, in comune con gli altri servizi del server); Caddy interno,
 backup notturni, regioni di percorso. Vedi [infra/README.md](infra/README.md#produzione).

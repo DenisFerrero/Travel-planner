@@ -57,7 +57,7 @@ pubblici. Il viaggio si modifica insieme in tempo reale e resta consultabile anc
 
 | Per | Leggi |
 |---|---|
-| Installarla su una VPS e tenerla aggiornata | [Produzione e aggiornamenti](produzione.md) |
+| Installarla sul server di casa e tenerla aggiornata | [Produzione e aggiornamenti](produzione.md) |
 | Avere mappe proprie e percorsi reali | [Mappe e percorsi](mappe-e-percorsi.md) |
 | Distribuire l'app ai telefoni | [App Android](android.md) |
 | Lavorare sul codice | [Architettura](architettura.md) e [Ambiente di sviluppo](sviluppo.md) |
