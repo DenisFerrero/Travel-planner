@@ -20,4 +20,10 @@ public class RouteCacheEntry
     public required string Options { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>
+    /// Ultima volta che una tratta l'ha usato, aggiornato al più una volta al giorno: i percorsi non più usati (tappe
+    /// spostate, viaggi mai riaperti) si cancellano dopo un anno (DataRetentionService).
+    /// </summary>
+    public DateTimeOffset UsedAt { get; set; }
 }

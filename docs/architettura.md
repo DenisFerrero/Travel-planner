@@ -232,6 +232,19 @@ allegati, del database e dell'accesso di homelab-edge, `last-check.json` per l'i
 Authelia, lldap, i servizi esterni e i lavori periodici registrati da `BackgroundJobMonitor` (in memoria); il
 risultato si riusa per 30 secondi. Gli indirizzi mostrati non contengono mai credenziali.
 
+**Dati che si cancellano da soli.** `DataRetentionWorker` (spento nei test) chiama ogni giorno
+`DataRetentionService`, che cancella quello che altrimenti crescerebbe senza limite:
+
+| Tabella | Cosa si cancella | Perché quel limite |
+|---|---|---|
+| `refresh_tokens` | scaduti da più di 30 giorni | un token scaduto non dà più accesso; fino ad allora il riuso di uno già ruotato chiude tutte le sessioni |
+| `notifications` | più vecchie di 90 giorni | come l'elenco dell'app, anche per chi non lo apre |
+| `rain_alerts` | giornate passate da più di 30 giorni | servono solo a non ripetere l'avviso della stessa giornata |
+| `trip_changes` | più vecchie di un anno | il controllo dei conflitti (`baseVersion`) le legge anche per le modifiche offline inviate giorni dopo |
+| `route_cache` | percorsi non letti da un anno (`used_at`, aggiornato al più una volta al giorno) | tappe spostate e viaggi mai riaperti; riaprendo un viaggio così le tratte si ricalcolano, quelle con i mezzi su orari indicativi se il feed non copre più la data |
+
+Restano invece i cambi della BCE (servono per le spese scritte in ritardo) e tutti i dati dei viaggi.
+
 **Esportare i dati ed eliminare l'account.** `AccountExportService` scrive l'archivio ZIP mentre si scarica (niente
 file temporanei) da un link firmato valido 30 minuti (`POST /api/me/export/link`): JSON leggibili e i file
 caricati dalla persona nelle cartelle del viaggio; le foto no (restano negli album di Immich).

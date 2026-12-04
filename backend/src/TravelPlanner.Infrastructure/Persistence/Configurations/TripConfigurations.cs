@@ -276,6 +276,7 @@ public class RouteCacheEntryConfiguration : IEntityTypeConfiguration<RouteCacheE
         builder.Property(e => e.Mode).HasConversion<string>().HasMaxLength(20);
         builder.Property(e => e.Provider).HasMaxLength(20);
         builder.Property(e => e.Options).HasColumnType("jsonb");
+        builder.Property(e => e.UsedAt).HasDefaultValueSql("now()");
     }
 }
 

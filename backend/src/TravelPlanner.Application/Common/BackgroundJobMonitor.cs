@@ -16,6 +16,9 @@ public enum BackgroundJob
 
     /// <summary>Promemoria dei conti aperti a viaggio finito (DebtReminderService), ogni 30 minuti.</summary>
     DebtReminders,
+
+    /// <summary>Pulizia dei dati che non servono più (DataRetentionService), ogni giorno.</summary>
+    DataRetention,
 }
 
 /// <summary>

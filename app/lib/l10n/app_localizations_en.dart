@@ -3960,6 +3960,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'folderJob': 'Trip folders and photos',
       'ratesJob': 'Exchange rate downloads',
       'debtJob': 'Balance reminders',
+      'cleanupJob': 'Old data cleanup',
       'other': '$key',
     });
     return '$_temp0';
@@ -4034,6 +4035,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'failures': 'Failed',
       'queue': 'Trips waiting',
       'remindersSent': 'Reminders sent in the last run',
+      'rowsDeleted': 'Rows deleted in the last run',
       'other': '$key',
     });
     return '$_temp0';

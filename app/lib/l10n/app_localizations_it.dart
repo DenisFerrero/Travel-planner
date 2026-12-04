@@ -3967,6 +3967,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'folderJob': 'Cartelle e foto dei viaggi',
       'ratesJob': 'Scaricamento dei cambi',
       'debtJob': 'Promemoria dei conti',
+      'cleanupJob': 'Pulizia dei dati vecchi',
       'other': '$key',
     });
     return '$_temp0';
@@ -4043,6 +4044,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'failures': 'Non riusciti',
       'queue': 'Viaggi in coda',
       'remindersSent': 'Promemoria inviati nell’ultimo giro',
+      'rowsDeleted': 'Righe cancellate nell’ultimo giro',
       'other': '$key',
     });
     return '$_temp0';
