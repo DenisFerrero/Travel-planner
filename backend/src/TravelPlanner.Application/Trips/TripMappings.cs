@@ -114,9 +114,7 @@ public class TripDtoBuilder(LegPlanner legs, IAppDbContext db)
 {
     public async Task<TripDto> BuildAsync(Trip trip, TripRole role, bool callProviders, CancellationToken ct = default, Guid? viewerId = null)
     {
-        var days = new List<TripDayDto>();
-        foreach (var day in trip.Days.OrderBy(d => d.Date))
-            days.Add(await DayAsync(day, trip.Lodgings, trip.Transfers, trip.TimeZone, callProviders, ct));
+        var days = await DaysAsync(trip.Days, trip.Lodgings, trip.Transfers, trip.TimeZone, callProviders, ct);
 
         var people = await PeopleAsync(trip, ct);
         var expenses = trip.Expenses.OrderBy(e => e.CreatedAt).Select(e => ToDto(e, people)).ToList();
@@ -161,6 +159,22 @@ public class TripDtoBuilder(LegPlanner legs, IAppDbContext db)
             : former.TryGetValue(id, out var person)
                 ? new PersonDto(id, person.DisplayName, false, person.Deleted)
                 : new PersonDto(id, "Ex partecipante", false);
+    }
+
+    /// <summary>Giornate in ordine di data, con i percorsi letti in blocco dalla cache (<see cref="LegPlanner.PrefetchAsync"/>).</summary>
+    public async Task<List<TripDayDto>> DaysAsync(IEnumerable<TripDay> days, IReadOnlyList<Lodging> lodgings, IReadOnlyList<Transfer> transfers, string timeZone,
+        bool callProviders, CancellationToken ct = default)
+    {
+        var ordered = days.OrderBy(d => d.Date).ToList();
+        await legs.PrefetchAsync(async () =>
+        {
+            foreach (var day in ordered)
+                await DayAsync(day, lodgings, transfers, timeZone, callProviders: false, ct);
+        }, ct);
+        var result = new List<TripDayDto>(ordered.Count);
+        foreach (var day in ordered)
+            result.Add(await DayAsync(day, lodgings, transfers, timeZone, callProviders, ct));
+        return result;
     }
 
     public async Task<TripDayDto> DayAsync(TripDay day, IReadOnlyList<Lodging> lodgings, IReadOnlyList<Transfer> transfers, string timeZone, bool callProviders,

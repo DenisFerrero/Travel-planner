@@ -43,6 +43,10 @@ flowchart TB
 **Il server è la fonte di verità.** Ogni modifica passa dall'API REST, che valida i permessi, ricalcola orari e
 tratte e restituisce il viaggio completo. Ogni modifica incrementa la versione del viaggio e finisce in un
 registro (`/api/trips/{id}/changes?since=N`) usato sia dal tempo reale sia dall'offline.
+Il viaggio completo è quello che l'app salva per l'offline; per costruirlo le tratte di tutte le giornate si leggono
+da `route_cache` in blocco (`LegPlanner.PrefetchAsync`: un giro a vuoto raccoglie le chiavi, poi una query; per le
+tratte con i mezzi, la cui chiave contiene l'ora di partenza, un giro in più per ogni tratta coi mezzi di fila) e
+restano in memoria per la richiesta, invece di una query per tratta.
 
 **Tempo reale.** L'hub SignalR `/hubs/trips` avvisa i partecipanti collegati (`TripChanged`), che ricaricano il
 viaggio, e tiene la presenza (chi guarda quale giornata). I conflitti si riconoscono dalla versione che l'utente

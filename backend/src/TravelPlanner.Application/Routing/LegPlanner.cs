@@ -41,6 +41,8 @@ public record DayLegs(IReadOnlyList<LegDto?> Legs, LegDto? EndLeg, int EndMinute
 /// <summary>
 /// Calcola le tratte di una giornata in ordine: per i mezzi pubblici serve l'ora di partenza, che dipende
 /// dalle tratte precedenti. Usa la cache dei percorsi e, se attivi, Valhalla e OpenTripPlanner; altrimenti stima.
+/// I percorsi letti dalla cache restano in memoria per la richiesta (il servizio è scoped); <see cref="PrefetchAsync"/>
+/// li legge in blocco per tutto il viaggio invece che uno per tratta.
 /// </summary>
 public class LegPlanner(
     IAppDbContext db,
@@ -55,7 +57,56 @@ public class LegPlanner(
     /// <summary>Ogni quanto si aggiorna <see cref="RouteCacheEntry.UsedAt"/> di un percorso letto dalla cache.</summary>
     public static readonly TimeSpan UsedAtResolution = TimeSpan.FromDays(1);
 
+    /// <summary>Giri di lettura in blocco al più: ognuno scopre gli orari giusti di un'altra tratta coi mezzi pubblici.</summary>
+    public const int MaxPrefetchRounds = 4;
+
     private static readonly JsonSerializerOptions Json = TripMutation.Json;
+
+    /// <summary>Percorsi già cercati nella cache in questa richiesta (null = non c'è).</summary>
+    private readonly Dictionary<string, RouteCacheEntry?> _cache = new(StringComparer.Ordinal);
+
+    /// <summary>Durante <see cref="PrefetchAsync"/>: chiavi che servono, senza leggere il database né chiamare servizi.</summary>
+    private HashSet<string>? _collecting;
+
+    /// <summary>
+    /// Legge in blocco dalla cache i percorsi che servono a <paramref name="plan"/> (che calcola le giornate): lo
+    /// esegue a vuoto raccogliendo le chiavi, le legge con una query sola e ripete finché ne scopre di nuove. Le
+    /// chiavi dei mezzi pubblici contengono l'ora di partenza, che si conosce solo con le tratte prima: per questo
+    /// più giri, al più <see cref="MaxPrefetchRounds"/>; quello che resta si legge tratta per tratta.
+    /// </summary>
+    public async Task PrefetchAsync(Func<Task> plan, CancellationToken ct = default)
+    {
+        for (var round = 0; round < MaxPrefetchRounds; round++)
+        {
+            var wanted = _collecting = new HashSet<string>(StringComparer.Ordinal);
+            try
+            {
+                await plan();
+            }
+            finally
+            {
+                _collecting = null;
+            }
+            wanted.ExceptWith(_cache.Keys);
+            if (wanted.Count == 0)
+                return;
+            await LoadAsync(wanted, ct);
+        }
+    }
+
+    private async Task LoadAsync(IReadOnlyCollection<string> keys, CancellationToken ct)
+    {
+        var found = await db.RouteCache.AsNoTracking().Where(e => keys.Contains(e.Key)).ToListAsync(ct);
+        foreach (var key in keys)
+            _cache[key] = null;
+        foreach (var entry in found)
+            _cache[entry.Key] = entry;
+        // Ancora in uso: la pulizia dei percorsi vecchi li lascia (al più una scrittura al giorno per percorso).
+        var now = clock.GetUtcNow();
+        var stale = found.Where(e => e.UsedAt < now - UsedAtResolution).Select(e => e.Key).ToList();
+        if (stale.Count > 0)
+            await db.RouteCache.Where(e => stale.Contains(e.Key)).ExecuteUpdateAsync(s => s.SetProperty(e => e.UsedAt, now), ct);
+    }
 
     /// <param name="callProviders">False dentro le modifiche al viaggio: niente chiamate esterne mentre la riga è bloccata.</param>
     /// <param name="start">Punto di partenza della giornata (es. l'hotel), se c'è.</param>
@@ -129,17 +180,22 @@ public class LegPlanner(
         string? reason = null;
         IReadOnlyList<RouteOption> options;
 
-        var cached = await db.RouteCache.AsNoTracking().FirstOrDefaultAsync(e => e.Key == key, ct);
+        if (!_cache.TryGetValue(key, out var cached))
+        {
+            if (_collecting is not null)
+                _collecting.Add(key);
+            else
+            {
+                await LoadAsync([key], ct);
+                cached = _cache[key];
+            }
+        }
         if (cached is not null)
         {
             options = JsonSerializer.Deserialize<List<RouteOption>>(cached.Options, Json) ?? [];
             source = cached.Provider;
-            // Ancora in uso: la pulizia dei percorsi vecchi lo lascia (al più una scrittura al giorno per percorso).
-            var now = clock.GetUtcNow();
-            if (cached.UsedAt < now - UsedAtResolution)
-                await db.RouteCache.Where(e => e.Key == key).ExecuteUpdateAsync(s => s.SetProperty(e => e.UsedAt, now), ct);
         }
-        else if (callProviders && availability.IsUsable(service))
+        else if (_collecting is null && callProviders && availability.IsUsable(service))
         {
             source = service == RoutingService.Transit ? "otp" : "valhalla";
             try
@@ -148,14 +204,17 @@ public class LegPlanner(
                     ? await transit.PlanAsync(a, b, day.Date, day.Date.ToDateTime(TimeOnly.MinValue).AddMinutes(departureMinute), timeZone, ct)
                     : await street.RouteAsync(mode, locations, ct);
                 availability.ReportSuccess(service);
-                await db.UpsertRouteCacheAsync(new RouteCacheEntry
+                var entry = new RouteCacheEntry
                 {
                     Key = key,
                     Mode = mode,
                     Provider = source,
                     Options = JsonSerializer.Serialize(options, Json),
                     CreatedAt = clock.GetUtcNow(),
-                }, ct);
+                    UsedAt = clock.GetUtcNow(),
+                };
+                await db.UpsertRouteCacheAsync(entry, ct);
+                _cache[key] = entry;
             }
             catch (RoutingUnavailableException e)
             {
