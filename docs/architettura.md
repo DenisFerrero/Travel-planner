@@ -66,7 +66,12 @@ ruolo `Admin` nel token (`AuthPolicies.Admin`), ricalcolato dai gruppi a ogni ac
 
 **Offline.** L'app salva le risposte del server in sembast (file privato su Android, IndexedDB sul web) e,
 senza rete, risponde con quelle. Le modifiche ammesse offline si applicano subito sul dispositivo (con gli stessi
-calcoli degli orari) e vanno in una coda inviata al ritorno della rete, con la loro `baseVersion`.
+calcoli degli orari) e vanno in una coda inviata al ritorno della rete, con la loro `baseVersion`. Un 502, 504 o
+503 senza JSON vuol dire API ferma dietro il proxy (riavvio, aggiornamento) e vale come rete assente
+(`isServerDown`); il 503 dell'API stessa (Immich, ricerca) ha un corpo JSON e resta un errore. Dalla coda si tolgono
+solo i rifiuti veri (dati non validi, conflitto, elemento eliminato, permessi): con 401, 408, 429 o 5xx la modifica
+resta per l'invio successivo. Il rinnovo della sessione chiude l'accesso e cancella i dati sul dispositivo solo con
+401.
 
 **Mappe.** Il basemap è un file PMTiles letto a pezzi con richieste HTTP Range da un lettore scritto apposta
 (`lib/core/map/pmtiles.dart`); le mappe offline sono gli stessi tile salvati in un file per viaggio.
