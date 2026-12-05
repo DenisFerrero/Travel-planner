@@ -127,9 +127,10 @@ public record DayAnchorDto(string Name, double Latitude, double Longitude, Guid?
 
 public record TripMemberDto(Guid UserId, string Email, string DisplayName, TripRole Role);
 
-/// <summary>Giornata. Gli orari sono "HH:mm" locali del viaggio.</summary>
 /// <summary>
-/// Giornata. Gli orari sono "HH:mm" locali del viaggio. <see cref="Start"/> e <see cref="End"/> sono i punti effettivi,
+/// Giornata. Gli orari sono "HH:mm" e minuti dalla mezzanotte nell'ora del luogo in cui si è quel giorno, il cui fuso
+/// IANA è <see cref="TimeZone"/> (dopo un volo Roma–Lisbona è Europe/Lisbon anche se il viaggio è in Europe/Rome).
+/// <see cref="Start"/> e <see cref="End"/> sono i punti effettivi,
 /// <see cref="StartSetting"/> ed <see cref="EndSetting"/> le impostazioni scelte (Auto = consigliati da pernottamenti e
 /// spostamenti). <see cref="Transfers"/>: spostamenti che partono o arrivano nella giornata. Se la giornata parte
 /// dall'arrivo di uno spostamento, gli orari partono da <see cref="EarliestStartMinute"/> quando è dopo l'ora scelta;
@@ -150,7 +151,8 @@ public record TripDayDto(
     DayDelayDto? Delay = null,
     List<DayTransferDto>? Transfers = null,
     int? EarliestStartMinute = null,
-    int? LatestEndMinute = null);
+    int? LatestEndMinute = null,
+    string? TimeZone = null);
 
 /// <summary>Ritardo del gruppo: dalla tappa <see cref="FromStopId"/> in poi gli orari sono spostati di <see cref="Minutes"/>.</summary>
 public record DayDelayDto(Guid FromStopId, int Minutes);
