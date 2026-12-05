@@ -34,6 +34,12 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("AppChallenge")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("app_challenge");
+
                     b.Property<string>("CodeVerifier")
                         .IsRequired()
                         .HasMaxLength(128)

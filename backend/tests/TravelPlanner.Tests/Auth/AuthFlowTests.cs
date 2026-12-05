@@ -133,7 +133,7 @@ public class AuthFlowTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var back = await factory.OidcLoginAsync(OidcUser.New("travel-planner"));
 
         var exchange = await _client.PostAsJsonAsync("/api/auth/oidc/exchange",
-            new { code = ApiFactory.QueryValue(back, "login_code"), useCookie = true });
+            new { code = ApiFactory.QueryValue(back, "login_code"), verifier = ApiFactory.LoginVerifier, useCookie = true });
         exchange.EnsureSuccessStatusCode();
 
         var body = (await exchange.Content.ReadFromJsonAsync<AuthResponse>())!;

@@ -7,8 +7,9 @@ using TravelPlanner.Domain.Auth;
 namespace TravelPlanner.Api.Endpoints;
 
 /// <param name="Code">Codice monouso ricevuto dall'app al ritorno da Authelia ("login_code").</param>
+/// <param name="Verifier">Verificatore della challenge mandata a /oidc/start dalla stessa app.</param>
 /// <param name="UseCookie">Client web: il refresh token viene messo in un cookie HttpOnly invece che nel body.</param>
-public record LoginExchangeBody(string? Code, string? Device, bool UseCookie = false);
+public record LoginExchangeBody(string? Code, string? Verifier, string? Device, bool UseCookie = false);
 
 /// <param name="RefreshToken">Se assente si usa il cookie (client web).</param>
 public record RefreshBody(string? RefreshToken, string? Device);
@@ -37,6 +38,7 @@ public static class AuthEndpoints
 
         // Accesso con Authelia: l'app apre /oidc/start nel browser, Authelia torna su /oidc/callback, che rimanda
         // all'app con un codice monouso; l'app lo scambia con i token su /oidc/exchange. Nessun token negli indirizzi.
+        // Il codice è legato all'app che ha avviato l'accesso: challenge a /oidc/start, verificatore a /oidc/exchange.
         group.MapGet("/oidc/start", StartLogin);
         group.MapGet("/oidc/callback", CompleteLogin);
         group.MapPost("/oidc/exchange", ExchangeLoginCode);
@@ -49,7 +51,11 @@ public static class AuthEndpoints
 
     /// <param name="target">"web" (predefinito) o "android".</param>
     /// <param name="returnUrl">Pagina dell'app web a cui tornare: deve essere di un'origine ammessa.</param>
-    private static async Task<IResult> StartLogin(string? target, string? returnUrl, AuthService auth, IOptions<OidcOptions> oidc,
+    /// <param name="challenge">
+    /// SHA-256 in base64url di un verificatore casuale che l'app tiene per sé e presenta a /oidc/exchange: il codice
+    /// monouso vale solo per chi ha avviato l'accesso.
+    /// </param>
+    private static async Task<IResult> StartLogin(string? target, string? returnUrl, string? challenge, AuthService auth, IOptions<OidcOptions> oidc,
         IConfiguration configuration, IHostEnvironment environment, CancellationToken ct)
     {
         LoginTarget app;
@@ -67,8 +73,10 @@ public static class AuthEndpoints
 
         if (app == LoginTarget.Web && !string.IsNullOrEmpty(returnUrl) && !IsAllowedReturnUrl(returnUrl, oidc.Value, configuration, environment))
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["returnUrl"] = ["Indirizzo di ritorno non ammesso."] });
+        if (!AuthService.IsValidAppChallenge(challenge))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["challenge"] = ["Verifica dell'app mancante o non valida."] });
 
-        return Results.Redirect(await auth.StartLoginAsync(app, string.IsNullOrEmpty(returnUrl) ? null : returnUrl, ct));
+        return Results.Redirect(await auth.StartLoginAsync(app, string.IsNullOrEmpty(returnUrl) ? null : returnUrl, challenge!, ct));
     }
 
     private static async Task<IResult> CompleteLogin(string? state, string? code, string? error, AuthService auth, CancellationToken ct)
@@ -80,7 +88,7 @@ public static class AuthEndpoints
     }
 
     private static async Task<IResult> ExchangeLoginCode(LoginExchangeBody body, AuthService auth, HttpContext http, CancellationToken ct) =>
-        ToResponse(await auth.ExchangeLoginCodeAsync(body.Code, body.Device, ct), http, body.UseCookie);
+        ToResponse(await auth.ExchangeLoginCodeAsync(body.Code, body.Verifier, body.Device, ct), http, body.UseCookie);
 
     /// <summary>
     /// Ritorno solo verso l'app web: l'origine di Oidc:WebAppUrl o di Cors:AllowedOrigins (in sviluppo anche

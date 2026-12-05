@@ -6,6 +6,7 @@ import '../../../core/offline/offline_store.dart';
 import '../data/auth_models.dart';
 import '../data/auth_repository.dart';
 import '../data/login_browser.dart';
+import '../data/login_verifier.dart';
 import '../data/token_storage.dart';
 
 sealed class AuthState {
@@ -68,18 +69,34 @@ class AuthController extends Notifier<AuthState> {
   /// Accesso con Authelia nel browser di sistema. Sul web la pagina passa ad Authelia e il seguito avviene al
   /// ritorno ([_start]); nell'app Android si attende qui il ritorno.
   Future<void> signIn() async {
-    final back = await _browser.open(_repository.loginUrl(returnUrl: _browser.returnUrl));
-    if (back != null) await _completeLogin(back);
+    // Il codice monouso del ritorno vale solo con questo verificatore, che non esce dall'app.
+    final verifier = newLoginVerifier();
+    _browser.rememberVerifier(verifier);
+    final back = await _browser.open(_repository.loginUrl(returnUrl: _browser.returnUrl, challenge: loginChallenge(verifier)));
+    if (back != null) {
+      await _completeLogin(back);
+    } else {
+      _browser.takeVerifier();
+    }
   }
 
   Future<void> _completeLogin(Uri back, {bool fallBackToSession = false}) async {
     final code = back.queryParameters['login_code'];
+    final verifier = _browser.takeVerifier();
     if (code == null) {
       state = Unauthenticated(error: LoginError.fromQuery(back.queryParameters['login_error']));
       return;
     }
+    if (verifier == null) {
+      // Nessun accesso avviato da qui: codice già scambiato rimasto nell'indirizzo (pagina ricaricata, "indietro")
+      // o link con il codice di un altro, che farebbe entrare nel suo account. Non si scambia: se la sessione c'è
+      // si resta dentro, altrimenti si chiede di riprovare.
+      if (fallBackToSession && await refreshSession()) return;
+      state = const Unauthenticated(error: LoginError.expired);
+      return;
+    }
     try {
-      await _apply(await _repository.exchange(code));
+      await _apply(await _repository.exchange(code, verifier));
     } on ApiException catch (e) {
       // Sul web un codice già usato può tornare con l'indirizzo (pagina salvata, "indietro"): se la sessione
       // c'è ancora si resta dentro.

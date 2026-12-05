@@ -25,4 +25,17 @@ class _AuthTabLoginBrowser implements LoginBrowser {
 
   @override
   Uri? takePendingReturn() => null;
+
+  /// In memoria: l'accesso si attende in [open], senza lasciare l'app.
+  String? _verifier;
+
+  @override
+  void rememberVerifier(String verifier) => _verifier = verifier;
+
+  @override
+  String? takeVerifier() {
+    final value = _verifier;
+    _verifier = null;
+    return value;
+  }
 }
