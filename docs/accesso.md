@@ -108,7 +108,8 @@ L'eliminazione riguarda **solo Travel Planner**:
   lldap resta raggiungibile con l'utente `admin` di lldap.
 - Sessioni, sessioni in background del telefono e link del calendario smettono di valere subito; anche le richieste
   già in corso con un token ancora valido vengono rifiutate.
-- I dati eliminati restano nei backup per `BACKUP_KEEP_DAYS` giorni (vedi [Backup](backup.md)).
+- I dati eliminati restano nei backup finché non scadono: fino a sei mesi con le copie mensili di database e
+  allegati (vedi [Backup](backup.md)).
 
 ### Legame con l'utente di Authelia
 
