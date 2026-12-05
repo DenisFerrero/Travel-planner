@@ -88,6 +88,14 @@ backup. homelab-edge lo legge dal repository accanto (`optional_include` nel suo
 Traefik su Caddy sono in `infra/docker-compose.yml`: router `travel-planner`, entrypoint `websecure`, certificato
 `letsencrypt`, middleware `security-headers@file`.
 
+Le intestazioni proprie dell'app web le aggiunge Caddy (`infra/Caddyfile`): `Permissions-Policy` e una
+**Content-Security-Policy** sulle pagine dell'app (non sulle risposte dell'API). Gli script vengono solo dal dominio
+e da `www.gstatic.com` (CanvasKit di Flutter, con `'wasm-unsafe-eval'`), nessuno script in linea; immagini e
+connessioni anche verso altri siti HTTPS, perché i tile della mappa li sceglie `MAP_TILE_URL`; font di riserva da
+`fonts.gstatic.com`; la pagina non si apre dentro i frame di altri siti. Verificata con la build web servita da
+Caddy e aperta in Chrome: accesso con Authelia, mappa vettoriale (PMTiles) e raster, tempo reale e service worker
+delle notifiche, senza violazioni. Se si cambia qualcosa che carica risorse da un altro sito, va aggiunto lì.
+
 ## Database
 
 L'API entra con un **account dedicato** (`POSTGRES_USER`, predefinito `travelplanner`): è proprietario del solo
@@ -291,6 +299,7 @@ indirizzi mostrati non ci sono mai credenziali, query o chiavi.
 | `HOMELAB_EDGE_DIR` | cartella di homelab-edge, relativa a `infra/` (predefinita `../../homelab-edge`) |
 | `AUTH_HOST`, `USERS_HOST` | pagina di accesso e gestione utenti, gli stessi di homelab-edge ([Accesso](accesso.md)) |
 | `OIDC_ACCESS_GROUP`, `OIDC_ADMIN_GROUP` | gruppi di chi entra e degli amministratori (gli stessi di `infra/edge/service.toml`) |
+| `OIDC_RELINK_BY_EMAIL` | `false`; `true` solo dopo aver perso il database di Authelia, finché tutti sono rientrati ([Accesso](accesso.md#legame-con-lutente-di-authelia)) |
 | `OIDC_CLIENT_SECRET_FILE`, `ACCESS_BACKUP_DIR` | segreto del client e backup dell'accesso, se non sono in `HOMELAB_EDGE_DIR` |
 | `POSTGRES_DB`, `POSTGRES_USER` | database e account dedicato dell'API ([Database](#database)) |
 | `POSTGRES_PASSWORD_FILE`, `DATABASE_BACKUP_DIR` | password dell'account e backup del database, se non sono in `HOMELAB_EDGE_DIR` |
@@ -317,6 +326,12 @@ Le impostazioni della mappa arrivano all'app dall'API: si cambiano senza ricompi
 
 L'API legge l'indirizzo vero del client da `X-Forwarded-For` risalendo i proxy della rete interna (Traefik e Caddy): i limiti
 sulle richieste di accesso valgono per chi le fa, non per Traefik.
+
+Limiti sulle richieste (oltre: 429 con `Retry-After`; l'app mette in coda e riprova): accesso 20 al minuto per
+indirizzo IP (`RateLimiting:AuthPermitPerMinute`); per utente, al minuto, 20 ottimizzazioni dell'ordine
+(`RateLimiting:OptimizePerMinute`, ognuna può usare due secondi di CPU), 60 ricerche di luoghi, indirizzi e "cosa
+c'è qui vicino" (`RateLimiting:GeocodingPerMinute`: l'istanza pubblica di Photon blocca chi esagera) e 60 caricamenti
+di foto, documenti e file da importare (`RateLimiting:UploadsPerMinute`).
 Il [calendario in abbonamento](funzionalita.md#calendario-in-abbonamento) sta sotto `/api/calendar/` e si apre
 senza accesso: va lasciato raggiungibile da Internet (Google e Outlook lo scaricano dai loro server). La sua mappa
 usa i tile raster di `MAP_TILE_URL` o, se c'è solo il basemap PMTiles, quelli di OpenStreetMap.

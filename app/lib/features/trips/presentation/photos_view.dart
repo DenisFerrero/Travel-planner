@@ -82,7 +82,8 @@ class _PhotosViewState extends ConsumerState<PhotosView> {
   Trip get trip => widget.trip;
 
   /// Senza rete, o se il server non risponde, le foto vanno in coda e partono da sole al ritorno della rete
-  /// (cartella privata dell'app, come le foto degli scontrini). Un rifiuto del server (es. formato) si mostra subito.
+  /// (cartella privata dell'app, come le foto degli scontrini); anche oltre il limite di caricamenti al minuto (429).
+  /// Un rifiuto del server (es. formato) si mostra subito.
   Future<void> _upload(TripPhotos current) async {
     final picked = await ref.read(photosPlatformProvider).pick();
     if (picked.isEmpty || !mounted) return;
@@ -111,7 +112,7 @@ class _PhotosViewState extends ConsumerState<PhotosView> {
           await repository.uploadPhoto(trip.id, bytes: f.bytes, fileName: f.name, modifiedAt: f.modifiedAt);
           done++;
         } on ApiException catch (e) {
-          if (e.statusCode != null && e.statusCode! < 500) {
+          if (e.statusCode != null && !isTemporaryError(e.statusCode)) {
             error = e.message;
             break;
           }

@@ -107,9 +107,13 @@ public class PushService(IAppDbContext db, IPushTransport transport, IOptions<Pu
         if (errors.Any)
             return ServiceResult<bool>.Invalid(errors.ToDictionary());
 
-        // Lo stesso dispositivo dopo un nuovo accesso (anche di un'altra persona) sostituisce la registrazione di prima.
+        // Lo stesso dispositivo dopo un nuovo accesso (anche di un'altra persona) sostituisce la registrazione di prima,
+        // ma solo se è dello stesso utente o se chi registra ha la chiave di prima (stesso telefono o stessa iscrizione
+        // del browser): conoscere il solo indirizzo non basta per portarsi via le notifiche di un altro.
         var now = clock.GetUtcNow();
         var target = await db.PushTargets.FirstOrDefaultAsync(t => t.Address == address, ct);
+        if (target is not null && target.UserId != userId && !SameDevice(target, input.Kind!.Value, key!, secret))
+            return ServiceResult<bool>.Conflict("Questo dispositivo è registrato da un altro account.");
         if (target is null)
         {
             target = new PushTarget { Address = address, Key = key!, Language = language!, CreatedAt = now };
@@ -124,6 +128,12 @@ public class PushService(IAppDbContext db, IPushTransport transport, IOptions<Pu
         await db.SaveChangesAsync(ct);
         return ServiceResult<bool>.Ok(true);
     }
+
+    /// <summary>Prova di avere in mano il dispositivo già registrato: la sua chiave segreta (Android) o il segreto "auth" (browser).</summary>
+    private static bool SameDevice(PushTarget target, PushKind kind, byte[] key, byte[]? secret) =>
+        target.Kind == kind && (kind == PushKind.Web
+            ? target.Auth is { } auth && secret is not null && CryptographicOperations.FixedTimeEquals(auth, secret)
+            : CryptographicOperations.FixedTimeEquals(target.Key, key));
 
     /// <summary>Dispositivo tolto: notifiche spente o uscita dall'account. False se indirizzo e chiave non corrispondono.</summary>
     public async Task<bool> UnregisterAsync(PushRemovalInput input, CancellationToken ct = default)

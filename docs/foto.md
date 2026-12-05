@@ -22,7 +22,8 @@ Le foto sono facoltative: finché non si configurano, la scheda **Foto** non com
 - Senza rete (o con Immich che non risponde) le foto scelte nell'app restano in coda sul telefono, nella cartella
   privata dell'app, e partono al ritorno della rete.
 - Le miniature passano dall'API con link firmati: chi non partecipa al viaggio non le vede, e Immich non deve
-  essere raggiungibile da internet (serve solo per aprire l'album nel browser o nell'app Immich).
+  essere raggiungibile da internet. Ogni link è personale e vale qualche ora (così le immagini restano in cache), ma
+  chi viene tolto dal viaggio o bloccato smette di aprirle entro un minuto (serve solo per aprire l'album nel browser o nell'app Immich).
 - Partecipanti senza account Immich vedono comunque le foto nell'app di Travel Planner.
 - La galleria si divide **per giornata** o **per persona** (chi ha caricato la foto): è un'impostazione del
   viaggio, uguale per tutti, che cambia solo chi può modificare il viaggio.

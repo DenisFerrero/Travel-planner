@@ -86,7 +86,8 @@ public static class TripEndpoints
             (await service.UpdateStopAsync(user.GetUserId(), id, stopId, body, ct)).ToHttpResult());
 
         trips.MapPost("/{id:guid}/days/{dayId:guid}/optimize", async (Guid id, Guid dayId, OptimizeInput body, ClaimsPrincipal user, DayOptimizer optimizer, CancellationToken ct) =>
-            (await optimizer.OptimizeAsync(user.GetUserId(), id, dayId, body, ct)).ToHttpResult());
+            (await optimizer.OptimizeAsync(user.GetUserId(), id, dayId, body, ct)).ToHttpResult())
+            .RequireRateLimiting(RateLimitPolicies.Optimize);
 
         trips.MapPut("/{id:guid}/days/{dayId:guid}/order", async (Guid id, Guid dayId, DayOrderInput body, ClaimsPrincipal user, TripPlanService service, CancellationToken ct) =>
             (await service.ReorderDayAsync(user.GetUserId(), id, dayId, body, ct)).ToHttpResult());

@@ -117,7 +117,10 @@ public sealed class OidcClient : IOidcClient
             if (groups.Count == 0 && info.TryGetProperty("groups", out var infoGroups) && infoGroups.ValueKind == JsonValueKind.Array)
                 groups = infoGroups.EnumerateArray().Select(g => g.GetString()).OfType<string>().ToList();
             if (email is null && info.TryGetProperty("email", out var infoEmail))
+            {
                 email = infoEmail.GetString();
+                emailVerified = info.TryGetProperty("email_verified", out var infoVerified) && infoVerified.ValueKind == JsonValueKind.True;
+            }
             if (name is null && info.TryGetProperty("name", out var infoName))
                 name = infoName.GetString();
         }
