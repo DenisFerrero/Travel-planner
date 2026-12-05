@@ -2,10 +2,13 @@
 # Pubblica o aggiorna l'installazione di produzione: scarica le immagini di app web e API da GitHub Container
 # Registry e avvia i servizi (le migrazioni del database partono da sole). Ingresso, accesso, database e
 # aggiornamenti sono di homelab-edge, che deve essere già avviato con Travel Planner dichiarato (docs/produzione.md).
-# Uso: infra/scripts/deploy.sh [--build] [--routing] [--geocoding]
-#   --build      compila le immagini in locale dai sorgenti invece di scaricarle (es. modifiche non pubblicate)
-#   --routing    avvia anche Valhalla e OpenTripPlanner
-#   --geocoding  avvia anche Photon, la ricerca dei luoghi self-hosted
+# Uso: infra/scripts/deploy.sh [--build] [--routing] [--geocoding] [--skip-db-backup]
+#   --build           compila le immagini in locale dai sorgenti invece di scaricarle (es. modifiche non pubblicate)
+#   --routing         avvia anche Valhalla e OpenTripPlanner
+#   --geocoding       avvia anche Photon, la ricerca dei luoghi self-hosted
+#   --skip-db-backup  aggiorna l'API senza il backup del database fatto subito prima (sconsigliato)
+# Se l'API cambia immagine (e quindi può applicare migrazioni), prima di riavviarla chiede al servizio
+# database-backup di homelab-edge un dump fresco del database: senza, l'aggiornamento si ferma.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -13,11 +16,13 @@ ENV_FILE="${ENV_FILE:-$ROOT/infra/.env.production}"
 COMPOSE=(docker compose -f "$ROOT/infra/docker-compose.yml" --env-file "$ENV_FILE")
 
 build=false
+db_backup=true
 profiles=()
 images=(api caddy)
 for arg in "$@"; do
   case "$arg" in
     --build) build=true ;;
+    --skip-db-backup) db_backup=false ;;
     --routing) profiles+=(--profile routing) ;;
     --geocoding) profiles+=(--profile geocoding); images+=(photon) ;;
     *) echo "Opzione sconosciuta: $arg" >&2; exit 2 ;;
@@ -129,16 +134,65 @@ if printf '%s\n' "${profiles[@]}" | grep -qx routing; then
   fi
 fi
 
+# Un'API nuova applica le migrazioni all'avvio: prima un dump fresco del database, dal servizio database-backup di
+# homelab-edge (lo stesso dei backup notturni, con la stessa conservazione e il ripristino con database.py restore).
+# Alla prima installazione (nessun container dell'API) o con l'immagine invariata non serve.
+api_container="$("${COMPOSE[@]}" ps -a -q api 2>/dev/null || true)"
+if [[ -n "$api_container" ]]; then
+  api_image="$("${COMPOSE[@]}" config --images api | head -n 1)"
+  running_id="$(docker inspect --format '{{.Image}}' "$api_container" 2>/dev/null || true)"
+  new_id="$(docker image inspect --format '{{.Id}}' "$api_image" 2>/dev/null || true)"
+  if [[ "$running_id" == "$new_id" ]]; then
+    echo "API invariata: nessun backup del database prima dell'avvio."
+  elif [[ "$db_backup" == false ]]; then
+    echo "ATTENZIONE: aggiorno l'API (con le eventuali migrazioni) senza un backup fresco del database (--skip-db-backup)." >&2
+  else
+    db_name="${POSTGRES_DB:-travelplanner}"
+    backup_container="$(docker ps -q --filter label=com.docker.compose.project=homelab-edge \
+      --filter label=com.docker.compose.service=database-backup | head -n 1)"
+    if [[ -z "$backup_container" ]]; then
+      echo "Il servizio database-backup di homelab-edge non è avviato: senza un backup fresco non aggiorno l'API" >&2
+      echo "(le migrazioni cambiano il database). Avvialo (docker compose up -d in homelab-edge) o rilancia con" >&2
+      echo "--skip-db-backup se hai già un backup recente." >&2
+      exit 1
+    fi
+    echo "L'API cambia versione: backup del database $db_name prima dell'avvio (database-backup di homelab-edge)..."
+    if ! docker exec "$backup_container" sh /scripts/backup.sh now "$db_name"; then
+      echo "Backup del database non riuscito (docker logs $backup_container): l'API resta quella di prima." >&2
+      echo "Risolvi e rilancia, oppure usa --skip-db-backup se hai un altro backup recente." >&2
+      exit 1
+    fi
+  fi
+fi
+
 echo "Avvio i servizi..."
 "${COMPOSE[@]}" "${profiles[@]}" up -d --no-build --remove-orphans
 
+# Prontezza in due passi, tutti dal server stesso: prima l'API dal suo container, poi l'intera strada (Traefik, Caddy,
+# API) chiamando il Traefik locale con il nome del sito. Così non serve che il router rimandi verso l'interno le
+# richieste al proprio indirizzo pubblico (hairpin NAT), che molti router di casa non fanno.
 echo "Attendo che l'API sia pronta..."
+api_ready() {
+  "${COMPOSE[@]}" exec -T api bash -c "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && head -n 1 <&3 | grep -q ' 200 '" \
+    >/dev/null 2>&1
+}
+ready=false
 for _ in $(seq 1 30); do
-  if curl -fsS "https://$DOMAIN/health/ready" >/dev/null 2>&1; then
+  if api_ready; then ready=true; break; fi
+  sleep 5
+done
+if [[ "$ready" == false ]]; then
+  echo "L'API non è pronta (/health/ready dal suo container). Controlla: ${COMPOSE[*]} logs api" >&2
+  exit 1
+fi
+# Il certificato di Let's Encrypt alla prima installazione può arrivare dopo qualche decina di secondi.
+for _ in $(seq 1 12); do
+  if curl -fsS --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/health/ready" >/dev/null 2>&1; then
     echo "Pronto: https://$DOMAIN"
     exit 0
   fi
   sleep 5
 done
-echo "L'API non risponde ancora su https://$DOMAIN/health/ready. Controlla: ${COMPOSE[*]} logs api caddy traefik" >&2
+echo "L'API è pronta, ma https://$DOMAIN/health/ready non risponde passando dal Traefik locale (127.0.0.1:443)." >&2
+echo "Controlla: ${COMPOSE[*]} logs caddy e i log di Traefik in homelab-edge (certificato, etichette, rete edge)." >&2
 exit 1

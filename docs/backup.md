@@ -78,6 +78,13 @@ database, tiene:
 Le copie settimanali e mensili sono collegamenti fisici allo stesso file: finché c'è anche l'archivio della notte non
 occupano altro spazio. Il servizio legge solo il volume degli allegati: non ha rete né accesso al database.
 
+Gli archivi contengono scontrini e documenti (anche d'identità): come i dump di homelab-edge sono **600** e le
+cartelle `weekly/` e `monthly/` **700**, dell'utente che possiede `BACKUP_DIR` (quello che lancia `deploy.sh`, che
+la crea). Il servizio gira come root con le sole capability per leggere tutti i file (`DAC_OVERRIDE`) e per dare gli
+archivi a quell'utente (`CHOWN`). `BACKUP_DIR` resta 755 e `last-backup.json` 644: l'API, che gira con un utente
+senza privilegi, legge da lì nomi, date e dimensioni degli archivi e l'esito per la pagina Stato del sistema, ma non
+il contenuto degli archivi.
+
 L'archivio ha i file in ordine di nome ed è compresso con `gzip --rsyncable`: da una notte all'altra cambia solo dove
 cambiano gli allegati, e la copia fuori dal server (restic di homelab-edge, che salva solo le parti nuove) non
 ricarica ogni notte l'archivio intero.
@@ -114,7 +121,8 @@ infra/scripts/restore.sh                                              # elenca g
 Lo script mostra la data dell'archivio e quella del dump del database (indicato con `--dump`, o il più vicino se la
 cartella dei dump di homelab-edge si legge, di solito solo con `sudo`) e avvisa se sono di momenti diversi,
 proponendo l'archivio giusto. Poi chiede conferma, ferma l'API, sostituisce gli allegati (prima estrae l'archivio a
-parte, nello stesso volume; se l'estrazione non riesce i file attuali restano) e la riavvia.
+parte, nello stesso volume; se l'estrazione non riesce i file attuali restano) e la riavvia. Va lanciato
+dall'utente che possiede `BACKUP_DIR` (gli archivi sono suoi e 600) o con `sudo`.
 
 ## Ripristino coerente
 
