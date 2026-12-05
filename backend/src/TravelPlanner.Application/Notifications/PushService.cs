@@ -62,6 +62,20 @@ public class PushService(IAppDbContext db, IPushTransport transport, IOptions<Pu
     public static readonly string[] WebPushHosts =
         ["fcm.googleapis.com", "updates.push.services.mozilla.com", "push.services.mozilla.com", "push.apple.com", "notify.windows.com"];
 
+    /// <summary>
+    /// Attese prima di riprovare dopo un errore temporaneo (servizio push che non risponde, errore 5xx): dopo l'ultima
+    /// si rinuncia. Si rinuncia comunque oltre <see cref="PushOptions.MaxDelay"/> dalla notifica, che resta nell'app.
+    /// </summary>
+    public static readonly TimeSpan[] RetryDelays = [TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15)];
+
+    /// <summary>Notifiche da mandare adesso: nuove o cresciute, non lette, recenti e non in attesa di un nuovo tentativo.</summary>
+    public static IQueryable<Notification> Pending(IQueryable<Notification> notifications, DateTimeOffset now, TimeSpan maxDelay)
+    {
+        var from = now - maxDelay;
+        return notifications.Where(n => n.ReadAt == null && n.CreatedAt >= from && (n.PushedAt == null || n.PushedAt < n.CreatedAt)
+            && (n.PushRetryAt == null || n.PushRetryAt <= now || n.PushAttemptAt != n.CreatedAt));
+    }
+
     public PushConfigDto Config() => new(transport.Android, transport.WebPublicKey);
 
     public async Task<ServiceResult<bool>> RegisterAsync(Guid userId, PushRegistrationInput input, CancellationToken ct = default)
@@ -129,13 +143,13 @@ public class PushService(IAppDbContext db, IPushTransport transport, IOptions<Pu
     /// <summary>
     /// Manda ai dispositivi di un utente le notifiche nuove o cresciute (una modifica in più al programma) e non
     /// ancora lette. Senza dispositivi le segna soltanto, così accendere le notifiche non ne fa arrivare di vecchie.
+    /// Se un dispositivo non si raggiunge per un errore temporaneo si riprova più tardi (<see cref="RetryDelays"/>), solo
+    /// verso i dispositivi che non l'hanno ancora ricevuta; un dispositivo che non esiste più si toglie.
     /// </summary>
     public async Task<int> SendPendingAsync(Guid userId, CancellationToken ct = default)
     {
         var now = clock.GetUtcNow();
-        var from = now - options.Value.MaxDelay;
-        var notifications = await db.Notifications
-            .Where(n => n.UserId == userId && n.ReadAt == null && n.CreatedAt >= from && (n.PushedAt == null || n.PushedAt < n.CreatedAt))
+        var notifications = await Pending(db.Notifications.Where(n => n.UserId == userId), now, options.Value.MaxDelay)
             .OrderBy(n => n.CreatedAt)
             .ToListAsync(ct);
         if (notifications.Count == 0)
@@ -148,10 +162,15 @@ public class PushService(IAppDbContext db, IPushTransport transport, IOptions<Pu
         var tripIds = notifications.Where(n => n.Kind == NotificationKind.RainExpected && n.TripId is not null).Select(n => n.TripId!.Value).Distinct().ToList();
         var zones = tripIds.Count == 0 ? [] : await db.Trips.Where(t => tripIds.Contains(t.Id)).ToDictionaryAsync(t => t.Id, t => t.TimeZone, ct);
 
+        // Versione nuova (o cresciuta dopo un tentativo): i tentativi ripartono da zero.
+        foreach (var n in notifications.Where(n => n.PushAttemptAt != n.CreatedAt))
+            (n.PushAttemptAt, n.PushAttempts, n.PushRetryAt, n.PushedTo) = (n.CreatedAt, 0, null, []);
+
         var sent = 0;
+        var failed = new HashSet<Guid>();
         foreach (var target in targets)
         {
-            foreach (var n in notifications)
+            foreach (var n in notifications.Where(n => !n.PushedTo.Contains(target.Id)))
             {
                 var zone = n.TripId is { } id && zones.TryGetValue(id, out var name) && TimeZoneInfo.TryFindSystemTimeZoneById(name, out var z) ? z : null;
                 var payload = JsonSerializer.SerializeToUtf8Bytes(new
@@ -168,12 +187,28 @@ public class PushService(IAppDbContext db, IPushTransport transport, IOptions<Pu
                     db.PushTargets.Remove(target);
                     break;
                 }
-                if (result == PushResult.Sent)
-                    sent++;
+                if (result == PushResult.Failed)
+                {
+                    // Il servizio non risponde: il resto per questo dispositivo al prossimo tentativo.
+                    failed.UnionWith(notifications.Where(x => !x.PushedTo.Contains(target.Id)).Select(x => x.Id));
+                    break;
+                }
+                n.PushedTo = [.. n.PushedTo, target.Id];
+                sent++;
             }
         }
         foreach (var n in notifications)
+        {
+            if (failed.Contains(n.Id) && n.PushAttempts < RetryDelays.Length)
+            {
+                n.PushRetryAt = now + RetryDelays[n.PushAttempts++];
+                continue;
+            }
+            if (failed.Contains(n.Id))
+                logger.LogWarning("Notifica push {NotificationId} non consegnata dopo {Attempts} tentativi: resta solo nell'app", n.Id, n.PushAttempts + 1);
             n.PushedAt = n.CreatedAt;
+            n.PushRetryAt = null;
+        }
         await db.SaveChangesAsync(ct);
         return sent;
     }

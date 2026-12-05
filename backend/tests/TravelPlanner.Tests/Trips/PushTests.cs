@@ -351,6 +351,106 @@ public class PushTests(ApiFactory factory) : IClassFixture<ApiFactory>
         await WaitForTargetsAsync(editorId, 1);
     }
 
+    /// <summary>La notifica delle modifiche al programma per l'utente, dopo il primo invio del servizio in background.</summary>
+    private async Task<Notification> FirstAttemptAsync(Guid userId)
+    {
+        for (var i = 0; i < 300; i++)
+        {
+            var n = await InScopeAsync(sp => sp.GetRequiredService<IAppDbContext>().Notifications.AsNoTracking()
+                .FirstOrDefaultAsync(n => n.UserId == userId && n.Kind == NotificationKind.TripChanged && n.PushAttemptAt != null));
+            if (n is not null)
+                return n;
+            await Task.Delay(50);
+        }
+        throw new TimeoutException("Notifica non ancora tentata.");
+    }
+
+    private Task<Notification> NotificationAsync(Guid id) =>
+        InScopeAsync(sp => sp.GetRequiredService<IAppDbContext>().Notifications.AsNoTracking().SingleAsync(n => n.Id == id));
+
+    /// <summary>Arriva l'ora del nuovo tentativo (l'orologio non va avanti: scadrebbero le sessioni degli altri test).</summary>
+    private Task DueAsync(Guid id) => InScopeAsync(sp => sp.GetRequiredService<IAppDbContext>().Notifications.Where(n => n.Id == id)
+        .ExecuteUpdateAsync(s => s.SetProperty(n => n.PushRetryAt, factory.Clock.GetUtcNow())));
+
+    private Task<int> SendPendingAsync(Guid userId) => InScopeAsync(sp => sp.GetRequiredService<PushService>().SendPendingAsync(userId));
+
+    private List<Message> PhoneMessages(string token, byte[] key, Guid notificationId) =>
+        [.. factory.Push.Requests.Where(r => ToPhone(r, token)).Select(r => OpenPhoneMessage(r, key)).Where(m => m.Id == notificationId.ToString())];
+
+    [Fact]
+    public async Task TemporaryErrors_AreRetried_OnlyForDevicesThatMissedTheNotification()
+    {
+        var (owner, editor, editorId, trip) = await SharedTripAsync();
+        var key = RandomNumberGenerator.GetBytes(32);
+        var phone = NewToken();
+        var flaky = NewToken();
+        await RegisterPhoneAsync(editor, phone, key);
+        await RegisterPhoneAsync(editor, flaky, key);
+        factory.Push.Failing[flaky] = 0;
+        try
+        {
+            await Read(await AddStopAsync(owner, trip, "Vesuvio"));
+            var n = await FirstAttemptAsync(editorId);
+            Assert.Null(n.PushedAt);
+            Assert.Equal(1, n.PushAttempts);
+            Assert.Equal(n.CreatedAt + PushService.RetryDelays[0], n.PushRetryAt);
+            Assert.Single(PhoneMessages(phone, key, n.Id));
+
+            // Prima dell'ora del nuovo tentativo non parte niente; poi il servizio sbaglia ancora.
+            Assert.Equal(0, await SendPendingAsync(editorId));
+            await DueAsync(n.Id);
+            Assert.Equal(0, await SendPendingAsync(editorId));
+            Assert.Equal(2, (await NotificationAsync(n.Id)).PushAttempts);
+
+            // Tornato il servizio, la riceve solo il dispositivo che non l'aveva avuta.
+            factory.Push.Failing.TryRemove(flaky, out _);
+            await DueAsync(n.Id);
+            Assert.Equal(1, await SendPendingAsync(editorId));
+            Assert.Single(PhoneMessages(phone, key, n.Id));
+            // Tre richieste al dispositivo instabile: le due fallite e quella arrivata.
+            Assert.Equal(3, PhoneMessages(flaky, key, n.Id).Count);
+            n = await NotificationAsync(n.Id);
+            Assert.Equal(n.CreatedAt, n.PushedAt);
+            Assert.Equal(0, await SendPendingAsync(editorId));
+        }
+        finally
+        {
+            factory.Push.Failing.TryRemove(flaky, out _);
+        }
+    }
+
+    [Fact]
+    public async Task TemporaryErrors_GiveUpAfterTheLastRetry()
+    {
+        var (owner, editor, editorId, trip) = await SharedTripAsync();
+        var flaky = NewToken();
+        await RegisterPhoneAsync(editor, flaky, RandomNumberGenerator.GetBytes(32));
+        factory.Push.Failing[flaky] = 0;
+        try
+        {
+            await Read(await AddStopAsync(owner, trip, "Pompei"));
+            var n = await FirstAttemptAsync(editorId);
+            foreach (var _ in PushService.RetryDelays)
+            {
+                await DueAsync(n.Id);
+                Assert.Equal(0, await SendPendingAsync(editorId));
+            }
+            n = await NotificationAsync(n.Id);
+            Assert.Equal(n.CreatedAt, n.PushedAt);
+            Assert.Equal(PushService.RetryDelays.Length + 1, factory.Push.Requests.Count(r => ToPhone(r, flaky)));
+
+            // Il dispositivo resta (l'errore era temporaneo) e non si riprova più.
+            await DueAsync(n.Id);
+            Assert.Equal(0, await SendPendingAsync(editorId));
+            Assert.Equal(PushService.RetryDelays.Length + 1, factory.Push.Requests.Count(r => ToPhone(r, flaky)));
+            await WaitForTargetsAsync(editorId, 1);
+        }
+        finally
+        {
+            factory.Push.Failing.TryRemove(flaky, out _);
+        }
+    }
+
     [Theory]
     [InlineData("it")]
     [InlineData("en")]
