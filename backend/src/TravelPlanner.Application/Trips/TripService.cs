@@ -152,8 +152,9 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             }
 
             m.Upsert("trip", trip.Id, new { trip.Name, trip.Description, trip.StartDate, trip.EndDate, trip.TimeZone, trip.Currency });
-            foreach (var day in trip.Days.Where(d => d.Date >= startDate && d.Date <= endDate))
-                m.Upsert("day", day.Id, await dtos.DayAsync(day, trip.Lodgings, trip.Transfers, trip.TimeZone, callProviders: false, ct));
+            foreach (var day in await dtos.DaysAsync(trip.Days.Where(d => d.Date >= startDate && d.Date <= endDate), trip.Lodgings, trip.Transfers, trip.TimeZone,
+                         callProviders: false, ct))
+                m.Upsert("day", day.Id, day);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
