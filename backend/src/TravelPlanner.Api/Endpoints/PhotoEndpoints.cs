@@ -39,13 +39,14 @@ public static class PhotoEndpoints
             .WithTags("Foto")
             .RequireAuthorization();
 
-        // Link firmati restituiti dall'elenco: le immagini dell'app li aprono senza token.
-        app.MapGet("/api/photos/{tripId:guid}/{photoId}/{size}", async (Guid tripId, string photoId, string size, long expires, string? signature,
+        // Link firmati restituiti dall'elenco: le immagini dell'app li aprono senza token. Il link porta chi l'ha
+        // ricevuto ("user"), che deve partecipare ancora al viaggio.
+        app.MapGet("/api/photos/{tripId:guid}/{photoId}/{size}", async (Guid tripId, string photoId, string size, Guid? user, long expires, string? signature,
                 HttpContext http, PhotoService service, CancellationToken ct) =>
             {
-                if (!Enum.TryParse<PhotoSize>(size, ignoreCase: true, out var parsed))
+                if (!Enum.TryParse<PhotoSize>(size, ignoreCase: true, out var parsed) || user is not { } userId)
                     return Results.NotFound();
-                return (await service.OpenSignedAsync(tripId, photoId, parsed, expires, signature, ct)).ToHttpResult(file =>
+                return (await service.OpenSignedAsync(tripId, photoId, parsed, userId, expires, signature, ct)).ToHttpResult(file =>
                 {
                     http.Response.Headers.XContentTypeOptions = "nosniff";
                     http.Response.Headers.CacheControl = "private, max-age=86400";

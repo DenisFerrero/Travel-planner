@@ -43,8 +43,18 @@ public class PhotosOptions
     /// <summary>Il più grande dei due limiti: quello della richiesta di caricamento.</summary>
     public long MaxUploadBytes => Math.Max(MaxBytes, MaxVideoBytes);
 
-    /// <summary>Validità dei link alle miniature: lunga, così il telefono le tiene in cache.</summary>
+    /// <summary>
+    /// Validità dei link alle miniature: lunga, così il telefono e il browser le tengono in cache. Non dà accesso a
+    /// chi esce dal viaggio: a ogni apertura si ricontrolla che chi ha ricevuto il link partecipi ancora
+    /// (<see cref="MemberCheck"/>).
+    /// </summary>
     public TimeSpan LinkLifetime { get; set; } = TimeSpan.FromHours(12);
+
+    /// <summary>
+    /// Per quanto si ricorda che chi ha ricevuto un link partecipa ancora al viaggio: una galleria apre decine di
+    /// miniature insieme, e chi viene tolto (o bloccato) perde le foto al più dopo questo tempo.
+    /// </summary>
+    public TimeSpan MemberCheck { get; set; } = TimeSpan.FromMinutes(1);
 
     /// <summary>Ogni quanto si ricontrolla con chi è condiviso l'album (partecipanti aggiunti nel frattempo).</summary>
     public TimeSpan ShareRefresh { get; set; } = TimeSpan.FromMinutes(10);
@@ -210,7 +220,7 @@ public class PhotoService(
             await ShareIfDueAsync(trip.Id, albumId, ct);
             var photos = await library.ListAsync(albumId, ct);
             var uploaders = await UploadersAsync(trip.Id, photos, ct);
-            return ServiceResult<TripPhotosDto>.Ok(new TripPhotosDto(true, AlbumUrl(albumId), options.Value.MaxBytes, [.. Place(trip, photos, uploaders)],
+            return ServiceResult<TripPhotosDto>.Ok(new TripPhotosDto(true, AlbumUrl(albumId), options.Value.MaxBytes, [.. Place(trip, photos, uploaders, userId)],
                 options.Value.MaxVideoBytes));
         }
         catch (PhotoLibraryUnavailableException e)
@@ -381,11 +391,15 @@ public class PhotoService(
 
     private bool Settling(TripPhoto photo) => SettlingFor(photo) is not null;
 
-    /// <summary>Miniatura, anteprima o originale con un link firmato (senza token: lo usano le immagini dell'app).</summary>
-    public async Task<ServiceResult<LibraryFile>> OpenSignedAsync(Guid tripId, string photoId, PhotoSize size, long expires, string? signature, CancellationToken ct = default)
+    /// <summary>
+    /// Miniatura, anteprima o originale con un link firmato (senza token: lo usano le immagini dell'app). Il link
+    /// porta chi l'ha ricevuto: vale solo finché partecipa ancora al viaggio e ha l'account attivo.
+    /// </summary>
+    public async Task<ServiceResult<LibraryFile>> OpenSignedAsync(Guid tripId, string photoId, PhotoSize size, Guid userId, long expires, string? signature, CancellationToken ct = default)
     {
         if (expires < clock.GetUtcNow().ToUnixTimeSeconds() || signature is null
-            || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(Sign(tripId, photoId, size, expires)), Encoding.UTF8.GetBytes(signature)))
+            || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(Sign(tripId, userId, photoId, size, expires)), Encoding.UTF8.GetBytes(signature))
+            || !await StillMemberAsync(tripId, userId, ct))
             return ServiceResult<LibraryFile>.NotFound();
         try
         {
@@ -395,6 +409,19 @@ public class PhotoService(
         {
             return ServiceResult<LibraryFile>.Unavailable(Unreachable);
         }
+    }
+
+    /// <summary>Partecipa ancora al viaggio, con l'account attivo; il sì si ricorda per <see cref="PhotosOptions.MemberCheck"/>.</summary>
+    private async Task<bool> StillMemberAsync(Guid tripId, Guid userId, CancellationToken ct)
+    {
+        var key = $"photos:member:{tripId:N}:{userId:N}";
+        if (cache.TryGetValue(key, out _))
+            return true;
+        var member = await db.TripMembers.AsNoTracking()
+            .AnyAsync(m => m.TripId == tripId && m.UserId == userId && m.User.IsActive && m.User.DeletedAt == null, ct);
+        if (member)
+            cache.Set(key, true, options.Value.MemberCheck);
+        return member;
     }
 
     private async Task<string> AlbumAsync(Guid tripId, CancellationToken ct)
@@ -608,7 +635,7 @@ public class PhotoService(
         return new Uploaders(known, byImmichUser);
     }
 
-    private IEnumerable<PhotoDto> Place(Trip trip, IReadOnlyList<LibraryPhoto> photos, Uploaders uploaders)
+    private IEnumerable<PhotoDto> Place(Trip trip, IReadOnlyList<LibraryPhoto> photos, Uploaders uploaders, Guid userId)
     {
         var days = trip.Days.ToDictionary(d => d.Date);
         // Scadenza arrotondata: lo stesso link vale per ore e le immagini restano in cache.
@@ -620,15 +647,15 @@ public class PhotoService(
             var stop = day is not null && p is { Latitude: { } lat, Longitude: { } lon } ? NearestStop(day, lat, lon) : null;
             var (uploadedBy, derived) = uploaders.Of(p);
             yield return new PhotoDto(p.Id, p.IsVideo, p.LocalTakenAt, p.Latitude, p.Longitude, p.Width, p.Height, day?.Id, stop?.Id,
-                Url(trip.Id, p.Id, PhotoSize.Thumbnail, expires), Url(trip.Id, p.Id, PhotoSize.Preview, expires), Url(trip.Id, p.Id, PhotoSize.Original, expires),
+                Url(trip.Id, userId, p.Id, PhotoSize.Thumbnail, expires), Url(trip.Id, userId, p.Id, PhotoSize.Preview, expires), Url(trip.Id, userId, p.Id, PhotoSize.Original, expires),
                 uploadedBy, derived);
         }
     }
 
-    private string Url(Guid tripId, string photoId, PhotoSize size, long expires) =>
-        $"/api/photos/{tripId}/{Uri.EscapeDataString(photoId)}/{size.ToString().ToLowerInvariant()}?expires={expires}&signature={Uri.EscapeDataString(Sign(tripId, photoId, size, expires))}";
+    private string Url(Guid tripId, Guid userId, string photoId, PhotoSize size, long expires) =>
+        $"/api/photos/{tripId}/{Uri.EscapeDataString(photoId)}/{size.ToString().ToLowerInvariant()}?user={userId:N}&expires={expires}&signature={Uri.EscapeDataString(Sign(tripId, userId, photoId, size, expires))}";
 
-    private string Sign(Guid tripId, string photoId, PhotoSize size, long expires) => signer.Hash($"photo:{tripId:N}:{photoId}:{size}:{expires}");
+    private string Sign(Guid tripId, Guid userId, string photoId, PhotoSize size, long expires) => signer.Hash($"photo:{tripId:N}:{userId:N}:{photoId}:{size}:{expires}");
 
     private string AlbumUrl(string albumId) => $"{(options.Value.PublicUrl is { Length: > 0 } p ? p : options.Value.BaseUrl).TrimEnd('/')}/albums/{albumId}";
 
