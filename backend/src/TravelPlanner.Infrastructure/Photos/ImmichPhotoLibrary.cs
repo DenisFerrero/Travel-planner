@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.Extensions.Options;
 using TravelPlanner.Application.Photos;
 
 namespace TravelPlanner.Infrastructure.Photos;
@@ -14,9 +15,19 @@ namespace TravelPlanner.Infrastructure.Photos;
 /// foto, tag, l'elenco degli utenti (per condividere con i partecipanti) e "job.create" (per rileggere i metadati e
 /// spostare i file dopo una rinomina): basta una chiave con tutti i permessi, l'utente non deve essere amministratore.
 /// </summary>
-public class ImmichPhotoLibrary(HttpClient http) : IPhotoLibrary
+public class ImmichPhotoLibrary(HttpClient http, IOptions<PhotosOptions> options) : IPhotoLibrary
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    /// <summary>
+    /// Velocità minima per inviare un file a Immich (1 MB/s, Immich anche su un altro computer della rete di casa): il
+    /// caricamento ha <see cref="PhotosOptions.Timeout"/> più il tempo del file a questa velocità, così un video di
+    /// 300 MB ha 5 minuti in più invece dei 30 secondi delle altre chiamate.
+    /// </summary>
+    internal const long MinUploadBytesPerSecond = 1024 * 1024;
+
+    internal static TimeSpan UploadTimeout(TimeSpan timeout, long bytes) =>
+        timeout + TimeSpan.FromSeconds((double)bytes / MinUploadBytesPerSecond);
 
     private const int PageSize = 500;
 
@@ -95,7 +106,9 @@ public class ImmichPhotoLibrary(HttpClient http) : IPhotoLibrary
         if (metadata is not null)
             form.Add(new StringContent(JsonSerializer.Serialize(new[] { new { key = MetadataKey, value = metadata } }, Json)), "metadata");
 
-        var asset = await SendAsync<Upload>(HttpMethod.Post, "assets", form, ct);
+        // Un flusso che non dice la sua lunghezza conta come il file più grande ammesso.
+        var bytes = content.CanSeek ? content.Length - content.Position : options.Value.MaxUploadBytes;
+        var asset = await SendAsync<Upload>(HttpMethod.Post, "assets", form, ct, UploadTimeout(options.Value.Timeout, bytes));
         await SendAsync<JsonElement>(HttpMethod.Put, $"albums/{albumId}/assets", new { ids = new[] { asset.Id } }, ct);
         return new LibraryUpload(asset.Id, asset.Status == "duplicate");
     }
@@ -198,8 +211,14 @@ public class ImmichPhotoLibrary(HttpClient http) : IPhotoLibrary
         return new LibraryFile(await response.Content.ReadAsStreamAsync(ct), contentType);
     }
 
-    private async Task<T> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct)
+    /// <summary>
+    /// Chiamata a Immich entro <paramref name="timeout"/> (predefinito <see cref="PhotosOptions.Timeout"/>): il limite
+    /// è per chiamata e non dell'HttpClient, perché i caricamenti ne hanno uno più lungo.
+    /// </summary>
+    private async Task<T> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct, TimeSpan? timeout = null)
     {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(timeout ?? options.Value.Timeout);
         using var request = new HttpRequestMessage(method, path)
         {
             Content = body switch
@@ -211,15 +230,15 @@ public class ImmichPhotoLibrary(HttpClient http) : IPhotoLibrary
         };
         try
         {
-            using var response = await http.SendAsync(request, ct);
+            using var response = await http.SendAsync(request, limit.Token);
             if (!response.IsSuccessStatusCode)
                 throw new PhotoLibraryUnavailableException($"Immich ha risposto {(int)response.StatusCode} a {method} {path.Split('?')[0]}");
             // Le modifiche rispondono 204 senza contenuto.
             if (response.StatusCode == HttpStatusCode.NoContent || response.Content.Headers.ContentLength == 0)
                 return default!;
-            return (await response.Content.ReadFromJsonAsync<T>(Json, ct))!;
+            return (await response.Content.ReadFromJsonAsync<T>(Json, limit.Token))!;
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException)
+        catch (Exception e) when (e is HttpRequestException or JsonException || (e is OperationCanceledException && !ct.IsCancellationRequested))
         {
             throw new PhotoLibraryUnavailableException("Immich non raggiungibile", e);
         }

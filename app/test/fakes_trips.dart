@@ -1,3 +1,4 @@
+import 'dart:io' show File;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -445,9 +446,9 @@ class FakeTripsRepository implements TripsRepository {
   ApiException? photoUploadError;
 
   @override
-  Future<void> uploadPhoto(String tripId, {required List<int> bytes, required String fileName, DateTime? modifiedAt}) async {
+  Future<void> uploadPhoto(String tripId, {List<int>? bytes, String? path, required String fileName, DateTime? modifiedAt}) async {
     if (photoUploadError case final e?) throw e;
-    photoUploads.add((tripId, fileName, bytes.length));
+    photoUploads.add((tripId, fileName, bytes?.length ?? File(path!).lengthSync()));
   }
 
   var photosByPerson = false;

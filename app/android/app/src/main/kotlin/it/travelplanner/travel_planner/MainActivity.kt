@@ -12,6 +12,7 @@ import android.provider.OpenableColumns
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 import java.util.concurrent.Executors
 
 /**
@@ -35,6 +36,11 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "travel_planner/media").setMethodCallHandler { call, result ->
+            if (call.method == "release") {
+                // Copie già inviate o messe in coda (spostate): via dalla cache
+                call.argument<List<String>>("paths").orEmpty().map(::File).filter { it.parentFile == pickedDir() }.forEach { it.delete() }
+                return@setMethodCallHandler result.success(null)
+            }
             if (call.method != "pick") return@setMethodCallHandler result.notImplemented()
             if (pending != null) return@setMethodCallHandler result.error("busy", "Scelta già in corso", null)
             pending = result
@@ -110,6 +116,8 @@ class MainActivity : FlutterActivity() {
         val uris = data.clipData?.let { clip -> (0 until clip.itemCount).map { clip.getItemAt(it).uri } }
             ?: listOfNotNull(data.data)
         io.execute {
+            // Copie rimaste da una scelta precedente interrotta (app chiusa durante l'invio)
+            pickedDir().listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 86_400_000 }?.forEach { it.delete() }
             val files = uris.mapIndexedNotNull { i, uri -> runCatching { read(uri, i) }.getOrNull() }
             runOnUiThread { result.success(files) }
         }
@@ -125,9 +133,18 @@ class MainActivity : FlutterActivity() {
                     ?.let { modified = c.getLong(it) }
             }
         }
-        val bytes = original(uri).use { it.readBytes() }
-        return mapOf("name" to name, "modifiedAt" to modified, "bytes" to bytes)
+        // Copiato su disco e non letto in memoria: un video può pesare centinaia di MB. Dart lo invia da qui.
+        val copy = File.createTempFile("picked-", "." + name.substringAfterLast('.', "bin"), pickedDir().apply { mkdirs() })
+        try {
+            original(uri).use { input -> copy.outputStream().use { input.copyTo(it) } }
+        } catch (e: Exception) {
+            copy.delete()
+            throw e
+        }
+        return mapOf("name" to name, "modifiedAt" to modified, "path" to copy.absolutePath, "size" to copy.length())
     }
+
+    private fun pickedDir() = File(cacheDir, "picked")
 
     /** Il file con i metadati originali se Android lo concede, altrimenti quello normale. */
     private fun original(uri: Uri) = runCatching {

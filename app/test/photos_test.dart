@@ -183,11 +183,11 @@ void main() {
     final trips = await openPhotos(tester,
         album: const TripPhotos(available: true, maxBytes: 10, maxVideoBytes: 60),
         platform: FakePhotosPlatform(picked: [
-          (name: 'IMG_1.jpg', bytes: List.filled(5, 1), modifiedAt: null),
-          (name: 'VID_2.mp4', bytes: List.filled(50, 1), modifiedAt: null),
-          (name: 'IMG_3.jpg', bytes: List.filled(8, 1), modifiedAt: null),
-          (name: 'IMG_4.jpg', bytes: List.filled(12, 1), modifiedAt: null),
-          (name: 'VID_5.MOV', bytes: List.filled(70, 1), modifiedAt: null),
+          PickedPhoto(name: 'IMG_1.jpg', bytes: List.filled(5, 1), modifiedAt: null),
+          PickedPhoto(name: 'VID_2.mp4', bytes: List.filled(50, 1), modifiedAt: null),
+          PickedPhoto(name: 'IMG_3.jpg', bytes: List.filled(8, 1), modifiedAt: null),
+          PickedPhoto(name: 'IMG_4.jpg', bytes: List.filled(12, 1), modifiedAt: null),
+          PickedPhoto(name: 'VID_5.MOV', bytes: List.filled(70, 1), modifiedAt: null),
         ]));
 
     expect(find.text('Ancora nessuna foto'), findsOneWidget);
@@ -200,8 +200,8 @@ void main() {
 
   testWidgets('M22: senza rete le foto vanno in coda e partono con "Invia ora"', (tester) async {
     final platform = FakePhotosPlatform(picked: [
-      (name: 'IMG_1.jpg', bytes: transparentPng, modifiedAt: DateTime(2027, 4, 10, 9)),
-      (name: 'VID_2.mp4', bytes: List.filled(8, 1), modifiedAt: null),
+      PickedPhoto(name: 'IMG_1.jpg', bytes: transparentPng, modifiedAt: DateTime(2027, 4, 10, 9)),
+      PickedPhoto(name: 'VID_2.mp4', bytes: List.filled(8, 1), modifiedAt: null),
     ]);
     final trips = await openPhotos(tester, album: const TripPhotos(available: true), platform: platform);
     trips.photoUploadError = ApiException('Nessuna connessione');
@@ -223,8 +223,8 @@ void main() {
 
   testWidgets('oltre il limite di caricamenti al minuto (429) le foto vanno in coda, non si perdono', (tester) async {
     final platform = FakePhotosPlatform(picked: [
-      (name: 'IMG_1.jpg', bytes: List.filled(5, 1), modifiedAt: null),
-      (name: 'IMG_2.jpg', bytes: List.filled(6, 1), modifiedAt: null),
+      PickedPhoto(name: 'IMG_1.jpg', bytes: List.filled(5, 1), modifiedAt: null),
+      PickedPhoto(name: 'IMG_2.jpg', bytes: List.filled(6, 1), modifiedAt: null),
     ]);
     final trips = await openPhotos(tester, album: const TripPhotos(available: true), platform: platform);
     trips.photoUploadError = ApiException('Troppe richieste: riprova tra poco.', statusCode: 429);
@@ -237,7 +237,7 @@ void main() {
   });
 
   testWidgets('M22: una foto rifiutata dal server non blocca la coda', (tester) async {
-    final platform = FakePhotosPlatform(picked: [(name: 'IMG_1.jpg', bytes: List.filled(5, 1), modifiedAt: null)]);
+    final platform = FakePhotosPlatform(picked: [PickedPhoto(name: 'IMG_1.jpg', bytes: List.filled(5, 1), modifiedAt: null)]);
     final trips = await openPhotos(tester, album: const TripPhotos(available: true), platform: platform);
     trips.photoUploadError = ApiException('Nessuna connessione');
     await tester.tap(find.byKey(const Key('upload-photos')));

@@ -90,7 +90,7 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   ripristino di Authelia), push di un altro account solo con la sua chiave, limiti per utente (`RateLimiting:*`), CSP
   sulle pagine web, SignalR chiuso al blocco; cambi a 10 cifre significative, scontrini offline con `attachmentId`,
   saldi con `Int128`/`BigInt`, valuta bloccata con spese o budget, `trips.changes_pruned_version`; caricamenti su
-  disco (volume `uploads`, video fino a `Photos:MaxVideoBytes`), backup degli allegati 600/700, `deploy.sh` con dump
+  disco (volume `uploads`, video fino a `Photos:MaxVideoBytes`, 300 MB), backup degli allegati 600/700, `deploy.sh` con dump
   di homelab-edge prima delle migrazioni; `VALHALLA_THREADS` (4, ~200 MB per thread). Collaudi C-370/C-371 in
   sviluppo.
 - Icona e pulizia (unite in `main` il 2026-12-03): icona da `app/tool/app_icon.py`; nessuno ha ancora installato,
@@ -239,7 +239,9 @@ il getter globale `l10n`. Il server traduce i messaggi italiani in inglese e spa
   di integrazione usano l'ambiente `Testing`, quindi i segreti utente (foto attive) non li toccano.
 - Su Android le foto si scelgono con il canale nativo `travel_planner/media` (`MainActivity.kt`): con
   `ACCESS_MEDIA_LOCATION` legge l'originale con il GPS. Il picker di sistema di Android 14+ (Photo Picker) lo
-  conserva; `file_picker` invece no.
+  conserva; `file_picker` invece no. Il canale restituisce una copia in `cache/picked` (percorso e dimensione), mai i
+  byte: un video da 300 MB non sta nella memoria Java né passa da un canale; Dart lo invia con
+  `MultipartFile.fromFile` o lo sposta nella coda (`OfflineFiles.adopt`), poi `release` cancella le copie.
 - Authelia di sviluppo (homelab-edge, dati in `../homelab-edge/kit/data/dev`, progetto compose `homelab-edge-dev`):
   dominio del cookie `127.0.0.1` (non accetta `localhost`), HTTPS con certificato autofirmato
   `kit/data/dev/secrets/tls.crt` (l'API si fida solo di quello, `Oidc:BackchannelCertificatePath`; il browser va

@@ -101,17 +101,19 @@ class OfflineSync extends Notifier<SyncReport?> {
   Future<void> _upload(OfflineStore store, Set<String> touched, List<(String, String)> rejected) async {
     final repository = ref.read(tripsRepositoryProvider);
     for (final upload in await store.pendingUploads()) {
-      final bytes = await store.uploadBytes(upload.id);
-      if (bytes != null) {
+      final photo = upload.kind == PendingUpload.photo;
+      // Le foto (e i video, anche di centinaia di MB) partono dal file senza leggerlo tutto, dove c'è un file.
+      final path = photo ? await store.uploadPath(upload.id) : null;
+      final bytes = path == null ? await store.uploadBytes(upload.id) : null;
+      if (path != null || bytes != null) {
         final links = upload.links;
-        final photo = upload.kind == PendingUpload.photo;
         try {
           if (photo) {
-            await repository.uploadPhoto(upload.tripId, bytes: bytes, fileName: upload.fileName, modifiedAt: upload.modifiedAt);
+            await repository.uploadPhoto(upload.tripId, bytes: bytes, path: path, fileName: upload.fileName, modifiedAt: upload.modifiedAt);
           } else {
             await repository.uploadAttachment(
               upload.tripId,
-              bytes: bytes,
+              bytes: bytes!,
               fileName: upload.fileName,
               links: AttachmentLinks(dayId: links['dayId'], stopId: links['stopId'], lodgingId: links['lodgingId'], expenseId: links['expenseId']),
               id: upload.uploadId,

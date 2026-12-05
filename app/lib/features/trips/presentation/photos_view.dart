@@ -21,8 +21,19 @@ import '../data/trips_repository.dart';
 import 'documents_view.dart';
 import 'map_background.dart';
 
-/// Foto o video scelto dal telefono, con la data del file.
-typedef PickedPhoto = ({String name, List<int> bytes, DateTime? modifiedAt});
+/// Foto o video scelto, con la data del file. Su Android è una copia nella cache dell'app ([path]), letta da disco
+/// durante l'invio: un video di centinaia di MB non passa dalla memoria. Sul web (e nei test) sono i byte.
+class PickedPhoto {
+  PickedPhoto({required this.name, this.bytes, this.path, int? size, this.modifiedAt})
+      : assert(bytes != null || path != null),
+        size = size ?? bytes!.length;
+
+  final String name;
+  final List<int>? bytes;
+  final String? path;
+  final int size;
+  final DateTime? modifiedAt;
+}
 
 /// Scelta delle foto e immagini: sostituibili nei test.
 class PhotosPlatform {
@@ -37,17 +48,24 @@ class PhotosPlatform {
       final files = await _media.invokeListMethod<Map<Object?, Object?>>('pick') ?? const [];
       return [
         for (final f in files)
-          (
+          PickedPhoto(
             name: f['name']! as String,
-            bytes: f['bytes']! as Uint8List,
+            path: f['path']! as String,
+            size: f['size']! as int,
             modifiedAt: f['modifiedAt'] is int ? DateTime.fromMillisecondsSinceEpoch(f['modifiedAt']! as int) : null,
           ),
       ];
     }
     final files = await FilePicker.pickFiles(type: FileType.media);
     return [
-      for (final f in files) (name: f.name, bytes: await f.readAsBytes(), modifiedAt: null),
+      for (final f in files) PickedPhoto(name: f.name, bytes: await f.readAsBytes()),
     ];
+  }
+
+  /// Toglie dalla cache le copie scelte su Android, inviate o già spostate nella coda.
+  Future<void> release(List<PickedPhoto> files) async {
+    final paths = [for (final f in files) ?f.path];
+    if (paths.isNotEmpty) await _media.invokeMethod('release', {'paths': paths});
   }
 
   ImageProvider image(String url) => NetworkImage(url);
@@ -88,8 +106,8 @@ class _PhotosViewState extends ConsumerState<PhotosView> {
     final picked = await ref.read(photosPlatformProvider).pick();
     if (picked.isEmpty || !mounted) return;
     // Foto e video hanno limiti diversi (i video possono essere molto più grandi).
-    final tooLarge = picked.where((p) => p.bytes.length > current.maxBytesFor(p.name)).toList();
-    final files = picked.where((p) => p.bytes.length <= current.maxBytesFor(p.name)).toList();
+    final tooLarge = picked.where((p) => p.size > current.maxBytesFor(p.name)).toList();
+    final files = picked.where((p) => p.size <= current.maxBytesFor(p.name)).toList();
     final largeVideos = tooLarge.where((p) => TripPhotos.isVideoFile(p.name)).length;
     final largePhotos = tooLarge.length - largeVideos;
     String? error = tooLarge.isEmpty
@@ -109,7 +127,7 @@ class _PhotosViewState extends ConsumerState<PhotosView> {
       var later = offline || queued > 0;
       if (!later) {
         try {
-          await repository.uploadPhoto(trip.id, bytes: f.bytes, fileName: f.name, modifiedAt: f.modifiedAt);
+          await repository.uploadPhoto(trip.id, bytes: f.bytes, path: f.path, fileName: f.name, modifiedAt: f.modifiedAt);
           done++;
         } on ApiException catch (e) {
           if (e.statusCode != null && !isTemporaryError(e.statusCode)) {
@@ -120,11 +138,13 @@ class _PhotosViewState extends ConsumerState<PhotosView> {
         }
       }
       if (later) {
-        await store.enqueueUpload(tripId: trip.id, fileName: f.name, bytes: f.bytes, kind: PendingUpload.photo, modifiedAt: f.modifiedAt);
+        await store.enqueueUpload(
+            tripId: trip.id, fileName: f.name, bytes: f.bytes, path: f.path, kind: PendingUpload.photo, modifiedAt: f.modifiedAt);
         queued++;
       }
       if (mounted) setState(() => _progress = (done + queued, files.length));
     }
+    await ref.read(photosPlatformProvider).release(picked);
     if (!mounted) return;
     setState(() => _progress = null);
     ref.invalidate(tripPhotosProvider(trip.id));

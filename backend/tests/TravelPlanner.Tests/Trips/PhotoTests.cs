@@ -6,6 +6,7 @@ using System.Xml.Linq;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Auth;
 using TravelPlanner.Application.Photos;
@@ -476,7 +477,7 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task ImmichClient_ReadsAlbumPages_AndSharesOnlyWithTheMembers()
     {
         var handler = new StubImmich();
-        var library = new ImmichPhotoLibrary(new HttpClient(handler) { BaseAddress = new Uri("https://immich.example/api/") });
+        var library = new ImmichPhotoLibrary(new HttpClient(handler) { BaseAddress = new Uri("https://immich.example/api/") }, Options.Create(new PhotosOptions()));
 
         var photos = await library.ListAsync("album-1");
 
@@ -499,7 +500,7 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task ImmichClient_UploadsWithXmpAndMetadata_AndTagsThePhoto()
     {
         var handler = new StubImmich();
-        var library = new ImmichPhotoLibrary(new HttpClient(handler) { BaseAddress = new Uri("https://immich.example/api/") });
+        var library = new ImmichPhotoLibrary(new HttpClient(handler) { BaseAddress = new Uri("https://immich.example/api/") }, Options.Create(new PhotosOptions()));
 
         var upload = await library.UploadAsync("album-1", new MemoryStream("foto"u8.ToArray()), "IMG_1.jpg", new DateTimeOffset(2027, 3, 5, 10, 0, 0, TimeSpan.Zero),
             "<x:xmpmeta/>", new Dictionary<string, object?> { ["tripId"] = "t-1" });
@@ -517,6 +518,32 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal("""PATCH albums/album-1 {"albumName":"3 - Roma"}""", handler.Requests.Last());
         await library.RefreshAsync(["n1"]);
         Assert.Equal("""POST assets/jobs {"assetIds":["n1"],"name":"refresh-metadata"}""", handler.Requests.Last());
+    }
+
+    [Fact]
+    public void ImmichClient_GivesUploadsTimeForTheirSize()
+    {
+        Assert.Equal(TimeSpan.FromSeconds(30), ImmichPhotoLibrary.UploadTimeout(TimeSpan.FromSeconds(30), 0));
+        // Un video di 300 MB: 5 minuti in più dei 30 secondi delle altre chiamate.
+        Assert.Equal(TimeSpan.FromSeconds(330), ImmichPhotoLibrary.UploadTimeout(TimeSpan.FromSeconds(30), 300L * 1024 * 1024));
+    }
+
+    [Fact]
+    public async Task ImmichClient_StopsASlowCall_AfterTheTimeout()
+    {
+        var library = new ImmichPhotoLibrary(new HttpClient(new SlowImmich()) { BaseAddress = new Uri("https://immich.example/api/") },
+            Options.Create(new PhotosOptions { Timeout = TimeSpan.FromMilliseconds(200) }));
+
+        await Assert.ThrowsAsync<PhotoLibraryUnavailableException>(() => library.ListAsync("album-1"));
+    }
+
+    private sealed class SlowImmich : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(30), cancellationToken);
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        }
     }
 
     private sealed class StubImmich : HttpMessageHandler
