@@ -37,6 +37,7 @@ public static class BudgetEndpoints
                 return (await service.UploadAsync(user.GetUserId(), id, content, file.FileName, file.Length, links, ct, attachmentId))
                     .ToHttpResult();
             })
+            .RequireRateLimiting(RateLimitPolicies.Upload)
             .DisableAntiforgery();
 
         trips.MapPut("/attachments/{attachmentId:guid}", async (Guid id, Guid attachmentId, AttachmentLinks body, ClaimsPrincipal user, AttachmentService service, CancellationToken ct) =>

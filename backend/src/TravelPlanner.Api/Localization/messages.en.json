@@ -208,5 +208,6 @@
   "Chiave del dispositivo non valida.": "Invalid device key.",
   "Servizio push del browser non ammesso.": "Browser push service not allowed.",
   "Tipo di dispositivo non valido.": "Invalid device type.",
-  "I promemoria dei conti si possono avere ogni 3, 7 o 14 giorni, oppure mai.": "Balance reminders can be every 3, 7 or 14 days, or never."
+  "I promemoria dei conti si possono avere ogni 3, 7 o 14 giorni, oppure mai.": "Balance reminders can be every 3, 7 or 14 days, or never.",
+  "Troppe richieste: riprova tra poco.": "Too many requests: try again shortly."
 }

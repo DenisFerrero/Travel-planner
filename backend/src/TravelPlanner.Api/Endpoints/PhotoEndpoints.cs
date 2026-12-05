@@ -29,6 +29,7 @@ public static class PhotoEndpoints
             })
             .WithTags("Foto")
             .RequireAuthorization()
+            .RequireRateLimiting(RateLimitPolicies.Upload)
             .DisableAntiforgery()
             .WithMetadata(new RequestSizeLimitAttribute(uploadLimit))
             .WithFormOptions(multipartBodyLengthLimit: uploadLimit);
