@@ -96,7 +96,10 @@ lanciare (`infra/scripts/build-region.sh <regioni>`). Le tile di Valhalla di sol
 aggiornamento conviene ricostruirle con lo stesso script.
 
 Memoria: `VALHALLA_MEMORY` (2 GB), `OTP_MEMORY` (2 GB) e `OTP_BUILD_MEMORY` (3 GB) sono i limiti dei container; Java
-usa per OTP il 75% del limite ([Container irrobustiti](produzione.md#container-irrobustiti)).
+usa per OTP il 75% del limite ([Container irrobustiti](produzione.md#container-irrobustiti)). Valhalla tiene ~200 MB
+per thread qualunque sia la zona: `VALHALLA_THREADS` (4) li fissa, perché uno per core supererebbe il limite su un
+server con molti core. Con Torino, 16 richieste in parallelo: Valhalla ~1 GB con 4 thread, OTP fino a ~1,9 GB (Java
+riempie l'heap prima di liberarlo), la costruzione del grafo ~1,6 GB.
 
 ### Spegnerli
 
@@ -130,9 +133,10 @@ Lo script scarica il dump (solo se è cambiato), lo importa con le lingue italia
 database: durante l'importazione, che per l'Italia richiede qualche decina di minuti, Photon continua a
 rispondere con i dati precedenti. Per tenerli aggiornati basta rilanciarlo, anche da cron una volta a settimana.
 
-- **Risorse**: per un paese come l'Italia si stimano qualche GB di disco e 3 GB di memoria, `PHOTON_MEMORY=3g`
-  (limite del container; Java ne usa il 65%, il resto serve all'indice): alla prima importazione conviene
-  controllare con `docker stats` e alzarlo se il container viene chiuso per la memoria.
+- **Risorse**: per l'Italia ~3 GB di disco e `PHOTON_MEMORY=3g` (limite del container; Java ne usa il 65%, il resto
+  serve all'indice). Misurato: importazione in ~10 minuti con un picco di 2,5 GB; in servizio ~1 GB più la cache
+  dell'indice, che il sistema libera quando serve. Per un paese più grande conviene controllare la prima importazione
+  con `docker stats` e alzarlo se il container viene chiuso per la memoria.
 - **Più paesi**: Photon importa un dump alla volta. Regioni dello stesso paese lo condividono; per paesi diversi
   serve un dump che li contenga tutti (es. quello di un continente), indicato nella prima regione.
 - **Riserva**: se l'istanza propria è ferma o non trova nulla, l'API prova `GEOCODING_FALLBACK_URL` (di base

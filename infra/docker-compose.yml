@@ -236,6 +236,10 @@ services:
     tmpfs:
       - /tmp
     environment:
+      # Ogni thread tiene per sé ~200 MB di strutture per il calcolo dei percorsi, qualunque sia la zona: senza un
+      # numero fisso Valhalla ne apre uno per core e su un server con molti core supera VALHALLA_MEMORY. Vale anche per
+      # la costruzione delle tile (build-region.sh).
+      server_threads: ${VALHALLA_THREADS:-4}
       serve_tiles: "True"
       build_admins: "True"
       build_time_zones: "True"

@@ -58,7 +58,7 @@ un'importazione) il kernel chiude quel container e non il database. Inoltre, com
 | `caddy` (web) | 128 MB | utente 10001 dell'immagine, porta 8080, nessuna capability | sì (`/config` e `/data` in memoria) |
 | `api` | `API_MEMORY` (1 GB) | utente `app` dell'immagine, nessuna capability | sì (`/tmp` in memoria, 256 MB: i file caricati in attesa) |
 | `backup` | 256 MB | root con la sola `DAC_OVERRIDE` (legge tutti gli allegati, scrive in `BACKUP_DIR`), senza rete | sì |
-| `valhalla` | `VALHALLA_MEMORY` (2 GB) | root con `DAC_OVERRIDE` e `FOWNER` (scrive tile e permessi nella cartella dei dati) | sì |
+| `valhalla` | `VALHALLA_MEMORY` (2 GB), `VALHALLA_THREADS` (4) | root con `DAC_OVERRIDE` e `FOWNER` (scrive tile e permessi nella cartella dei dati) | sì |
 | `otp` | `OTP_MEMORY` (2 GB) | root senza capability, grafo in sola lettura | sì |
 | `otp-build` | `OTP_BUILD_MEMORY` (3 GB) | root con `DAC_OVERRIDE` (scrive il grafo) | sì |
 | `photon` | `PHOTON_MEMORY` (3 GB) | root con `DAC_OVERRIDE` e `FOWNER` (importa nella cartella dei dati) | sì |
@@ -291,7 +291,7 @@ indirizzi mostrati non ci sono mai credenziali, query o chiavi.
 | `MAP_BASEMAP_URL`, `MAP_TILE_URL`, `MAP_ATTRIBUTION` | sfondo delle mappe ([Mappe e percorsi](mappe-e-percorsi.md)) |
 | `GEOCODING_URL`, `GEOCODING_FALLBACK_URL`, `PHOTON_MEMORY`, `PHOTON_VERSION` | ricerca dei luoghi ([Mappe e percorsi](mappe-e-percorsi.md#ricerca-dei-luoghi)) |
 | `NEARBY_OVERPASS_URL` | Overpass API facoltativa per "Cosa c'è qui vicino" (bagni, bancomat, parcheggi senza nome); vuota = solo Photon ([Mappe e percorsi](mappe-e-percorsi.md#cosa-ce-qui-vicino)) |
-| `VALHALLA_ENABLED`, `TRANSIT_ENABLED`, `TRANSIT_ATTRIBUTION`, `VALHALLA_MEMORY`, `OTP_MEMORY`, `OTP_BUILD_MEMORY` | percorsi reali ([Mappe e percorsi](mappe-e-percorsi.md#percorsi-reali-valhalla-e-opentripplanner)) |
+| `VALHALLA_ENABLED`, `TRANSIT_ENABLED`, `TRANSIT_ATTRIBUTION`, `VALHALLA_MEMORY`, `VALHALLA_THREADS`, `OTP_MEMORY`, `OTP_BUILD_MEMORY` | percorsi reali ([Mappe e percorsi](mappe-e-percorsi.md#percorsi-reali-valhalla-e-opentripplanner)) |
 | `API_MEMORY` | limite di memoria dell'API ([Container irrobustiti](#container-irrobustiti)) |
 | `ANDROID_PACKAGE` | pacchetto dell'app Android in `google-services.json`, se diverso da `it.travelplanner.travel_planner` ([Notifiche push](notifiche-push.md)) |
 | `WEATHER_ENABLED`, `WEATHER_URL`, `WEATHER_RAIN_ALERTS` | meteo delle giornate e avvisi di pioggia ([Mappe e percorsi](mappe-e-percorsi.md#meteo)) |
