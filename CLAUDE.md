@@ -76,6 +76,14 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   (refresh token scaduti da 30 giorni, notifiche oltre 90, avvisi di pioggia passati da 30, `trip_changes` oltre un
   anno, `route_cache` non letta da un anno con `used_at`); voce `cleanupJob` in Stato del sistema. Vedi
   `docs/architettura.md`.
+- Correzioni della revisione (unite in `main` il 2026-12-05): coda offline e sessione con l'API ferma (502/503
+  come rete assente, uscita solo con 401); niente token nei log di API e Caddy (`RequestLogging`); sessione in
+  background entro `ReauthenticateAfter`; codice monouso legato all'app con un verificatore (`app_challenge`);
+  fuso della giornata (`TripDayDto.TimeZone`) per calendario, promemoria e widget, date con `daysBetween`;
+  accorciare il viaggio chiede conferma (`ConfirmRemovedDays`); album di Immich allineati ai partecipanti e foto
+  ferme per `Photos:SettleTime` dopo una modifica; push ritentate (`pushed_to`); container irrobustiti (limiti di
+  memoria, `cap_drop`, Caddy non root sulla 8080), `build-region.sh` a parte, ripristino coerente con
+  `restore.sh --dump`; azioni della CI fissate per SHA.
 - Icona e pulizia (unite in `main` il 2026-12-03): icona da `app/tool/app_icon.py`; nessuno ha ancora installato,
   quindi documentazione e codice senza guide di aggiornamento né compatibilità con versioni vecchie.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
