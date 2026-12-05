@@ -13,6 +13,14 @@ abstract class LoginBrowser {
 
   /// Sul web, ritorno da Authelia nell'indirizzo della pagina: letto una volta e tolto dall'indirizzo.
   Uri? takePendingReturn();
+
+  /// Verificatore dell'accesso che sta per partire (vedi `newLoginVerifier`): sul web deve sopravvivere al passaggio
+  /// della scheda da Authelia, nell'app Android basta la memoria.
+  void rememberVerifier(String verifier);
+
+  /// Verificatore dell'ultimo accesso avviato da qui, letto una volta (null = nessun accesso in corso: il codice nel
+  /// ritorno non è nostro, o è già stato scambiato).
+  String? takeVerifier();
 }
 
 final loginBrowserProvider = Provider<LoginBrowser>((ref) => createLoginBrowser());

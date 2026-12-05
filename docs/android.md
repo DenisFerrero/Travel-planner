@@ -24,7 +24,9 @@ flutter build appbundle --release --dart-define=API_BASE_URL=https://viaggi.exam
 **Accedi** apre la pagina di Authelia in un Auth Tab di Chrome (o in una Custom Tab sui browser che non lo hanno)
 sopra l'app, con [flutter_web_auth_2](https://pub.dev/packages/flutter_web_auth_2). Dopo la password Authelia
 rimanda all'API, che riporta all'app con `travelplanner://auth?login_code=...`: l'indirizzo lo intercetta
-l'attività `CallbackActivity` registrata in `AndroidManifest.xml`. Il browser condivide la sessione di Authelia:
+l'attività `CallbackActivity` registrata in `AndroidManifest.xml`. Il codice vale solo con il verificatore che
+l'app ha tenuto in memoria dall'avvio dell'accesso: un'altra app che registrasse lo stesso schema non potrebbe
+usarlo. Il browser condivide la sessione di Authelia:
 se si è entrati da poco (anche in Immich) la password non viene chiesta di nuovo. Dettagli in
 [Accesso con Authelia](accesso.md).
 
@@ -79,7 +81,8 @@ Cose da sapere:
   e promemoria finché l'app non si riapre. Chiudere l'app scorrendo via non li tocca.
 - **Sessione propria**: il controllo in background usa una sessione separata (`POST /api/auth/background`),
   conservata nell'archivio sicuro di Android e registrata sul server come `android-background`; si ritira
-  spegnendo i promemoria (senza widget) o uscendo dall'account. Le notifiche push non hanno bisogno di sessione: il
+  spegnendo i promemoria (senza widget) o uscendo dall'account. Come quella dell'app vale al massimo 30 giorni
+  dall'ultimo accesso con Authelia ([Togliere l'accesso](accesso.md#togliere-laccesso-a-qualcuno)). Le notifiche push non hanno bisogno di sessione: il
   telefono è registrato con il suo token di Firebase e la sua chiave (`push_targets`).
 - L'icona delle notifiche è `res/drawable/ic_notification.xml` (bianca su trasparente); `res/raw/keep.xml`
   impedisce allo shrinker di toglierla. Il plugin chiede `compileSdk` 37 e il *desugaring* di Java

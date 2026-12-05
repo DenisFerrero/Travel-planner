@@ -27,7 +27,8 @@ dello stesso server (Travel Planner, Immich, car-tracking), anche in sviluppo. T
 
     Se si è già entrati da poco, anche in Immich, Authelia non chiede niente.
 3. Authelia rimanda all'API, che controlla la risposta e rimanda all'app con un **codice monouso** valido
-   2 minuti; l'app lo scambia con le proprie credenziali. Negli indirizzi non passano mai token.
+   2 minuti; l'app lo scambia con le proprie credenziali. Negli indirizzi non passano mai token, e il codice vale
+   solo per l'app che ha avviato l'accesso (vedi [Dettagli tecnici](#dettagli-tecnici)).
 
 Da lì in poi la sessione è dell'app (cookie HttpOnly sul web, archivio sicuro su Android) e non dipende da
 Authelia: aggiornamenti in tempo reale, uso offline, promemoria e widget su Android.
@@ -48,7 +49,7 @@ una nuova ([Problemi con le passkey](#problemi-con-le-passkey)).
 |---|---|
 | Il tuo account non è abilitato a Travel Planner | la persona esiste in lldap ma non è nel gruppo `travel-planner` (né in `travel-planner-admin`): Authelia non la fa entrare e lo dice all'app |
 | Il tuo account è stato bloccato dall'amministratore | account bloccato nella pagina **Utenti** di Travel Planner |
-| L'accesso è scaduto | pagina di Authelia lasciata aperta più di 10 minuti, o codice monouso già usato o scaduto (sul web, se la sessione è ancora valida, un codice già usato rimasto nell'indirizzo viene ignorato) |
+| L'accesso è scaduto | pagina di Authelia lasciata aperta più di 10 minuti, codice monouso già usato o scaduto, oppure un indirizzo con un codice di accesso non avviato da questa scheda o da questa app (sul web, se la sessione è ancora valida, il codice rimasto nell'indirizzo viene ignorato) |
 | Il servizio di accesso non risponde | Authelia spenta o irraggiungibile dall'API |
 | Accesso non riuscito | risposta di Authelia non valida, oppure account senza email in lldap |
 
@@ -81,7 +82,8 @@ L'API emette le proprie sessioni, quindi togliere una persona dal gruppo in llda
   e l'accesso resta bloccato anche se la persona è ancora nel gruppo.
 - **Entro 30 giorni**: le sessioni valgono al massimo 30 giorni dall'ultimo passaggio da Authelia
   (`Auth:ReauthenticateAfter`); dopo, l'app chiede di entrare di nuovo e Authelia ricontrolla i gruppi. Chi non è
-  più nel gruppo resta fuori.
+  più nel gruppo resta fuori. Il limite vale anche per la sessione in background del telefono (promemoria e
+  widget), che parte dallo stesso accesso: non se ne ottiene una nuova dopo i 30 giorni.
 
 Il [calendario in abbonamento](funzionalita.md#calendario-in-abbonamento) si apre senza accesso: smette di
 funzionare subito con il blocco, altrimenti quando l'ultimo passaggio da Authelia è più vecchio di 90 giorni
@@ -139,6 +141,12 @@ homelab-edge.
 
 - Flusso **Authorization Code con PKCE** (S256), Travel Planner client confidenziale (`client_secret_basic`).
   State, nonce e verificatore PKCE stanno nel database dell'API (dello state solo l'hash) e valgono una volta.
+- Lo stesso meccanismo lega il **codice monouso** all'app che ha avviato l'accesso: l'app genera un verificatore
+  casuale, manda a `/api/auth/oidc/start` solo la sua challenge (`challenge`, SHA-256 in base64url) e presenta il
+  verificatore a `/api/auth/oidc/exchange`. Sul web il verificatore sta nel `sessionStorage` della scheda, su
+  Android in memoria. Un link con il codice di un altro (per far entrare la vittima nell'account dell'attaccante) o
+  un codice intercettato da un'altra app con lo schema `travelplanner://` non bastano; un verificatore sbagliato non
+  consuma il codice.
 - Authelia fa entrare solo chi è nel gruppo del servizio (regola di accesso generata da homelab-edge) e risponde agli altri
   con `access_denied`: l'API lo mostra come "account non abilitato". Il consenso è implicito, quindi non c'è un
   "Annulla" che arrivi così. L'API ricontrolla comunque i gruppi nel token.
@@ -149,8 +157,8 @@ homelab-edge.
   router.
 - Authelia non ha un'uscita centralizzata: **Esci** nell'app chiude la sessione di Travel Planner, non quella di
   Authelia (che scade da sola: 12 ore di inattività, al massimo un giorno, un mese con "Ricordami").
-- Endpoint: `GET /api/auth/oidc/start?target=web|android&returnUrl=…`, `GET /api/auth/oidc/callback`,
-  `POST /api/auth/oidc/exchange`. Sul web `returnUrl` deve essere dell'app (`Oidc:WebAppUrl` o
+- Endpoint: `GET /api/auth/oidc/start?target=web|android&returnUrl=…&challenge=…`, `GET /api/auth/oidc/callback`,
+  `POST /api/auth/oidc/exchange` (`code` e `verifier`). Sul web `returnUrl` deve essere dell'app (`Oidc:WebAppUrl` o
   `Cors:AllowedOrigins`); su Android il ritorno è `travelplanner://auth`.
 
 ### Problemi con le passkey

@@ -17,7 +17,7 @@ public class LoginTimingTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task LoginLeftOpenTooLong_Expires()
     {
         var browser = factory.CreateBrowser();
-        var start = await browser.GetAsync("/api/auth/oidc/start");
+        var start = await browser.GetAsync(ApiFactory.StartUrl());
         var callback = factory.Oidc.Authorize(start.Headers.Location!.ToString(), OidcUser.New("travel-planner"));
         factory.Clock.Advance(TimeSpan.FromMinutes(11));
 
@@ -32,7 +32,7 @@ public class LoginTimingTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var code = ApiFactory.QueryValue(await factory.OidcLoginAsync(OidcUser.New("travel-planner")), "login_code");
         factory.Clock.Advance(TimeSpan.FromMinutes(3));
 
-        var exchange = await _client.PostAsJsonAsync("/api/auth/oidc/exchange", new { code });
+        var exchange = await _client.PostAsJsonAsync("/api/auth/oidc/exchange", new { code, verifier = ApiFactory.LoginVerifier });
 
         Assert.Equal(HttpStatusCode.Unauthorized, exchange.StatusCode);
     }

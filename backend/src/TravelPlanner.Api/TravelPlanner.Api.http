@@ -4,8 +4,9 @@ GET {{host}}/health
 
 ###
 # 1. Aprire nel browser (Authelia di sviluppo di homelab-edge, infra/scripts/auth-dev.sh): dopo la password si torna su
-#    http://localhost:5147/?login_code=... (la pagina non esiste: basta copiare il codice dall'indirizzo)
-# {{host}}/api/auth/oidc/start?target=web&returnUrl=http://localhost:5147/
+#    http://localhost:5147/?login_code=... (la pagina non esiste: basta copiare il codice dall'indirizzo). La challenge
+#    è quella del verificatore d'esempio di RFC 7636, da presentare allo scambio.
+# {{host}}/api/auth/oidc/start?target=web&returnUrl=http://localhost:5147/&challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM
 
 ###
 # 2. Scambia il codice monouso (valido 2 minuti) con i token
@@ -13,7 +14,7 @@ GET {{host}}/health
 POST {{host}}/api/auth/oidc/exchange
 Content-Type: application/json
 
-{ "code": "incollare-qui", "device": "http-client" }
+{ "code": "incollare-qui", "verifier": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk", "device": "http-client" }
 
 ###
 GET {{host}}/api/me

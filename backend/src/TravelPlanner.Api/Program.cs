@@ -149,6 +149,9 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+// Prima di tutto il resto, per vedere lo stato finale (anche i 500 del gestore delle eccezioni).
+app.UseRequestLogging();
+
 // JSON malformato, valori non ammessi o parametri mancanti: 400 con il motivo (vedi ThrowOnBadRequest), non 500.
 app.UseExceptionHandler(new ExceptionHandlerOptions
 {

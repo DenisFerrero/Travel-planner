@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:travel_planner/core/api/api_exception.dart';
 import 'package:travel_planner/features/admin/admin_users_screen.dart';
 import 'package:travel_planner/features/auth/data/login_browser.dart';
+import 'package:travel_planner/features/auth/data/login_verifier.dart';
 import 'package:travel_planner/features/auth/presentation/login_screen.dart';
 import 'package:travel_planner/features/trips/presentation/trips_screen.dart';
 
@@ -59,9 +60,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(browser.opened.single.path, '/api/auth/oidc/start');
+    // Il verificatore resta nell'app: all'avvio va solo la sua challenge, allo scambio il verificatore.
+    final challenge = browser.opened.single.queryParameters['challenge'];
+    expect(challenge, hasLength(43));
+    expect(auth.challenge, challenge);
     expect(auth.exchangedCodes, ['424242']);
+    expect(browser.verifier, isNull);
     expect(find.byType(TripsScreen), findsOneWidget);
     expect(storage.token, 'refresh');
+  });
+
+  test('challenge del verificatore come PKCE S256 (esempio di RFC 7636)', () {
+    expect(loginChallenge('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'), 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM');
+    final verifier = newLoginVerifier();
+    expect(verifier, hasLength(43));
+    expect(verifier, matches(RegExp(r'^[A-Za-z0-9_-]+$')));
+    expect(newLoginVerifier(), isNot(verifier));
   });
 
   testWidgets('pagina di accesso chiusa: si resta sul login senza errori', (tester) async {
@@ -98,22 +112,37 @@ void main() {
 
   testWidgets("web: il ritorno da Authelia nell'indirizzo completa l'accesso all'avvio", (tester) async {
     final auth = FakeAuthRepository();
-    final browser = FakeLoginBrowser(pending: Uri.parse('https://viaggi.example/?login_code=424242'));
+    // Verificatore rimasto in sessionStorage dall'avvio dell'accesso in questa scheda.
+    final browser = FakeLoginBrowser(pending: Uri.parse('https://viaggi.example/?login_code=424242'), verifier: 'verificatore');
     await pumpApp(tester, size: desktopSize, auth: auth, loginBrowser: browser);
 
     expect(auth.exchangedCodes, ['424242']);
     expect(browser.opened, isEmpty);
+    expect(browser.verifier, isNull);
     expect(find.byType(TripsScreen), findsOneWidget);
   });
 
   testWidgets("web: un codice già usato rimasto nell'indirizzo non fa uscire chi ha ancora la sessione", (tester) async {
-    // C-370: ricaricando la pagina dopo l'accesso il codice veniva riscambiato e si finiva sul login.
+    // C-370: ricaricando la pagina dopo l'accesso il codice veniva riscambiato e si finiva sul login. Ora il
+    // verificatore è già stato usato: il codice non si riscambia nemmeno.
     final auth = FakeAuthRepository();
     final browser = FakeLoginBrowser(pending: Uri.parse('https://viaggi.example/?login_code=usato#/trips'));
     await pumpApp(tester, size: desktopSize, auth: auth, storage: FakeTokenStorage('refresh'), loginBrowser: browser);
 
-    expect(auth.exchangedCodes, ['usato']);
+    expect(auth.exchangedCodes, isEmpty);
     expect(find.byType(TripsScreen), findsOneWidget);
+  });
+
+  testWidgets("web: link con il codice di un altro (login CSRF), non si entra nel suo account", (tester) async {
+    // L'attaccante entra come sé stesso, si ferma al ritorno da Authelia e manda alla vittima il link con il suo
+    // codice, valido: senza un accesso avviato in questa scheda non c'è verificatore e il codice non si scambia.
+    final auth = FakeAuthRepository(validCode: 'codice-attaccante');
+    final browser = FakeLoginBrowser(pending: Uri.parse('https://viaggi.example/?login_code=codice-attaccante'));
+    await pumpApp(tester, size: desktopSize, auth: auth, loginBrowser: browser);
+
+    expect(auth.exchangedCodes, isEmpty);
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.text("L'accesso è scaduto. Riprova."), findsOneWidget);
   });
 
   testWidgets('web: codice già usato e nessuna sessione, si chiede di riprovare', (tester) async {

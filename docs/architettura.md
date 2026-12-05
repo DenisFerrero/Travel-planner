@@ -51,7 +51,9 @@ aveva davanti (`baseVersion`): se nel frattempo un altro ha cambiato lo stesso e
 **Accesso.** Authelia (con utenti e gruppi in lldap) è il fornitore OpenID Connect di Travel Planner e di Immich.
 L'API è un client confidenziale: flusso Authorization Code con PKCE, state e nonce in `LoginRequest`, verifica
 dell'`id_token` (`OidcClient`), gruppi per accesso e ruolo. Al ritorno rimanda all'app con un codice monouso che
-l'app scambia con i token dell'API: access token JWT di 15 minuti e refresh token a rotazione.
+l'app scambia con i token dell'API: access token JWT di 15 minuti e refresh token a rotazione. Il codice è legato
+all'app che ha avviato l'accesso come in PKCE (challenge all'avvio in `LoginRequest.AppChallenge`, verificatore
+allo scambio).
 Così SignalR, offline e sessione in background non dipendono da Authelia; Authelia si ripassa al più tardi ogni
 30 giorni. Authelia e lldap, con Traefik davanti a tutto, il database condiviso e Watchtower, sono di homelab-edge,
 in produzione e in sviluppo; Travel Planner si dichiara con `infra/edge/service.toml`. Dettagli in
@@ -203,7 +205,8 @@ notifica del gruppo deriva dal suo id, così una notifica aggregata del programm
 `trip:{id}` con una notifica riassuntiva. Il lavoro in background non usa la sessione dell'app: con la rotazione
 dei refresh token due isolate che rinnovano lo stesso token farebbero scattare il riuso e chiudere tutte le
 sessioni. Per questo `POST /api/auth/background` emette una famiglia di token a parte, salvata con
-`flutter_secure_storage`.
+`flutter_secure_storage`, che eredita il limite dell'ultimo accesso con Authelia (`Auth:ReauthenticateAfter`): oltre,
+l'endpoint e il rinnovo rispondono 401 come per la sessione dell'app.
 I promemoria (`computeReminders`) si calcolano dai viaggi in corso o in arrivo: inizio giornata − anticipo e,
 per le tappe a orario fisso, arrivo − tratta − anticipo, nel fuso del viaggio (`timezone`); 7 giorni, al
 massimo 60, allarmi esatti se concessi (`SCHEDULE_EXACT_ALARM`), altrimenti inesatti.
