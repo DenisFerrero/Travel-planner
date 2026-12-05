@@ -546,6 +546,96 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tripFormCreate => 'Create trip';
 
   @override
+  String get tripShortenTitle => 'Shorten the trip?';
+
+  @override
+  String tripShortenDays(String dates) {
+    return 'With the new dates the days on $dates are removed.';
+  }
+
+  @override
+  String get tripShortenLost => 'These are deleted:';
+
+  @override
+  String tripShortenDiary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count diary entries',
+      one: '1 diary entry',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tripShortenNotes => 'title and notes of the day';
+
+  @override
+  String tripShortenLodgings(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stays',
+      one: '1 stay',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tripShortenTransfers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count journeys',
+      one: '1 journey',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tripShortenUnlinked => 'These stay in the trip, without a day:';
+
+  @override
+  String tripShortenExpenses(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count expenses',
+      one: '1 expense',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tripShortenDocuments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count documents',
+      one: '1 document',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tripShortenProposals(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count proposals',
+      one: '1 proposal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tripShortenHint =>
+      'To keep them, cancel and first move them to a day that stays.';
+
+  @override
+  String get tripShortenConfirm => 'Shorten';
+
+  @override
   String get membersTitle => 'People';
 
   @override

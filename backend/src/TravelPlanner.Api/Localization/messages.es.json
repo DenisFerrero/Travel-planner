@@ -81,6 +81,7 @@
   "Indica il cambio: quanti {0} vale 1 {1}.": "Indica el tipo de cambio: cuántos {0} vale 1 {1}.",
   "L'arrivo deve essere tra il {0} e il {1}.": "La llegada debe estar entre el {0} y el {1}.",
   "L'ultima notte del viaggio è quella del {0}.": "La última noche del viaje es la del {0}.",
+  "Le giornate del {0} hanno diario, note, spese o altro: conferma per eliminarle accorciando il viaggio.": "Los días del {0} tienen diario, notas, gastos u otras cosas: confirma para eliminarlos al acortar el viaje.",
   "Le giornate del {0} hanno delle tappe: spostale o eliminale prima di accorciare il viaggio.": "Los días del {0} tienen paradas: muévelas o elimínalas antes de acortar el viaje.",
   "Le notti devono essere tra 1 e {0}.": "Las noches deben estar entre 1 y {0}.",
   "Le notti si sovrappongono a “{0}” (dal {1} al {2}).": "Las noches se solapan con «{0}» (del {1} al {2}).",
