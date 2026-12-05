@@ -1,3 +1,4 @@
+import '../../../core/dates.dart';
 import '../../../core/formatting.dart';
 import '../../../core/l10n.dart';
 import '../../trips/presentation/trip_screen.dart' show TripSection;
@@ -41,7 +42,7 @@ String _rainDay(AppNotification n) {
   final date = DateTime.tryParse(n.subject ?? '');
   if (date == null) return '';
   final sent = DateTime(n.createdAt.year, n.createdAt.month, n.createdAt.day);
-  return switch (DateTime(date.year, date.month, date.day).difference(sent).inDays) {
+  return switch (daysBetween(sent, date)) {
     0 => l10n.notifRainToday,
     1 => l10n.notifRainTomorrow,
     _ => Fmt.shortDate(date),

@@ -1,3 +1,4 @@
+import 'dates.dart';
 import 'l10n.dart';
 
 /// Formattazione di date, orari, durate e importi nella lingua dell'app (italiano, inglese o spagnolo).
@@ -125,7 +126,7 @@ abstract final class Fmt {
     final today = DateTime(now.year, now.month, now.day);
     final day = DateTime(at.year, at.month, at.day);
     if (day == today) return l10n.notifHoursAgo(minutes ~/ 60);
-    if (today.difference(day).inDays == 1) return l10n.notifYesterday(time);
+    if (daysBetween(day, today) == 1) return l10n.notifYesterday(time);
     return '${shortDate(at)}, $time';
   }
 

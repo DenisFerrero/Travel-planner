@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/dates.dart';
 import '../../../core/l10n.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/formatting.dart';
@@ -83,7 +84,7 @@ class _TripFormDialogState extends ConsumerState<TripFormDialog> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final dayCount = _dates == null ? 0 : _dates!.end.difference(_dates!.start).inDays + 1;
+    final dayCount = _dates == null ? 0 : daysBetween(_dates!.start, _dates!.end) + 1;
     return AlertDialog(
       title: Text(_isEdit ? l10n.tripFormEditTitle : l10n.tripsNew),
       content: SizedBox(

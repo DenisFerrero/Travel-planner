@@ -60,7 +60,7 @@ class DayTimeline extends ConsumerWidget {
           target: trip.role.canEdit
               ? NearbyStopTarget(tripId: trip.id, dayId: day.id, position: day.stops.indexOf(stop) + 1, afterName: stop.name)
               : null,
-          timeZone: trip.timeZone,
+          timeZone: trip.zoneOf(day),
         );
     }
   }
@@ -73,7 +73,7 @@ class DayTimeline extends ConsumerWidget {
         target: trip.role.canEdit
             ? NearbyStopTarget(tripId: trip.id, dayId: day.id, position: isStart ? 0 : day.stops.length, afterName: isStart ? anchor.name : day.stops.lastOrNull?.name)
             : null,
-        timeZone: trip.timeZone,
+        timeZone: trip.zoneOf(day),
       );
 
   @override

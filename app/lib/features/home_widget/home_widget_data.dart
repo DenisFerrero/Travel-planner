@@ -1,6 +1,7 @@
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../core/dates.dart';
 import '../../core/formatting.dart';
 import '../../core/l10n.dart';
 import '../trips/application/trip_today.dart';
@@ -127,9 +128,10 @@ HomeWidgetSnapshot computeHomeWidget(List<TripSummary> summaries, List<Trip> tri
     moments.add(DateTime(localNow.year, localNow.month, localNow.day + d));
   }
   for (final trip in trips) {
-    final location = _location(trip.timeZone);
     for (final day in trip.days) {
-      DateTime at(int minute) => tz.TZDateTime(location, day.date.year, day.date.month, day.date.day).add(Duration(minutes: minute));
+      // Orari dell'orologio nel fuso della giornata: nei giorni del cambio dell'ora le 9:00 restano le 9:00.
+      final location = zoneLocation(trip.zoneOf(day));
+      DateTime at(int minute) => clockTime(location, day.date, minute);
       final dayStart = at(0);
       if (dayStart.isAfter(until) || at(1440 * 2).isBefore(now)) continue;
       moments
@@ -144,10 +146,11 @@ HomeWidgetSnapshot computeHomeWidget(List<TripSummary> summaries, List<Trip> tri
       for (final t in day.transfers) {
         final transfer = trip.transfer(t.transferId);
         if (transfer == null) continue;
+        // Istanti assoluti: partenza e arrivo possono essere in fusi diversi da quello della giornata.
         moments
           ..add(transfer.departureAt)
           ..add(transfer.arrivalAt)
-          ..add(at(t.departureMinute - transfer.checkInMinutes));
+          ..add(transfer.departureAt.subtract(Duration(minutes: transfer.checkInMinutes)));
       }
     }
   }
@@ -165,7 +168,7 @@ HomeWidgetSnapshot computeHomeWidget(List<TripSummary> summaries, List<Trip> tri
 /// fusi orari lontani).
 bool mayBeInProgress(TripSummary trip, DateTime now) {
   final today = DateTime(now.year, now.month, now.day);
-  return !trip.endDate.isBefore(today.subtract(const Duration(days: 1))) && !trip.startDate.isAfter(today.add(homeWidgetHorizon));
+  return !trip.endDate.isBefore(addDays(today, -1)) && !trip.startDate.isAfter(addDays(today, homeWidgetHorizon.inDays));
 }
 
 /// Contenuto del widget in [now]: la giornata del viaggio in corso (come la scheda "Oggi"), altrimenti il prossimo
@@ -173,9 +176,10 @@ bool mayBeInProgress(TripSummary trip, DateTime now) {
 HomeWidgetEntry homeWidgetEntryAt(List<TripSummary> summaries, List<Trip> trips, DateTime now) {
   final today = <HomeWidgetEntry>[];
   for (final trip in [...trips]..sort((a, b) => a.startDate.compareTo(b.startDate))) {
+    // La giornata di oggi secondo il fuso del viaggio, il minuto nell'ora del luogo in cui si è quel giorno.
     final local = tripLocalNow(trip.timeZone, now);
     final day = trip.days.where((d) => d.date == local.date).firstOrNull;
-    if (day != null) today.add(_todayEntry(trip, day, local.minute, now));
+    if (day != null) today.add(_todayEntry(trip, day, tripDayMinute(trip, day, now), now));
   }
   // Con più viaggi in corso conta quello con qualcosa da fare (un orario), non una giornata libera o finita.
   if (today.isNotEmpty) return today.where((e) => e.time != null).firstOrNull ?? today.first;
@@ -183,7 +187,7 @@ HomeWidgetEntry homeWidgetEntryAt(List<TripSummary> summaries, List<Trip> trips,
   final date = DateTime(now.toLocal().year, now.toLocal().month, now.toLocal().day);
   final next = (summaries.where((s) => s.startDate.isAfter(date)).toList()..sort((a, b) => a.startDate.compareTo(b.startDate))).firstOrNull;
   if (next != null) {
-    final days = next.startDate.difference(date).inDays;
+    final days = daysBetween(date, next.startDate);
     return HomeWidgetEntry(
       from: now,
       caption: l10n.widgetNextTrip,
@@ -195,6 +199,7 @@ HomeWidgetEntry homeWidgetEntryAt(List<TripSummary> summaries, List<Trip> trips,
   return HomeWidgetEntry(from: now, caption: l10n.appTitle, title: l10n.widgetNoTrips, detail: l10n.widgetOpenApp, route: '/trips');
 }
 
+/// [minute]: minuto dell'orologio dalla mezzanotte della giornata, nel suo fuso.
 HomeWidgetEntry _todayEntry(Trip trip, TripDay day, int minute, DateTime now) {
   final route = '/trips/${trip.id}';
   final caption = day.title == null ? trip.name : '${trip.name}, ${day.title}';
@@ -273,13 +278,5 @@ HomeWidgetEntry _todayEntry(Trip trip, TripDay day, int minute, DateTime now) {
         route: route,
         accent: leaving && leg != null,
       );
-  }
-}
-
-tz.Location _location(String name) {
-  try {
-    return tz.getLocation(name);
-  } catch (_) {
-    return tz.UTC;
   }
 }

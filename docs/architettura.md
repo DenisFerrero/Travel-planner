@@ -205,13 +205,22 @@ dei refresh token due isolate che rinnovano lo stesso token farebbero scattare i
 sessioni. Per questo `POST /api/auth/background` emette una famiglia di token a parte, salvata con
 `flutter_secure_storage`.
 I promemoria (`computeReminders`) si calcolano dai viaggi in corso o in arrivo: inizio giornata − anticipo e,
-per le tappe a orario fisso, arrivo − tratta − anticipo, nel fuso del viaggio (`timezone`); 7 giorni, al
-massimo 60, allarmi esatti se concessi (`SCHEDULE_EXACT_ALARM`), altrimenti inesatti.
+per le tappe a orario fisso, arrivo − tratta − anticipo, nel fuso della giornata (`timeZone` della giornata, quello
+del viaggio se manca); 7 giorni, al massimo 60, allarmi esatti se concessi (`SCHEDULE_EXACT_ALARM`), altrimenti
+inesatti. Gli orari si costruiscono come data e ora locali (`clockTime`), mai sommando minuti alla mezzanotte, e i
+giorni si contano sulle date (`daysBetween`, `addDays` in `core/dates.dart`), mai con `difference().inDays` o
+`Duration(days: n)`: tra due mezzanotti passano 23 ore a fine marzo e 25 a fine ottobre.
 
 **Spostamenti.** Voli, treni, traghetti e bus (`Transfer`) hanno orari locali di partenza e arrivo; il fuso si
 ricava dalla posizione con GeoTimeZone (dati inclusi nella libreria, niente servizi esterni). Nella giornata un
 arrivo diventa il punto di partenza e l'ora minima d'inizio, una partenza il punto d'arrivo e l'ora massima
 (`DayTransfers.For`, `DayAnchors`), con margini per tipo (controlli, uscita).
+
+**Fuso della giornata.** Gli orari del programma sono quelli del luogo in cui si è. Ogni giornata ha quindi il suo
+fuso (`timeZone` nella risposta, `DayZones.For`): quello della partenza della giornata (pernottamento o arrivo di uno
+spostamento), altrimenti della prima tappa, altrimenti il fuso del viaggio. Lo usano il calendario .ics e il GPX
+(orari in UTC), la ricerca dei mezzi pubblici, la previsione oraria della pioggia e, nell'app, la scheda Oggi, il
+widget e i promemoria. Il fuso del viaggio decide solo quale giornata è "oggi".
 
 **Esportazione.** PDF (QuestPDF, licenza Community, con il font Overpass incluso nell'assembly), calendario
 iCalendar e GPX si generano sul server dal viaggio già calcolato. L'app chiede un link firmato

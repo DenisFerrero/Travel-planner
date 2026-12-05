@@ -1,7 +1,9 @@
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../../core/dates.dart';
 import '../../../core/formatting.dart';
 import '../../../core/l10n.dart';
+import '../../trips/application/trip_today.dart';
 import '../../trips/data/trip_models.dart';
 import 'device_state.dart';
 
@@ -11,7 +13,7 @@ class Reminder {
 
   final int id;
 
-  /// Quando suonare, nel fuso del viaggio.
+  /// Quando suonare, nel fuso della giornata (o del luogo di partenza dello spostamento).
   final tz.TZDateTime at;
   final String title;
   final String body;
@@ -24,8 +26,9 @@ class Reminder {
 /// Promemoria dei prossimi giorni: [leadMinutes] prima della partenza di ogni giornata con tappe, prima di
 /// mettersi in strada verso le tappe a orario fisso (orario fisso meno la durata della tratta) e prima dell'ora in
 /// cui essere alla partenza di uno spostamento (solo se [userId] viaggia: passeggeri vuoti = tutti). Gli orari sono
-/// quelli del fuso del viaggio, così un viaggio a Lisbona suona all'ora giusta anche con il telefono ancora
-/// sull'ora italiana. Solo nel futuro, entro [horizon], al massimo [max] (Android limita gli allarmi per app).
+/// quelli del luogo in cui si è quel giorno (il fuso della giornata), così un viaggio a Lisbona suona all'ora giusta
+/// anche con il telefono ancora sull'ora italiana, e nei giorni del cambio dell'ora le 9:00 restano le 9:00. Solo nel
+/// futuro, entro [horizon], al massimo [max] (Android limita gli allarmi per app).
 List<Reminder> computeReminders(
   List<Trip> trips, {
   required DateTime now,
@@ -36,12 +39,14 @@ List<Reminder> computeReminders(
 }) {
   final until = now.add(horizon);
   final reminders = <Reminder>[];
+  final lead = Duration(minutes: leadMinutes);
   for (final trip in trips) {
-    final location = _location(trip.timeZone);
     final payload = '/trips/${trip.id}';
     for (final day in trip.days) {
       if (day.stops.isEmpty) continue;
-      tz.TZDateTime at(int minuteOfDay) => tz.TZDateTime(location, day.date.year, day.date.month, day.date.day).add(Duration(minutes: minuteOfDay));
+      final location = zoneLocation(trip.zoneOf(day));
+      // Orario dell'orologio della giornata; anticipo e tratta sono durate vere e si tolgono dall'istante.
+      tz.TZDateTime at(int minuteOfDay, [Duration before = Duration.zero]) => clockTime(location, day.date, minuteOfDay).subtract(before);
 
       // Con il ritardo del gruppo dalla prima tappa ("partiamo più tardi") anche la partenza si sposta.
       final start = day.startMinute + (day.delayIndex == 0 ? day.delay!.minutes : 0);
@@ -49,7 +54,7 @@ List<Reminder> computeReminders(
       reminders.add(
         Reminder(
           id: notificationIdOf('reminder:day:${day.id}'),
-          at: at(start - leadMinutes),
+          at: at(start, lead),
           title: l10n.reminderDayTitle(leadMinutes),
           body: place == null
               ? l10n.reminderDayBody(day.title ?? trip.name, Fmt.clock(start))
@@ -68,7 +73,7 @@ List<Reminder> computeReminders(
         reminders.add(
           Reminder(
             id: notificationIdOf('reminder:stop:${stop.id}'),
-            at: at(arrival - leg.durationMinutes - leadMinutes),
+            at: at(arrival, Duration(minutes: leg.durationMinutes) + lead),
             title: l10n.reminderStopTitle(leadMinutes, stop.name),
             body: l10n.reminderStopBody(Fmt.clock(arrival), Fmt.duration(leg.durationMinutes), leg.mode.phrase),
             payload: payload,
@@ -83,12 +88,12 @@ List<Reminder> computeReminders(
       if (userId != null && transfer.passengerIds.isNotEmpty && !transfer.passengerIds.contains(userId)) continue;
       final [hour, minute] = transfer.departureTime.split(':').map(int.parse).toList();
       final d = transfer.departureDate;
-      final departure = tz.TZDateTime(_location(transfer.departureTimeZone), d.year, d.month, d.day, hour, minute);
+      final departure = tz.TZDateTime(zoneLocation(transfer.departureTimeZone), d.year, d.month, d.day, hour, minute);
       final beThere = departure.subtract(Duration(minutes: transfer.checkInMinutes));
       reminders.add(
         Reminder(
           id: notificationIdOf('reminder:transfer:${transfer.id}'),
-          at: beThere.subtract(Duration(minutes: leadMinutes)),
+          at: beThere.subtract(lead),
           title: l10n.reminderTransferTitle(leadMinutes, transfer.from.name),
           body: l10n.reminderTransferBody(transfer.title, transfer.departureTime),
           payload: payload,
@@ -107,16 +112,8 @@ List<Reminder> computeReminders(
 /// Viaggi che possono avere promemoria nei prossimi giorni.
 bool isUpcoming(TripSummary trip, DateTime now, {Duration horizon = const Duration(days: 7)}) {
   final today = DateTime(now.year, now.month, now.day);
-  // Un giorno di margine per i fusi orari lontani.
-  return !trip.endDate.isBefore(today.subtract(const Duration(days: 1))) && !trip.startDate.isAfter(today.add(horizon));
-}
-
-tz.Location _location(String name) {
-  try {
-    return tz.getLocation(name);
-  } catch (_) {
-    return tz.UTC;
-  }
+  // Un giorno di margine per i fusi orari lontani (giorni di calendario, non 24 ore).
+  return !trip.endDate.isBefore(addDays(today, -1)) && !trip.startDate.isAfter(addDays(today, horizon.inDays));
 }
 
 int _minutes(String hhmm) {
