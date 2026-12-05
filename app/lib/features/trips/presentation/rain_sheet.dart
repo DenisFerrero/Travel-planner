@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/dates.dart';
 import '../../../core/formatting.dart';
 import '../../../core/l10n.dart';
 import '../../../core/theme/app_theme.dart';
@@ -17,11 +18,11 @@ const _nearDays = 3;
 List<(TripDay, DayWeather)> dryDaysNear(Trip trip, TripDay day, TripWeather forecast) {
   final result = <(TripDay, DayWeather)>[];
   for (final other in trip.days) {
-    if (other.id == day.id || other.date.difference(day.date).inDays.abs() > _nearDays) continue;
+    if (other.id == day.id || daysBetween(day.date, other.date).abs() > _nearDays) continue;
     final weather = forecast.forDay(other.id);
     if (weather != null && !weather.likelyRain && (weather.rain?.isEmpty ?? true)) result.add((other, weather));
   }
-  result.sort((a, b) => a.$1.date.difference(day.date).inDays.abs().compareTo(b.$1.date.difference(day.date).inDays.abs()));
+  result.sort((a, b) => daysBetween(day.date, a.$1.date).abs().compareTo(daysBetween(day.date, b.$1.date).abs()));
   return result;
 }
 

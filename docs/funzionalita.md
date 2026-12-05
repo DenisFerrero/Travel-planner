@@ -218,7 +218,8 @@ prenotazione, posti, chi viaggia, note); luoghi, orari, aggiunte ed eliminazioni
 ## In viaggio
 
 Nei giorni del viaggio (secondo il fuso del viaggio, non quello del telefono) la schermata del viaggio si apre
-sulla scheda **Oggi**, e nell'elenco dei viaggi quello in corso è segnato **In corso**. La scheda mostra:
+sulla scheda **Oggi**, e nell'elenco dei viaggi quello in corso è segnato **In corso**. "Adesso" è l'ora del luogo
+in cui si è quel giorno (dopo un volo per Lisbona, quella di Lisbona). La scheda mostra:
 
 - la tappa in cui siete, fino a che ora, e la **prossima tappa** con l'ora in cui partire, il conto alla
   rovescia e la tratta (mezzo, durata, linee). Per le tappe a orario fisso l'ora di partenza è l'ultimo momento
@@ -503,8 +504,10 @@ In **Account → Notifiche sul telefono** (nell'app per Android) si possono acce
 - **Promemoria delle tappe**: un avviso prima della partenza di ogni giornata con tappe e prima di partire per
   ogni tappa a orario fisso (contando la tratta), e prima dell'ora in cui essere alla partenza di uno
   [spostamento](#spostamenti-tra-citta) in cui si viaggia, con 15, 30 o 60 minuti di anticipo. Gli orari sono quelli
-  del fuso del viaggio. Si preparano per i 7 giorni successivi e si aggiornano quando il programma cambia (anche
-  per il ritardo indicato prima della partenza), a ogni apertura dell'app e dopo il riavvio del telefono.
+  del luogo in cui si è quel giorno (dopo un volo per Lisbona, l'ora di Lisbona), anche se il telefono è ancora
+  sull'ora di casa e nei giorni del cambio dell'ora. Si preparano per i 7 giorni successivi e si aggiornano quando
+  il programma cambia (anche per il ritardo indicato prima della partenza), a ogni apertura dell'app e dopo il
+  riavvio del telefono.
 
 Nel browser, in **Account → Notifiche nel browser**, ci sono solo le notifiche del gruppo: arrivano anche con la
 scheda chiusa, finché il browser è aperto. Al primo tocco il browser chiede il permesso; se lo si nega, l'app spiega
@@ -733,8 +736,9 @@ Dal menu del viaggio, **Esporta** prepara tre file con il viaggio com'è in quel
   previsto confrontato con le spese fin qui; da stampare o tenere sul telefono. Le tappe segnate riportano
   "Ci siamo stati" e la media dei voti (senza nomi né frasi).
 - **Calendario (.ics)**: un evento per tappa, dall'arrivo alla partenza, uno per ogni pernottamento e uno per
-  ogni spostamento; si importa in Google Calendar, Outlook o Apple Calendar. Gli orari sono nel fuso del viaggio,
-  quelli degli spostamenti nell'ora esatta di partenza e arrivo.
+  ogni spostamento; si importa in Google Calendar, Outlook o Apple Calendar. Gli orari delle tappe sono quelli del
+  luogo in cui si è quel giorno, come nell'app (dopo un volo per Lisbona, l'ora di Lisbona), quelli degli
+  spostamenti l'ora esatta di partenza e arrivo; il calendario li mostra nel fuso del dispositivo.
 - **Tracce GPX**: tappe e pernottamenti come punti, una traccia per giornata con i percorsi delle tratte; si apre in
   OsmAnd, Organic Maps, Komoot e simili. Gli spostamenti tra città non ci sono (una linea dritta Roma–Lisbona
   non serve a nessun navigatore).

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../../core/dates.dart';
 import '../data/trip_models.dart';
 
 /// Ora attuale per la modalità "In viaggio" (fissa nei test).
@@ -19,6 +20,31 @@ final tripClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
   }
   return (date: DateTime(local.year, local.month, local.day), minute: local.hour * 60 + local.minute);
 }
+
+/// Fuso IANA come [tz.Location]; UTC se sconosciuto.
+tz.Location zoneLocation(String timeZone) {
+  if (tz.timeZoneDatabase.locations.isEmpty) tzdata.initializeTimeZones();
+  try {
+    return tz.getLocation(timeZone);
+  } catch (_) {
+    return tz.UTC;
+  }
+}
+
+/// Istante dell'orario [minute] della giornata [date] (minuti dell'orologio dalla mezzanotte, negativi = giorno prima,
+/// oltre 1440 = giorno dopo) nel fuso [location]. Si costruisce la data e ora locale, non si sommano minuti alla
+/// mezzanotte: nei giorni del cambio dell'ora tra mezzanotte e le 9:00 passano 8 o 10 ore, ma le 9:00 restano le 9:00.
+tz.TZDateTime clockTime(tz.Location location, DateTime date, int minute) => tz.TZDateTime(location, date.year, date.month, date.day, 0, minute);
+
+/// Minuto dell'orologio di [now] contato dalla mezzanotte della giornata [date], nel fuso [timeZone] (quello della
+/// giornata): negativo se lì è ancora il giorno prima, oltre 1440 se è già il giorno dopo.
+int minuteOfDay(String timeZone, DateTime date, DateTime now) {
+  final local = tz.TZDateTime.from(now, zoneLocation(timeZone));
+  return daysBetween(date, local) * 1440 + local.hour * 60 + local.minute;
+}
+
+/// Minuto attuale nella giornata [day] del viaggio, nell'ora del luogo in cui si è quel giorno.
+int tripDayMinute(Trip trip, TripDay day, DateTime now) => minuteOfDay(trip.zoneOf(day), day.date, now);
 
 /// Il viaggio è in corso: oggi (nel suo fuso) è tra la prima e l'ultima giornata.
 bool isTripInProgress(Trip trip, DateTime now) => todayOf(trip, now) != null;

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/dates.dart';
 import '../../../core/formatting.dart';
 import '../../../core/ids.dart';
 import '../../../core/l10n.dart';
@@ -607,9 +608,9 @@ class _ProposalDialogState extends ConsumerState<_ProposalDialog> {
 
   Future<void> _pickDeadline() async {
     final trip = widget.trip;
-    final first = trip.startDate.subtract(const Duration(days: 365));
-    final last = trip.endDate.add(const Duration(days: 60));
-    final initial = _deadline ?? DateUtils.dateOnly(DateTime.now()).add(const Duration(days: 3));
+    final first = addDays(trip.startDate, -365);
+    final last = addDays(trip.endDate, 60);
+    final initial = _deadline ?? addDays(DateTime.now(), 3);
     final picked = await showDatePicker(
       context: context,
       initialDate: initial.isBefore(first) ? first : initial.isAfter(last) ? last : initial,

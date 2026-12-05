@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/dates.dart';
 import '../../../core/formatting.dart';
 import '../../../core/l10n.dart';
 import '../../../core/theme/app_theme.dart';
@@ -40,7 +41,7 @@ class _CopyTripDialogState extends ConsumerState<_CopyTripDialog> {
   String? _nameError;
   String? _startError;
 
-  int get _days => widget.trip.endDate.difference(widget.trip.startDate).inDays;
+  int get _days => daysBetween(widget.trip.startDate, widget.trip.endDate);
 
   @override
   void dispose() {
@@ -117,7 +118,7 @@ class _CopyTripDialogState extends ConsumerState<_CopyTripDialog> {
                     suffixIcon: const Icon(Icons.event_outlined),
                   ),
                   isEmpty: start == null,
-                  child: start == null ? null : Text(Fmt.dateRange(start, start.add(Duration(days: _days))), style: textTheme.bodyLarge),
+                  child: start == null ? null : Text(Fmt.dateRange(start, addDays(start, _days)), style: textTheme.bodyLarge),
                 ),
               ),
             ],

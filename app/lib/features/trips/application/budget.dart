@@ -1,3 +1,4 @@
+import '../../../core/dates.dart';
 import '../data/trip_models.dart';
 
 /// Conti di una persona: spese anticipate, sua parte delle spese e rimborsi dati o ricevuti.
@@ -216,8 +217,8 @@ class BudgetPlan {
     // Speso finora / giorni trascorsi × giorni totali, dal secondo giorno a quello prima della fine.
     int? forecast;
     final day = DateTime(today.year, today.month, today.day);
-    final elapsed = day.difference(trip.startDate).inDays + 1;
-    final total = trip.endDate.difference(trip.startDate).inDays + 1;
+    final elapsed = daysBetween(trip.startDate, day) + 1;
+    final total = daysBetween(trip.startDate, trip.endDate) + 1;
     if (elapsed >= 1 && elapsed < total && summary.totalCents > 0) forecast = (summary.totalCents * total / elapsed).round();
 
     return BudgetPlan(
