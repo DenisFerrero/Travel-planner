@@ -84,6 +84,8 @@ builder.Services.AddTravelPlannerAuthorization();
 builder.Services.AddSignalR().AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSingleton<PresenceTracker>();
 builder.Services.AddSingleton<ITripNotifier, SignalRTripNotifier>();
+// Account bloccati ricaricati all'avvio (anche nei test).
+builder.Services.AddHostedService<RevokedUsersLoader>();
 // Notifiche push: anche nei test, che le ricevono da servizi push finti.
 builder.Services.AddHostedService<PushWorker>();
 // Nei test gli avvisi di pioggia si controllano chiamando il servizio, con l'orologio finto; le cartelle dei viaggi

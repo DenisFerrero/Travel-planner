@@ -1,5 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using TravelPlanner.Api;
 using TravelPlanner.Application.Auth;
 using TravelPlanner.Application.Users;
 using TravelPlanner.Domain.Users;
@@ -69,6 +72,28 @@ public class AdminUserTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         (await admin.PatchAsJsonAsync($"/api/admin/users/{session.User.Id}", new { isActive = true })).EnsureSuccessStatusCode();
         await factory.OidcSignInAsync(person);
+    }
+
+    [Fact]
+    public async Task BlockedUser_StaysBlocked_AfterARestart()
+    {
+        // L'elenco degli account bloccati sta in memoria: dopo un riavvio (es. aggiornamento di Watchtower) l'access
+        // token di un utente bloccato tornava valido fino alla scadenza.
+        var (admin, _) = await LoginAsAdminAsync();
+        var session = await factory.OidcSignInAsync(OidcUser.New("travel-planner"));
+        var app = factory.CreateAuthenticatedClient(session.AccessToken);
+        (await admin.PatchAsJsonAsync($"/api/admin/users/{session.User.Id}", new { isActive = false })).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await app.GetAsync("/api/me")).StatusCode);
+
+        // Riavvio: memoria vuota, poi il caricamento all'avvio.
+        var revoked = factory.Services.GetRequiredService<RevokedUsers>();
+        revoked.Restore(session.User.Id);
+        Assert.Equal(HttpStatusCode.OK, (await app.GetAsync("/api/me")).StatusCode);
+        var loader = factory.Services.GetServices<IHostedService>().OfType<RevokedUsersLoader>().Single();
+        await loader.StartAsync(CancellationToken.None);
+        await loader.StopAsync(CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await app.GetAsync("/api/me")).StatusCode);
     }
 
     [Fact]
