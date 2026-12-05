@@ -157,11 +157,18 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
                 errors.Require(weights.All(w => w >= 0) && weights.Sum() == input.Amount, "splitWeights", "Gli importi delle persone devono sommare il totale della spesa.");
         }
 
-        if (input.DayId is { } dayId)
-            errors.Require(await db.TripDays.AnyAsync(d => d.Id == dayId && d.TripId == tripId, ct), "dayId", "La giornata non appartiene al viaggio.");
+        var dayId = input.DayId;
         if (input.StopId is { } stopId)
-            errors.Require(await db.Stops.AnyAsync(s => s.Id == stopId && db.TripDays.Any(d => d.Id == s.DayId && d.TripId == tripId) && (input.DayId == null || s.DayId == input.DayId), ct), "stopId",
-                "La tappa non appartiene alla giornata indicata.");
+        {
+            // La giornata è quella in cui la tappa è adesso: il modulo (o la coda offline) può avere ancora quella di
+            // prima di uno spostamento o di uno scambio di giornate.
+            var stopDay = await db.Stops.Where(s => s.Id == stopId && db.TripDays.Any(d => d.Id == s.DayId && d.TripId == tripId))
+                .Select(s => (Guid?)s.DayId).FirstOrDefaultAsync(ct);
+            errors.Require(stopDay is not null, "stopId", "La tappa non appartiene al viaggio.");
+            dayId = stopDay ?? dayId;
+        }
+        else if (dayId is { } day)
+            errors.Require(await db.TripDays.AnyAsync(d => d.Id == day && d.TripId == tripId, ct), "dayId", "La giornata non appartiene al viaggio.");
         errors.Require(input.Date is null || input.Date >= trip.StartDate.AddDays(-60) && input.Date <= trip.EndDate.AddDays(60), "date",
             "La data è troppo lontana da quelle del viaggio.");
         errors.Require(input.Notes is not { Length: > 2000 }, "notes", "Le note possono avere al massimo 2000 caratteri.");
@@ -178,7 +185,7 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
         expense.SplitMode = mode;
         expense.SplitWeights = mode == SplitMode.Equal ? [] : weights;
         expense.Date = input.Date;
-        expense.DayId = input.DayId;
+        expense.DayId = dayId;
         expense.StopId = input.StopId;
         expense.Notes = Text.Clean(input.Notes);
         return errors;
