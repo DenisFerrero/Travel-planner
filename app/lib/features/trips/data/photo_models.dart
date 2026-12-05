@@ -59,17 +59,27 @@ class TripPhoto {
 
 /// Foto del viaggio. [available] falso = il server non ha Immich; [albumUrl] nullo finché nessuno carica una foto.
 class TripPhotos {
-  const TripPhotos({required this.available, this.albumUrl, this.maxBytes = 25 * 1024 * 1024, this.photos = const []});
+  const TripPhotos({required this.available, this.albumUrl, this.maxBytes = 25 * 1024 * 1024, this.maxVideoBytes = 200 * 1024 * 1024, this.photos = const []});
 
   final bool available;
   final String? albumUrl;
+
+  /// Peso massimo di una foto; i video hanno il loro, [maxVideoBytes] (dal server).
   final int maxBytes;
+  final int maxVideoBytes;
   final List<TripPhoto> photos;
+
+  /// Video riconosciuti dall'estensione, come sul server.
+  static bool isVideoFile(String name) => RegExp(r'\.(mp4|mov|m4v|3gp|webm)$', caseSensitive: false).hasMatch(name);
+
+  /// Peso massimo per il file [name]: quello dei video o quello delle foto.
+  int maxBytesFor(String name) => isVideoFile(name) ? maxVideoBytes : maxBytes;
 
   factory TripPhotos.fromJson(Map<String, dynamic> json, String baseUrl) => TripPhotos(
         available: json['available'] as bool? ?? false,
         albumUrl: json['albumUrl'] as String?,
         maxBytes: json['maxBytes'] as int? ?? 25 * 1024 * 1024,
+        maxVideoBytes: json['maxVideoBytes'] as int? ?? 200 * 1024 * 1024,
         photos: [for (final p in json['photos'] as List<dynamic>? ?? const []) TripPhoto.fromJson(p as Map<String, dynamic>, baseUrl)],
       );
 }

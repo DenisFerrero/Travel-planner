@@ -84,6 +84,7 @@ void main() {
       'available': true,
       'albumUrl': 'https://foto.example.com/albums/a-1',
       'maxBytes': 1000,
+      'maxVideoBytes': 5000,
       'photos': [
         {'id': 'f-1', 'isVideo': false, 'takenAt': '2027-04-10T09:40:00', 'dayId': 'd-1', 'stopId': null, 'width': 4000, 'height': 3000,
          'thumbnailUrl': '/api/photos/t/f-1/thumbnail?x', 'previewUrl': '/api/photos/t/f-1/preview?x', 'originalUrl': '/api/photos/t/f-1/original?x'},
@@ -93,7 +94,7 @@ void main() {
     final photo = album.photos.single;
     expect(photo.thumbnailUrl, 'https://viaggi.example.com/api/photos/t/f-1/thumbnail?x');
     expect(photo.takenAt, DateTime(2027, 4, 10, 9, 40));
-    expect(album.maxBytes, 1000);
+    expect((album.maxBytes, album.maxVideoBytes), (1000, 5000));
   });
 
   testWidgets('senza Immich la scheda Foto non c’è', (tester) async {
@@ -178,21 +179,23 @@ void main() {
     expect(documents.opened.single.toString(), 'https://example.com/api/photos/t-roma/f-2/original');
   });
 
-  testWidgets('carica le foto scelte e scarta quelle troppo grandi', (tester) async {
+  testWidgets('carica le foto scelte e scarta quelle troppo grandi; i video hanno il loro limite', (tester) async {
     final trips = await openPhotos(tester,
-        album: const TripPhotos(available: true, maxBytes: 10),
+        album: const TripPhotos(available: true, maxBytes: 10, maxVideoBytes: 60),
         platform: FakePhotosPlatform(picked: [
           (name: 'IMG_1.jpg', bytes: List.filled(5, 1), modifiedAt: null),
           (name: 'VID_2.mp4', bytes: List.filled(50, 1), modifiedAt: null),
           (name: 'IMG_3.jpg', bytes: List.filled(8, 1), modifiedAt: null),
+          (name: 'IMG_4.jpg', bytes: List.filled(12, 1), modifiedAt: null),
+          (name: 'VID_5.MOV', bytes: List.filled(70, 1), modifiedAt: null),
         ]));
 
     expect(find.text('Ancora nessuna foto'), findsOneWidget);
     await tester.tap(find.byKey(const Key('upload-photos')));
     await tester.pumpAndSettle();
 
-    expect(trips.photoUploads, [('t-roma', 'IMG_1.jpg', 5), ('t-roma', 'IMG_3.jpg', 8)]);
-    expect(find.text('1 file supera i 0 MB e non è stato caricato.'), findsOneWidget);
+    expect(trips.photoUploads, [('t-roma', 'IMG_1.jpg', 5), ('t-roma', 'VID_2.mp4', 50), ('t-roma', 'IMG_3.jpg', 8)]);
+    expect(find.text('1 file supera i 0 MB e non è stato caricato. 1 video supera i 0 MB e non è stato caricato.'), findsOneWidget);
   });
 
   testWidgets('M22: senza rete le foto vanno in coda e partono con "Invia ora"', (tester) async {

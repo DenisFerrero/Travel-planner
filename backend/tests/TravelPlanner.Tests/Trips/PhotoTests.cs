@@ -152,6 +152,32 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Videos_HaveTheirOwnLimit()
+    {
+        using var limited = factory.WithWebHostBuilder(b => b.UseSetting("Photos:MaxBytes", "10").UseSetting("Photos:MaxVideoBytes", "100"));
+        var token = (await factory.LoginAsync(limited.CreateClient(), await factory.RegisterUserAsync())).AccessToken;
+        var client = limited.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", token);
+        var trip = await Read<TripDto>(await client.PostAsJsonAsync("/api/trips", new { name = "Video", startDate = "2027-03-05", endDate = "2027-03-05" }));
+        MultipartFormDataContent Sized(string fileName, int bytes)
+        {
+            var form = new MultipartFormDataContent();
+            form.Add(new ByteArrayContent(new byte[bytes]), "file", fileName);
+            return form;
+        }
+        var url = $"/api/trips/{trip.Id}/photos";
+
+        var photo = await client.PostAsync(url, Sized(Name(), 50));
+        Assert.Equal(HttpStatusCode.BadRequest, photo.StatusCode);
+        Assert.Contains("La foto può pesare", await photo.Content.ReadAsStringAsync());
+        var album = await Read<TripPhotosDto>(await client.PostAsync(url, Sized("VID_2.mp4", 50)));
+        Assert.Equal((10L, 100L), (album.MaxBytes, album.MaxVideoBytes));
+        var video = await client.PostAsync(url, Sized("VID_3.mov", 150));
+        Assert.Equal(HttpStatusCode.BadRequest, video.StatusCode);
+        Assert.Contains("Il video può pesare", await video.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task Disabled_IsNotAvailable()
     {
         using var disabled = factory.WithWebHostBuilder(b => b.UseSetting("Photos:Enabled", "false"));

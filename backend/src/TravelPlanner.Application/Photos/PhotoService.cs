@@ -31,7 +31,17 @@ public class PhotosOptions
 
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);
 
+    /// <summary>Peso massimo di una foto.</summary>
     public long MaxBytes { get; set; } = 25 * 1024 * 1024;
+
+    /// <summary>
+    /// Peso massimo di un video: circa un minuto e mezzo in Full HD dal telefono. Il file arriva su disco (cartella
+    /// temporanea di ASP.NET, <c>ASPNETCORE_TEMP</c>), non in memoria, e da lì va a Immich.
+    /// </summary>
+    public long MaxVideoBytes { get; set; } = 200 * 1024 * 1024;
+
+    /// <summary>Il più grande dei due limiti: quello della richiesta di caricamento.</summary>
+    public long MaxUploadBytes => Math.Max(MaxBytes, MaxVideoBytes);
 
     /// <summary>Validità dei link alle miniature: lunga, così il telefono le tiene in cache.</summary>
     public TimeSpan LinkLifetime { get; set; } = TimeSpan.FromHours(12);
@@ -148,8 +158,11 @@ public record PhotoDto(
     Guid? UploadedByUserId = null,
     bool LocationDerived = false);
 
-/// <summary><see cref="AlbumUrl"/>: l'album in Immich, nullo finché nessuno carica una foto.</summary>
-public record TripPhotosDto(bool Available, string? AlbumUrl, long MaxBytes, List<PhotoDto> Photos);
+/// <summary>
+/// <see cref="AlbumUrl"/>: l'album in Immich, nullo finché nessuno carica una foto. <see cref="MaxBytes"/> vale per le
+/// foto, <see cref="MaxVideoBytes"/> per i video.
+/// </summary>
+public record TripPhotosDto(bool Available, string? AlbumUrl, long MaxBytes, List<PhotoDto> Photos, long MaxVideoBytes);
 
 /// <summary>
 /// Foto del viaggio in un album Immich condiviso. L'album è dell'utente di servizio e viene condiviso con gli account
@@ -178,25 +191,27 @@ public class PhotoService(
 
     private const string Unreachable = "Il servizio delle foto non risponde. Riprova tra poco.";
 
-    private static readonly HashSet<string> Extensions =
-        [".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp", ".gif", ".avif", ".dng", ".mp4", ".mov", ".m4v", ".3gp", ".webm"];
+    private static readonly HashSet<string> VideoExtensions = [".mp4", ".mov", ".m4v", ".3gp", ".webm"];
+
+    private static readonly HashSet<string> Extensions = [".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp", ".gif", ".avif", ".dng", .. VideoExtensions];
 
     public async Task<ServiceResult<TripPhotosDto>> ListAsync(Guid userId, Guid tripId, CancellationToken ct = default)
     {
         if (await mutator.GetRoleAsync(tripId, userId, ct) is null)
             return ServiceResult<TripPhotosDto>.NotFound();
         if (!options.Value.Enabled)
-            return ServiceResult<TripPhotosDto>.Ok(new TripPhotosDto(false, null, 0, []));
+            return ServiceResult<TripPhotosDto>.Ok(new TripPhotosDto(false, null, 0, [], 0));
 
         var trip = await db.Trips.AsNoTracking().Include(t => t.Days).ThenInclude(d => d.Stops).FirstAsync(t => t.Id == tripId, ct);
         if (trip.PhotoAlbumId is not { } albumId)
-            return ServiceResult<TripPhotosDto>.Ok(new TripPhotosDto(true, null, options.Value.MaxBytes, []));
+            return ServiceResult<TripPhotosDto>.Ok(new TripPhotosDto(true, null, options.Value.MaxBytes, [], options.Value.MaxVideoBytes));
         try
         {
             await ShareIfDueAsync(trip.Id, albumId, ct);
             var photos = await library.ListAsync(albumId, ct);
             var uploaders = await UploadersAsync(trip.Id, photos, ct);
-            return ServiceResult<TripPhotosDto>.Ok(new TripPhotosDto(true, AlbumUrl(albumId), options.Value.MaxBytes, [.. Place(trip, photos, uploaders)]));
+            return ServiceResult<TripPhotosDto>.Ok(new TripPhotosDto(true, AlbumUrl(albumId), options.Value.MaxBytes, [.. Place(trip, photos, uploaders)],
+                options.Value.MaxVideoBytes));
         }
         catch (PhotoLibraryUnavailableException e)
         {
@@ -220,14 +235,20 @@ public class PhotoService(
             return ServiceResult<TripPhotosDto>.Conflict("Le foto non sono attive su questo server.");
 
         var errors = new ValidationErrors();
-        errors.Require(length > 0 && length <= options.Value.MaxBytes, "file", $"La foto può pesare al massimo {options.Value.MaxBytes / 1024 / 1024} MB.");
-        errors.Require(Extensions.Contains(Path.GetExtension(fileName).ToLowerInvariant()), "file", "Si possono caricare solo foto e video.");
+        var extension = Path.GetExtension(fileName).ToLowerInvariant();
+        var video = VideoExtensions.Contains(extension);
+        var max = video ? options.Value.MaxVideoBytes : options.Value.MaxBytes;
+        errors.Require(length > 0 && length <= max, "file",
+            video ? $"Il video può pesare al massimo {max / 1024 / 1024} MB." : $"La foto può pesare al massimo {max / 1024 / 1024} MB.");
+        errors.Require(Extensions.Contains(extension), "file", "Si possono caricare solo foto e video.");
         if (errors.Any)
             return ServiceResult<TripPhotosDto>.Invalid(errors.ToDictionary());
 
-        if (!content.CanSeek)
+        // I metadati si leggono prima di inviare il file: serve uno stream che torni all'inizio. Quello del modulo lo è
+        // già (ASP.NET lo tiene su disco); un altro si copia in un file temporaneo, mai in memoria (video grandi).
+        await using var buffer = content.CanSeek ? null : TempFile.Create();
+        if (buffer is not null)
         {
-            var buffer = new MemoryStream();
             await content.CopyToAsync(buffer, ct);
             buffer.Position = 0;
             content = buffer;

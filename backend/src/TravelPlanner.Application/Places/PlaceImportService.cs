@@ -63,9 +63,10 @@ public class PlaceImportService(IAppDbContext db, IGeocodingService geocoder, Ti
 
     private static readonly GeometryFactory Geometry = new(new PrecisionModel(), 4326);
 
-    public async Task<ServiceResult<PlaceImportPreview>> PreviewAsync(Guid ownerId, byte[] content, string fileName, string? language, CancellationToken ct = default)
+    /// <summary>Anteprima dal file caricato: lo stream deve poter tornare all'inizio (quello di un modulo lo è).</summary>
+    public async Task<ServiceResult<PlaceImportPreview>> PreviewAsync(Guid ownerId, Stream content, string fileName, string? language, CancellationToken ct = default)
     {
-        if (content.LongLength > PlaceFileReader.MaxFileBytes)
+        if (content.Length > PlaceFileReader.MaxFileBytes)
             return Invalid<PlaceImportPreview>("file", "Il file è troppo grande (massimo 10 MB).");
         ImportedFile file;
         try
