@@ -26,9 +26,29 @@ class DirectoryOfflineFiles implements OfflineFiles {
   }
 
   @override
+  Future<void> adopt(String name, String path) async {
+    final target = await _file(name);
+    await target.parent.create(recursive: true);
+    final source = File(path);
+    try {
+      await source.rename(target.path);
+    } on FileSystemException {
+      // Su un altro file system: copia e poi cancella.
+      await source.copy(target.path);
+      await source.delete();
+    }
+  }
+
+  @override
   Future<List<int>?> read(String name) async {
     final file = await _file(name);
     return await file.exists() ? file.readAsBytes() : null;
+  }
+
+  @override
+  Future<String?> path(String name) async {
+    final file = await _file(name);
+    return await file.exists() ? file.path : null;
   }
 
   @override

@@ -295,15 +295,16 @@ class TripsRepository {
   Future<Trip> setPhotoGrouping(String tripId, {required bool byPerson}) async =>
       _trip(await callApi(() => _dio.put('/api/trips/$tripId/photo-grouping', data: {'byPerson': byPerson})));
 
-  /// Carica una foto o un video nell'album del viaggio (che il server crea al primo caricamento).
-  Future<void> uploadPhoto(String tripId, {required List<int> bytes, required String fileName, DateTime? modifiedAt}) =>
-      callApi(() => _dio.post('/api/trips/$tripId/photos',
+  /// Carica una foto o un video nell'album del viaggio (che il server crea al primo caricamento): dai byte o, su
+  /// Android, da un file del dispositivo ([path]), letto a pezzi durante l'invio.
+  Future<void> uploadPhoto(String tripId, {List<int>? bytes, String? path, required String fileName, DateTime? modifiedAt}) =>
+      callApi(() async => _dio.post('/api/trips/$tripId/photos',
           data: FormData.fromMap({
-            'file': MultipartFile.fromBytes(bytes, filename: fileName),
+            'file': path != null ? await MultipartFile.fromFile(path, filename: fileName) : MultipartFile.fromBytes(bytes!, filename: fileName),
             if (modifiedAt != null) 'modifiedAt': modifiedAt.toUtc().toIso8601String(),
           }),
-          // Un video può arrivare a 200 MB: anche con la rete del telefono lenta c'è il tempo di inviarlo.
-          options: Options(sendTimeout: const Duration(minutes: 15), receiveTimeout: const Duration(minutes: 2))));
+          // Un video può arrivare a 300 MB: anche con la rete del telefono lenta c'è il tempo di inviarlo.
+          options: Options(sendTimeout: const Duration(minutes: 30), receiveTimeout: const Duration(minutes: 5))));
 
   Future<TripWeather> weather(String tripId) async {
     final response = await callApi(() => _dio.get<Map<String, dynamic>>('/api/trips/$tripId/weather'));

@@ -29,16 +29,17 @@ public class PhotosOptions
     /// <summary>Chiave API dell'utente Immich di servizio che possiede gli album dei viaggi.</summary>
     public string ApiKey { get; set; } = "";
 
+    /// <summary>Limite di ogni chiamata a Immich; un caricamento ha in più il tempo del file a 1 MB/s.</summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);
 
     /// <summary>Peso massimo di una foto.</summary>
     public long MaxBytes { get; set; } = 25 * 1024 * 1024;
 
     /// <summary>
-    /// Peso massimo di un video: circa un minuto e mezzo in Full HD dal telefono. Il file arriva su disco (cartella
+    /// Peso massimo di un video: circa due minuti in Full HD dal telefono. Il file arriva su disco (cartella
     /// temporanea di ASP.NET, <c>ASPNETCORE_TEMP</c>), non in memoria, e da lì va a Immich.
     /// </summary>
-    public long MaxVideoBytes { get; set; } = 200 * 1024 * 1024;
+    public long MaxVideoBytes { get; set; } = 300 * 1024 * 1024;
 
     /// <summary>Il più grande dei due limiti: quello della richiesta di caricamento.</summary>
     public long MaxUploadBytes => Math.Max(MaxBytes, MaxVideoBytes);

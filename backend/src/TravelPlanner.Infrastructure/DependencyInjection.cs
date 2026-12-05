@@ -106,7 +106,8 @@ public static class DependencyInjection
         {
             var options = sp.GetRequiredService<IOptions<PhotosOptions>>().Value;
             http.BaseAddress = new Uri((string.IsNullOrWhiteSpace(options.BaseUrl) ? "http://localhost:2283" : options.BaseUrl).TrimEnd('/') + "/api/");
-            http.Timeout = options.Timeout;
+            // Il limite di tempo lo mette ImmichPhotoLibrary a ogni chiamata (Photos:Timeout, più lungo per i caricamenti).
+            http.Timeout = Timeout.InfiniteTimeSpan;
             if (!string.IsNullOrEmpty(options.ApiKey))
                 http.DefaultRequestHeaders.Add("x-api-key", options.ApiKey);
         });

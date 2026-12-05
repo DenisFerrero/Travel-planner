@@ -136,11 +136,13 @@ class OfflineStore {
   Future<void> dequeue(int id) async => _outbox.record(id).delete(await _db);
 
   /// Mette in coda un file da caricare: un allegato del viaggio con i collegamenti (es. `expenseId`) oppure,
-  /// con [kind] [PendingUpload.photo], una foto per l'album.
+  /// con [kind] [PendingUpload.photo], una foto per l'album. Il contenuto sono i byte o un file del dispositivo
+  /// ([path], spostato nella coda senza leggerlo).
   Future<int> enqueueUpload({
     required String tripId,
     required String fileName,
-    required List<int> bytes,
+    List<int>? bytes,
+    String? path,
     Map<String, String> links = const {},
     String kind = PendingUpload.attachment,
     DateTime? modifiedAt,
@@ -155,7 +157,11 @@ class OfflineStore {
       'createdAt': DateTime.now().toIso8601String(),
       if (kind == PendingUpload.attachment) 'uploadId': newId(),
     });
-    await _files.write('upload-$id', bytes);
+    if (path != null) {
+      await _files.adopt('upload-$id', path);
+    } else {
+      await _files.write('upload-$id', bytes!);
+    }
     return id;
   }
 
@@ -180,6 +186,9 @@ class OfflineStore {
 
   /// Contenuto del file in coda; null se è andato perso (es. cartella svuotata dal sistema).
   Future<List<int>?> uploadBytes(int id) => _files.read('upload-$id');
+
+  /// Percorso del file in coda sul dispositivo (per inviarlo senza leggerlo tutto); null in memoria o se manca.
+  Future<String?> uploadPath(int id) => _files.path('upload-$id');
 
   Future<void> dequeueUpload(int id) async {
     await _uploads.record(id).delete(await _db);
