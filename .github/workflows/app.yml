@@ -8,6 +8,10 @@ on:
     paths: ["app/**", ".github/workflows/app.yml"]
   workflow_call:
 
+# Il token serve solo a leggere il repository (anche quando lo chiamano images.yml e android.yml).
+permissions:
+  contents: read
+
 jobs:
   analyze-test:
     runs-on: ubuntu-latest
@@ -15,8 +19,8 @@ jobs:
       run:
         working-directory: app
     steps:
-      - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           # Stessa versione dell'immagine web (app/Dockerfile).
           flutter-version: 3.50.1
