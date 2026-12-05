@@ -8,6 +8,10 @@
 # legge chiunque possa chiedere la loro configurazione all'API di Docker (docs/produzione.md#segreti).
 # Valhalla e OpenTripPlanner sono facoltativi (profilo "routing"): senza, l'API usa tempi stimati.
 # Photon, la ricerca dei luoghi self-hosted, pure (profilo "geocoding"): senza, si usa l'istanza pubblica.
+# Container irrobustiti (docs/produzione.md#container-irrobustiti): limite di memoria per ciascuno (il server è
+# condiviso con il PostgreSQL di homelab-edge e con Immich: senza limiti il kernel potrebbe chiudere il database al
+# posto di OTP), nessuna capability oltre a quelle che servono, nessun privilegio guadagnabile, file system in sola
+# lettura dove il servizio scrive solo nei volumi.
 #
 # App web e API arrivano come immagini pronte da GitHub Container Registry (le pubblica la pipeline a ogni
 # rilascio) e il Watchtower di homelab-edge le aggiorna (etichetta com.centurylinklabs.watchtower.enable). Con
@@ -28,6 +32,23 @@ services:
       context: ..
       dockerfile: app/Dockerfile
     restart: unless-stopped
+    # Utente senza privilegi dell'immagine, porta 8080: nessuna capability.
+    mem_limit: 128m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    # Configurazione salvata e stato di Caddy (niente certificati: li ha Traefik), dell'utente 10001 dell'immagine.
+    tmpfs:
+      - /config:uid=10001,gid=10001
+      - /data:uid=10001,gid=10001
+    # Solo Caddy (l'app web), non l'API: lo stato di quella lo dice il suo container.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      interval: 1m
+      timeout: 5s
+      start_period: 30s
     networks:
       - default
       - edge
@@ -38,7 +59,7 @@ services:
       traefik.http.routers.travel-planner.entrypoints: websecure
       traefik.http.routers.travel-planner.tls.certresolver: letsencrypt
       traefik.http.routers.travel-planner.middlewares: security-headers@file
-      traefik.http.services.travel-planner.loadbalancer.server.port: "80"
+      traefik.http.services.travel-planner.loadbalancer.server.port: "8080"
     volumes:
       # Basemap vettoriale (infra/scripts/build-basemap.sh); la cartella può restare vuota.
       - ./data/tiles:/srv/tiles:ro
@@ -51,6 +72,23 @@ services:
       context: ../backend
       dockerfile: src/TravelPlanner.Api/Dockerfile
     restart: unless-stopped
+    # Utente senza privilegi dell'immagine: nessuna capability. Il garbage collector di .NET tiene il suo heap entro
+    # il 75% del limite.
+    mem_limit: ${API_MEMORY:-1g}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    # File caricati in attesa di essere salvati (ASP.NET li tiene in /tmp sopra i 64 KB): contano nel limite di memoria.
+    tmpfs:
+      - /tmp:size=256m
+    healthcheck:
+      # Nell'immagine non ci sono curl né wget: richiesta HTTP con bash.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health/live HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
+      interval: 1m
+      timeout: 5s
+      start_period: 2m
     labels:
       com.centurylinklabs.watchtower.enable: "true"
     networks:
@@ -80,6 +118,8 @@ services:
       Oidc__UsersAdminUrl: https://${USERS_HOST:-utenti.${BASE_DOMAIN:-${DOMAIN}}}
       # Dietro Traefik e Caddy: IP reale del client (limiti sulle richieste di accesso) e schema https.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      # File system in sola lettura: le chiavi di Data Protection (che l'API non usa) restano in memoria, senza avvisi.
+      Logging__LogLevel__Microsoft.AspNetCore.DataProtection: Error
       Routing__Valhalla__Enabled: ${VALHALLA_ENABLED:-false}
       Routing__Transit__Enabled: ${TRANSIT_ENABLED:-false}
       Routing__Transit__Attribution: ${TRANSIT_ATTRIBUTION:-}
@@ -137,16 +177,31 @@ services:
       - ${SECRETS_DIR:-./secrets}/fcm_service_account.json:/run/secrets/fcm_service_account.json:ro
       - ${SECRETS_DIR:-./secrets}/google-services.json:/run/secrets/google-services.json:ro
 
-  # Ogni notte: archivio degli allegati in BACKUP_DIR, tenuto BACKUP_KEEP_DAYS giorni. Il database lo salva homelab-edge
-  # (database/backups), Authelia e lldap il kit di homelab-edge.
+  # Ogni notte, dopo il dump del database di homelab-edge (03:30): archivio degli allegati in BACKUP_DIR, tenuto
+  # BACKUP_KEEP_DAYS giorni, più copie settimanali e mensili come quelle del database (docs/backup.md). Il database
+  # lo salva homelab-edge (database/backups), Authelia e lldap il kit di homelab-edge.
   # Backup immediato: docker compose ... run --rm backup now
   backup:
     image: debian:bookworm-slim
     restart: unless-stopped
     entrypoint: ["bash", "/backup/backup.sh"]
+    # Root per leggere tutti gli allegati e scrivere in BACKUP_DIR (dell'utente che ha lanciato deploy.sh): solo la
+    # capability che scavalca i permessi dei file, e niente rete.
+    mem_limit: 256m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_OVERRIDE
+    read_only: true
+    tmpfs:
+      - /tmp
     environment:
-      BACKUP_HOUR: ${BACKUP_HOUR:-3}
+      BACKUP_TIME: ${BACKUP_TIME:-03:45}
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_KEEP_WEEKLY: ${BACKUP_KEEP_WEEKLY:-4}
+      BACKUP_KEEP_MONTHLY: ${BACKUP_KEEP_MONTHLY:-6}
       TZ: ${TZ:-Europe/Rome}
     volumes:
       - ./backup:/backup:ro
@@ -161,38 +216,87 @@ services:
       interval: 30m
       start_period: 26h
 
-  # Percorsi a piedi, in bici e in auto. Dati da infra/scripts/build-region.sh.
+  # Percorsi a piedi, in bici e in auto. Dati da infra/scripts/build-region.sh, che costruisce le tile in una cartella
+  # a parte (VALHALLA_DATA_DIR) e la mette al posto di questa solo se tutto è riuscito.
+  # Versione fissata: con un'altra le tile vanno ricostruite (build-region.sh); la propone Dependabot.
   valhalla:
-    image: ghcr.io/valhalla/valhalla-scripted:latest
+    image: ghcr.io/valhalla/valhalla-scripted:3.9.3
     profiles: ["routing"]
     restart: unless-stopped
+    # Gira come root e scrive tile e permessi nella cartella dei dati, che è dell'utente di build-region.sh.
+    mem_limit: ${VALHALLA_MEMORY:-2g}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_OVERRIDE
+      - FOWNER
+    read_only: true
+    tmpfs:
+      - /tmp
     environment:
       serve_tiles: "True"
       build_admins: "True"
       build_time_zones: "True"
       use_tiles_ignore_pbf: "True"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8002/status"]
+      interval: 1m
+      timeout: 5s
+      # Senza tile già pronte le costruisce all'avvio.
+      start_period: 30m
     volumes:
-      - ./data/valhalla:/custom_files
+      - ${VALHALLA_DATA_DIR:-./data/valhalla}:/custom_files
 
+  # Costruzione del grafo dei mezzi pubblici (build-region.sh, in una cartella a parte: OTP_DATA_DIR).
+  # OTP_BUILD_MEMORY e OTP_MEMORY sono i limiti dei container; Java ne usa al più il 75% per l'heap.
   otp-build:
     image: opentripplanner/opentripplanner:2.10.0
     profiles: ["routing-build"]
     command: ["--build", "--save"]
+    mem_limit: ${OTP_BUILD_MEMORY:-3g}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_OVERRIDE
+    read_only: true
+    tmpfs:
+      - /tmp
     environment:
-      JAVA_TOOL_OPTIONS: -Xmx${OTP_BUILD_MEMORY:-3g}
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
     volumes:
-      - ./data/otp:/var/opentripplanner
+      - ${OTP_DATA_DIR:-./data/otp}:/var/opentripplanner
 
-  # Mezzi pubblici (GTFS).
+  # Mezzi pubblici (GTFS). Versione fissata: con un'altra il grafo va ricostruito, e deploy.sh lo controlla.
   otp:
     image: opentripplanner/opentripplanner:2.10.0
     profiles: ["routing"]
     restart: unless-stopped
     command: ["--load", "--serve"]
+    # Legge solo il grafo: nessuna capability.
+    mem_limit: ${OTP_MEMORY:-2g}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
     environment:
-      JAVA_TOOL_OPTIONS: -Xmx${OTP_MEMORY:-2g}
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
+    healthcheck:
+      # Nell'immagine non ci sono curl né wget: richiesta HTTP con bash. /otp/ (informazioni sul server) risponde solo
+      # a grafo caricato.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /otp/ HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
+      interval: 1m
+      timeout: 5s
+      # Caricare il grafo richiede da qualche secondo a qualche minuto.
+      start_period: 10m
     volumes:
-      - ./data/otp:/var/opentripplanner
+      - ${OTP_DATA_DIR:-./data/otp}:/var/opentripplanner:ro
 
   # Ricerca dei luoghi su OpenStreetMap (infra/photon). Dati da infra/scripts/build-geocoding.sh.
   # Niente aggiornamenti automatici: con un'altra versione di Photon il database va reimportato.
@@ -205,8 +309,24 @@ services:
         PHOTON_VERSION: ${PHOTON_VERSION:-1.3.0}
     profiles: ["geocoding"]
     restart: unless-stopped
-    environment:
-      PHOTON_HEAP: ${PHOTON_HEAP:-2g}
+    # Limite del container: Java ne usa al più il 65% per l'heap, il resto serve all'indice (OpenSearch). Gira come
+    # root e importa nella cartella dei dati, che è dell'utente di build-geocoding.sh; il resto in sola lettura.
+    mem_limit: ${PHOTON_MEMORY:-3g}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_OVERRIDE
+      - FOWNER
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:2322/status"]
+      interval: 1m
+      timeout: 5s
+      start_period: 10m
     volumes:
       - ./data/photon:/photon
 

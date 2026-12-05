@@ -12,9 +12,9 @@ token_endpoint_auth_method = "client_secret_basic"
 pkce = true
 # Travel Planner legge gruppi e nome dall'id_token (e decide da sé il ruolo Admin con il gruppo travel-planner-admin).
 id_token_claims = ["groups", "email", "email_verified", "preferred_username", "name"]
-# Monitoraggio di homelab-edge: Caddy sulla rete edge, /health passa all'API e al
+# Monitoraggio di homelab-edge: Caddy sulla rete edge (porta 8080), /health passa all'API e al
 # database; se smette di rispondere scrive ai membri di travel-planner-admin.
-health = ["http://travelplanner-caddy-1/health"]
+health = ["http://travelplanner-caddy-1:8080/health"]
 # Avvisa anche per i container del progetto non sani (backup notturno degli allegati non riuscito o più vecchio di
 # 26 ore) o in riavvio continuo.
 compose_project = "travelplanner"

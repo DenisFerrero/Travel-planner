@@ -110,6 +110,25 @@ else
   echo "Scarico le immagini..."
   "${COMPOSE[@]}" "${profiles[@]}" pull
 fi
+# OpenTripPlanner non carica un grafo costruito con un'altra versione (si riavvierebbe di continuo e i mezzi pubblici
+# tornerebbero stimati): con il profilo routing si confronta la versione del grafo con quella dell'immagine.
+if printf '%s\n' "${profiles[@]}" | grep -qx routing; then
+  otp_dir="${OTP_DATA_DIR:-./data/otp}"
+  [[ "$otp_dir" == /* ]] || otp_dir="$ROOT/infra/$otp_dir"
+  if [[ -f "$otp_dir/graph.obj" ]]; then
+    # Il file inizia con "OpenTripPlannerGraph;0000277;": il numero è la versione del formato.
+    graph_version="$(head -c 64 "$otp_dir/graph.obj" | tr -c 'A-Za-z0-9;' '\n' | head -n 1 | cut -d';' -f2 | sed 's/^0*//' || true)"
+    otp_version="$("${COMPOSE[@]}" "${profiles[@]}" run --rm --no-deps -T otp --version 2>/dev/null \
+      | sed -n 's/.*ser\.ver\.id: *\([0-9]*\).*/\1/p' | tail -n 1 || true)"
+    if [[ -n "$graph_version" && -n "$otp_version" && "$graph_version" != "$otp_version" ]]; then
+      echo "Il grafo di OpenTripPlanner ($otp_dir/graph.obj) è di un'altra versione di OTP (formato $graph_version," >&2
+      echo "l'immagine vuole il $otp_version): ricostruiscilo e poi rilancia deploy.sh." >&2
+      echo "  infra/scripts/build-region.sh ${REGIONS:-<regione>}" >&2
+      exit 1
+    fi
+  fi
+fi
+
 echo "Avvio i servizi..."
 "${COMPOSE[@]}" "${profiles[@]}" up -d --no-build --remove-orphans
 

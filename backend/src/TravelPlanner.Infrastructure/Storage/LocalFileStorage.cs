@@ -41,6 +41,21 @@ public class LocalFileStorage(IOptions<StorageOptions> options) : IFileStorage
         return Task.FromResult<Stream?>(File.Exists(path) ? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true) : null);
     }
 
+    public Task<bool> ExistsAsync(string key, CancellationToken ct = default) => Task.FromResult(File.Exists(PathOf(key)));
+
+    public Task<IReadOnlyList<string>> FindAsync(string fileNamePattern, CancellationToken ct = default)
+    {
+        var root = Root;
+        if (!Directory.Exists(root))
+            return Task.FromResult<IReadOnlyList<string>>([]);
+        var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, MatchCasing = MatchCasing.CaseSensitive };
+        var keys = Directory.EnumerateFiles(root, fileNamePattern, options)
+            .Select(path => Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/'))
+            .Where(key => !key.Split('/').Any(part => part.StartsWith('.')))
+            .ToList();
+        return Task.FromResult<IReadOnlyList<string>>(keys);
+    }
+
     public Task DeleteAsync(string key, CancellationToken ct = default)
     {
         var path = PathOf(key);

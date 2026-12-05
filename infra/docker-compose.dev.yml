@@ -35,7 +35,7 @@ services:
   # Routing piedi/bici/auto. Al primo avvio costruisce le tile dai .osm.pbf in infra/data/valhalla
   # (infra/scripts/fetch-torino.sh); poi le riusa. Facoltativo: l'API funziona anche senza.
   valhalla:
-    image: ghcr.io/valhalla/valhalla-scripted:latest
+    image: ghcr.io/valhalla/valhalla-scripted:3.9.3
     profiles: ["routing"]
     environment:
       serve_tiles: "True"
@@ -45,7 +45,7 @@ services:
     ports:
       - "8002:8002"
     volumes:
-      - ./data/valhalla:/custom_files
+      - ${VALHALLA_DATA_DIR:-./data/valhalla}:/custom_files
 
   # Costruzione grafo OpenTripPlanner: richiede in infra/data/otp un .osm.pbf e uno o più GTFS .zip
   otp-build:
@@ -55,7 +55,7 @@ services:
     environment:
       JAVA_TOOL_OPTIONS: -Xmx3g
     volumes:
-      - ./data/otp:/var/opentripplanner
+      - ${OTP_DATA_DIR:-./data/otp}:/var/opentripplanner
 
   # Trasporto pubblico: serve il grafo costruito da otp-build. UI/API su http://localhost:8090
   # Facoltativo: l'API funziona anche senza (tempi stimati).
@@ -68,7 +68,7 @@ services:
     ports:
       - "${OTP_PORT:-8090}:8080"
     volumes:
-      - ./data/otp:/var/opentripplanner
+      - ${OTP_DATA_DIR:-./data/otp}:/var/opentripplanner
 
   # Ricerca dei luoghi self-hosted (facoltativa: senza, l'API usa photon.komoot.io).
   # infra/scripts/build-geocoding.sh --compose infra/docker-compose.dev.yml torino, poi l'API con
