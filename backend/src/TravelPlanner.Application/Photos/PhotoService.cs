@@ -38,6 +38,12 @@ public class PhotosOptions
 
     /// <summary>Ogni quanto si ricontrolla con chi è condiviso l'album (partecipanti aggiunti nel frattempo).</summary>
     public TimeSpan ShareRefresh { get; set; } = TimeSpan.FromMinutes(10);
+
+    /// <summary>
+    /// Tempo che si lascia a Immich dopo un caricamento o una modifica di Travel Planner (lettura dei metadati e del
+    /// file XMP, spostamento del file) prima di toccare di nuovo la stessa foto.
+    /// </summary>
+    public TimeSpan SettleTime { get; set; } = TimeSpan.FromMinutes(3);
 }
 
 public enum PhotoSize
@@ -67,7 +73,10 @@ public interface IPhotoLibrary
 
     Task RenameAlbumAsync(string albumId, string name, CancellationToken ct = default);
 
-    /// <summary>Condivide l'album, in modifica, con gli utenti Immich che hanno queste email (gli altri si ignorano).</summary>
+    /// <summary>
+    /// Condivide l'album, in modifica, con gli utenti Immich che hanno queste email (gli altri si ignorano) e lo toglie
+    /// a chi non è tra loro (il proprietario resta).
+    /// </summary>
     Task ShareAlbumAsync(string albumId, IReadOnlyCollection<string> emails, CancellationToken ct = default);
 
     Task<IReadOnlyList<LibraryPhoto>> ListAsync(string albumId, CancellationToken ct = default);
@@ -234,16 +243,17 @@ public class PhotoService(
             var albumId = await AlbumAsync(tripId, ct);
             var upload = await library.UploadAsync(albumId, content, Path.GetFileName(fileName), modifiedAt ?? clock.GetUtcNow(),
                 PhotoMetadata.Xmp(context, details), PhotoMetadata.ImmichMetadata(context), ct);
-            var photo = await RememberAsync(trip.Id, upload.Id, userId, placement, ct);
-            if (upload.Duplicate)
-                // Immich l'aveva già e non legge il file XMP nuovo: descrizione e tag via API (il resto ai ricontrolli).
-                await ApplyAsync(photo, details, ct);
-            else
+            var (photo, created) = await RememberAsync(trip.Id, upload.Id, userId, placement, ct);
+            if (!upload.Duplicate)
                 // Arrivano con il file XMP. Metterli anche via API farebbe rileggere i metadati mentre Immich legge
                 // quelli del caricamento, e due letture insieme in Immich 3.4 possono perderli.
                 await RememberAppliedAsync(photo, details.Description, string.Join('\n', details.Tags), ct);
-            // Si ricontrolla poco dopo, quando Immich ha finito di leggere i metadati.
-            folders.CheckLater(tripId);
+            else if (created || !Settling(photo))
+                // Immich l'aveva già e non legge il file XMP nuovo: descrizione e tag via API (il resto ai ricontrolli).
+                // Non se la stessa foto è appena stata caricata o modificata in questo viaggio: ci penseranno i giri.
+                await ApplyAsync(photo, details, ct);
+            // Si ricontrolla quando Immich ha finito di leggere i metadati.
+            folders.CheckLater(tripId, delay: options.Value.SettleTime);
         }
         catch (PhotoLibraryUnavailableException e)
         {
@@ -254,28 +264,31 @@ public class PhotoService(
     }
 
     /// <summary>
-    /// Allinea l'album al viaggio: nome dell'album (con lo spostamento dei file in Immich, se usa il modello di
+    /// Allinea l'album al viaggio: con chi è condiviso (i partecipanti), nome dell'album (con lo spostamento dei file in Immich, se usa il modello di
     /// archiviazione con l'album) e descrizione e tag delle foto caricate da Travel Planner, quando cambiano i nomi
     /// del viaggio o delle tappe. Rimette descrizione e tag che Immich ha perso (vuota la descrizione, senza i tag del viaggio).
-    /// Senza Immich o senza album non fa nulla; se Immich non risponde si riprova al giro successivo. Restituisce se
-    /// ha cambiato qualcosa nelle foto (da ricontrollare poco dopo: Immich applica le modifiche in background).
+    /// Senza Immich o senza album non fa nulla; se Immich non risponde si riprova al giro successivo. Una foto appena
+    /// caricata o modificata non si tocca per <see cref="PhotosOptions.SettleTime"/>: Immich la sta ancora elaborando
+    /// e una seconda lettura dei metadati insieme alla prima li perderebbe. Restituisce tra quanto ricontrollare
+    /// (null se non resta niente da fare).
     /// </summary>
-    public async Task<bool> SyncAsync(Guid tripId, CancellationToken ct = default)
+    public async Task<TimeSpan?> SyncAsync(Guid tripId, CancellationToken ct = default)
     {
         if (!options.Value.Enabled)
-            return false;
+            return null;
         var trip = await TripForMetadataAsync(tripId, ct);
         if (trip.PhotoAlbumId is not { } albumId)
-            return false;
+            return null;
+        // Partecipanti aggiunti o usciti dopo l'ultima condivisione.
+        await ShareIfDueAsync(tripId, albumId, ct);
 
         var folder = TripFolders.FolderName(trip);
         var previous = trip.PhotoAlbumName;
         var renamed = previous != folder;
-        if (renamed)
-            await library.RenameAlbumAsync(albumId, folder, ct);
-
         var photos = await db.TripPhotos.AsNoTracking().Where(p => p.TripId == tripId).ToListAsync(ct);
-        var changed = false;
+        var settle = options.Value.SettleTime;
+        TimeSpan? recheck = null;
+        void CheckIn(TimeSpan delay) => recheck = recheck is { } r && r <= delay ? r : delay;
         if (renamed)
         {
             // Con l'album rinominato Immich sposta i file alla prossima lettura dei metadati di ogni foto, e ogni
@@ -283,6 +296,11 @@ public class PhotoService(
             // descrizione, tag e perfino la data dello scatto: in questo giro una sola per foto. Chi ha i tag del nome
             // di prima la fa con la loro eliminazione, le altre con una rilettura; descrizione e tag nuovi al
             // ricontrollo, con i file già al loro posto.
+            // Eliminare i tag del nome di prima e rileggere tocca tutte le foto: si aspetta che Immich abbia finito con
+            // quelle appena caricate o modificate.
+            if (photos.Select(SettlingFor).Max() is { } busy)
+                return busy;
+            await library.RenameAlbumAsync(albumId, folder, ct);
             var hadPrevious = previous is null
                 ? new HashSet<string>()
                 : await library.TaggedAsync(albumId, PhotoMetadata.TripTag(previous), ct);
@@ -292,14 +310,15 @@ public class PhotoService(
             var others = photos.Select(p => p.AssetId).Where(id => inAlbum.Contains(id) && !hadPrevious.Contains(id)).ToList();
             if (others.Count > 0)
                 await library.RefreshAsync(others, ct);
-            changed = photos.Any(p => inAlbum.Contains(p.AssetId));
+            var touched = photos.Where(p => inAlbum.Contains(p.AssetId)).Select(p => p.Id).ToList();
+            await db.TripPhotos.Where(p => touched.Contains(p.Id)).ExecuteUpdateAsync(s => s.SetProperty(p => p.WrittenAt, clock.GetUtcNow()), ct);
             // Per ultimo: se il giro si interrompe, il successivo lo rifà tutto.
             await db.Trips.Where(t => t.Id == tripId).ExecuteUpdateAsync(s => s.SetProperty(t => t.PhotoAlbumName, folder), ct);
-            return changed;
+            return touched.Count > 0 ? settle : null;
         }
 
         if (photos.Count == 0)
-            return false;
+            return null;
         // Com'è davvero in Immich, che può aver perso quello che Travel Planner ha messo (vedi sopra).
         var actual = (await library.ListAsync(albumId, ct)).ToDictionary(p => p.Id);
         var tagged = await library.TaggedAsync(albumId, PhotoMetadata.TripTag(folder), ct);
@@ -308,6 +327,13 @@ public class PhotoService(
             // Tolta dall'album o eliminata in Immich: non si tocca.
             if (!actual.TryGetValue(photo.AssetId, out var current))
                 continue;
+            // Immich sta ancora leggendo i metadati (caricamento o modifica recente): descrizione e tag possono
+            // sembrare spariti, e toccarla ora sovrapporrebbe due letture. Al prossimo giro.
+            if (SettlingFor(photo) is { } wait)
+            {
+                CheckIn(wait);
+                continue;
+            }
             // Si rimette quello che è sparito; una descrizione scritta a mano in Immich invece resta.
             if (!string.IsNullOrEmpty(photo.AppliedDescription) && string.IsNullOrEmpty(current.Description))
                 photo.AppliedDescription = null;
@@ -315,17 +341,24 @@ public class PhotoService(
                 photo.AppliedTags = null;
             var placement = new Placement(photo.DayId, photo.StopId, photo.LocationDerived ? Derived.Marker : null);
             if (await ApplyAsync(photo, PhotoMetadata.Details(Context(trip, placement, photo.UploadedByUserId)), ct))
-                changed = true;
+                CheckIn(settle);
             // Ultima, anche lei da sola nel giro: la posizione della tappa, se Immich ha perso quella ricavata.
             else if (photo.LocationDerived && current.Latitude is null
                 && trip.Days.SelectMany(d => d.Stops).FirstOrDefault(s => s.Id == photo.StopId) is { } stop)
             {
                 await library.SetLocationAsync(photo.AssetId, stop.Location.Y, stop.Location.X, ct);
-                changed = true;
+                await db.TripPhotos.Where(p => p.Id == photo.Id).ExecuteUpdateAsync(s => s.SetProperty(p => p.WrittenAt, clock.GetUtcNow()), ct);
+                CheckIn(settle);
             }
         }
-        return changed;
+        return recheck;
     }
+
+    /// <summary>Quanto manca perché Immich abbia finito con l'ultima modifica di Travel Planner; null se ha finito.</summary>
+    private TimeSpan? SettlingFor(TripPhoto photo) =>
+        photo.WrittenAt is { } at && at + options.Value.SettleTime - clock.GetUtcNow() is { } left && left > TimeSpan.Zero ? left : null;
+
+    private bool Settling(TripPhoto photo) => SettlingFor(photo) is not null;
 
     /// <summary>Miniatura, anteprima o originale con un link firmato (senza token: lo usano le immagini dell'app).</summary>
     public async Task<ServiceResult<LibraryFile>> OpenSignedAsync(Guid tripId, string photoId, PhotoSize size, long expires, string? signature, CancellationToken ct = default)
@@ -362,7 +395,8 @@ public class PhotoService(
     }
 
     /// <summary>
-    /// I partecipanti aggiunti dopo la creazione dell'album lo ricevono alla prima lettura successiva. Con gli stessi
+    /// I partecipanti aggiunti dopo la creazione dell'album lo ricevono alla prima lettura o al primo allineamento
+    /// successivo; a chi esce dal viaggio la condivisione si toglie allo stesso modo. Con gli stessi
     /// partecipanti si ricondivide solo ogni <see cref="PhotosOptions.ShareRefresh"/>, per chi crea l'account Immich dopo.
     /// </summary>
     private async Task ShareIfDueAsync(Guid tripId, string albumId, CancellationToken ct)
@@ -452,11 +486,12 @@ public class PhotoService(
             uploader?.DisplayName, placement.Derived, owner?.Locale ?? "it");
     }
 
-    private async Task<TripPhoto> RememberAsync(Guid tripId, string assetId, Guid? userId, Placement placement, CancellationToken ct)
+    /// <summary>La riga della foto nel viaggio e se è nuova.</summary>
+    private async Task<(TripPhoto Photo, bool Created)> RememberAsync(Guid tripId, string assetId, Guid? userId, Placement placement, CancellationToken ct)
     {
         // Una foto già nell'album (stesso contenuto) resta di chi l'ha caricata per primo.
         if (await db.TripPhotos.FirstOrDefaultAsync(p => p.TripId == tripId && p.AssetId == assetId, ct) is { } existing)
-            return existing;
+            return (existing, false);
         var photo = new TripPhoto
         {
             TripId = tripId,
@@ -476,9 +511,9 @@ public class PhotoService(
         {
             // Lo stesso file caricato due volte insieme: vale la riga dell'altro caricamento.
             db.ChangeTracker.Clear();
-            return await db.TripPhotos.FirstAsync(p => p.TripId == tripId && p.AssetId == assetId, ct);
+            return (await db.TripPhotos.FirstAsync(p => p.TripId == tripId && p.AssetId == assetId, ct), false);
         }
-        return photo;
+        return (photo, true);
     }
 
     /// <summary>
@@ -512,11 +547,13 @@ public class PhotoService(
         return false;
     }
 
+    /// <summary>Metadati dati alla foto adesso (con il caricamento o con una modifica): da qui parte l'attesa di Immich.</summary>
     private async Task RememberAppliedAsync(TripPhoto photo, string? description, string tags, CancellationToken ct)
     {
+        var now = clock.GetUtcNow();
         await db.TripPhotos.Where(p => p.Id == photo.Id)
-            .ExecuteUpdateAsync(s => s.SetProperty(p => p.AppliedDescription, description).SetProperty(p => p.AppliedTags, tags), ct);
-        (photo.AppliedDescription, photo.AppliedTags) = (description, tags);
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.AppliedDescription, description).SetProperty(p => p.AppliedTags, tags).SetProperty(p => p.WrittenAt, now), ct);
+        (photo.AppliedDescription, photo.AppliedTags, photo.WrittenAt) = (description, tags, now);
     }
 
     /// <summary>Chi ha caricato le foto: da Travel Planner, oppure il proprietario Immich (un partecipante, per email).</summary>

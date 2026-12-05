@@ -68,8 +68,11 @@ public class TripMutation(Guid tripId, long version, Guid userId, TripRole role,
 public class TripMutator(IAppDbContext db, TimeProvider clock, ITripNotifier notifier, NotificationWriter notifications, TripFolderQueue folders,
     ILogger<TripMutator> logger)
 {
-    /// <summary>Modifiche che possono cambiare la cartella del viaggio o i metadati delle foto (nomi, collegamenti).</summary>
-    private static readonly HashSet<string> FolderEntities = ["trip", "day", "stop", "attachment", "expense"];
+    /// <summary>
+    /// Modifiche che possono cambiare la cartella del viaggio, i metadati delle foto (nomi, collegamenti) o con chi è
+    /// condiviso l'album (partecipanti).
+    /// </summary>
+    private static readonly HashSet<string> FolderEntities = ["trip", "day", "stop", "attachment", "expense", "member"];
 
     public async Task<ServiceResult<T>> RunAsync<T>(
         Guid tripId,
