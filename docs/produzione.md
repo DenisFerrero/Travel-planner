@@ -56,7 +56,7 @@ un'importazione) il kernel chiude quel container e non il database. Inoltre, com
 | Servizio | Memoria (predefinita) | Utente e capability | Sola lettura |
 |---|---|---|---|
 | `caddy` (web) | 128 MB | utente 10001 dell'immagine, porta 8080, nessuna capability | sì (`/config` e `/data` in memoria) |
-| `api` | `API_MEMORY` (1 GB) | utente `app` dell'immagine, nessuna capability | sì (`/tmp` in memoria, 256 MB: i file caricati in attesa) |
+| `api` | `API_MEMORY` (1 GB) | utente `app` dell'immagine, nessuna capability | sì (`/tmp` in memoria, 256 MB; i file caricati in attesa su disco, nel volume `uploads`) |
 | `backup` | 256 MB | root con la sola `DAC_OVERRIDE` (legge tutti gli allegati, scrive in `BACKUP_DIR`), senza rete | sì |
 | `valhalla` | `VALHALLA_MEMORY` (2 GB), `VALHALLA_THREADS` (4) | root con `DAC_OVERRIDE` e `FOWNER` (scrive tile e permessi nella cartella dei dati) | sì |
 | `otp` | `OTP_MEMORY` (2 GB) | root senza capability, grafo in sola lettura | sì |
