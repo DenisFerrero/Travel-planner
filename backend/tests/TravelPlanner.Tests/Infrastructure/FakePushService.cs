@@ -25,6 +25,9 @@ public class FakePushService : HttpMessageHandler
     /// <summary>Servizio non raggiungibile: risponde 503 a tutto.</summary>
     public bool Down { get; set; }
 
+    /// <summary>Dispositivi (token di FCM o indirizzo del browser) per cui il servizio risponde 503: errore temporaneo.</summary>
+    public ConcurrentDictionary<string, byte> Failing { get; } = new();
+
     public string ServiceAccountJson => JsonSerializer.Serialize(new
     {
         type = "service_account",
@@ -80,8 +83,12 @@ public class FakePushService : HttpMessageHandler
             if (headers.GetValueOrDefault("Authorization") != "Bearer google-access-token")
                 return new HttpResponseMessage(HttpStatusCode.Unauthorized);
             var token = JsonDocument.Parse(body).RootElement.GetProperty("message").GetProperty("token").GetString()!;
+            if (Failing.ContainsKey(token))
+                return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
             return token.Contains("gone") ? new HttpResponseMessage(HttpStatusCode.NotFound) : Json(new { name = "projects/x/messages/1" });
         }
+        if (Failing.ContainsKey(uri))
+            return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
         return uri.Contains("gone") ? new HttpResponseMessage(HttpStatusCode.Gone) : new HttpResponseMessage(HttpStatusCode.Created);
     }
 

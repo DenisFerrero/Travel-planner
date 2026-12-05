@@ -187,7 +187,11 @@ del programma riparte quando cresce). Il testo lo scrive `PushTexts` nella lingu
 `notificationText` dell'app; `PushTransport` lo cifra: AES-256-GCM con la chiave del telefono dentro un messaggio di
 soli dati di FCM (API HTTP v1, token OAuth da un JWT firmato con la chiave dell'account di servizio), o Web Push
 (RFC 8291 `aes128gcm`, VAPID ES256 con una chiave P-256 ricavata dal pepe). Un indirizzo che il servizio dà per
-inesistente (404/410) si toglie. Ogni 10 minuti il worker ripassa gli utenti con notifiche in sospeso e toglie i
+inesistente (404/410) si toglie. Un errore temporaneo (servizio che non risponde, 5xx) fa riprovare dopo 1, 5 e 15
+minuti (`PushService.RetryDelays`, `notifications.push_attempts` e `push_retry_at`), poi si rinuncia (resta
+nell'elenco dell'app); i tentativi valgono per la versione in `push_attempt_at` e ripartono se la notifica cresce.
+`notifications.pushed_to` tiene i dispositivi che l'hanno già ricevuta, così un nuovo tentativo non la manda due volte.
+Ogni minuto il worker ripassa gli utenti con notifiche in sospeso o da riprovare e toglie i
 dispositivi fermi da più di `Auth:ReauthenticateAfter` e quelli degli account bloccati o eliminati. Le registrazioni
 sono per dispositivo, non per sessione: i refresh token ruotano, l'indirizzo no. `POST /api/push/remove` funziona
 senza sessione con la chiave del dispositivo come prova, così uscendo dall'account lo si toglie anche a sessione
