@@ -39,9 +39,9 @@ public static class PlaceEndpoints
             {
                 if (file.Length > PlaceFileReader.MaxFileBytes)
                     return Results.ValidationProblem(new Dictionary<string, string[]> { ["file"] = ["Il file è troppo grande (massimo 10 MB)."] });
-                using var buffer = new MemoryStream();
-                await file.CopyToAsync(buffer, ct);
-                return (await service.PreviewAsync(user.GetUserId(), buffer.ToArray(), file.FileName, http.RequestLanguage(), ct)).ToHttpResult();
+                // Lo stream del modulo (oltre i 64 KB ASP.NET lo tiene su disco): niente copia in memoria.
+                await using var content = file.OpenReadStream();
+                return (await service.PreviewAsync(user.GetUserId(), content, file.FileName, http.RequestLanguage(), ct)).ToHttpResult();
             })
             .DisableAntiforgery();
 

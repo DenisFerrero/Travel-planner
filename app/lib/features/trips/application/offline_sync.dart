@@ -114,6 +114,7 @@ class OfflineSync extends Notifier<SyncReport?> {
               bytes: bytes,
               fileName: upload.fileName,
               links: AttachmentLinks(dayId: links['dayId'], stopId: links['stopId'], lodgingId: links['lodgingId'], expenseId: links['expenseId']),
+              id: upload.uploadId,
             );
           }
         } on ApiException catch (e) {

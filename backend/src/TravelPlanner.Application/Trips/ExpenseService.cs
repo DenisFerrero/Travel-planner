@@ -131,7 +131,9 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
 
         var currency = string.IsNullOrWhiteSpace(input.Currency) ? trip.Currency : input.Currency.Trim().ToUpperInvariant();
         errors.Require(CurrencyCode().IsMatch(currency), "currency", "Valuta non valida: usa il codice di tre lettere, es. EUR.");
-        var rate = currency == trip.Currency ? 1m : input.ExchangeRate;
+        // Con i decimali che si salvano: la spesa mostrata subito è quella che si rilegge dopo.
+        var rate = currency == trip.Currency ? 1m
+            : input.ExchangeRate is { } r ? Math.Round(r, Expense.RateDecimals, MidpointRounding.AwayFromZero) : (decimal?)null;
         errors.Require(rate is > 0 and <= 1_000_000m, "exchangeRate", $"Indica il cambio: quanti {trip.Currency} vale 1 {currency}.");
 
         // Chi non partecipa più resta valido solo se era già indicato nella spesa; in un rimborso anche se compare nelle

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using TravelPlanner.Api.Auth;
 using TravelPlanner.Application.Photos;
 using TravelPlanner.Application.Trips;
@@ -17,6 +18,9 @@ public static class PhotoEndpoints
             .RequireAuthorization();
 
         // Caricamento multipart: campo "file" e, facoltativa, la data del file sul telefono (modifiedAt, ISO 8601).
+        // Solo qui la richiesta può superare i 30 MB predefiniti di Kestrel, fino al limite dei video più il margine del
+        // modulo; il file sta su disco (ASPNETCORE_TEMP) mentre arriva, non in memoria.
+        var uploadLimit = app.ServiceProvider.GetRequiredService<IOptions<PhotosOptions>>().Value.MaxUploadBytes + 1024 * 1024;
         app.MapPost("/api/trips/{id:guid}/photos", async (Guid id, IFormFile file, [FromForm] DateTimeOffset? modifiedAt, ClaimsPrincipal user,
                 PhotoService service, CancellationToken ct) =>
             {
@@ -25,7 +29,9 @@ public static class PhotoEndpoints
             })
             .WithTags("Foto")
             .RequireAuthorization()
-            .DisableAntiforgery();
+            .DisableAntiforgery()
+            .WithMetadata(new RequestSizeLimitAttribute(uploadLimit))
+            .WithFormOptions(multipartBodyLengthLimit: uploadLimit);
 
         // Galleria per persona o per giornata: impostazione del viaggio, la cambia chi può modificarlo.
         app.MapPut("/api/trips/{id:guid}/photo-grouping", async (Guid id, PhotoGroupingInput body, ClaimsPrincipal user, TripService service, CancellationToken ct) =>

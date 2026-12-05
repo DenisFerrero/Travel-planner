@@ -12,8 +12,10 @@ Le foto sono facoltative: finché non si configurano, la scheda **Foto** non com
   con permesso di modifica, con gli utenti Immich che hanno **la stessa email** dei partecipanti. Chi viene
   aggiunto al viaggio dopo riceve l'album entro pochi minuti; a chi esce dal viaggio, viene tolto o elimina
   l'account la condivisione si toglie allo stesso modo (le foto che ha caricato restano nell'album).
-- Dall'app si caricano foto e video (fino a 25 MB l'uno). Chi usa l'app Immich può anche aggiungere le foto
-  direttamente all'album condiviso: compaiono comunque in Travel Planner.
+- Dall'app si caricano foto (fino a 25 MB l'una, `Photos:MaxBytes`) e video (fino a 200 MB, circa un minuto e
+  mezzo in Full HD, `Photos:MaxVideoBytes`). Mentre arriva il file sta su disco nel volume `uploads` dell'API
+  (`ASPNETCORE_TEMP`), non in memoria, e da lì va a Immich. Chi usa l'app Immich può anche aggiungere le foto
+  direttamente all'album condiviso (anche i video più lunghi): compaiono comunque in Travel Planner.
 - Giornata e tappa si ricavano da data, ora e posizione dello scatto, che Immich legge dai metadati: una foto va
   sulla tappa più vicina della giornata se è entro 300 m, altrimenti resta nella giornata. Le foto con la
   posizione si vedono anche sulla mappa.

@@ -80,7 +80,7 @@ services:
     cap_drop:
       - ALL
     read_only: true
-    # File caricati in attesa di essere salvati (ASP.NET li tiene in /tmp sopra i 64 KB): contano nel limite di memoria.
+    # File temporanei di .NET (in memoria, contano nel limite); i file caricati vanno invece su disco (ASPNETCORE_TEMP).
     tmpfs:
       - /tmp:size=256m
     healthcheck:
@@ -118,6 +118,8 @@ services:
       Oidc__UsersAdminUrl: https://${USERS_HOST:-utenti.${BASE_DOMAIN:-${DOMAIN}}}
       # Dietro Traefik e Caddy: IP reale del client (limiti sulle richieste di accesso) e schema https.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      # File caricati sopra i 64 KB mentre arrivano: nel volume "uploads" su disco, non in /tmp (in memoria).
+      ASPNETCORE_TEMP: /data/uploads
       # File system in sola lettura: le chiavi di Data Protection (che l'API non usa) restano in memoria, senza avvisi.
       Logging__LogLevel__Microsoft.AspNetCore.DataProtection: Error
       Routing__Valhalla__Enabled: ${VALHALLA_ENABLED:-false}
@@ -160,6 +162,7 @@ services:
       Status__AccessBackupDirectory: /access-backups
     volumes:
       - attachments:/data/attachments
+      - uploads:/data/uploads
       - ./regions:/regions:ro
       - ${BACKUP_DIR:-./backups}:/backups:ro
       # Backup di Authelia e lldap (kit/backups di homelab-edge) e segreto del client OpenID Connect, generato da
@@ -186,7 +189,7 @@ services:
     restart: unless-stopped
     entrypoint: ["bash", "/backup/backup.sh"]
     # Root per leggere tutti gli allegati e scrivere in BACKUP_DIR (dell'utente che ha lanciato deploy.sh): solo la
-    # capability che scavalca i permessi dei file, e niente rete.
+    # capability che scavalca i permessi dei file e quella per dare gli archivi (600) a quell'utente, e niente rete.
     mem_limit: 256m
     security_opt:
       - no-new-privileges:true
@@ -194,6 +197,7 @@ services:
       - ALL
     cap_add:
       - DAC_OVERRIDE
+      - CHOWN
     read_only: true
     tmpfs:
       - /tmp
@@ -336,6 +340,8 @@ services:
 
 volumes:
   attachments:
+  # File caricati mentre arrivano (foto, video fino a 200 MB, allegati): su disco, fuori dal limite di memoria.
+  uploads:
 
 networks:
   # Reti di homelab-edge, che deve essere già avviato: Traefik (con Authelia e lldap) e il PostgreSQL condiviso

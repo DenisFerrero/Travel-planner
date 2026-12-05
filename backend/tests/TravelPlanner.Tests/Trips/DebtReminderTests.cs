@@ -55,6 +55,15 @@ public class BalanceTests
     }
 
     [Fact]
+    public void LargeAmounts_DoNotOverflow()
+    {
+        // 170 miliardi di IDR (una spesa da 10 milioni di euro al cambio) divisi per importi in euro: il prodotto
+        // centesimi × pesi supera i 64 bit. Stesso caso in app/test/budget_test.dart.
+        var parts = Balances.Split(17_000_000_000_000, [A, B], [6_000_000m, 4_000_000m]);
+        Assert.Equal([(A, 10_200_000_000_000L), (B, 6_800_000_000_000L)], parts);
+    }
+
+    [Fact]
     public void FormerMembers_StayInTheAccounts_ButOnlyCurrentOnesAreReminded()
     {
         // C e D non partecipano più: restano nei saldi e nei rimborsi, ma i promemoria sono solo tra A e B.

@@ -191,6 +191,7 @@
   "photosUploading": "Subiendo {done} de {total}…",
   "photosUploaded": "{count, plural, =0{Ninguna foto subida} =1{1 foto subida} other{{count} fotos subidas}}",
   "photosTooLarge": "{count, plural, =1{1 archivo supera} other{{count} archivos superan}} los {mb} MB y no {count, plural, =1{se ha subido} other{se han subido}}.",
+  "videosTooLarge": "{count, plural, =1{1 vídeo supera} other{{count} vídeos superan}} los {mb} MB y no {count, plural, =1{se ha subido} other{se han subido}}.",
   "photosOpenImmich": "Abrir en Immich",
   "photosCount": "{count, plural, =1{1 foto} other{{count} fotos}}",
   "photosHint": "Con la app de Immich también puedes añadir las fotos directamente al álbum compartido: el lugar y la hora son los de la toma.",

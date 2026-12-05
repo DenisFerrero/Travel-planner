@@ -1,5 +1,5 @@
 # La compilazione gira sulla piattaforma di chi compila e produce l'API per quella di destinazione (amd64 o arm64):
-# niente emulazione nelle build multi-architettura.
+# niente emulazione per compilare; solo il RUN dello stadio finale (cartelle dei dati) gira in QEMU per arm64.
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG TARGETARCH
 # Versione e commit mostrati nella pagina Stato del sistema (la pipeline li passa con --build-arg).
@@ -12,8 +12,9 @@ RUN dotnet publish src/TravelPlanner.Api/TravelPlanner.Api.csproj -c Release -a 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app/publish .
-# Cartella degli allegati (volume in produzione), di proprietà dell'utente senza privilegi dell'immagine.
-RUN mkdir -p /data/attachments && chown -R $APP_UID /data
+# Cartelle degli allegati e dei file in arrivo (volumi in produzione), dell'utente senza privilegi dell'immagine: un
+# volume nuovo prende proprietario e permessi da qui.
+RUN mkdir -p /data/attachments /data/uploads && chown -R $APP_UID /data && chmod 700 /data/uploads
 USER $APP_UID
 ENV ASPNETCORE_URLS=http://+:8080 \
     ASPNETCORE_ENVIRONMENT=Production

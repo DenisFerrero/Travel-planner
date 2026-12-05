@@ -65,7 +65,8 @@ span() {
 list_archives() {
   local folder
   for folder in "$backup_dir" "$backup_dir/weekly" "$backup_dir/monthly"; do
-    if [[ -d "$folder" ]]; then find "$folder" -maxdepth 1 -name 'attachments-*.tar.gz'; fi
+    # Le cartelle settimanali e mensili sono 700, di chi possiede BACKUP_DIR: da un altro utente si saltano.
+    if [[ -d "$folder" && -r "$folder" && -x "$folder" ]]; then find "$folder" -maxdepth 1 -name 'attachments-*.tar.gz'; fi
   done | awk -F/ '!seen[$NF]++' | while read -r f; do echo "$(stamp_of "$f") $f"; done | sort -n
 }
 
@@ -154,6 +155,12 @@ if [[ -n "$dump" ]]; then
   fi
 fi
 echo
+
+# Gli archivi sono 600, dell'utente che possiede BACKUP_DIR (quello di deploy.sh).
+if [[ ! -r "$archive" ]]; then
+  echo "Non riesco a leggere $archive (archivi 600, di chi possiede la cartella dei backup): lancia lo script con quell'utente o con sudo." >&2
+  exit 1
+fi
 
 read -r -p "Gli allegati attuali di ${DOMAIN} verranno sostituiti. Scrivi RIPRISTINA per continuare: " answer
 [[ "$answer" == "RIPRISTINA" ]] || { echo "Annullato."; exit 1; }

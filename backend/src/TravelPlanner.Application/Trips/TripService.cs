@@ -81,6 +81,14 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
 
             var trip = await db.Trips.Include(t => t.Lodgings).Include(t => t.Transfers).Include(t => t.Days).ThenInclude(d => d.Stops)
                 .FirstAsync(t => t.Id == tripId, ct);
+            // Spese (con il loro cambio) e budget sono nella valuta del viaggio: cambiarla senza riconvertirli
+            // sbaglierebbe tutti i conti. Si cambia solo finché non ci sono.
+            var currency = input.Currency?.Trim().ToUpperInvariant() is { Length: > 0 } c ? c : trip.Currency;
+            if (currency != trip.Currency && (trip.Budget is not null || await db.Expenses.AnyAsync(e => e.TripId == tripId, ct)))
+                return ServiceResult<bool>.Invalid(new()
+                {
+                    ["currency"] = ["La valuta non si può cambiare in un viaggio con spese o budget: resterebbero nella valuta di prima."],
+                });
             var startDate = input.StartDate!.Value;
             var endDate = input.EndDate!.Value;
 
@@ -117,7 +125,7 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             trip.Name = input.Name!.Trim();
             trip.Description = Text.Clean(input.Description);
             trip.TimeZone = input.TimeZone?.Trim() is { Length: > 0 } tz ? tz : trip.TimeZone;
-            trip.Currency = input.Currency?.Trim().ToUpperInvariant() is { Length: > 0 } currency ? currency : trip.Currency;
+            trip.Currency = currency;
 
             // Confermato: il diario se ne va con la giornata; le spese restano con la loro data.
             foreach (var entry in diary)

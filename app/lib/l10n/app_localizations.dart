@@ -1246,6 +1246,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 file supera} other{{count} file superano}} i {mb} MB e non {count, plural, =1{è stato caricato} other{sono stati caricati}}.'**
   String photosTooLarge(int count, int mb);
 
+  /// No description provided for @videosTooLarge.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 video supera} other{{count} video superano}} i {mb} MB e non {count, plural, =1{è stato caricato} other{sono stati caricati}}.'**
+  String videosTooLarge(int count, int mb);
+
   /// No description provided for @photosOpenImmich.
   ///
   /// In it, this message translates to:

@@ -86,9 +86,17 @@ class _PhotosViewState extends ConsumerState<PhotosView> {
   Future<void> _upload(TripPhotos current) async {
     final picked = await ref.read(photosPlatformProvider).pick();
     if (picked.isEmpty || !mounted) return;
-    final tooLarge = picked.where((p) => p.bytes.length > current.maxBytes).toList();
-    final files = picked.where((p) => p.bytes.length <= current.maxBytes).toList();
-    String? error = tooLarge.isEmpty ? null : l10n.photosTooLarge(tooLarge.length, current.maxBytes ~/ (1024 * 1024));
+    // Foto e video hanno limiti diversi (i video possono essere molto più grandi).
+    final tooLarge = picked.where((p) => p.bytes.length > current.maxBytesFor(p.name)).toList();
+    final files = picked.where((p) => p.bytes.length <= current.maxBytesFor(p.name)).toList();
+    final largeVideos = tooLarge.where((p) => TripPhotos.isVideoFile(p.name)).length;
+    final largePhotos = tooLarge.length - largeVideos;
+    String? error = tooLarge.isEmpty
+        ? null
+        : [
+            if (largePhotos > 0) l10n.photosTooLarge(largePhotos, current.maxBytes ~/ (1024 * 1024)),
+            if (largeVideos > 0) l10n.videosTooLarge(largeVideos, current.maxVideoBytes ~/ (1024 * 1024)),
+          ].join(' ');
     setState(() => _progress = (0, files.length));
     final repository = ref.read(tripsRepositoryProvider);
     final store = ref.read(offlineStoreProvider);

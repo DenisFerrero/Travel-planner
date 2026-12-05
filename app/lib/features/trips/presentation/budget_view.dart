@@ -802,7 +802,13 @@ int? parseCents(String text) {
 }
 
 /// Cambio per il campo, con la virgola dove si usa: "1,06383".
-String _formatRate(double rate) => rate.toString().replaceAll('.', currentLanguage != 'en' ? ',' : '.');
+/// Cambio per il campo, con tutte le cifre che il server salva (12 decimali) e mai in notazione esponenziale: 1 IDR
+/// vale circa 0,0000584 EUR, e Dart scriverebbe 5.84e-7 sotto il milionesimo.
+String formatRate(double rate) {
+  var text = rate >= 1e-6 ? rate.toString() : rate.toStringAsFixed(12);
+  if (text.contains('.')) text = text.replaceFirst(RegExp(r'\.?0+$'), '');
+  return text.replaceAll('.', currentLanguage != 'en' ? ',' : '.');
+}
 
 double? _parseRate(String text) {
   final t = text.trim().replaceAll(',', '.');
@@ -836,7 +842,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
   late final _description = TextEditingController(text: widget.expense?.description);
   late final _amount = TextEditingController(text: widget.expense == null ? null : formatCentsInput(widget.expense!.amountCents));
   late final _rate = TextEditingController(
-    text: widget.expense == null || widget.expense!.currency == widget.trip.currency ? null : _formatRate(widget.expense!.exchangeRate),
+    text: widget.expense == null || widget.expense!.currency == widget.trip.currency ? null : formatRate(widget.expense!.exchangeRate),
   );
 
   /// Cambio suggerito (BCE) e il testo con cui ha riempito il campo: finché il campo è vuoto o ha ancora quel
@@ -858,7 +864,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
     if (!mounted || request != _suggestRequest || currency != _currency || !_rateFromSuggestion) return;
     setState(() {
       _suggestion = suggestion;
-      _suggestedText = suggestion == null ? null : _formatRate(suggestion.rate);
+      _suggestedText = suggestion == null ? null : formatRate(suggestion.rate);
       _rate.text = _suggestedText ?? '';
     });
   }
