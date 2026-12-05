@@ -43,6 +43,10 @@ flowchart TB
 **Il server è la fonte di verità.** Ogni modifica passa dall'API REST, che valida i permessi, ricalcola orari e
 tratte e restituisce il viaggio completo. Ogni modifica incrementa la versione del viaggio e finisce in un
 registro (`/api/trips/{id}/changes?since=N`) usato sia dal tempo reale sia dall'offline.
+Il viaggio completo è quello che l'app salva per l'offline; per costruirlo le tratte di tutte le giornate si leggono
+da `route_cache` in blocco (`LegPlanner.PrefetchAsync`: un giro a vuoto raccoglie le chiavi, poi una query; per le
+tratte con i mezzi, la cui chiave contiene l'ora di partenza, un giro in più per ogni tratta coi mezzi di fila) e
+restano in memoria per la richiesta, invece di una query per tratta.
 
 **Tempo reale.** L'hub SignalR `/hubs/trips` avvisa i partecipanti collegati (`TripChanged`), che ricaricano il
 viaggio, e tiene la presenza (chi guarda quale giornata). I conflitti si riconoscono dalla versione che l'utente
@@ -103,7 +107,8 @@ di 3 ore (10 minuti dopo un errore); un errore o una valuta non pubblicata danno
 L'app salva l'ultimo cambio per coppia di valute per usarlo offline.
 
 **Foto.** `PhotoService` usa `IPhotoLibrary` (Immich con la chiave API di un utente di servizio): l'album del
-viaggio nasce al primo caricamento (`trips.photo_album_id`) ed è condiviso con gli account Immich dei partecipanti.
+viaggio nasce al primo caricamento (`trips.photo_album_id`) ed è condiviso con gli account Immich dei partecipanti
+(e solo con loro: `ShareAlbumAsync` toglie chi non partecipa più, all'apertura delle foto e a ogni allineamento).
 L'elenco attribuisce giornata e tappa da ora locale e posizione dello scatto; miniature e originali passano
 dall'API con link firmati a scadenza arrotondata, così le immagini restano in cache. Al caricamento
 `IMediaMetadataReader` (MetadataExtractor) legge data e GPS dal file, l'API sceglie giornata e tappa (anche dagli
@@ -113,14 +118,16 @@ caricata, giornata, tappa e i metadati già applicati (`applied_description`, `a
 /api/trips/{id}/photo-grouping` cambia `trips.photos_by_person` (divisione della galleria per persona).
 
 **Cartelle dei viaggi.** `trips.number` (sequenza `trip_numbers`) dà il nome `<numero> - <nome>` alla cartella
-degli allegati e all'album (`TripFolders`). `TripMutator`, dopo ogni modifica di viaggio, giornate, tappe, allegati
-o spese, mette il viaggio in `TripFolderQueue`; `TripFolderWorker` (servizio in background, spento nei test) lo
+degli allegati e all'album (`TripFolders`). `TripMutator`, dopo ogni modifica di viaggio, giornate, tappe, allegati,
+spese o partecipanti, mette il viaggio in `TripFolderQueue`; `TripFolderWorker` (servizio in background, spento nei test) lo
 passa a `TripFolderService`, che sposta i file (prima il file, poi la chiave nel database solo se non è cambiata:
 si può ripetere) e chiama `PhotoService.SyncAsync`. Questo rinomina l'album (`trips.photo_album_name` è l'ultimo
 nome applicato) e, confrontando con lo stato reale di Immich, aggiorna o rimette descrizione, tag e posizione
 ricavata, al più una modifica per foto a giro: Immich 3.4 perde i metadati se due letture della stessa foto si
-sovrappongono. Se il giro ha cambiato qualcosa, il viaggio torna in coda dopo un minuto (al più 5 volte); in ogni
-caso tutti i viaggi si ricontrollano all'avvio e ogni 30 minuti.
+sovrappongono. `trip_photos.written_at` è l'ultima modifica fatta in Immich (caricamento compreso): per
+`Photos:SettleTime` (3 minuti) la foto non si tocca e la rinomina dell'album aspetta. Se il giro ha cambiato
+qualcosa o ha saltato foto ancora in elaborazione, il viaggio torna in coda quando Immich dovrebbe aver finito (al
+più 5 volte di fila); in ogni caso tutti i viaggi si ricontrollano all'avvio e ogni 30 minuti.
 
 **Divisione delle spese.** `Expense.SplitMode` (`Equal`, `Shares`, `Amounts`) e `SplitWeights`, quote o importi
 nello stesso ordine di `SplitBetween`; il server controlla che gli importi facciano il totale. I saldi si calcolano
@@ -169,7 +176,9 @@ double come li legge l'app dal JSON, rimborsi suggeriti con chi deve di più che
 parità in ordine di id); gli stessi casi di prova sono nei test delle due parti. `DebtReminderWorker` (spento nei
 test) chiama ogni 30 minuti `DebtReminderService`: per i viaggi finiti nel loro fuso, tra le 10 e le 20, scrive una
 notifica `DebtReminder` (importo = saldo con il segno, conteggio = rimborsi, oggetto = l'altra persona se è una sola)
-ai partecipanti con rimborsi da fare o da ricevere e `trip_members.debt_reminder_days` > 0 (3, 7 o 14, predefinito
+ai partecipanti con rimborsi da fare o da ricevere verso altri partecipanti attuali (`Balances.BetweenMembers`, come
+`BudgetSummary.remindable`: i rimborsi con chi è uscito restano nei conti e si possono segnare, perché un rimborso
+ammette chi compare nelle spese del viaggio, ma senza promemoria) e `trip_members.debt_reminder_days` > 0 (3, 7 o 14, predefinito
 7), se dall'ultimo (`debt_reminder_sent_at`) sono passati abbastanza giorni. La scelta arriva con il viaggio
 (`TripDto.DebtReminderDays`, solo quella di chi lo legge) e si cambia con `PUT /api/trips/{id}/debt-reminders`, senza
 versione nuova né avvisi al gruppo.
@@ -187,7 +196,11 @@ del programma riparte quando cresce). Il testo lo scrive `PushTexts` nella lingu
 `notificationText` dell'app; `PushTransport` lo cifra: AES-256-GCM con la chiave del telefono dentro un messaggio di
 soli dati di FCM (API HTTP v1, token OAuth da un JWT firmato con la chiave dell'account di servizio), o Web Push
 (RFC 8291 `aes128gcm`, VAPID ES256 con una chiave P-256 ricavata dal pepe). Un indirizzo che il servizio dà per
-inesistente (404/410) si toglie. Ogni 10 minuti il worker ripassa gli utenti con notifiche in sospeso e toglie i
+inesistente (404/410) si toglie. Un errore temporaneo (servizio che non risponde, 5xx) fa riprovare dopo 1, 5 e 15
+minuti (`PushService.RetryDelays`, `notifications.push_attempts` e `push_retry_at`), poi si rinuncia (resta
+nell'elenco dell'app); i tentativi valgono per la versione in `push_attempt_at` e ripartono se la notifica cresce.
+`notifications.pushed_to` tiene i dispositivi che l'hanno già ricevuta, così un nuovo tentativo non la manda due volte.
+Ogni minuto il worker ripassa gli utenti con notifiche in sospeso o da riprovare e toglie i
 dispositivi fermi da più di `Auth:ReauthenticateAfter` e quelli degli account bloccati o eliminati. Le registrazioni
 sono per dispositivo, non per sessione: i refresh token ruotano, l'indirizzo no. `POST /api/push/remove` funziona
 senza sessione con la chiave del dispositivo come prova, così uscendo dall'account lo si toglie anche a sessione

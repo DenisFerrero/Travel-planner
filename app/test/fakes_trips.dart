@@ -682,7 +682,7 @@ class FakeTripsRepository implements TripsRepository {
   }
 
   @override
-  Future<Trip> update(Trip trip, {required String name, required DateTime startDate, required DateTime endDate}) async {
+  Future<Trip> update(Trip trip, {required String name, required DateTime startDate, required DateTime endDate, bool confirmRemovedDays = false}) async {
     _name = name;
     return _changed();
   }

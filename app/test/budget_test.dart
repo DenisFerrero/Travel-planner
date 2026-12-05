@@ -162,6 +162,14 @@ void main() {
       ]), [('c', 'a', 4332), ('d', 'b', 667), ('c', 'b', 334)]);
       // A parità di importo, in ordine di id.
       expect(settle([d, c, b, a], [expense(30, a, [d, c, b, a])]), [('b', 'a', 750), ('c', 'a', 750), ('d', 'a', 750)]);
+
+      // C e D non partecipano più: restano nei rimborsi, ma i promemoria sono solo tra A e B (Balances.BetweenMembers).
+      final withFormer = [expense(90, a, [a, b, c]), expense(40, d, [b])];
+      expect(settle([a, b], withFormer), [('b', 'a', 6000), ('c', 'd', 3000), ('b', 'd', 1000)]);
+      final trip = Trip.fromJson(tripJson()
+        ..['members'] = [for (final id in [a, b]) {...person(id), 'email': '$id@example.com', 'role': 'Editor'}]
+        ..['expenses'] = withFormer);
+      expect([for (final s in BudgetSummary.of(trip).remindable) (s.from.userId.substring(35), s.to.userId.substring(35), s.cents)], [('b', 'a', 6000)]);
     });
 
     test('importi scritti all’italiana', () {
@@ -197,6 +205,19 @@ void main() {
 
       final deleted = applyOffline(updated.trip, 'DELETE', '/api/trips/t-1/expenses/e-local', null)!;
       expect(deleted.trip['expenses'], isEmpty);
+    });
+
+    test('il rimborso a chi non partecipa più si segna anche offline, una spesa nuova con lui no', () {
+      final withFormer = applyOffline(trip(), 'POST', '/api/trips/t-1/expenses', {
+        'id': 'e-1', 'description': 'Cena', 'category': 'Food', 'amount': 30, 'currency': 'EUR', 'paidByUserId': 'u-2', 'splitBetween': <String>[],
+      })!.trip;
+      (withFormer['members'] as List).removeWhere((m) => (m as Map)['userId'] == 'u-2');
+      final settlement = {'id': 'e-2', 'description': 'Rimborso', 'category': 'Settlement', 'amount': 15, 'currency': 'EUR', 'paidByUserId': 'u-admin', 'splitBetween': ['u-2']};
+      final settled = applyOffline(withFormer, 'POST', '/api/trips/t-1/expenses', settlement)!;
+      final to = Trip.fromJson(settled.trip).expenses.last.splitBetween.single;
+      expect((to.displayName, to.isMember), ('Marco Rossi', false));
+      expect(BudgetSummary.of(Trip.fromJson(settled.trip)).settlements, isEmpty);
+      expect(applyOffline(withFormer, 'POST', '/api/trips/t-1/expenses', {...settlement, 'category': 'Food', 'paidByUserId': 'u-2', 'splitBetween': ['u-admin']}), isNull);
     });
 
     test('M50: i promemoria dei conti si cambiano anche offline', () {

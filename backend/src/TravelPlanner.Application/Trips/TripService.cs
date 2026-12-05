@@ -69,7 +69,8 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
 
     /// <summary>
     /// Aggiorna i dati generali. Se cambia la data di inizio le giornate si spostano insieme (il giorno 1 resta il giorno 1);
-    /// le giornate in eccesso si eliminano solo se vuote.
+    /// le giornate in eccesso si eliminano solo senza tappe e, se hanno altro (diario, note, collegamenti, pernottamenti
+    /// o spostamenti che si tolgono), solo con <see cref="TripInput.ConfirmRemovedDays"/>: mai in silenzio.
     /// </summary>
     public Task<ServiceResult<TripDto>> UpdateAsync(Guid userId, Guid tripId, TripInput input, CancellationToken ct = default) =>
         MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>
@@ -91,12 +92,45 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
                 var dates = string.Join(", ", outside.Where(x => x.Day.Stops.Count > 0).Select(x => x.Day.Date.ToString("dd/MM")));
                 return ServiceResult<bool>.Invalid(new() { ["endDate"] = [$"Le giornate del {dates} hanno delle tappe: spostale o eliminale prima di accorciare il viaggio."] });
             }
+            var removedIds = outside.Select(x => x.Day.Id).ToList();
+            var diary = removedIds.Count == 0 ? [] : await db.DiaryEntries.Where(e => removedIds.Contains(e.DayId)).ToListAsync(ct);
+            var linkedExpenses = removedIds.Count == 0 ? [] : await db.Expenses.Where(e => e.DayId != null && removedIds.Contains(e.DayId.Value)).ToListAsync(ct);
+            if (removedIds.Count > 0 && input.ConfirmRemovedDays != true)
+            {
+                var content = diary.Count > 0 || linkedExpenses.Count > 0
+                    || outside.Any(x => x.Day.Title is not null || x.Day.Notes is not null)
+                    || trip.Lodgings.Any(l => l.CheckIn.AddDays(offset) > endDate)
+                    || trip.Transfers.Any(t => t.DepartureDate.AddDays(offset) > endDate)
+                    || await db.Attachments.AnyAsync(a => a.DayId != null && removedIds.Contains(a.DayId.Value), ct)
+                    || await db.Proposals.AnyAsync(p => p.DayId != null && removedIds.Contains(p.DayId.Value), ct)
+                    || await db.TripPhotos.AnyAsync(p => p.DayId != null && removedIds.Contains(p.DayId.Value), ct);
+                if (content)
+                {
+                    var dates = string.Join(", ", outside.Select(x => x.Day.Date.ToString("dd/MM")));
+                    return ServiceResult<bool>.Invalid(new()
+                    {
+                        ["confirmRemovedDays"] = [$"Le giornate del {dates} hanno diario, note, spese o altro: conferma per eliminarle accorciando il viaggio."],
+                    });
+                }
+            }
 
             trip.Name = input.Name!.Trim();
             trip.Description = Text.Clean(input.Description);
             trip.TimeZone = input.TimeZone?.Trim() is { Length: > 0 } tz ? tz : trip.TimeZone;
             trip.Currency = input.Currency?.Trim().ToUpperInvariant() is { Length: > 0 } currency ? currency : trip.Currency;
 
+            // Confermato: il diario se ne va con la giornata; le spese restano con la loro data.
+            foreach (var entry in diary)
+            {
+                db.DiaryEntries.Remove(entry);
+                m.Delete("diary", entry.Id);
+            }
+            foreach (var expense in linkedExpenses)
+            {
+                expense.Date ??= outside.First(x => x.Day.Id == expense.DayId).Date;
+                expense.DayId = null;
+                expense.StopId = null;
+            }
             foreach (var (day, _) in outside)
             {
                 db.TripDays.Remove(day);
@@ -152,8 +186,9 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             }
 
             m.Upsert("trip", trip.Id, new { trip.Name, trip.Description, trip.StartDate, trip.EndDate, trip.TimeZone, trip.Currency });
-            foreach (var day in trip.Days.Where(d => d.Date >= startDate && d.Date <= endDate))
-                m.Upsert("day", day.Id, await dtos.DayAsync(day, trip.Lodgings, trip.Transfers, trip.TimeZone, callProviders: false, ct));
+            foreach (var day in await dtos.DaysAsync(trip.Days.Where(d => d.Date >= startDate && d.Date <= endDate), trip.Lodgings, trip.Transfers, trip.TimeZone,
+                         callProviders: false, ct))
+                m.Upsert("day", day.Id, day);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 

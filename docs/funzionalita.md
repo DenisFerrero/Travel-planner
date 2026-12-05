@@ -70,7 +70,8 @@ Nella pagina **Account**, sotto **I tuoi dati**:
     - dai viaggi condivisi esci; se eri l'unico proprietario il viaggio passa a un altro partecipante, da scegliere
       nell'elenco (proposto: chi può modificare, poi chi è entrato prima). Spese, documenti, liste e proposte
       restano al gruppo con il nome "Account eliminato" al posto del tuo; diario e voti alle tappe si eliminano;
-    - i saldi ancora aperti sono elencati: dopo non si possono più segnare come pagati, conviene chiuderli prima;
+    - i saldi ancora aperti sono elencati: conviene chiuderli prima (dopo gli altri li possono ancora segnare come
+      pagati, ma non ricevono più promemoria per quei conti);
     - le foto caricate nei viaggi condivisi restano nell'album senza il tuo nome (il tag `Caricato da/...` sparisce);
       con la casella **Elimina anche le foto** vanno invece nel cestino di Immich. In quel caso Immich deve
       rispondere: se non risponde non si elimina niente e si riprova più tardi;
@@ -142,8 +143,12 @@ c'è già) e i tag da aggiungere. Nulla si salva finché non si tocca **Importa*
 
 ## Viaggi e giornate
 
-Un viaggio ha una giornata per ogni data. Le tappe nascono dai luoghi salvati o da una ricerca, si riordinano
-trascinandole e si spostano tra giornate. Gli orari si calcolano dall'ora di partenza: durata della visita più
+Un viaggio ha una giornata per ogni data. Cambiando la data d'inizio le giornate si spostano insieme, con tutto
+quello che hanno. Accorciando il viaggio si tolgono le ultime: una giornata con tappe non si toglie (prima vanno
+spostate o eliminate); se ha diario, titolo o note, o se con lei se ne vanno pernottamenti e spostamenti, l'app dice
+prima cosa si elimina e cosa resta senza giornata (spese, documenti, proposte, foto) e chiede di confermare. Il cambio
+di date richiede la connessione. Le tappe nascono dai luoghi salvati o da una ricerca, si riordinano
+trascinandole e si spostano tra giornate: spese, documenti e proposte collegati a una tappa la seguono. Gli orari si calcolano dall'ora di partenza: durata della visita più
 tempo della tratta. L'app segnala:
 
 - le tappe con **orario fisso** (visite prenotate) che non si riescono a rispettare;
@@ -677,6 +682,8 @@ un rimborso che conta nei saldi ma non nel totale speso, compare tra i *Rimborsi
 Per ogni persona i conti mostrano quanto ha pagato, la sua quota delle spese e, a parte, i rimborsi dati o
 ricevuti: la somma delle quote resta il totale speso.
 Quando nessuno deve più niente il riepilogo mostra **Conti chiusi**. Chi riceve o fa il rimborso riceve una notifica.
+Chi esce dal viaggio (o elimina l'account) resta nei conti, segnato come ex partecipante, e i rimborsi con lui si
+possono ancora segnare come pagati, anche offline.
 
 ### Promemoria dei conti
 
@@ -684,7 +691,8 @@ A viaggio finito, chi deve ancora dare o ricevere soldi riceve un **promemoria**
 poi ogni 7 giorni, tra le 10 e le 20 (ora del viaggio), finché i suoi conti non tornano. Dice chi deve a chi, come
 la scheda Spese ("devi 30,00 € a Bea", "2 persone ti devono 60,00 €") e la notifica apre le Spese. Ognuno sceglie
 per sé, viaggio per viaggio, sotto *Per pareggiare*: **ogni 3, 7 o 14 giorni** oppure **mai** (anche offline). La
-scelta non cambia niente per gli altri. I promemoria arrivano nell'elenco delle notifiche e, se sono accese, sul
+scelta non cambia niente per gli altri. I rimborsi con chi non partecipa più al viaggio restano nella scheda Spese
+ma non fanno arrivare promemoria. I promemoria arrivano nell'elenco delle notifiche e, se sono accese, sul
 telefono.
 
 ![Promemoria dei conti](screens/budget_reminders_mobile.png){ .screen }

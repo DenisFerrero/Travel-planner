@@ -203,7 +203,13 @@ public record OpeningDto(string Status, string? Hours, int? OpensAt, int? Closes
     }, check.Hours, check.OpensAt, check.ClosesAt);
 }
 
-public record TripInput(string? Name, string? Description, DateOnly? StartDate, DateOnly? EndDate, string? TimeZone, string? Currency);
+/// <summary>
+/// Dati generali del viaggio. <see cref="ConfirmRemovedDays"/>: chi accorcia il viaggio ha visto cosa si perde con le
+/// giornate tolte (diario, note, pernottamenti e spostamenti) e cosa resta senza giornata (spese, documenti, proposte,
+/// foto); senza conferma il server rifiuta.
+/// </summary>
+public record TripInput(string? Name, string? Description, DateOnly? StartDate, DateOnly? EndDate, string? TimeZone, string? Currency,
+    bool? ConfirmRemovedDays = null);
 
 /// <summary>Link al gestore di spese esterno; null o vuoto lo toglie.</summary>
 

@@ -208,7 +208,8 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
     /// <summary>
     /// Scambia il programma di due giornate (es. per evitare la pioggia): tappe, titolo, note, ora di partenza e mezzo
     /// predefinito. Restano legati alla data pernottamenti, spostamenti, punti di partenza e arrivo, diario, spese e
-    /// documenti della giornata. Il ritardo del gruppo si azzera in entrambe.
+    /// documenti della giornata; spese, documenti e proposte collegati a una tappa la seguono. Il ritardo del gruppo si
+    /// azzera in entrambe.
     /// </summary>
     public Task<ServiceResult<TripDto>> SwapDaysAsync(Guid userId, Guid tripId, Guid dayId, DaySwapInput input, CancellationToken ct = default) =>
         trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>
@@ -239,6 +240,8 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
             (day.Notes, other.Notes) = (other.Notes, day.Notes);
             (day.StartTime, other.StartTime) = (other.StartTime, day.StartTime);
             (day.DefaultMode, other.DefaultMode) = (other.DefaultMode, day.DefaultMode);
+            await FollowStopsAsync(stopsB.Select(s => s.Id).ToList(), day.Id, ct);
+            await FollowStopsAsync(stopsA.Select(s => s.Id).ToList(), other.Id, ct);
             foreach (var d in new[] { day, other })
             {
                 d.DelayMinutes = 0;
@@ -252,7 +255,10 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
-    /// <summary>Sposta una tappa nella stessa giornata o in un'altra, nella posizione indicata.</summary>
+    /// <summary>
+    /// Sposta una tappa nella stessa giornata o in un'altra, nella posizione indicata. Spese, documenti e proposte
+    /// collegati alla tappa la seguono nella nuova giornata.
+    /// </summary>
     public Task<ServiceResult<TripDto>> MoveStopAsync(Guid userId, Guid tripId, Guid stopId, StopMoveInput input, CancellationToken ct = default) =>
         trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>
         {
@@ -285,6 +291,7 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
                 source.Stops.Remove(stop);
                 target.Stops.Add(stop);
                 stop.DayId = target.Id;
+                await FollowStopsAsync([stop.Id], target.Id, ct);
                 await RecordDayAsync(m, source, ct);
             }
             await RecordDayAsync(m, target, ct);
@@ -370,6 +377,22 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
         stop.RouteOption,
         stop.Via,
     });
+
+    /// <summary>
+    /// Spese, documenti e proposte collegati alle tappe passano alla loro nuova giornata: altrimenti il collegamento
+    /// direbbe una giornata e una tappa che non stanno più insieme. Le foto no: la loro giornata è quella dello scatto.
+    /// </summary>
+    private async Task FollowStopsAsync(IReadOnlyCollection<Guid> stopIds, Guid dayId, CancellationToken ct)
+    {
+        if (stopIds.Count == 0)
+            return;
+        await db.Expenses.Where(e => e.StopId != null && stopIds.Contains(e.StopId.Value) && e.DayId != dayId)
+            .ExecuteUpdateAsync(s => s.SetProperty(e => e.DayId, dayId), ct);
+        await db.Attachments.Where(a => a.StopId != null && stopIds.Contains(a.StopId.Value) && a.DayId != dayId)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.DayId, dayId), ct);
+        await db.Proposals.Where(p => p.StopId != null && stopIds.Contains(p.StopId.Value) && p.DayId != dayId)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.DayId, dayId), ct);
+    }
 
     private async Task RecordDayAsync(TripMutation m, TripDay day, CancellationToken ct) =>
         m.Upsert("day", day.Id, await dtos.DayAsync(day, await LodgingsAsync(day.TripId, ct), await TransfersAsync(day.TripId, ct), m.TimeZone, callProviders: false, ct));

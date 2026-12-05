@@ -10,7 +10,8 @@ Le foto sono facoltative: finché non si configurano, la scheda **Foto** non com
 
 - Al primo caricamento l'API crea l'album del viaggio con un **utente di servizio** di Immich e lo condivide,
   con permesso di modifica, con gli utenti Immich che hanno **la stessa email** dei partecipanti. Chi viene
-  aggiunto al viaggio dopo riceve l'album entro una decina di minuti, alla prima apertura delle foto.
+  aggiunto al viaggio dopo riceve l'album entro pochi minuti; a chi esce dal viaggio, viene tolto o elimina
+  l'account la condivisione si toglie allo stesso modo (le foto che ha caricato restano nell'album).
 - Dall'app si caricano foto e video (fino a 25 MB l'uno). Chi usa l'app Immich può anche aggiungere le foto
   direttamente all'album condiviso: compaiono comunque in Travel Planner.
 - Giornata e tappa si ricavano da data, ora e posizione dello scatto, che Immich legge dai metadati: una foto va
@@ -20,8 +21,7 @@ Le foto sono facoltative: finché non si configurano, la scheda **Foto** non com
   privata dell'app, e partono al ritorno della rete.
 - Le miniature passano dall'API con link firmati: chi non partecipa al viaggio non le vede, e Immich non deve
   essere raggiungibile da internet (serve solo per aprire l'album nel browser o nell'app Immich).
-- Partecipanti senza account Immich vedono comunque le foto nell'app di Travel Planner. Chi viene aggiunto al
-  viaggio riceve l'album alla prima apertura successiva delle foto.
+- Partecipanti senza account Immich vedono comunque le foto nell'app di Travel Planner.
 - La galleria si divide **per giornata** o **per persona** (chi ha caricato la foto): è un'impostazione del
   viaggio, uguale per tutti, che cambia solo chi può modificare il viaggio.
 - Chi elimina il proprio account sceglie se le foto caricate nei viaggi condivisi restano nell'album (senza il tag
@@ -64,10 +64,13 @@ ogni 30 minuti). Una descrizione scritta a mano in Immich resta finché non camb
     Immich 3.4 riscrive il file XMP e rilegge i metadati a ogni modifica di descrizione o tag (anche eliminando un
     tag) e, con il modello di archiviazione, sposta il file. Due di queste letture insieme sulla stessa foto possono
     perdere descrizione, tag, data e posizione (verificato con Immich di sviluppo). Per questo Travel Planner, a ogni
-    giro, fa al più una modifica per foto: prima i tag che mancano, poi quelli da togliere, poi la descrizione, e
-    ricontrolla dopo un minuto finché resta qualcosa da fare. Ogni giro confronta con quello che c'è davvero in
-    Immich e rimette descrizione, tag e posizione ricavata se sono spariti. Dopo una rinomina, quindi, per un paio
-    di minuti alcune foto hanno ancora la descrizione di prima.
+    giro, fa al più una modifica per foto: prima i tag che mancano, poi quelli da togliere, poi la descrizione. Dopo
+    un caricamento o una modifica lascia la foto a Immich per 3 minuti (`Photos:SettleTime`) e solo dopo ricontrolla:
+    una foto appena caricata, mentre Immich legge ancora il file XMP, sembra senza descrizione e tag, e rimetterli
+    subito farebbe proprio due letture insieme. Anche la rinomina dell'album aspetta che nessuna foto del viaggio sia
+    in elaborazione. Ogni giro confronta con quello che c'è davvero in Immich e rimette descrizione, tag e posizione
+    ricavata se sono spariti. Dopo una rinomina, quindi, per qualche minuto alcune foto hanno ancora la descrizione
+    di prima.
 
 **Foto aggiunte dall'app Immich.** Restano di chi le ha aggiunte: Travel Planner non le modifica (l'utente di
 servizio non può), quindi non hanno descrizione né tag; nella divisione per persona compaiono sotto il loro

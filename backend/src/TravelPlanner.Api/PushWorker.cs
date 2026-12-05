@@ -7,13 +7,13 @@ namespace TravelPlanner.Api;
 
 /// <summary>
 /// Manda le notifiche push (<see cref="PushService"/>): subito per gli utenti con notifiche appena salvate, e ogni
-/// <see cref="SweepInterval"/> per quelle rimaste indietro (API riavviata, servizio push che non rispondeva), insieme
-/// alla pulizia dei dispositivi senza più una sessione.
+/// <see cref="SweepInterval"/> per quelle rimaste indietro (API riavviata) e per i nuovi tentativi dopo un servizio push
+/// che non rispondeva (<see cref="PushService.RetryDelays"/>), insieme alla pulizia dei dispositivi senza più una sessione.
 /// </summary>
 public class PushWorker(IServiceScopeFactory scopes, PushQueue queue, IOptions<PushOptions> options, TimeProvider clock, ILogger<PushWorker> logger)
     : BackgroundService
 {
-    public static readonly TimeSpan SweepInterval = TimeSpan.FromMinutes(10);
+    public static readonly TimeSpan SweepInterval = TimeSpan.FromMinutes(1);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -43,9 +43,7 @@ public class PushWorker(IServiceScopeFactory scopes, PushQueue queue, IOptions<P
 
     private async Task<int> SweepAsync(PushService service, IAppDbContext db, CancellationToken ct)
     {
-        var from = clock.GetUtcNow() - options.Value.MaxDelay;
-        var users = await db.Notifications
-            .Where(n => n.ReadAt == null && n.CreatedAt >= from && (n.PushedAt == null || n.PushedAt < n.CreatedAt))
+        var users = await PushService.Pending(db.Notifications, clock.GetUtcNow(), options.Value.MaxDelay)
             .Select(n => n.UserId)
             .Distinct()
             .ToListAsync(ct);

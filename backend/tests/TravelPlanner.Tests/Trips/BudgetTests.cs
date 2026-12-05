@@ -187,6 +187,49 @@ public class BudgetTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Empty(trip.Expenses);
     }
 
+    [Fact]
+    public async Task ExpenseOfAStop_FollowsIt_WhenMovedOrSwapped_AndStillSaves()
+    {
+        var (owner, _, _, trip) = await SharedTripAsync();
+        var ownerId = OwnerId(trip);
+        var stop = trip.Days[0].Stops[0];
+        trip = await Read(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/expenses", new
+        {
+            description = "Biglietto", category = "Tickets", amount = 10m, paidByUserId = ownerId, dayId = trip.Days[0].Id, stopId = stop.Id,
+        }));
+        var expense = Assert.Single(trip.Expenses);
+        trip = await Read(await owner.PostAsync($"/api/trips/{trip.Id}/attachments", Upload("biglietto.pdf", Pdf, stop.Id)));
+        var proposalTrip = await Read(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/proposals", new { question = "Dove?", dayId = trip.Days[0].Id, options = new[] { new { text = "Qui" }, new { text = "Là" } } }));
+        var proposal = Assert.Single(proposalTrip.Proposals);
+        using (var scope = factory.Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<IAppDbContext>().Proposals.Where(p => p.Id == proposal.Id)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.StopId, stop.Id));
+
+        // La tappa passa al secondo giorno: spesa, documento e proposta la seguono.
+        trip = await Read(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/stops/{stop.Id}/move", new { dayId = trip.Days[1].Id }));
+        Assert.Equal(trip.Days[1].Id, Assert.Single(trip.Expenses).DayId);
+        Assert.Equal(trip.Days[1].Id, Assert.Single(trip.Attachments).DayId);
+        Assert.Equal(trip.Days[1].Id, Assert.Single(trip.Proposals).DayId);
+
+        // Un modulo aperto prima (o la coda offline) rimanda la giornata di prima: si salva con quella della tappa.
+        var url = $"/api/trips/{trip.Id}/expenses/{expense.Id}";
+        trip = await Read(await owner.PutAsJsonAsync(url, new
+        {
+            description = "Biglietto", category = "Tickets", amount = 12m, paidByUserId = ownerId, dayId = trip.Days[0].Id, stopId = stop.Id,
+        }));
+        Assert.Equal((12m, trip.Days[1].Id), (trip.Expenses.Single().Amount, trip.Expenses.Single().DayId));
+
+        // Scambiate le giornate, la tappa torna al primo giorno e la spesa con lei.
+        trip = await Read(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/days/{trip.Days[1].Id}/swap", new { otherDayId = trip.Days[0].Id }));
+        Assert.Equal(stop.Id, Assert.Single(trip.Days[0].Stops).Id);
+        Assert.Equal(trip.Days[0].Id, trip.Expenses.Single().DayId);
+        Assert.Equal(trip.Days[0].Id, Assert.Single(trip.Attachments).DayId);
+        await Read(await owner.PutAsJsonAsync(url, new
+        {
+            description = "Biglietto", category = "Tickets", amount = 12m, paidByUserId = ownerId, dayId = trip.Days[1].Id, stopId = stop.Id,
+        }));
+    }
+
     private static MultipartFormDataContent Upload(string fileName, byte[] content, Guid? stopId = null)
     {
         var form = new MultipartFormDataContent();

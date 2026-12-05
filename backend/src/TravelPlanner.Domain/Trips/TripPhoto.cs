@@ -32,4 +32,10 @@ public class TripPhoto
     public string? AppliedTags { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>
+    /// Ultima modifica che Travel Planner ha fatto in Immich (caricamento compreso): finché Immich la elabora la foto
+    /// non si tocca, perché due letture dei metadati insieme li perdono.
+    /// </summary>
+    public DateTimeOffset? WrittenAt { get; set; }
 }

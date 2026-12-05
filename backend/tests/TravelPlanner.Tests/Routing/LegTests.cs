@@ -1,12 +1,16 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using TravelPlanner.Application.Routing;
 using TravelPlanner.Application.Trips;
 using TravelPlanner.Domain.Trips;
+using TravelPlanner.Infrastructure.Persistence;
 using TravelPlanner.Tests.Infrastructure;
 
 namespace TravelPlanner.Tests.Routing;
@@ -385,5 +389,66 @@ public class LegsWithFailingRoutingTests(RoutingApiFactory factory) : IClassFixt
         {
             factory.Street.Fail = false;
         }
+    }
+}
+
+/// <summary>Conta le letture della cache dei percorsi.</summary>
+public class RouteCacheReads : DbCommandInterceptor
+{
+    public int Count;
+
+    private void Record(DbCommand command)
+    {
+        if (command.CommandText.Contains("FROM route_cache", StringComparison.Ordinal))
+            Interlocked.Increment(ref Count);
+    }
+
+    public override InterceptionResult<DbDataReader> ReaderExecuting(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result)
+    {
+        Record(command);
+        return result;
+    }
+
+    public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData,
+        InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+    {
+        Record(command);
+        return ValueTask.FromResult(result);
+    }
+}
+
+public class CountingRoutingApiFactory : RoutingApiFactory
+{
+    public RouteCacheReads Reads { get; } = new();
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.ConfigureTestServices(services => services.ConfigureDbContext<AppDbContext>(o => o.AddInterceptors(Reads)));
+    }
+}
+
+public class LegCacheTests(CountingRoutingApiFactory factory) : IClassFixture<CountingRoutingApiFactory>
+{
+    [Fact]
+    public async Task Trip_ReadsTheRouteCacheInOneGo_NotOneQueryPerLeg()
+    {
+        var client = await factory.CreateUserClientAsync();
+        var trip = await TripApi.CreateTorinoDayAsync(client);
+        trip = await TripApi.ReadAsync(await client.PutAsJsonAsync($"/api/trips/{trip.Id}", new { name = "Torino", startDate = "2027-04-10", endDate = "2027-04-11" }));
+        foreach (var (name, lat, lon) in new[] { ("Egizio", 45.0683, 7.6843), ("Valentino", 45.0545, 7.6866), ("Lingotto", 45.0313, 7.6648) })
+            trip = await TripApi.ReadAsync(await client.PostAsJsonAsync($"/api/trips/{trip.Id}/days/{trip.Days[1].Id}/stops", new { name, latitude = lat, longitude = lon }));
+        // Una tratta coi mezzi pubblici: la sua chiave dipende dall'ora, che si conosce solo con le tratte prima.
+        trip = await TripApi.ReadAsync(await client.PutAsJsonAsync($"/api/trips/{trip.Id}/stops/{trip.Days[1].Stops[2].Id}/leg", new { mode = "Transit" }));
+        var stops = trip.Days.SelectMany(d => d.Stops).Where(s => s.Leg is not null).ToList();
+        Assert.Equal(4, stops.Count);
+        Assert.All(stops, s => Assert.NotEqual("estimate", s.Leg!.Source));
+
+        var before = factory.Reads.Count;
+        var again = await TripApi.ReadAsync(await client.GetAsync($"/api/trips/{trip.Id}"));
+        // Un giro per tutte le tratte (quella coi mezzi con un'ora stimata), uno per l'ora giusta di quella coi mezzi.
+        Assert.Equal(2, factory.Reads.Count - before);
+        Assert.Equal(trip.Days.SelectMany(d => d.Stops).Select(s => (s.ArrivalMinute, s.Leg?.Source)),
+            again.Days.SelectMany(d => d.Stops).Select(s => (s.ArrivalMinute, s.Leg?.Source)));
     }
 }
