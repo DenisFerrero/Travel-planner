@@ -200,14 +200,17 @@ public class AuthService(
     /// <summary>
     /// Sessione in più per il lavoro in background dell'app Android (notifiche e promemoria): ha un suo refresh token,
     /// che ruota per conto suo, così il controllo periodico e l'app aperta non usano mai lo stesso token (il riuso di
-    /// un token già ruotato chiuderebbe tutte le sessioni).
+    /// un token già ruotato chiuderebbe tutte le sessioni). Eredita il limite dell'ultimo passaggio da Authelia
+    /// (<see cref="AuthOptions.ReauthenticateAfter"/>) come la sessione dell'app: altrimenti chiederne una nuova con
+    /// l'access token, prima che scada, terrebbe dentro per sempre anche chi è uscito dal gruppo in lldap.
     /// </summary>
     public async Task<AuthResult> IssueBackgroundSessionAsync(Guid userId, string? device, CancellationToken ct = default)
     {
+        var now = clock.GetUtcNow();
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.IsActive, ct);
-        if (user is null)
+        if (user is null || NeedsReauthentication(user, now))
             return AuthResult.Failure(AuthError.InvalidRefreshToken);
-        var tokens = IssueTokens(user, device, clock.GetUtcNow(), out _);
+        var tokens = IssueTokens(user, device, now, out _);
         await db.SaveChangesAsync(ct);
         return AuthResult.Success(tokens);
     }
@@ -272,6 +275,18 @@ public class AuthService(
     private bool NeedsReauthentication(User user, DateTimeOffset now) =>
         user.IdentityCheckedAt is not { } checkedAt || checkedAt + _options.ReauthenticateAfter <= now;
 
+    /// <summary>
+    /// Scadenza di un refresh token nuovo: la sua durata, ma mai oltre il prossimo passaggio obbligato da Authelia
+    /// (dopo, <see cref="RefreshAsync"/> lo rifiuterebbe comunque). Vale per tutte le sessioni, anche in background.
+    /// </summary>
+    private DateTimeOffset RefreshTokenExpiry(User user, DateTimeOffset now)
+    {
+        var expiry = now + _options.RefreshTokenLifetime;
+        return user.IdentityCheckedAt is { } checkedAt && checkedAt + _options.ReauthenticateAfter < expiry
+            ? checkedAt + _options.ReauthenticateAfter
+            : expiry;
+    }
+
     private string Redirect(LoginRequest request, string? code = null, LoginError? error = null) =>
         Redirect(request.Target, request.ReturnUrl, code, error);
 
@@ -297,7 +312,7 @@ public class AuthService(
             User = user,
             TokenHash = hasher.Hash(rawRefreshToken),
             CreatedAt = now,
-            ExpiresAt = now + _options.RefreshTokenLifetime,
+            ExpiresAt = RefreshTokenExpiry(user, now),
             Device = device is { Length: > 200 } ? device[..200] : device,
         };
         db.RefreshTokens.Add(refresh);

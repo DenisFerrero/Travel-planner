@@ -1,7 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using TravelPlanner.Api.Endpoints;
+using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Auth;
+using TravelPlanner.Domain.Users;
 using TravelPlanner.Tests.Infrastructure;
 
 namespace TravelPlanner.Tests.Auth;
@@ -48,6 +52,43 @@ public class AuthFlowTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var me = await factory.CreateAuthenticatedClient((await rotated.Content.ReadFromJsonAsync<AuthResponse>())!.AccessToken)
             .GetFromJsonAsync<UserDto>("/api/me");
         Assert.Equal(auth.User.Email, me!.Email);
+    }
+
+    [Fact]
+    public async Task BackgroundSession_EndsWithTheLastLoginWithAuthelia()
+    {
+        // Senza limite, chiedere una sessione nuova con l'access token prima che scada terrebbe dentro per sempre,
+        // anche chi è stato tolto dal gruppo in lldap: vale lo stesso limite della sessione dell'app.
+        var auth = await factory.LoginAsync(_client, await factory.RegisterUserAsync());
+        var app = factory.CreateAuthenticatedClient(auth.AccessToken);
+        var now = factory.Clock.GetUtcNow();
+
+        // Ultimo accesso 20 giorni fa: la sessione in background scade fra 10 giorni, non fra 60.
+        await SetLastLoginAsync(auth.User.Id, now.AddDays(-20));
+        var response = await app.PostAsJsonAsync("/api/auth/background", new { device = "android-background" });
+        response.EnsureSuccessStatusCode();
+        var background = (await response.Content.ReadFromJsonAsync<AuthResponse>())!;
+        Assert.Equal(now.AddDays(10), background.RefreshTokenExpiresAt, TimeSpan.FromSeconds(1));
+
+        // Oltre i 30 giorni: né una sessione nuova né il rinnovo di quella già emessa.
+        await SetLastLoginAsync(auth.User.Id, now.AddDays(-30));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await app.PostAsJsonAsync("/api/auth/background", new { device = "android-background" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.PostAsJsonAsync("/api/auth/refresh", new { refreshToken = background.RefreshToken })).StatusCode);
+
+        // Account bloccato: niente sessione in background.
+        await SetLastLoginAsync(auth.User.Id, now);
+        await UpdateUserAsync(auth.User.Id, u => u.IsActive = false);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await app.PostAsJsonAsync("/api/auth/background", new { device = "android-background" })).StatusCode);
+    }
+
+    private Task SetLastLoginAsync(Guid userId, DateTimeOffset at) => UpdateUserAsync(userId, u => u.IdentityCheckedAt = at);
+
+    private async Task UpdateUserAsync(Guid userId, Action<User> change)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
+        change(await db.Users.SingleAsync(u => u.Id == userId));
+        await db.SaveChangesAsync();
     }
 
     [Fact]

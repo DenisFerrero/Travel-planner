@@ -79,7 +79,8 @@ Cose da sapere:
   e promemoria finché l'app non si riapre. Chiudere l'app scorrendo via non li tocca.
 - **Sessione propria**: il controllo in background usa una sessione separata (`POST /api/auth/background`),
   conservata nell'archivio sicuro di Android e registrata sul server come `android-background`; si ritira
-  spegnendo i promemoria (senza widget) o uscendo dall'account. Le notifiche push non hanno bisogno di sessione: il
+  spegnendo i promemoria (senza widget) o uscendo dall'account. Come quella dell'app vale al massimo 30 giorni
+  dall'ultimo accesso con Authelia ([Togliere l'accesso](accesso.md#togliere-laccesso-a-qualcuno)). Le notifiche push non hanno bisogno di sessione: il
   telefono è registrato con il suo token di Firebase e la sua chiave (`push_targets`).
 - L'icona delle notifiche è `res/drawable/ic_notification.xml` (bianca su trasparente); `res/raw/keep.xml`
   impedisce allo shrinker di toglierla. Il plugin chiede `compileSdk` 37 e il *desugaring* di Java
