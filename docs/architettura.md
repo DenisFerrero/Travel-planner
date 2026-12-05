@@ -167,7 +167,9 @@ double come li legge l'app dal JSON, rimborsi suggeriti con chi deve di più che
 parità in ordine di id); gli stessi casi di prova sono nei test delle due parti. `DebtReminderWorker` (spento nei
 test) chiama ogni 30 minuti `DebtReminderService`: per i viaggi finiti nel loro fuso, tra le 10 e le 20, scrive una
 notifica `DebtReminder` (importo = saldo con il segno, conteggio = rimborsi, oggetto = l'altra persona se è una sola)
-ai partecipanti con rimborsi da fare o da ricevere e `trip_members.debt_reminder_days` > 0 (3, 7 o 14, predefinito
+ai partecipanti con rimborsi da fare o da ricevere verso altri partecipanti attuali (`Balances.BetweenMembers`, come
+`BudgetSummary.remindable`: i rimborsi con chi è uscito restano nei conti e si possono segnare, perché un rimborso
+ammette chi compare nelle spese del viaggio, ma senza promemoria) e `trip_members.debt_reminder_days` > 0 (3, 7 o 14, predefinito
 7), se dall'ultimo (`debt_reminder_sent_at`) sono passati abbastanza giorni. La scelta arriva con il viaggio
 (`TripDto.DebtReminderDays`, solo quella di chi lo legge) e si cambia con `PUT /api/trips/{id}/debt-reminders`, senza
 versione nuova né avvisi al gruppo.

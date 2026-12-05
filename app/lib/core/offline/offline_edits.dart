@@ -144,12 +144,14 @@ OfflineEdit? _expenseOffline(Map<String, dynamic> trip, String method, String? e
 
   final members = {for (final m in trip['members'] as List) (m as Map)['userId']: m['displayName']};
   final previous = index >= 0 ? expenses[index] as Map<String, dynamic> : null;
-  // Nomi anche di chi non partecipa più ma era già nella spesa.
+  // Nomi anche di chi non partecipa più ma era già nella spesa (in un rimborso: in una spesa del viaggio, come sul server).
+  Map<Object?, Object?> people(Map e) => {
+        (e['paidBy'] as Map)['userId']: (e['paidBy'] as Map)['displayName'],
+        for (final p in e['splitBetween'] as List) (p as Map)['userId']: p['displayName'],
+      };
   final known = <Object?, Object?>{
-    if (previous != null) ...{
-      (previous['paidBy'] as Map)['userId']: (previous['paidBy'] as Map)['displayName'],
-      for (final p in previous['splitBetween'] as List) (p as Map)['userId']: p['displayName'],
-    },
+    if (body['category'] == 'Settlement') for (final e in expenses) ...people(e as Map),
+    if (previous != null) ...people(previous),
     ...members,
   };
   Map<String, dynamic> person(Object? id) => {'userId': id, 'displayName': known[id] ?? l10n.formerMember, 'isMember': members.containsKey(id)};

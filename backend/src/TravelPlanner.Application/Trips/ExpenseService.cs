@@ -134,8 +134,13 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
         var rate = currency == trip.Currency ? 1m : input.ExchangeRate;
         errors.Require(rate is > 0 and <= 1_000_000m, "exchangeRate", $"Indica il cambio: quanti {trip.Currency} vale 1 {currency}.");
 
-        // Chi non partecipa più resta valido solo se era già indicato nella spesa.
-        bool Allowed(Guid id) => members.Contains(id) || expense.PaidByUserId == id || expense.SplitBetween.Contains(id);
+        // Chi non partecipa più resta valido solo se era già indicato nella spesa; in un rimborso anche se compare nelle
+        // spese del viaggio, così i conti con lui si possono chiudere.
+        var former = new HashSet<Guid>();
+        if (input.Category == ExpenseCategory.Settlement)
+            foreach (var e in await db.Expenses.AsNoTracking().Where(e => e.TripId == tripId).Select(e => new { e.PaidByUserId, e.SplitBetween }).ToListAsync(ct))
+                former.UnionWith(e.SplitBetween.Append(e.PaidByUserId));
+        bool Allowed(Guid id) => members.Contains(id) || expense.PaidByUserId == id || expense.SplitBetween.Contains(id) || former.Contains(id);
         var paidBy = input.PaidByUserId ?? Guid.Empty;
         errors.Require(paidBy != Guid.Empty && Allowed(paidBy), "paidByUserId", "Indica chi ha pagato tra i partecipanti.");
         var split = input.SplitBetween is { Count: > 0 } chosen ? chosen.Distinct().ToList() : members;

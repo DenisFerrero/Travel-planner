@@ -40,6 +40,7 @@ class BudgetSummary {
     required this.people,
     required this.settlements,
     required this.reimbursements,
+    this.remindable = const [],
   });
 
   /// Totale speso: i rimborsi tra partecipanti non contano.
@@ -54,6 +55,10 @@ class BudgetSummary {
 
   /// Rimborsi già segnati come pagati, dal più recente.
   final List<Expense> reimbursements;
+
+  /// Rimborsi tra partecipanti attuali: quelli dei promemoria dei conti (`Balances.BetweenMembers` sul server). Con
+  /// chi è uscito dal viaggio i conti restano e si possono saldare, ma senza promemoria.
+  final List<Settlement> remindable;
 
   /// Conti chiusi: dopo almeno un rimborso nessuno deve più niente.
   bool get closed => settlements.isEmpty && reimbursements.isNotEmpty;
@@ -83,12 +88,15 @@ class BudgetSummary {
       }
     }
 
+    final settlements = settle(people.values.toList());
+    final members = {for (final m in trip.members) m.userId};
     return BudgetSummary(
       totalCents: total,
       byCategory: [for (final c in categories.entries) (c.key, c.value)]..sort((a, b) => b.$2.compareTo(a.$2)),
       people: people.values.toList(),
-      settlements: settle(people.values.toList()),
+      settlements: settlements,
       reimbursements: [for (final e in trip.expenses.reversed) if (e.category.isSettlement) e],
+      remindable: [for (final s in settlements) if (members.contains(s.from.userId) && members.contains(s.to.userId)) s],
     );
   }
 

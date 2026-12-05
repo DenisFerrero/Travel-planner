@@ -53,6 +53,16 @@ public class BalanceTests
         Assert.Equal([new(B, A, 750), new(C, A, 750), new(D, A, 750)], Balances.Settle([E(30m, A, [D, C, B, A])], [D, C, B, A]));
         Assert.Empty(Balances.Settle([E(30m, A, [A])], [A, B]));
     }
+
+    [Fact]
+    public void FormerMembers_StayInTheAccounts_ButOnlyCurrentOnesAreReminded()
+    {
+        // C e D non partecipano più: restano nei saldi e nei rimborsi, ma i promemoria sono solo tra A e B.
+        var expenses = new[] { E(90m, A, [A, B, C]), E(40m, D, [B]) };
+        var settlements = Balances.Settle(expenses, [A, B]);
+        Assert.Equal([new(B, A, 6000), new(C, D, 3000), new(B, D, 1000)], settlements);
+        Assert.Equal([new(B, A, 6000)], Balances.BetweenMembers(settlements, [A, B]));
+    }
 }
 
 /// <summary>Promemoria dei conti a viaggio finito: qui l'orologio va avanti, quindi un'API tutta per loro.</summary>
@@ -157,6 +167,73 @@ public class DebtReminderTests(ApiFactory factory) : IClassFixture<ApiFactory>
         }));
         MoveTo(End.AddDays(30), 10);
         Assert.Equal(0, await CheckAsync());
+    }
+}
+
+/// <summary>Conti con chi è uscito dal viaggio: un'API a parte, perché anche qui l'orologio va avanti.</summary>
+public class DebtReminderFormerMemberTests(ApiFactory factory) : IClassFixture<ApiFactory>
+{
+    private static readonly DateOnly End = new(2027, 6, 3);
+
+    private async Task<int> CheckAsync()
+    {
+        using var scope = factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<DebtReminderService>().CheckAsync();
+    }
+
+    private Task<List<Notification>> RemindersAsync(Guid tripId) =>
+        InScopeAsync(db => db.Notifications.Where(n => n.TripId == tripId && n.Kind == NotificationKind.DebtReminder).ToListAsync());
+
+    private static async Task<TripDto> Read(HttpResponseMessage response)
+    {
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync()}");
+        return (await response.Content.ReadFromJsonAsync<TripDto>(ApiJson.Options))!;
+    }
+
+    private void MoveTo(DateOnly date, int hour)
+    {
+        var rome = TimeZoneInfo.FindSystemTimeZoneById("Europe/Rome");
+        var local = date.ToDateTime(new TimeOnly(hour, 0));
+        factory.Clock.SetUtcNow(new DateTimeOffset(local, rome.GetUtcOffset(local)).ToUniversalTime());
+    }
+
+    [Fact]
+    public async Task FormerMember_CanBeSettledWith_AndIsNotReminded()
+    {
+        var (owner, ownerId, _, beaId, _, ugoId, trip) = await DebtReminderTests.TripWithDebtsAsync(factory);
+        // Bea esce dal viaggio con la sua parte della cena ancora da dare.
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync($"/api/trips/{trip.Id}/members/{beaId}")).StatusCode);
+
+        // A viaggio finito il promemoria parla solo di Ugo: il debito di Bea resta nella scheda Spese.
+        MoveTo(End.AddDays(1), 10);
+        Assert.Equal(2, await CheckAsync());
+        var sent = await RemindersAsync(trip.Id);
+        Assert.Equal(new[] { ownerId, ugoId }.Order(), sent.Select(n => n.UserId).Order());
+        Assert.Equal((30m, 1), (sent.Single(n => n.UserId == ownerId).Amount, sent.Single(n => n.UserId == ownerId).Count));
+
+        // Il rimborso di Bea si può segnare anche se non partecipa più; chi non è mai stato nei conti no.
+        var (_, stranger) = await factory.CreateUserAsync();
+        var url = $"/api/trips/{trip.Id}/expenses";
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(url, new
+        {
+            description = "Rimborso", category = "Settlement", amount = 30m, paidByUserId = stranger.Id, splitBetween = new[] { ownerId },
+        })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(url, new
+        {
+            description = "Pranzo", category = "Food", amount = 30m, paidByUserId = beaId, splitBetween = new[] { ownerId },
+        })).StatusCode);
+        trip = await Read(await owner.PostAsJsonAsync(url, new
+        {
+            description = "Rimborso", category = "Settlement", amount = 30m, paidByUserId = beaId, splitBetween = new[] { ownerId },
+        }));
+        Assert.Equal([new Settlement(ugoId, ownerId, 3000)], Balances.Settle(
+            await InScopeAsync(db => db.Expenses.Where(e => e.TripId == trip.Id).ToListAsync()), trip.Members.Select(m => m.UserId)));
+    }
+
+    private async Task<T> InScopeAsync<T>(Func<IAppDbContext, Task<T>> action)
+    {
+        using var scope = factory.Services.CreateScope();
+        return await action(scope.ServiceProvider.GetRequiredService<IAppDbContext>());
     }
 }
 

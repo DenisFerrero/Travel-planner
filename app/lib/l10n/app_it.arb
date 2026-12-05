@@ -3161,7 +3161,7 @@
   },
   "accountDeleteTripsLeft": "Viaggi condivisi da lasciare",
   "accountDeleteSharedData": "Nei viaggi condivisi spese, documenti, liste e proposte restano al gruppo, con il nome “Account eliminato”. Diario e voti alle tappe si eliminano.",
-  "accountDeleteBalances": "Saldi ancora aperti: dopo non si potranno più segnare come pagati",
+  "accountDeleteBalances": "Saldi ancora aperti: meglio chiuderli prima, dopo potranno segnarli come pagati solo gli altri",
   "accountDeletePhotos": "Elimina anche {count, plural, =1{la foto caricata} other{le {count} foto caricate}} nei viaggi condivisi",
   "@accountDeletePhotos": {
     "placeholders": {

@@ -310,9 +310,9 @@ class _Balances extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
-    // Si segna solo tra partecipanti attuali (il server non accetta chi ha lasciato il viaggio).
-    bool canRecord(Settlement s) => trip.role.canEdit && s.from.isMember && s.to.isMember;
-    final recordable = [for (final s in summary.settlements) if (canRecord(s)) s];
+    // Anche con chi ha lasciato il viaggio: i conti con lui si chiudono qui.
+    final canRecord = trip.role.canEdit;
+    final recordable = canRecord ? summary.settlements : const <Settlement>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -418,7 +418,7 @@ class _Balances extends ConsumerWidget {
                         ),
                       ),
                       Text(Fmt.money(s.cents, trip.currency), style: textTheme.titleSmall),
-                      if (canRecord(s))
+                      if (canRecord)
                         IconButton(
                           key: Key('settle-${s.from.userId}-${s.to.userId}'),
                           tooltip: l10n.settleOne,
@@ -455,7 +455,8 @@ class _DebtReminders extends ConsumerWidget {
     };
     final days = trip.debtReminderDays;
     final ended = tripLocalNow(trip.timeZone, ref.watch(tripClockProvider)()).date.isAfter(trip.endDate);
-    final involved = summary.settlements.any((s) => s.from.userId == me || s.to.userId == me);
+    // Come sul server: i promemoria riguardano solo i rimborsi tra partecipanti attuali.
+    final involved = summary.remindable.any((s) => s.from.userId == me || s.to.userId == me);
     if (days == null || !ended || !involved) return const SizedBox.shrink();
 
     final textTheme = Theme.of(context).textTheme;
