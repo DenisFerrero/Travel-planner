@@ -61,7 +61,10 @@ L'API è un client confidenziale: flusso Authorization Code con PKCE, state e no
 dell'`id_token` (`OidcClient`), gruppi per accesso e ruolo. Al ritorno rimanda all'app con un codice monouso che
 l'app scambia con i token dell'API: access token JWT di 15 minuti e refresh token a rotazione. Il codice è legato
 all'app che ha avviato l'accesso come in PKCE (challenge all'avvio in `LoginRequest.AppChallenge`, verificatore
-allo scambio).
+allo scambio). Il refresh token si rivendica con un aggiornamento condizionale (`RevokedAt` ancora vuoto): di due
+rinnovi contemporanei con lo stesso token ne passa uno, l'altro riceve 409 e riprova (sul web il cookie ha già il
+token nuovo); lo stesso token ripresentato oltre `AuthService.RotationGrace` (10 secondi) è un riuso e chiude tutte
+le sessioni dell'utente.
 Così SignalR, offline e sessione in background non dipendono da Authelia; Authelia si ripassa al più tardi ogni
 30 giorni. Authelia e lldap, con Traefik davanti a tutto, il database condiviso e Watchtower, sono di homelab-edge,
 in produzione e in sviluppo; Travel Planner si dichiara con `infra/edge/service.toml`. Dettagli in
