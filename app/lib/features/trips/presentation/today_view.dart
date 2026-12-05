@@ -124,22 +124,25 @@ class _TodayViewState extends ConsumerState<TodayView> {
       target: trip.role.canEdit
           ? NearbyStopTarget(tripId: trip.id, dayId: day.id, position: plan.current == null ? 0 : plan.current! + 1, afterName: stop?.name ?? start?.name)
           : null,
-      timeZone: trip.timeZone,
+      timeZone: trip.zoneOf(day),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final trip = widget.trip;
-    final now = tripLocalNow(trip.timeZone, ref.watch(tripClockProvider)());
-    final day = trip.days.where((d) => d.date == now.date).firstOrNull;
+    final clock = ref.watch(tripClockProvider)();
+    final today = tripLocalNow(trip.timeZone, clock).date;
+    final day = trip.days.where((d) => d.date == today).firstOrNull;
     final compact = MediaQuery.sizeOf(context).width < Breakpoints.medium;
     final horizontal = compact ? 16.0 : 32.0;
     final textTheme = Theme.of(context).textTheme;
     if (day == null) {
       return EmptyState(icon: Icons.event_available_outlined, title: l10n.todayNotInProgressTitle, message: l10n.todayNotInProgressBody);
     }
-    final plan = todayPlan(day, now.minute);
+    // Il minuto è nell'ora del luogo in cui si è quel giorno (dopo un volo per Lisbona, quella di Lisbona).
+    final minute = tripDayMinute(trip, day, clock);
+    final plan = todayPlan(day, minute);
     final canEdit = trip.role.canEdit && !_busy;
     final delay = day.delay;
 
@@ -167,7 +170,7 @@ class _TodayViewState extends ConsumerState<TodayView> {
               onNavigate: plan.nextStop == null ? null : () => navigateTo(context, ref, plan.nextStop!),
               onVisited: trip.role.canEdit && plan.currentStop != null ? (visited) => _setVisited(plan.currentStop!, visited) : null,
               onReviews: plan.currentStop == null ? null : () => showStopMemoriesSheet(context, trip.id, plan.currentStop!.id),
-              onLeaveNow: canEdit && plan.next != null ? () => _setDelay(day, plan.next!, delayLeavingNow(day, plan.next!, now.minute)) : null,
+              onLeaveNow: canEdit && plan.next != null ? () => _setDelay(day, plan.next!, delayLeavingNow(day, plan.next!, minute)) : null,
               onLate: canEdit && plan.next != null ? (extra) => _setDelay(day, plan.next!, delayAdding(day, plan.next!, extra)) : null,
               onLateOther: canEdit && plan.next != null ? () => _askDelay(day, plan.next!) : null,
             ),
@@ -176,7 +179,7 @@ class _TodayViewState extends ConsumerState<TodayView> {
               alignment: Alignment.centerLeft,
               child: OutlinedButton.icon(
                 key: const Key('today-nearby'),
-                onPressed: () => _nearby(day, plan, now.minute),
+                onPressed: () => _nearby(day, plan, minute),
                 icon: const Icon(Icons.travel_explore, size: 20),
                 label: Text(l10n.nearbyTitle),
               ),
@@ -209,7 +212,7 @@ class _TodayViewState extends ConsumerState<TodayView> {
                 _RestRow(
                   stop: stop,
                   index: i,
-                  done: stop.departureMinute <= now.minute,
+                  done: stop.departureMinute <= minute,
                   current: plan.phase == TodayPhase.atStop && plan.current == i,
                   onNavigate: () => navigateTo(context, ref, stop),
                 ),

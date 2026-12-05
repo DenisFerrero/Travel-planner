@@ -507,7 +507,9 @@ class FakeTripsRepository implements TripsRepository {
 
   static int _offsetHours(String zone) => zone == 'Europe/Lisbon' ? 1 : 2;
 
-  static String _zoneAt(TransferPoint p) => p.longitude < -6 ? 'Europe/Lisbon' : 'Europe/Rome';
+  static String _zoneAt(TransferPoint p) => _zoneAtLongitude(p.longitude);
+
+  static String _zoneAtLongitude(double longitude) => longitude < -6 ? 'Europe/Lisbon' : 'Europe/Rome';
 
   Transfer _transfer(String id, TransferDraft d, {String? carrier, String? bookingCode, String? seats, List<String>? passengerIds}) {
     DateTime at(DateTime date, String time, String zone) {
@@ -608,6 +610,8 @@ class FakeTripsRepository implements TripsRepository {
             start: anchor(start, startMinute, null, inbound?.id), end: anchor(end, clock + (endLeg?.durationMinutes ?? 0), endLeg, outbound?.id),
             transfers: dayTransfers.list, earliestStartMinute: earliest, latestEndMinute: latest,
             startSetting: d.startSetting, endSetting: d.endSetting,
+            // Come sul server: il fuso della partenza della giornata, altrimenti della prima tappa.
+            timeZone: _zoneAtLongitude(start?.$1.longitude ?? d.stops.firstOrNull?.place.longitude ?? 12.5),
             delay: d.delayFrom == null || d.delayMinutes == 0 || !d.stops.any((s) => s.id == d.delayFrom)
                 ? null
                 : DayDelay(fromStopId: d.delayFrom!, minutes: d.delayMinutes),

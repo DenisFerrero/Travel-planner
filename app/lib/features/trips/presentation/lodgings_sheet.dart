@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/dates.dart';
 import '../../../core/l10n.dart';
 import '../../../core/formatting.dart';
 import '../../../core/theme/app_theme.dart';
@@ -203,7 +204,7 @@ class _LodgingDialogState extends ConsumerState<_LodgingDialog> {
 
   DateTime _firstFreeNight() => widget.trip.days.map((d) => d.date).firstWhere((d) => widget.trip.lodgingForNight(d) == null, orElse: () => widget.trip.startDate);
 
-  int get _maxNights => widget.trip.endDate.difference(_checkIn).inDays + 1;
+  int get _maxNights => daysBetween(_checkIn, widget.trip.endDate) + 1;
 
   @override
   void dispose() {

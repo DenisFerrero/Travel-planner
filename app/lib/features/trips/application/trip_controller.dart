@@ -59,26 +59,7 @@ class TripController extends AsyncNotifier<Trip> {
     final stop = stops.removeAt(oldIndex);
     stops.insert(newIndex, stop);
     // Le tratte cambiano con il nuovo ordine: si nascondono finché il server non le ricalcola.
-    state = AsyncData(_withDay(
-      current,
-      TripDay(
-        id: day.id,
-        date: day.date,
-        title: day.title,
-        notes: day.notes,
-        startTime: day.startTime,
-        defaultMode: day.defaultMode,
-        stops: [for (final s in stops) s.withoutLeg()],
-        start: day.start,
-        end: day.end,
-        startSetting: day.startSetting,
-        endSetting: day.endSetting,
-        delay: day.delay,
-        transfers: day.transfers,
-        earliestStartMinute: day.earliestStartMinute,
-        latestEndMinute: day.latestEndMinute,
-      ),
-    ));
+    state = AsyncData(_withDay(current, day.copyWith(stops: [for (final s in stops) s.withoutLeg()])));
 
     final error = await mutate((r) => r.moveStop(tripId, stop.id, position: newIndex));
     if (error != null && state.value?.version == current.version) state = AsyncData(current);

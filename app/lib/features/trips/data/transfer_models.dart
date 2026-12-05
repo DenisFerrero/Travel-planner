@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/dates.dart';
 import '../../../core/l10n.dart';
 
 /// Mezzo di uno spostamento lungo, allineato all'enum TransferKind dell'API.
@@ -100,7 +101,7 @@ class Transfer {
   String get title => number == null ? kind.label : '${kind.label} $number';
 
   /// Giorni tra partenza e arrivo (date locali): "19:35 (+1)".
-  int get extraDays => DateTime.utc(arrivalDate.year, arrivalDate.month, arrivalDate.day).difference(DateTime.utc(departureDate.year, departureDate.month, departureDate.day)).inDays;
+  int get extraDays => daysBetween(departureDate, arrivalDate);
 
   /// Differenza dall'UTC alla partenza e all'arrivo.
   Duration get departureOffset => _wall(departureDate, departureTime).difference(departureAt);

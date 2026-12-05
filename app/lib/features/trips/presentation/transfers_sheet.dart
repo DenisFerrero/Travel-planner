@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/dates.dart';
 import '../../../core/formatting.dart';
 import '../../../core/l10n.dart';
 import '../../../core/theme/app_theme.dart';
@@ -343,7 +344,7 @@ class _TransferDialogState extends ConsumerState<_TransferDialog> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final arrivalDays = [for (final d in _days(1, 1)) if (!d.isBefore(_departureDate) && d.difference(_departureDate).inDays <= 3) d];
+    final arrivalDays = [for (final d in _days(1, 1)) if (!d.isBefore(_departureDate) && daysBetween(_departureDate, d) <= 3) d];
     // Sul telefono i campi a coppie vanno uno sotto l'altro: affiancati, orari e nomi si spezzano.
     final narrow = MediaQuery.sizeOf(context).width < 480;
     Widget pair(Widget a, Widget b, {int flexA = 1, int flexB = 1}) => narrow
@@ -379,7 +380,7 @@ class _TransferDialogState extends ConsumerState<_TransferDialog> {
                 _dateField('transfer-departure-date', l10n.transferDepartureDay, _departureDate, _days(1, 0), (d) {
                   _departureDate = d;
                   // L'arrivo segue la partenza.
-                  if (_arrivalDate.isBefore(d) || _arrivalDate.difference(d).inDays > 3) _arrivalDate = d;
+                  if (_arrivalDate.isBefore(d) || daysBetween(d, _arrivalDate) > 3) _arrivalDate = d;
                 }),
                 TimeField(
                   key: const Key('transfer-departure-time'),

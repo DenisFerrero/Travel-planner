@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/dates.dart';
 import '../../../core/l10n.dart';
 import '../../places/data/place_models.dart';
 import 'budget_models.dart';
@@ -90,7 +91,7 @@ class TripSummary {
   final int memberCount;
   final int stopCount;
 
-  int get dayCount => endDate.difference(startDate).inDays + 1;
+  int get dayCount => daysBetween(startDate, endDate) + 1;
 
   factory TripSummary.fromJson(Map<String, dynamic> json) => TripSummary(
         id: json['id'] as String,
@@ -180,6 +181,9 @@ class Trip {
   List<DiaryEntry> diaryOf(String dayId) => [for (final e in diary) if (e.dayId == dayId) e]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
 
   Transfer? transfer(String? id) => id == null ? null : transfers.where((t) => t.id == id).firstOrNull;
+
+  /// Fuso degli orari di [day]: quello del luogo in cui si è (dopo un volo per Lisbona, Lisbona), altrimenti del viaggio.
+  String zoneOf(TripDay day) => day.timeZone ?? timeZone;
 
   /// Voci di una lista, nell'ordine scelto.
   List<ChecklistItem> checklistOf(ChecklistKind kind) => [for (final i in checklist) if (i.kind == kind) i]..sort((a, b) => a.position.compareTo(b.position));
@@ -385,10 +389,15 @@ class TripDay {
     this.transfers = const [],
     this.earliestStartMinute,
     this.latestEndMinute,
+    this.timeZone,
   });
 
   final String id;
   final DateTime date;
+
+  /// Fuso IANA del luogo in cui si è nella giornata, dato dal server: gli orari (minuti dalla mezzanotte) sono
+  /// nell'ora di quel luogo. Null se manca: vale il fuso del viaggio ([Trip.zoneOf]).
+  final String? timeZone;
   final String? title;
   final String? notes;
 
@@ -450,6 +459,26 @@ class TripDay {
   /// Minuti totali dalla partenza alla fine dell'ultima tappa.
   int get plannedMinutes => stops.isEmpty ? 0 : stops.last.departureMinute - startMinute;
 
+  /// La stessa giornata con altre tappe o un altro fuso.
+  TripDay copyWith({List<TripStop>? stops, String? timeZone}) => TripDay(
+        id: id,
+        date: date,
+        title: title,
+        notes: notes,
+        startTime: startTime,
+        defaultMode: defaultMode,
+        stops: stops ?? this.stops,
+        start: start,
+        end: end,
+        startSetting: startSetting,
+        endSetting: endSetting,
+        delay: delay,
+        transfers: transfers,
+        earliestStartMinute: earliestStartMinute,
+        latestEndMinute: latestEndMinute,
+        timeZone: timeZone ?? this.timeZone,
+      );
+
   factory TripDay.fromJson(Map<String, dynamic> json) => TripDay(
         id: json['id'] as String,
         date: _date(json['date']),
@@ -466,6 +495,7 @@ class TripDay {
         transfers: [for (final t in json['transfers'] as List? ?? const []) DayTransfer.fromJson(t as Map<String, dynamic>)],
         earliestStartMinute: json['earliestStartMinute'] as int?,
         latestEndMinute: json['latestEndMinute'] as int?,
+        timeZone: json['timeZone'] as String?,
       );
 }
 
