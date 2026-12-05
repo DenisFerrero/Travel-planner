@@ -1,6 +1,17 @@
 # Server interno dell'app web, dietro Traefik (homelab-edge): Traefik riceve l'HTTPS del dominio
 # (certificato, HSTS e intestazioni di sicurezza comuni) e passa qui in HTTP sulla rete edge. Un solo dominio: l'app
 # web e, sotto /api e /hubs, l'API (così niente CORS e cookie di terze parti).
+
+# I log dei container li legge anche il proxy dell'API di Docker di homelab-edge: negli indirizzi viaggiano segreti
+# (access token di SignalR, firme dei link, state e codici dell'accesso, chiave del calendario nel percorso). Della
+# query resta solo "?***", del calendario il percorso fino all'utente; Referer e Location (rimandi dell'accesso con
+# il codice monouso) senza query. Cookie e Authorization Caddy li toglie già da sé.
+(secret_free_fields) {
+	request>uri regexp "(\?).*$|^(/api/calendar/(?:[^/?]+/)?)[^?]+" "${1}${2}***"
+	request>headers>Referer regexp "(\?).*$" "${1}***"
+	resp_headers>Location regexp "(\?).*$" "${1}***"
+}
+
 {
 	# Niente certificati qui: li ottiene Traefik.
 	auto_https off
@@ -9,6 +20,16 @@
 		# Caddy passa all'API (limiti sulle richieste di accesso).
 		trusted_proxies static private_ranges
 		client_ip_headers X-Forwarded-For
+	}
+	# Anche gli errori (es. API ferma) riportano la richiesta: stesso filtro del registro delle richieste.
+	log default {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				import secret_free_fields
+			}
+		}
 	}
 }
 
@@ -46,8 +67,14 @@
 		-Server
 	}
 
+	# Registro delle richieste senza segreti (vedi il blocco "log default" in cima).
 	log {
 		output stdout
-		format json
+		format filter {
+			wrap json
+			fields {
+				import secret_free_fields
+			}
+		}
 	}
 }
