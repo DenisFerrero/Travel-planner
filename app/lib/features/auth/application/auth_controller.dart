@@ -116,14 +116,16 @@ class AuthController extends Notifier<AuthState> {
       await _apply(await _repository.refresh(stored));
       return true;
     } on ApiException catch (e) {
-      if (e.statusCode != null) {
+      // Solo 401 vuol dire sessione non più valida: con l'API ferma (502/503/504), troppe richieste (429) o un errore
+      // del server si continua come senza rete, senza perdere le modifiche in coda.
+      if (e.statusCode == 401) {
         // Sessione non più valida: si esce e si dimenticano i dati salvati.
         await _storage.writeRefreshToken(null);
         await _offline.clear();
         _signOutLocally();
         return false;
       }
-      // Errore di rete: il token resta salvato per riprovare e si continua con i dati sul dispositivo.
+      // Errore di rete o temporaneo: il token resta salvato per riprovare e si continua con i dati sul dispositivo.
       if (state is! Authenticated) {
         final cached = await _offline.read(_userKey);
         if (cached?.data case final Map<String, Object?> user) {
