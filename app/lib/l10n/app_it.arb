@@ -541,6 +541,17 @@
       }
     }
   },
+  "videosTooLarge": "{count, plural, =1{1 video supera} other{{count} video superano}} i {mb} MB e non {count, plural, =1{è stato caricato} other{sono stati caricati}}.",
+  "@videosTooLarge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "mb": {
+        "type": "int"
+      }
+    }
+  },
   "photosOpenImmich": "Apri in Immich",
   "photosCount": "{count, plural, =1{1 foto} other{{count} foto}}",
   "@photosCount": {

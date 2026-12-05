@@ -50,7 +50,9 @@ restano in memoria per la richiesta, invece di una query per tratta.
 
 **Tempo reale.** L'hub SignalR `/hubs/trips` avvisa i partecipanti collegati (`TripChanged`), che ricaricano il
 viaggio, e tiene la presenza (chi guarda quale giornata). I conflitti si riconoscono dalla versione che l'utente
-aveva davanti (`baseVersion`): se nel frattempo un altro ha cambiato lo stesso elemento, la risposta è 409.
+aveva davanti (`baseVersion`): se nel frattempo un altro ha cambiato lo stesso elemento, la risposta è 409. Anche
+una `baseVersion` più vecchia della pulizia del registro (`trips.changes_pruned_version`, vedi sotto) è un 409: le
+modifiche degli altri in mezzo non si possono più controllare.
 
 **Accesso.** Authelia (con utenti e gruppi in lldap) è il fornitore OpenID Connect di Travel Planner e di Immich.
 L'API è un client confidenziale: flusso Authorization Code con PKCE, state e nonce in `LoginRequest`, verifica
@@ -77,7 +79,9 @@ calcoli degli orari) e vanno in una coda inviata al ritorno della rete, con la l
 (`isServerDown`); il 503 dell'API stessa (Immich, ricerca) ha un corpo JSON e resta un errore. Dalla coda si tolgono
 solo i rifiuti veri (dati non validi, conflitto, elemento eliminato, permessi): con 401, 408, 429 o 5xx la modifica
 resta per l'invio successivo. Il rinnovo della sessione chiude l'accesso e cancella i dati sul dispositivo solo con
-401.
+401. Gli elementi creati offline hanno un identificativo dato dall'app, così un invio ripetuto dopo una risposta
+persa non li duplica: spese, voci, proposte, diario e anche i file della coda (gli scontrini: campo `attachmentId`
+del caricamento, scelto quando il file entra in coda; le foto le riconosce Immich dal contenuto).
 
 **Mappe.** Il basemap è un file PMTiles letto a pezzi con richieste HTTP Range da un lettore scritto apposta
 (`lib/core/map/pmtiles.dart`); le mappe offline sono gli stessi tile salvati in un file per viaggio.
@@ -95,14 +99,17 @@ notifiche `RainExpected` e segna la giornata in `rain_alerts` (chiave giornata e
 più istanze dell'API).
 
 **Importazione dei luoghi.** `PlaceFileReader` legge GeoJSON e CSV di Google Takeout, KML/KMZ e GPX (XML senza
-DTD, al massimo 10 MB e 2000 luoghi); `PlaceImportService` cerca con Photon i nomi senza coordinate (al massimo 50
+DTD, al massimo 10 MB e 2000 luoghi) direttamente dallo stream del file caricato, senza copiarlo in memoria;
+`PlaceImportService` cerca con Photon i nomi senza coordinate (al massimo 50
 per file) e segna i doppioni. L'anteprima (`POST /api/places/import/preview`) non salva nulla e il server non tiene
 stato: l'app rimanda i luoghi scelti a `POST /api/places/import`.
 
 **Cambi.** `ExchangeRateService` risponde a `GET /api/exchange-rates?from=&to=&date=` con il cambio dai file XML
 ufficiali della BCE (`IEcbRatesSource`): scarica il file più piccolo che contiene la data (ultimo giorno, ultimi 90
 giorni o storico completo, di cui tiene solo la settimana intorno alla data), salva i giorni mancanti nella tabella
-`exchange_rates` (unità per 1 euro) e incrocia le due valute passando dall'euro. Lo stesso file non si richiede prima
+`exchange_rates` (unità per 1 euro) e incrocia le due valute passando dall'euro, con 10 cifre significative (1 IDR
+= 0,000058399446 EUR: con un numero fisso di decimali l'errore arriverebbe all'1%). La spesa salva il cambio con 12
+decimali (`numeric(20,12)`). Lo stesso file non si richiede prima
 di 3 ore (10 minuti dopo un errore); un errore o una valuta non pubblicata danno `available: false`, mai un errore.
 L'app salva l'ultimo cambio per coppia di valute per usarlo offline.
 
@@ -132,7 +139,10 @@ più 5 volte di fila); in ogni caso tutti i viaggi si ricontrollano all'avvio e 
 **Divisione delle spese.** `Expense.SplitMode` (`Equal`, `Shares`, `Amounts`) e `SplitWeights`, quote o importi
 nello stesso ordine di `SplitBetween`; il server controlla che gli importi facciano il totale. I saldi si calcolano
 nell'app (`BudgetSummary.splitWeighted`) ripartendo l'importo nella valuta del viaggio in proporzione ai pesi: parti
-arrotondate per difetto e centesimi avanzati a chi ha il resto più grande, a parità in ordine di id.
+arrotondate per difetto e centesimi avanzati a chi ha il resto più grande, a parità in ordine di id. Il prodotto
+centesimi × pesi si fa con `BigInt` nell'app e `Int128` sul server (`Balances`): con importi in VND o IDR supera
+2^53, oltre cui nel browser gli interi perdono cifre, e anche i 64 bit. La valuta del viaggio si cambia solo finché
+non ci sono spese né budget (`PUT /api/trips/{id}` risponde 400 sul campo `currency`): non si riconverte nulla.
 
 **Budget previsto.** `Trip.Budget` (`TripBudget`: `Total`, `PerPerson`, `Categories`), colonna `jsonb`, null se non
 c'è; si imposta con `PUT /api/trips/{id}/budget` (corpo vuoto = togliere) ed entra nel registro come entità
@@ -270,7 +280,7 @@ risultato si riusa per 30 secondi. Gli indirizzi mostrati non contengono mai cre
 | `refresh_tokens` | scaduti da più di 30 giorni | un token scaduto non dà più accesso; fino ad allora il riuso di uno già ruotato chiude tutte le sessioni |
 | `notifications` | più vecchie di 90 giorni | come l'elenco dell'app, anche per chi non lo apre |
 | `rain_alerts` | giornate passate da più di 30 giorni | servono solo a non ripetere l'avviso della stessa giornata |
-| `trip_changes` | più vecchie di un anno | il controllo dei conflitti (`baseVersion`) le legge anche per le modifiche offline inviate giorni dopo |
+| `trip_changes` | più vecchie di un anno; prima `trips.changes_pruned_version` segna l'ultima versione cancellata | il controllo dei conflitti (`baseVersion`) le legge anche per le modifiche offline inviate giorni dopo; una modifica su una versione già ripulita vale come conflitto |
 | `route_cache` | percorsi non letti da un anno (`used_at`, aggiornato al più una volta al giorno) | tappe spostate e viaggi mai riaperti; riaprendo un viaggio così le tratte si ricalcolano, quelle con i mezzi su orari indicativi se il feed non copre più la data |
 
 Restano invece i cambi della BCE (servono per le spese scritte in ritardo) e tutti i dati dei viaggi.

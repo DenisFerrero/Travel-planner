@@ -181,7 +181,10 @@ infra/scripts/deploy.sh
    infra/scripts/deploy.sh --routing --geocoding   # anche Valhalla, OpenTripPlanner e Photon
    ```
    Lo script controlla che ci siano le reti `edge` e `homelab-db`, il segreto del client e la password del
-   database, crea i segreti dell'API la prima volta, poi aspetta che `https://<dominio>/health/ready` risponda.
+   database, crea i segreti dell'API la prima volta, poi aspetta che l'API sia pronta: prima `/health/ready` dal suo
+   container, poi `https://<dominio>/health/ready` passando dal Traefik locale (`curl --resolve <dominio>:443:127.0.0.1`),
+   così il controllo non dipende dal router (molti router di casa non rimandano all'interno le richieste fatte al
+   proprio indirizzo pubblico).
    Con i servizi di percorso controlla anche che il grafo di OpenTripPlanner sia della versione dell'immagine
    ([Mappe e percorsi](mappe-e-percorsi.md#percorsi-reali-valhalla-e-opentripplanner)).
 5. Entrare con il primo amministratore di homelab-edge (è in tutti i gruppi) e creare gli altri utenti in lldap
@@ -210,6 +213,14 @@ Aggiornamento immediato, senza aspettare la notte:
 ```bash
 infra/scripts/deploy.sh
 ```
+
+Se l'immagine dell'API è cambiata (all'avvio può applicare migrazioni del database), prima di riavviarla
+`deploy.sh` chiede un dump fresco al servizio `database-backup` di homelab-edge
+(`backup.sh now travelplanner`, nella stessa cartella dei dump notturni e con la stessa conservazione). Se il
+servizio non è avviato o il dump non riesce, l'aggiornamento si ferma e l'API resta quella di prima;
+`deploy.sh --skip-db-backup` aggiorna lo stesso (solo con un backup recente fatto in altro modo). Alla prima
+installazione o con l'immagine invariata il dump non serve. Gli aggiornamenti notturni di Watchtower arrivano dopo i
+dump delle 03:30.
 
 !!! warning "Tornare a una versione precedente"
     Le migrazioni del database vanno solo avanti. Per tornare indietro: fissare `IMAGE_TAG` alla versione

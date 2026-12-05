@@ -197,6 +197,7 @@
   "photosUploading": "Uploading {done} of {total}…",
   "photosUploaded": "{count, plural, =0{No photos uploaded} =1{1 photo uploaded} other{{count} photos uploaded}}",
   "photosTooLarge": "{count, plural, =1{1 file is} other{{count} files are}} over {mb} MB and {count, plural, =1{was} other{were}} not uploaded.",
+  "videosTooLarge": "{count, plural, =1{1 video is} other{{count} videos are}} over {mb} MB and {count, plural, =1{was} other{were}} not uploaded.",
   "photosOpenImmich": "Open in Immich",
   "photosCount": "{count, plural, =1{1 photo} other{{count} photos}}",
   "photosHint": "With the Immich app you can also add photos straight to the shared album: place and time stay those of the shot.",

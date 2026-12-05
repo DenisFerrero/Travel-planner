@@ -49,13 +49,22 @@ public class AttachmentService(
         [".txt"] = "text/plain",
     };
 
-    public async Task<ServiceResult<TripDto>> UploadAsync(Guid userId, Guid tripId, Stream content, string fileName, long size, AttachmentLinks links, CancellationToken ct = default)
+    /// <summary>
+    /// Carica un file. Con <paramref name="attachmentId"/> (dato dall'app, come per le spese) lo stesso caricamento
+    /// ripetuto, es. dalla coda offline dopo una risposta persa, restituisce il viaggio senza un secondo allegato.
+    /// </summary>
+    public async Task<ServiceResult<TripDto>> UploadAsync(Guid userId, Guid tripId, Stream content, string fileName, long size, AttachmentLinks links,
+        CancellationToken ct = default, Guid? attachmentId = null)
     {
         var role = await mutator.GetRoleAsync(tripId, userId, ct);
         if (role is null)
             return ServiceResult<TripDto>.NotFound();
         if (role < TripRole.Editor)
             return ServiceResult<TripDto>.Forbidden();
+        if (attachmentId is { } requested && await ExistingTripAsync(requested, ct) is { } existingTrip)
+            return existingTrip == tripId
+                ? await trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, _ => Task.FromResult(ServiceResult<bool>.Ok(true)), ct)
+                : ServiceResult<TripDto>.Conflict("Esiste già un allegato con questo identificativo.");
 
         var name = CleanFileName(fileName);
         var errors = new ValidationErrors();
@@ -67,6 +76,7 @@ public class AttachmentService(
 
         var attachment = new Attachment
         {
+            Id = attachmentId ?? Guid.CreateVersion7(),
             TripId = tripId,
             FileName = name,
             ContentType = AllowedTypes[Path.GetExtension(name)],
@@ -79,8 +89,15 @@ public class AttachmentService(
         attachment.StorageKey = TripFolders.AttachmentKey(TripFolders.FolderName(trip.Number, trip.Name), attachment.Id, name, links.ExpenseId is not null);
         await storage.SaveAsync(attachment.StorageKey, content, ct);
 
+        var duplicate = false;
         var result = await trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>
         {
+            // Lo stesso caricamento arrivato due volte insieme: il file salvato è lo stesso (stesso nome), resta.
+            if (attachmentId is not null && await ExistingTripAsync(attachment.Id, ct) is { } other)
+            {
+                duplicate = other == tripId;
+                return duplicate ? ServiceResult<bool>.Ok(true) : ServiceResult<bool>.Conflict("Esiste già un allegato con questo identificativo.");
+            }
             var linkErrors = await ValidateLinksAsync(tripId, links, ct);
             if (linkErrors.Any)
                 return ServiceResult<bool>.Invalid(linkErrors.ToDictionary());
@@ -93,10 +110,13 @@ public class AttachmentService(
                 m.Notify(member, NotificationKind.AttachmentAdded, attachment.FileName);
             return ServiceResult<bool>.Ok(true);
         }, ct);
-        if (result.Error is not null)
+        if (result.Error is not null && !duplicate)
             await storage.DeleteAsync(attachment.StorageKey, ct);
         return result;
     }
+
+    private Task<Guid?> ExistingTripAsync(Guid attachmentId, CancellationToken ct) =>
+        db.Attachments.AsNoTracking().Where(a => a.Id == attachmentId).Select(a => (Guid?)a.TripId).FirstOrDefaultAsync(ct);
 
     /// <summary>Cambia i collegamenti (giornata, tappa, pernottamento, spesa, spostamento).</summary>
     public Task<ServiceResult<TripDto>> UpdateLinksAsync(Guid userId, Guid tripId, Guid attachmentId, AttachmentLinks links, CancellationToken ct = default) =>
