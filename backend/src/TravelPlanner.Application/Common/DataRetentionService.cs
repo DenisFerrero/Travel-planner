@@ -39,7 +39,7 @@ public class DataRetentionService(IAppDbContext db, TimeProvider clock, Backgrou
             ("sessioni", () => db.RefreshTokens.Where(t => t.ExpiresAt < now - RefreshTokensAfterExpiry).ExecuteDeleteAsync(ct)),
             ("notifiche", () => db.Notifications.Where(n => n.CreatedAt < now.AddDays(-NotificationService.RetentionDays)).ExecuteDeleteAsync(ct)),
             ("avvisi di pioggia", () => db.RainAlerts.Where(a => a.Date < today.AddDays(-RainAlertDays)).ExecuteDeleteAsync(ct)),
-            ("registro delle modifiche", () => db.TripChanges.Where(c => c.CreatedAt < now - TripChanges).ExecuteDeleteAsync(ct)),
+            ("registro delle modifiche", () => DeleteTripChangesAsync(now - TripChanges, ct)),
             ("percorsi", () => db.RouteCache.Where(e => e.UsedAt < now - UnusedRoutes).ExecuteDeleteAsync(ct)),
         };
 
@@ -62,5 +62,18 @@ public class DataRetentionService(IAppDbContext db, TimeProvider clock, Backgrou
         }
         monitor.Report(BackgroundJob.DataRetention, failures, lastError, deleted);
         return deleted;
+    }
+
+    /// <summary>
+    /// Prima segna in ogni viaggio fin dove arriva la pulizia (<c>ChangesPrunedVersion</c>), poi cancella: una modifica
+    /// fatta su una versione già ripulita vale come conflitto invece di sfuggire al controllo.
+    /// </summary>
+    private async Task<int> DeleteTripChangesAsync(DateTimeOffset before, CancellationToken ct)
+    {
+        await db.Trips
+            .Where(t => db.TripChanges.Any(c => c.TripId == t.Id && c.CreatedAt < before))
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.ChangesPrunedVersion,
+                t => db.TripChanges.Where(c => c.TripId == t.Id && c.CreatedAt < before).Max(c => c.Version)), ct);
+        return await db.TripChanges.Where(c => c.CreatedAt < before).ExecuteDeleteAsync(ct);
     }
 }

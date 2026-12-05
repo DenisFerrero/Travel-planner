@@ -113,12 +113,16 @@ class BudgetSummary {
     // Al centesimo di quota: interi, così il calcolo è esatto.
     var units = [for (var i = 0; i < people.length; i++) weights == null || weights.length != people.length ? 1 : (weights[i] * 100).round()];
     if (units.any((u) => u < 0) || units.fold(0, (a, b) => a + b) == 0) units = [for (final _ in people) 1];
-    final total = units.fold(0, (a, b) => a + b);
+    // Prodotti con BigInt: importi grandi (VND, IDR) per pesi in centesimi superano 2^53, oltre cui nel browser gli
+    // interi perdono cifre (e anche i 64 bit, come sul server con Int128).
+    final total = BigInt.from(units.fold(0, (a, b) => a + b));
+    final big = BigInt.from(cents);
+    BigInt product(int i) => big * BigInt.from(units[i]);
     final order = [for (var i = 0; i < people.length; i++) i]..sort((a, b) => people[a].userId.compareTo(people[b].userId));
-    final parts = {for (final i in order) i: cents * units[i] ~/ total};
+    final parts = {for (final i in order) i: (product(i) ~/ total).toInt()};
     var left = cents - parts.values.fold(0, (a, b) => a + b);
     final byRemainder = [...order]..sort((a, b) {
-      final byLeft = (cents * units[b] % total).compareTo(cents * units[a] % total);
+      final byLeft = (product(b) % total).compareTo(product(a) % total);
       return byLeft != 0 ? byLeft : order.indexOf(a).compareTo(order.indexOf(b));
     });
     for (final i in byRemainder) {

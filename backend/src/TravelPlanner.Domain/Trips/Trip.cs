@@ -65,6 +65,12 @@ public class Trip
     /// </summary>
     public long Version { get; set; }
 
+    /// <summary>
+    /// Ultima versione di cui il registro modifiche è stato ripulito (dopo un anno): una modifica fatta su una
+    /// versione precedente non si può più confrontare con quelle degli altri e vale come conflitto.
+    /// </summary>
+    public long ChangesPrunedVersion { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }

@@ -850,8 +850,8 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnName("description");
 
                     b.Property<decimal>("ExchangeRate")
-                        .HasPrecision(18, 8)
-                        .HasColumnType("numeric(18,8)")
+                        .HasPrecision(20, 12)
+                        .HasColumnType("numeric(20,12)")
                         .HasColumnName("exchange_rate");
 
                     b.Property<string>("Notes")
@@ -1407,6 +1407,10 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.Property<string>("Budget")
                         .HasColumnType("jsonb")
                         .HasColumnName("budget");
+
+                    b.Property<long>("ChangesPrunedVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("changes_pruned_version");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")

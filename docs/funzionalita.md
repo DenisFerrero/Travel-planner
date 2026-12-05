@@ -649,6 +649,9 @@ non cambia anche se la BCE lo aggiorna. Cambiando valuta o giornata il suggerime
 l'ultimo cambio ricevuto per la stessa coppia di valute, segnalato come tale; se non c'è, il cambio si scrive a
 mano. La BCE pubblica circa 30 valute (dollaro, sterlina, franco svizzero, yen, corone, zloty, fiorino…): per le
 altre il cambio resta da scrivere. Chi installa può spegnere i suggerimenti (`EXCHANGE_RATES_ENABLED=false`).
+Il cambio tiene tutte le cifre che servono anche per le valute "piccole" (1 rupia indonesiana = 0,000058399446 €),
+con fino a 12 decimali. La valuta del viaggio non cambia più una volta che ci sono spese o un budget (l'API
+rifiuta il cambio): le cifre già scritte non si riconvertono.
 
 Una spesa si divide in tre modi, scelti sotto *Divisa tra*:
 

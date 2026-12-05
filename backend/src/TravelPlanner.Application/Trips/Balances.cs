@@ -96,9 +96,11 @@ public static class Balances
             units = [.. people.Select(_ => 1L)];
         var total = units.Sum();
         var order = Enumerable.Range(0, people.Count).OrderBy(i => Id(people[i]), StringComparer.Ordinal).ToList();
-        var parts = order.ToDictionary(i => i, i => cents * units[i] / total);
+        // Prodotto a 128 bit: importi grandi (VND, IDR) per pesi in centesimi superano i 64 bit.
+        Int128 Product(int i) => (Int128)cents * units[i];
+        var parts = order.ToDictionary(i => i, i => (long)(Product(i) / total));
         var left = cents - parts.Values.Sum();
-        foreach (var i in order.OrderByDescending(i => cents * units[i] % total))
+        foreach (var i in order.OrderByDescending(i => Product(i) % total))
         {
             if (left == 0)
                 break;

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Xml.Linq;
@@ -58,11 +59,18 @@ public class ExchangeRateTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Theory]
-    [InlineData(0.94, 1, 1.06383)]          // 1 CHF in EUR
-    [InlineData(1, 0.94, 0.94)]              // 1 EUR in CHF
-    [InlineData(1.0412, 0.9374, 0.900307)]   // 1 USD in CHF, passando dall'euro
-    public void CrossRate_GoesThroughTheEuro(double from, double to, double expected) =>
-        Assert.Equal((decimal)expected, ExchangeRateService.Cross((decimal)from, (decimal)to));
+    [InlineData("0.94", "1", "1.063829787")]             // 1 CHF in EUR
+    [InlineData("1", "0.94", "0.94")]                    // 1 EUR in CHF
+    [InlineData("1.0412", "0.9374", "0.9003073377")]     // 1 USD in CHF, passando dall'euro
+    // 1 IDR in EUR: con 6 decimali sarebbe 0,000058 (l'1% in meno); a cifre significative resta preciso.
+    [InlineData("17123.45", "1", "0.000058399446")]
+    [InlineData("1", "17123.45", "17123.45")]            // 1 EUR in IDR
+    public void CrossRate_GoesThroughTheEuro(string from, string to, string expected)
+    {
+        var rate = ExchangeRateService.Cross(decimal.Parse(from, CultureInfo.InvariantCulture), decimal.Parse(to, CultureInfo.InvariantCulture));
+        // Anche nel JSON, senza zeri in fondo.
+        Assert.Equal(expected, rate.ToString(CultureInfo.InvariantCulture));
+    }
 
     [Fact]
     public async Task Saturday_UsesFridayRate_AndIsStoredForLaterRequests()
@@ -74,13 +82,13 @@ public class ExchangeRateTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var chf = await SuggestAsync(client, "CHF", "EUR", saturday);
         Assert.True(chf.Available);
         Assert.Equal(friday, chf.Date);
-        Assert.Equal(1.06383m, chf.Rate);
+        Assert.Equal(1.063829787m, chf.Rate);
         Assert.Equal("BCE", chf.Source);
 
         // Cambio incrociato via euro, dai dati già salvati: nessun nuovo scaricamento.
         var calls = factory.ExchangeRates.Calls.Count;
         var usd = await SuggestAsync(client, "usd", "chf", saturday);
-        Assert.Equal(Math.Round(0.94m / FakeEcbRatesSource.Usd(friday), 6), usd.Rate);
+        Assert.Equal(ExchangeRateService.Cross(FakeEcbRatesSource.Usd(friday), 0.94m), usd.Rate);
         Assert.Equal(friday, usd.Date);
         Assert.Equal(calls, factory.ExchangeRates.Calls.Count);
     }

@@ -33,10 +33,15 @@ class FakeReceiptCamera implements ReceiptCamera {
 class FlakyUploadsRepository extends FakeTripsRepository {
   ApiException? uploadError = ApiException('Server non raggiungibile');
 
+  /// Il server salva il file ma la risposta si perde (rete caduta subito dopo).
+  bool loseResponse = false;
+
   @override
-  Future<Trip> uploadAttachment(String tripId, {required List<int> bytes, required String fileName, AttachmentLinks links = AttachmentLinks.none}) async {
+  Future<Trip> uploadAttachment(String tripId, {required List<int> bytes, required String fileName, AttachmentLinks links = AttachmentLinks.none, String? id}) async {
     if (uploadError case final e?) throw e;
-    return super.uploadAttachment(tripId, bytes: bytes, fileName: fileName, links: links);
+    final trip = await super.uploadAttachment(tripId, bytes: bytes, fileName: fileName, links: links, id: id);
+    if (loseResponse) throw ApiException('Server non raggiungibile');
+    return trip;
   }
 }
 
@@ -153,6 +158,33 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(trips.attachments.single.expenseId, trips.expenses.single.id);
+    expect(await inFakeTime(tester, offline.pendingUploads), isEmpty);
+  });
+
+  testWidgets('risposta persa dopo il caricamento: al nuovo tentativo lo scontrino non si duplica', (tester) async {
+    final trips = FlakyUploadsRepository()
+      ..uploadError = null
+      ..loseResponse = true;
+    final offline = memoryOfflineStore();
+    await openBudget(tester, camera: FakeReceiptCamera(photo: receiptPhoto()), trips: trips, offline: offline);
+
+    await tester.tap(find.byKey(const Key('receipt-photo')));
+    await tester.pumpAndSettle();
+    await fillIn(tester);
+    await tester.tap(find.byKey(const Key('save-expense')));
+    await tester.pumpAndSettle();
+
+    // Il server l'ha salvato, ma per l'app è come senza rete: resta in coda.
+    expect(trips.attachments, hasLength(1));
+    final queued = (await inFakeTime(tester, offline.pendingUploads)).single;
+    expect(queued.uploadId, trips.attachments.single.id);
+
+    trips.loseResponse = false;
+    final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+    await inFakeTime(tester, () => container.read(offlineSyncProvider.notifier).flush());
+    await tester.pumpAndSettle();
+
+    expect(trips.attachments, hasLength(1));
     expect(await inFakeTime(tester, offline.pendingUploads), isEmpty);
   });
 

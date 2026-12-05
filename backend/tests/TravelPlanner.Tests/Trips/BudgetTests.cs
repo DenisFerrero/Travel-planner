@@ -5,6 +5,7 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TravelPlanner.Application.Abstractions;
+using TravelPlanner.Application.Common;
 using TravelPlanner.Application.Trips;
 using TravelPlanner.Domain.Trips;
 using TravelPlanner.Tests.Infrastructure;
@@ -281,6 +282,98 @@ public class BudgetTests(ApiFactory factory) : IClassFixture<ApiFactory>
         trip = await Read(await owner.DeleteAsync($"/api/trips/{trip.Id}/attachments/{ticket.Id}"));
         Assert.Empty(trip.Attachments);
         Assert.False(File.Exists(file));
+    }
+
+    [Fact]
+    public async Task OfflineEdit_OlderThanTheCleanedChangeLog_IsAConflict()
+    {
+        var (owner, editor, editorId, trip) = await SharedTripAsync();
+        var id = Guid.NewGuid();
+        trip = await Read(await editor.PostAsJsonAsync($"/api/trips/{trip.Id}/expenses", new { id, description = "Tram", category = "Transport", amount = 6m, paidByUserId = editorId }));
+        var seen = trip.Version;
+        var url = $"/api/trips/{trip.Id}/expenses/{id}";
+        trip = await Read(await owner.PutAsJsonAsync(url, new { description = "Tram 28", category = "Transport", amount = 12m, paidByUserId = editorId, baseVersion = seen }));
+
+        // Più di un anno dopo il registro è stato ripulito: la modifica di chi era rimasto offline non si può più
+        // confrontare con quella degli altri.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
+            var old = factory.Clock.GetUtcNow().AddDays(-400);
+            await db.TripChanges.Where(c => c.TripId == trip.Id).ExecuteUpdateAsync(s => s.SetProperty(c => c.CreatedAt, old));
+            await scope.ServiceProvider.GetRequiredService<DataRetentionService>().CleanAsync();
+        }
+        var late = await editor.PutAsJsonAsync(url, new { description = "Bus", category = "Transport", amount = 3m, paidByUserId = editorId, baseVersion = seen });
+        Assert.Equal(HttpStatusCode.Conflict, late.StatusCode);
+        Assert.Contains("troppo vecchi", await late.Content.ReadAsStringAsync());
+
+        // Sui dati aggiornati si salva.
+        await Read(await editor.PutAsJsonAsync(url, new { description = "Bus", category = "Transport", amount = 3m, paidByUserId = editorId, baseVersion = trip.Version }));
+    }
+
+    [Fact]
+    public async Task Attachment_WithIdFromTheApp_IsNotDuplicatedWhenSentAgain()
+    {
+        var (owner, editor, _, trip) = await SharedTripAsync();
+        var id = Guid.NewGuid();
+        MultipartFormDataContent Form()
+        {
+            var form = Upload("scontrino.jpg", [0xFF, 0xD8, 0xFF]);
+            form.Add(new StringContent(id.ToString()), "attachmentId");
+            return form;
+        }
+
+        trip = await Read(await owner.PostAsync($"/api/trips/{trip.Id}/attachments", Form()));
+        Assert.Equal(id, Assert.Single(trip.Attachments).Id);
+        var file = Path.Combine(factory.StorageRoot, await StorageKeyAsync(id));
+
+        // La coda offline lo rimanda (risposta persa): stesso allegato, file al suo posto.
+        trip = await Read(await owner.PostAsync($"/api/trips/{trip.Id}/attachments", Form()));
+        Assert.Equal(id, Assert.Single(trip.Attachments).Id);
+        Assert.True(File.Exists(file));
+
+        // Lo stesso identificativo in un altro viaggio è un conflitto.
+        var other = await Read(await editor.PostAsJsonAsync("/api/trips", new { name = "Porto", startDate = "2027-06-02", endDate = "2027-06-03" }));
+        Assert.Equal(HttpStatusCode.Conflict, (await editor.PostAsync($"/api/trips/{other.Id}/attachments", Form())).StatusCode);
+        Assert.True(File.Exists(file));
+    }
+
+    [Fact]
+    public async Task Expense_KeepsSmallExchangeRates_WithTheirPrecision()
+    {
+        var (owner, _, _, trip) = await SharedTripAsync();
+        // 1 IDR = 0,000058399446 EUR (cambio BCE): con 8 decimali diventerebbe 0,00005840.
+        trip = await Read(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/expenses", new
+        {
+            description = "Hotel a Bali", category = "Lodging", amount = 9_000_000m, currency = "IDR", exchangeRate = 0.0000583994463732m,
+            paidByUserId = OwnerId(trip),
+        }));
+        var reloaded = await Read(await owner.GetAsync($"/api/trips/{trip.Id}"));
+        var hotel = Assert.Single(reloaded.Expenses);
+        Assert.Equal(0.000058399446m, hotel.ExchangeRate);
+        Assert.Equal(525.60m, hotel.AmountInTripCurrency);
+    }
+
+    [Fact]
+    public async Task TripCurrency_CannotChange_OnceThereAreExpensesOrABudget()
+    {
+        var (owner, _, _, trip) = await SharedTripAsync();
+        object Input(string currency) => new { name = trip.Name, startDate = "2027-06-02", endDate = "2027-06-03", currency };
+
+        // Senza spese né budget si può ancora scegliere.
+        trip = await Read(await owner.PutAsJsonAsync($"/api/trips/{trip.Id}", Input("chf")));
+        Assert.Equal("CHF", trip.Currency);
+
+        trip = await Read(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/expenses", new
+        {
+            description = "Pranzo", category = "Food", amount = 30m, paidByUserId = OwnerId(trip),
+        }));
+        var changed = await owner.PutAsJsonAsync($"/api/trips/{trip.Id}", Input("EUR"));
+        Assert.Equal(HttpStatusCode.BadRequest, changed.StatusCode);
+        Assert.Contains("currency", await changed.Content.ReadAsStringAsync());
+        // La stessa valuta (anche scritta in minuscolo) non è un cambio.
+        trip = await Read(await owner.PutAsJsonAsync($"/api/trips/{trip.Id}", Input("chf")));
+        Assert.Equal("CHF", trip.Currency);
     }
 
     [Fact]

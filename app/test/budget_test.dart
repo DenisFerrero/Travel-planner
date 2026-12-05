@@ -67,6 +67,24 @@ void main() {
       expect(parts(1000, [0, 0, 0]), [334, 333, 333]);
     });
 
+    test('importi grandi (VND, IDR): nessun traboccamento, nemmeno nel browser (2^53)', () {
+      final people = [_p('00000000-0000-0000-0000-00000000000a'), _p('00000000-0000-0000-0000-00000000000b')];
+      List<int> parts(int cents, List<double> weights) => [for (final (_, c) in BudgetSummary.splitWeighted(cents, people, weights)) c];
+      // 10 milioni di VND divisi per importi: il prodotto centesimi × pesi supera 2^53 (sul web si perdono cifre).
+      expect(parts(1000000000, [6000000, 4000000]), [600000000, 400000000]);
+      expect(parts(1000000001, [6000000, 4000000]), [600000001, 400000000]);
+      // Stesso caso del server (BalanceTests.LargeAmounts_DoNotOverflow): oltre i 64 bit.
+      expect(parts(17000000000000, [6000000, 4000000]), [10200000000000, 6800000000000]);
+    });
+
+    test('il cambio nel campo ha tutte le cifre, mai in notazione esponenziale', () {
+      expect(formatRate(0.000058399446), '0,000058399446');
+      expect(formatRate(0.000000584), '0,000000584');
+      expect(formatRate(1.063829787), '1,063829787');
+      expect(formatRate(17123.45), '17123,45');
+      expect(formatRate(1), '1');
+    });
+
     test('riepilogo del viaggio di prova: totale, categorie, saldi e pagamenti per pareggiare', () async {
       final trip = await FakeTripsRepository(withBudget: true).get('t-roma');
       final summary = BudgetSummary.of(trip);
