@@ -81,6 +81,7 @@
   "Indica il cambio: quanti {0} vale 1 {1}.": "Enter the exchange rate: how many {0} 1 {1} is worth.",
   "L'arrivo deve essere tra il {0} e il {1}.": "Check-in must be between {0} and {1}.",
   "L'ultima notte del viaggio è quella del {0}.": "The trip's last night is {0}.",
+  "Le giornate del {0} hanno diario, note, spese o altro: conferma per eliminarle accorciando il viaggio.": "The days on {0} have diary entries, notes, expenses or more: confirm to delete them by shortening the trip.",
   "Le giornate del {0} hanno delle tappe: spostale o eliminale prima di accorciare il viaggio.": "The days on {0} have stops: move or delete them before shortening the trip.",
   "Le notti devono essere tra 1 e {0}.": "Nights must be between 1 and {0}.",
   "Le notti si sovrappongono a “{0}” (dal {1} al {2}).": "The nights overlap with “{0}” ({1} to {2}).",

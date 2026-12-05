@@ -958,6 +958,84 @@ abstract class AppLocalizations {
   /// **'Crea viaggio'**
   String get tripFormCreate;
 
+  /// No description provided for @tripShortenTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Accorciare il viaggio?'**
+  String get tripShortenTitle;
+
+  /// No description provided for @tripShortenDays.
+  ///
+  /// In it, this message translates to:
+  /// **'Con le nuove date si tolgono le giornate del {dates}.'**
+  String tripShortenDays(String dates);
+
+  /// No description provided for @tripShortenLost.
+  ///
+  /// In it, this message translates to:
+  /// **'Si eliminano:'**
+  String get tripShortenLost;
+
+  /// No description provided for @tripShortenDiary.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 voce del diario} other{{count} voci del diario}}'**
+  String tripShortenDiary(int count);
+
+  /// No description provided for @tripShortenNotes.
+  ///
+  /// In it, this message translates to:
+  /// **'titolo e note della giornata'**
+  String get tripShortenNotes;
+
+  /// No description provided for @tripShortenLodgings.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 pernottamento} other{{count} pernottamenti}}'**
+  String tripShortenLodgings(int count);
+
+  /// No description provided for @tripShortenTransfers.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 spostamento} other{{count} spostamenti}}'**
+  String tripShortenTransfers(int count);
+
+  /// No description provided for @tripShortenUnlinked.
+  ///
+  /// In it, this message translates to:
+  /// **'Restano nel viaggio, senza giornata:'**
+  String get tripShortenUnlinked;
+
+  /// No description provided for @tripShortenExpenses.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 spesa} other{{count} spese}}'**
+  String tripShortenExpenses(int count);
+
+  /// No description provided for @tripShortenDocuments.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 documento} other{{count} documenti}}'**
+  String tripShortenDocuments(int count);
+
+  /// No description provided for @tripShortenProposals.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 proposta} other{{count} proposte}}'**
+  String tripShortenProposals(int count);
+
+  /// No description provided for @tripShortenHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Per tenerli, annulla e spostali prima in una giornata che resta.'**
+  String get tripShortenHint;
+
+  /// No description provided for @tripShortenConfirm.
+  ///
+  /// In it, this message translates to:
+  /// **'Accorcia'**
+  String get tripShortenConfirm;
+
   /// No description provided for @membersTitle.
   ///
   /// In it, this message translates to:

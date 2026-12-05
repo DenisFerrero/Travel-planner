@@ -65,7 +65,9 @@ class TripsRepository {
   Future<Trip> copyDay(String tripId, String dayId, String targetTripId, String targetDayId) async =>
       _trip(await callApi(() => _dio.post('/api/trips/$tripId/days/$dayId/copy', data: {'targetTripId': targetTripId, 'targetDayId': targetDayId})));
 
-  Future<Trip> update(Trip trip, {required String name, required DateTime startDate, required DateTime endDate}) async =>
+  /// [confirmRemovedDays]: chi accorcia il viaggio ha visto cosa si perde con le giornate tolte; senza, il server
+  /// rifiuta se hanno diario, note o collegamenti (campo `confirmRemovedDays`).
+  Future<Trip> update(Trip trip, {required String name, required DateTime startDate, required DateTime endDate, bool confirmRemovedDays = false}) async =>
       _trip(await callApi(() => _dio.put('/api/trips/${trip.id}', data: {
             'name': name,
             'description': trip.description,
@@ -73,6 +75,7 @@ class TripsRepository {
             'endDate': Fmt.isoDate(endDate),
             'timeZone': trip.timeZone,
             'currency': trip.currency,
+            if (confirmRemovedDays) 'confirmRemovedDays': true,
           })));
 
   Future<void> delete(String id) => callApi(() => _dio.delete('/api/trips/$id'));

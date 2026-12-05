@@ -143,8 +143,12 @@ c'è già) e i tag da aggiungere. Nulla si salva finché non si tocca **Importa*
 
 ## Viaggi e giornate
 
-Un viaggio ha una giornata per ogni data. Le tappe nascono dai luoghi salvati o da una ricerca, si riordinano
-trascinandole e si spostano tra giornate. Gli orari si calcolano dall'ora di partenza: durata della visita più
+Un viaggio ha una giornata per ogni data. Cambiando la data d'inizio le giornate si spostano insieme, con tutto
+quello che hanno. Accorciando il viaggio si tolgono le ultime: una giornata con tappe non si toglie (prima vanno
+spostate o eliminate); se ha diario, titolo o note, o se con lei se ne vanno pernottamenti e spostamenti, l'app dice
+prima cosa si elimina e cosa resta senza giornata (spese, documenti, proposte, foto) e chiede di confermare. Il cambio
+di date richiede la connessione. Le tappe nascono dai luoghi salvati o da una ricerca, si riordinano
+trascinandole e si spostano tra giornate: spese, documenti e proposte collegati a una tappa la seguono. Gli orari si calcolano dall'ora di partenza: durata della visita più
 tempo della tratta. L'app segnala:
 
 - le tappe con **orario fisso** (visite prenotate) che non si riescono a rispettare;
