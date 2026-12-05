@@ -16,7 +16,6 @@ public static class GpxWriter
 
     public static byte[] Write(TripDto trip, ExportTexts texts, DateTimeOffset now)
     {
-        var zone = IcsWriter.TripZone(trip.TimeZone);
         using var stream = new MemoryStream();
         using (var xml = XmlWriter.Create(stream, new XmlWriterSettings { Indent = true, Encoding = new UTF8Encoding(false) }))
         {
@@ -34,7 +33,7 @@ public static class GpxWriter
 
             foreach (var day in trip.Days)
                 foreach (var stop in day.Stops)
-                    Waypoint(xml, stop.Latitude, stop.Longitude, stop.Name, Time(IcsWriter.Local(day.Date, stop.ArrivalMinute, zone)),
+                    Waypoint(xml, stop.Latitude, stop.Longitude, stop.Name, Time(IcsWriter.Local(day.Date, stop.ArrivalMinute, IcsWriter.DayZone(trip, day))),
                         stop.Notes, $"{texts.ShortDate(day.Date)} {ExportTexts.Clock(stop.ArrivalMinute)}");
             foreach (var lodging in trip.Lodgings)
                 Waypoint(xml, lodging.Latitude, lodging.Longitude, lodging.Name, null, lodging.Notes, texts.Stay);

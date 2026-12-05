@@ -55,11 +55,13 @@ public class DayOptimizer(
         var stops = day.Stops.OrderBy(s => s.SortOrder).ToList();
         if (stops.Count < MinStops)
             return ServiceResult<OptimizationDto>.Invalid(new() { ["stops"] = [$"Servono almeno {MinStops} tappe per proporre un ordine diverso."] });
-        var timeZone = await db.Trips.Where(t => t.Id == tripId).Select(t => t.TimeZone).FirstAsync(ct);
+        var tripZone = await db.Trips.Where(t => t.Id == tripId).Select(t => t.TimeZone).FirstAsync(ct);
         var lodgings = await db.Lodgings.AsNoTracking().Where(l => l.TripId == tripId).ToListAsync(ct);
         var transfers = DayTransfers.For(day, await db.Transfers.AsNoTracking().Where(t => t.TripId == tripId).ToListAsync(ct));
         var origin = DayAnchors.Start(day, lodgings, transfers);
         var destination = DayAnchors.End(day, lodgings, transfers);
+        // Orari dei mezzi pubblici nell'ora del luogo, come quelli della giornata.
+        var timeZone = DayZones.For(origin, stops, tripZone);
 
         var mode = day.DefaultMode;
         var n = stops.Count;

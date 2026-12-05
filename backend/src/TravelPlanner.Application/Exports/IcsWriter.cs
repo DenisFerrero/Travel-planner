@@ -6,8 +6,9 @@ namespace TravelPlanner.Application.Exports;
 
 /// <summary>
 /// Calendario iCalendar (RFC 5545): un evento per tappa, dall'arrivo alla partenza, un evento di più giorni per
-/// pernottamento e uno per spostamento. Gli orari sono in UTC, così ogni calendario li mostra giusti senza definire il
-/// fuso del viaggio; per gli spostamenti valgono i fusi dei luoghi di partenza e di arrivo.
+/// pernottamento e uno per spostamento. Gli orari sono in UTC, così ogni calendario li mostra giusti senza definire i
+/// fusi: quelli delle tappe sono nell'ora del luogo in cui si è quel giorno (il fuso della giornata, lo stesso con cui
+/// l'app li mostra e programma i promemoria), quelli degli spostamenti nei fusi dei luoghi di partenza e di arrivo.
 /// </summary>
 public static class IcsWriter
 {
@@ -57,12 +58,13 @@ public static class IcsWriter
     /// <param name="feedTrip">Nome del viaggio da scrivere nella descrizione (solo nel calendario con più viaggi).</param>
     private static void AddEvents(List<string> lines, TripDto trip, ExportTexts texts, string stamp, string? feedTrip)
     {
-        var zone = TripZone(trip.TimeZone);
         string WithTrip(string description) =>
             feedTrip is null ? description : string.Join("\\n", new[] { Escape($"{texts.Trip}: {feedTrip}"), description }.Where(p => p.Length > 0));
 
         foreach (var day in trip.Days)
         {
+            // Dopo un volo Roma–Lisbona la tappa delle 10:00 è alle 10:00 di Lisbona, non di Roma.
+            var zone = DayZone(trip, day);
             foreach (var stop in day.Stops)
             {
                 lines.Add("BEGIN:VEVENT");
@@ -139,7 +141,14 @@ public static class IcsWriter
     internal static TimeZoneInfo TripZone(string id) =>
         TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone) ? zone : TimeZoneInfo.Utc;
 
-    /// <summary>Minuti dalla mezzanotte della giornata, nell'ora locale del viaggio, convertiti in UTC.</summary>
+    /// <summary>Fuso della giornata (del luogo in cui si è), quello del viaggio se manca.</summary>
+    internal static TimeZoneInfo DayZone(TripDto trip, TripDayDto day) =>
+        day.TimeZone is { } id && TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone) ? zone : TripZone(trip.TimeZone);
+
+    /// <summary>
+    /// Minuti dalla mezzanotte della giornata, nell'ora locale di <paramref name="zone"/>, convertiti in UTC. Sono
+    /// minuti dell'orologio: nei giorni del cambio dell'ora le 10:00 restano le 10:00.
+    /// </summary>
     internal static DateTimeOffset Local(DateOnly date, int minute, TimeZoneInfo zone)
     {
         var local = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified).AddMinutes(minute);
@@ -151,12 +160,41 @@ public static class IcsWriter
 
     private static string Utc(DateTimeOffset time) => time.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
 
-    private static string Escape(string text) => text
-        .Replace("\\", "\\\\")
-        .Replace(";", "\\;")
-        .Replace(",", "\\,")
-        .Replace("\r\n", "\n")
-        .Replace("\n", "\\n");
+    /// <summary>
+    /// Testo per una proprietà TEXT (RFC 5545, 3.3.11): barra rovescia, punto e virgola e virgola sfuggiti, ogni fine
+    /// riga (anche un \r isolato o i separatori di riga Unicode) diventa "\n", gli altri caratteri di controllo si
+    /// tolgono (il formato non li ammette, la tabulazione sì). Così un nome non può aggiungere righe o proprietà.
+    /// </summary>
+    internal static string Escape(string text)
+    {
+        var builder = new StringBuilder(text.Length);
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            switch (c)
+            {
+                case '\\' or ';' or ',':
+                    builder.Append('\\').Append(c);
+                    break;
+                case '\r':
+                    if (i + 1 < text.Length && text[i + 1] == '\n')
+                        i++;
+                    builder.Append("\\n");
+                    break;
+                case '\n' or '\u0085' or (char)0x2028 or (char)0x2029:
+                    builder.Append("\\n");
+                    break;
+                case '\t':
+                    builder.Append(c);
+                    break;
+                default:
+                    if (!char.IsControl(c))
+                        builder.Append(c);
+                    break;
+            }
+        }
+        return builder.ToString();
+    }
 
     /// <summary>Righe di al massimo 75 byte: le successive iniziano con uno spazio, senza spezzare i caratteri UTF-8.</summary>
     private static void Fold(StringBuilder builder, string line)
