@@ -81,7 +81,8 @@ L'API emette le proprie sessioni, quindi togliere una persona dal gruppo in llda
   e l'accesso resta bloccato anche se la persona è ancora nel gruppo.
 - **Entro 30 giorni**: le sessioni valgono al massimo 30 giorni dall'ultimo passaggio da Authelia
   (`Auth:ReauthenticateAfter`); dopo, l'app chiede di entrare di nuovo e Authelia ricontrolla i gruppi. Chi non è
-  più nel gruppo resta fuori.
+  più nel gruppo resta fuori. Il limite vale anche per la sessione in background del telefono (promemoria e
+  widget), che parte dallo stesso accesso: non se ne ottiene una nuova dopo i 30 giorni.
 
 Il [calendario in abbonamento](funzionalita.md#calendario-in-abbonamento) si apre senza accesso: smette di
 funzionare subito con il blocco, altrimenti quando l'ultimo passaggio da Authelia è più vecchio di 90 giorni

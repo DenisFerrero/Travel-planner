@@ -203,7 +203,8 @@ notifica del gruppo deriva dal suo id, così una notifica aggregata del programm
 `trip:{id}` con una notifica riassuntiva. Il lavoro in background non usa la sessione dell'app: con la rotazione
 dei refresh token due isolate che rinnovano lo stesso token farebbero scattare il riuso e chiudere tutte le
 sessioni. Per questo `POST /api/auth/background` emette una famiglia di token a parte, salvata con
-`flutter_secure_storage`.
+`flutter_secure_storage`, che eredita il limite dell'ultimo accesso con Authelia (`Auth:ReauthenticateAfter`): oltre,
+l'endpoint e il rinnovo rispondono 401 come per la sessione dell'app.
 I promemoria (`computeReminders`) si calcolano dai viaggi in corso o in arrivo: inizio giornata − anticipo e,
 per le tappe a orario fisso, arrivo − tratta − anticipo, nel fuso del viaggio (`timezone`); 7 giorni, al
 massimo 60, allarmi esatti se concessi (`SCHEDULE_EXACT_ALARM`), altrimenti inesatti.
