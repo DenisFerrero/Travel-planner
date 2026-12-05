@@ -55,6 +55,11 @@
 		root * /srv/web
 		# Le pagine dell'app (es. /trips/123) sono gestite da Flutter: si serve sempre index.html.
 		try_files {path} /index.html
+		# Content-Security-Policy dell'app web (non delle risposte dell'API: un PDF aperto nel browser non la vuole).
+		# Script solo dal dominio e da gstatic (CanvasKit di Flutter, compilato con 'wasm-unsafe-eval'), niente script in
+		# linea; stili in linea sì (li crea Flutter). Immagini e connessioni anche verso altri siti HTTPS: i tile della
+		# mappa li sceglie il server (/api/map); font di riserva di Flutter da fonts.gstatic.com.
+		header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 		file_server
 	}
 

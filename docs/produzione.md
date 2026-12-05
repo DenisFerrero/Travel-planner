@@ -88,6 +88,14 @@ backup. homelab-edge lo legge dal repository accanto (`optional_include` nel suo
 Traefik su Caddy sono in `infra/docker-compose.yml`: router `travel-planner`, entrypoint `websecure`, certificato
 `letsencrypt`, middleware `security-headers@file`.
 
+Le intestazioni proprie dell'app web le aggiunge Caddy (`infra/Caddyfile`): `Permissions-Policy` e una
+**Content-Security-Policy** sulle pagine dell'app (non sulle risposte dell'API). Gli script vengono solo dal dominio
+e da `www.gstatic.com` (CanvasKit di Flutter, con `'wasm-unsafe-eval'`), nessuno script in linea; immagini e
+connessioni anche verso altri siti HTTPS, perché i tile della mappa li sceglie `MAP_TILE_URL`; font di riserva da
+`fonts.gstatic.com`; la pagina non si apre dentro i frame di altri siti. Verificata con la build web servita da
+Caddy e aperta in Chrome: accesso con Authelia, mappa vettoriale (PMTiles) e raster, tempo reale e service worker
+delle notifiche, senza violazioni. Se si cambia qualcosa che carica risorse da un altro sito, va aggiunto lì.
+
 ## Database
 
 L'API entra con un **account dedicato** (`POSTGRES_USER`, predefinito `travelplanner`): è proprietario del solo
