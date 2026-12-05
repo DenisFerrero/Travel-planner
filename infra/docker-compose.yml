@@ -116,6 +116,8 @@ services:
       Oidc__AccessGroup: ${OIDC_ACCESS_GROUP:-travel-planner}
       Oidc__AdminGroup: ${OIDC_ADMIN_GROUP:-travel-planner-admin}
       Oidc__UsersAdminUrl: https://${USERS_HOST:-utenti.${BASE_DOMAIN:-${DOMAIN}}}
+      # Solo dopo aver perso il database di Authelia (docs/accesso.md#legame-con-lutente-di-authelia).
+      Oidc__RelinkByEmail: ${OIDC_RELINK_BY_EMAIL:-false}
       # Dietro Traefik e Caddy: IP reale del client (limiti sulle richieste di accesso) e schema https.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       # File caricati sopra i 64 KB mentre arrivano: nel volume "uploads" su disco, non in /tmp (in memoria).

@@ -63,6 +63,45 @@ public class OidcLoginTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task AccountOfAnotherAutheliaUser_IsNotTakenByEmail()
+    {
+        // Chi si mette in lldap l'email di un altro (o la riceve dopo che l'altro è stato tolto) non entra nel suo account.
+        var victim = OidcUser.New(Access);
+        var account = await factory.OidcSignInAsync(victim);
+        var intruder = new OidcUser("sub-" + Guid.NewGuid(), victim.Email, "Intruso", Access);
+
+        Assert.Equal("failed", LoginError(await factory.OidcLoginAsync(intruder)));
+        Assert.Equal(account.User.Id, (await factory.OidcSignInAsync(victim)).User.Id);
+
+        // Database di Authelia perso: identificativi nuovi per tutti. L'amministratore accende il ricollegamento.
+        var options = factory.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<OidcOptions>>().Value;
+        options.RelinkByEmail = true;
+        try
+        {
+            Assert.Equal(account.User.Id, (await factory.OidcSignInAsync(victim with { Subject = "sub-" + Guid.NewGuid() })).User.Id);
+        }
+        finally
+        {
+            options.RelinkByEmail = false;
+        }
+    }
+
+    [Fact]
+    public async Task UnverifiedEmail_DoesNotLinkAnExistingAccount()
+    {
+        var email = await factory.RegisterUserAsync();
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
+            await db.Users.Where(u => u.Email == email).ExecuteUpdateAsync(s => s.SetProperty(u => u.ExternalSubject, (string?)null));
+        }
+
+        var back = await factory.OidcLoginAsync(new OidcUser("sub-" + Guid.NewGuid(), email, "Altro", Access) { EmailVerified = false });
+
+        Assert.Equal("failed", LoginError(back));
+    }
+
+    [Fact]
     public async Task EmailChangedInLldap_UpdatesTheAccount()
     {
         var person = OidcUser.New(Access);

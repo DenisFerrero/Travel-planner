@@ -120,8 +120,16 @@ L'eliminazione riguarda **solo Travel Planner**:
 
 L'account è legato all'identificativo dell'utente di Authelia (`sub`): se in lldap cambia l'email, si aggiorna
 anche in Travel Planner. Se l'email nuova è già di un altro account, l'accesso viene rifiutato (lo si vede nei log
-dell'API). Se il database di Authelia va perso (o si passa a un'Authelia nuova senza copiarlo) gli identificativi
-cambiano: al primo accesso gli account si ricollegano di nuovo per email.
+dell'API).
+
+Per email si collega solo un account che non è ancora legato a nessun utente di Authelia, e solo se Authelia dà
+l'email per verificata (`email_verified`; con lldap lo fa sempre). Un account già legato a un altro utente non passa
+a chi ha la stessa email: chi riuscisse a mettersi in lldap l'email di un altro (o la ricevesse dopo che l'altro è
+stato tolto) non entra nel suo account, l'accesso viene rifiutato e il motivo è nei log dell'API.
+
+Se il database di Authelia va perso (o si passa a un'Authelia nuova senza copiarlo) gli identificativi cambiano e
+nessuno riesce più a entrare. In quel caso si mette `OIDC_RELINK_BY_EMAIL=true` in `.env.production`, si rilancia
+`deploy.sh` e, quando tutti sono rientrati (gli account si ricollegano per email), si torna a `false`.
 
 ## Installazione
 

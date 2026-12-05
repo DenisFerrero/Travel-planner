@@ -291,6 +291,7 @@ indirizzi mostrati non ci sono mai credenziali, query o chiavi.
 | `HOMELAB_EDGE_DIR` | cartella di homelab-edge, relativa a `infra/` (predefinita `../../homelab-edge`) |
 | `AUTH_HOST`, `USERS_HOST` | pagina di accesso e gestione utenti, gli stessi di homelab-edge ([Accesso](accesso.md)) |
 | `OIDC_ACCESS_GROUP`, `OIDC_ADMIN_GROUP` | gruppi di chi entra e degli amministratori (gli stessi di `infra/edge/service.toml`) |
+| `OIDC_RELINK_BY_EMAIL` | `false`; `true` solo dopo aver perso il database di Authelia, finché tutti sono rientrati ([Accesso](accesso.md#legame-con-lutente-di-authelia)) |
 | `OIDC_CLIENT_SECRET_FILE`, `ACCESS_BACKUP_DIR` | segreto del client e backup dell'accesso, se non sono in `HOMELAB_EDGE_DIR` |
 | `POSTGRES_DB`, `POSTGRES_USER` | database e account dedicato dell'API ([Database](#database)) |
 | `POSTGRES_PASSWORD_FILE`, `DATABASE_BACKUP_DIR` | password dell'account e backup del database, se non sono in `HOMELAB_EDGE_DIR` |
