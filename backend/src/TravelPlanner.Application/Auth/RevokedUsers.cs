@@ -1,10 +1,13 @@
 using System.Collections.Concurrent;
+using Microsoft.EntityFrameworkCore;
+using TravelPlanner.Application.Abstractions;
 
 namespace TravelPlanner.Application.Auth;
 
 /// <summary>
 /// Utenti bloccati o eliminati da poco: i loro access token, ancora validi per qualche minuto, vengono rifiutati
-/// subito (i refresh token sono già revocati). Basta ricordarli per la durata di un access token.
+/// subito (i refresh token sono già revocati). Basta ricordarli per la durata di un access token. L'elenco sta in
+/// memoria: all'avvio dell'API (es. dopo un aggiornamento) si ricarica dal database con <see cref="LoadAsync"/>.
 /// </summary>
 public class RevokedUsers(TimeProvider clock)
 {
@@ -26,4 +29,19 @@ public class RevokedUsers(TimeProvider clock)
     public void Restore(Guid userId) => _revoked.TryRemove(userId, out _);
 
     public bool IsRevoked(Guid userId) => _revoked.TryGetValue(userId, out var until) && until > clock.GetUtcNow();
+
+    /// <summary>
+    /// All'avvio: account bloccati, ed eliminati nell'ultima <see cref="Memory"/>. Un access token emesso prima del
+    /// riavvio vale ancora qualche minuto, e senza questo elenco tornerebbe buono anche quello di chi è stato bloccato.
+    /// </summary>
+    public async Task LoadAsync(IAppDbContext db, CancellationToken ct = default)
+    {
+        var deletedSince = clock.GetUtcNow() - Memory;
+        var ids = await db.Users.AsNoTracking()
+            .Where(u => (!u.IsActive && u.DeletedAt == null) || u.DeletedAt > deletedSince)
+            .Select(u => u.Id)
+            .ToListAsync(ct);
+        foreach (var id in ids)
+            Revoke(id);
+    }
 }
