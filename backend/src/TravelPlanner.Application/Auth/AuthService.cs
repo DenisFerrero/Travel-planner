@@ -261,9 +261,10 @@ public class AuthService(
     }
 
     /// <summary>
-    /// Stesso utente di Authelia (claim "sub"), oppure l'account con la stessa email. L'email in lldap la decide
-    /// l'amministratore: è lei a identificare la persona anche se Authelia cambiasse identificativo (es. database di
-    /// Authelia ricreato).
+    /// Stesso utente di Authelia (claim "sub"), oppure, la prima volta, l'account con la stessa email (solo se
+    /// Authelia la dà per verificata). Un account già legato a un altro utente di Authelia non si ricollega per email,
+    /// tranne con <see cref="OidcOptions.RelinkByEmail"/> (database di Authelia perso e identificativi cambiati): chi
+    /// si mette in lldap l'email di un altro non entra nel suo account.
     /// </summary>
     private async Task<User?> FindOrCreateUserAsync(OidcIdentity identity, string email, DateTimeOffset now, CancellationToken ct)
     {
@@ -287,8 +288,22 @@ public class AuthService(
 
         if (byEmail is not null)
         {
+            if (!identity.EmailVerified)
+            {
+                logger.LogWarning("Email {Email} non verificata da Authelia per {Subject}: account non collegato, accesso rifiutato", email, identity.Subject);
+                return null;
+            }
             if (byEmail.ExternalSubject is not null)
+            {
+                if (!_oidc.RelinkByEmail)
+                {
+                    logger.LogWarning(
+                        "L'email {Email} di {Subject} è di un account legato a un altro utente di Authelia: accesso rifiutato (Oidc:RelinkByEmail per ricollegarlo)",
+                        email, identity.Subject);
+                    return null;
+                }
                 logger.LogWarning("Account {Email} ricollegato a un nuovo utente di Authelia ({Subject})", email, identity.Subject);
+            }
             byEmail.ExternalSubject = identity.Subject;
             return byEmail;
         }

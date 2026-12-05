@@ -14,6 +14,9 @@ namespace TravelPlanner.Tests.Infrastructure;
 /// <summary>Persona registrata nell'Authelia finto (come un utente di lldap con i suoi gruppi).</summary>
 public record OidcUser(string Subject, string? Email, string? Name, params string[] Groups)
 {
+    /// <summary>Claim "email_verified" (l'Authelia di homelab-edge, con lldap, lo manda sempre vero).</summary>
+    public bool EmailVerified { get; init; } = true;
+
     public static OidcUser New(params string[] groups)
     {
         var id = Guid.NewGuid().ToString("N");
@@ -123,7 +126,7 @@ public class FakeOidcProvider : HttpMessageHandler
         {
             ["sub"] = grant.User.Subject,
             ["nonce"] = TamperNonce ? "nonce-sbagliato" : grant.Nonce,
-            ["email_verified"] = true,
+            ["email_verified"] = grant.User.EmailVerified,
         };
         if (grant.User.Email is not null)
             claims["email"] = grant.User.Email;
@@ -152,7 +155,7 @@ public class FakeOidcProvider : HttpMessageHandler
     {
         if (request.Headers.Authorization is not { Scheme: "Bearer", Parameter: { } token } || !_accessTokens.TryGetValue(token, out var user))
             return new HttpResponseMessage(HttpStatusCode.Unauthorized);
-        return Json(new { sub = user.Subject, email = user.Email, name = user.Name, groups = user.Groups });
+        return Json(new { sub = user.Subject, email = user.Email, email_verified = user.EmailVerified, name = user.Name, groups = user.Groups });
     }
 
     private static object PublicJwk(RsaSecurityKey key)
