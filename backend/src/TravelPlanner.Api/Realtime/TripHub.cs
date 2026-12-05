@@ -33,7 +33,7 @@ public interface ITripClient
 /// sta guardando e riceve modifiche e presenza degli altri. Le modifiche si fanno sempre con l'API REST.
 /// </summary>
 [Authorize]
-public class TripHub(TripMutator trips, PresenceTracker presence) : Hub<ITripClient>
+public class TripHub(TripMutator trips, PresenceTracker presence, HubConnections connections) : Hub<ITripClient>
 {
     public static string Group(Guid tripId) => $"trip:{tripId}";
 
@@ -42,7 +42,9 @@ public class TripHub(TripMutator trips, PresenceTracker presence) : Hub<ITripCli
 
     public override async Task OnConnectedAsync()
     {
-        await Groups.AddToGroupAsync(Context.ConnectionId, UserGroup(Context.User!.GetUserId()));
+        var userId = Context.User!.GetUserId();
+        connections.Add(userId, Context);
+        await Groups.AddToGroupAsync(Context.ConnectionId, UserGroup(userId));
         await base.OnConnectedAsync();
     }
 
@@ -73,6 +75,7 @@ public class TripHub(TripMutator trips, PresenceTracker presence) : Hub<ITripCli
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
+        connections.Remove(Context.ConnectionId);
         foreach (var tripId in presence.RemoveConnection(Context.ConnectionId))
             await BroadcastAsync(tripId);
         await base.OnDisconnectedAsync(exception);
@@ -137,8 +140,36 @@ public class PresenceTracker
             .ToList());
 }
 
+/// <summary>
+/// Connessioni aperte, per utente: quando un account viene bloccato o eliminato si chiudono dal server
+/// (<see cref="HubCallerContext.Abort"/>), altrimenti continuerebbe a ricevere presenze e avvisi fino alla riconnessione.
+/// </summary>
+public class HubConnections
+{
+    private readonly ConcurrentDictionary<string, (Guid UserId, HubCallerContext Context)> _open = new();
+
+    public void Add(Guid userId, HubCallerContext context) => _open[context.ConnectionId] = (userId, context);
+
+    public void Remove(string connectionId) => _open.TryRemove(connectionId, out _);
+
+    /// <summary>Chiude tutte le connessioni dell'utente; restituisce quante erano.</summary>
+    public int Abort(Guid userId)
+    {
+        var closed = 0;
+        foreach (var (id, (user, context)) in _open)
+        {
+            if (user != userId)
+                continue;
+            context.Abort();
+            _open.TryRemove(id, out _);
+            closed++;
+        }
+        return closed;
+    }
+}
+
 /// <summary>Avvisi in tempo reale via SignalR; le notifiche nuove partono anche come notifiche push.</summary>
-public class SignalRTripNotifier(IHubContext<TripHub, ITripClient> hub, PresenceTracker presence, PushQueue push) : ITripNotifier
+public class SignalRTripNotifier(IHubContext<TripHub, ITripClient> hub, PresenceTracker presence, PushQueue push, HubConnections connections) : ITripNotifier
 {
     public Task TripChangedAsync(TripChangedEvent change, CancellationToken ct = default) =>
         hub.Clients.Group(TripHub.Group(change.TripId)).TripChanged(change);
@@ -161,5 +192,11 @@ public class SignalRTripNotifier(IHubContext<TripHub, ITripClient> hub, Presence
     {
         push.Enqueue(userIds);
         return hub.Clients.Groups(userIds.Select(TripHub.UserGroup).ToList()).NotificationsChanged();
+    }
+
+    public Task UserRevokedAsync(Guid userId, CancellationToken ct = default)
+    {
+        connections.Abort(userId);
+        return Task.CompletedTask;
     }
 }

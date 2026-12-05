@@ -193,6 +193,7 @@ public class AccountDeletionService(
 
         await EraseAccountAsync(userId, ct);
         revoked.Revoke(userId);
+        await notifier.UserRevokedAsync(userId, ct);
         logger.LogInformation("Account {UserId} eliminato", userId);
         return ServiceResult<bool>.Ok(true);
     }

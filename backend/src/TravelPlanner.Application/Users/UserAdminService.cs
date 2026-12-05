@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Auth;
+using TravelPlanner.Application.Realtime;
 using TravelPlanner.Domain.Users;
 
 namespace TravelPlanner.Application.Users;
@@ -33,7 +34,7 @@ public record AdminResult(AdminUserDto? User, AdminError? Error = null);
 /// Account di Travel Planner. Utenti e gruppi si gestiscono in lldap: un account nasce al primo accesso con Authelia e
 /// il ruolo segue i gruppi. Qui l'amministratore vede chi è entrato e può bloccare subito qualcuno.
 /// </summary>
-public class UserAdminService(IAppDbContext db, IOptions<OidcOptions> oidcOptions, RevokedUsers revoked, TimeProvider clock)
+public class UserAdminService(IAppDbContext db, IOptions<OidcOptions> oidcOptions, RevokedUsers revoked, ITripNotifier notifier, TimeProvider clock)
 {
     public async Task<AdminUserListDto> ListAsync(CancellationToken ct = default)
     {
@@ -65,6 +66,7 @@ public class UserAdminService(IAppDbContext db, IOptions<OidcOptions> oidcOption
                 // Niente più notifiche push sui suoi dispositivi.
                 await db.PushTargets.Where(t => t.UserId == userId).ExecuteDeleteAsync(ct);
                 revoked.Revoke(userId);
+                await notifier.UserRevokedAsync(userId, ct);
             }
             else
             {

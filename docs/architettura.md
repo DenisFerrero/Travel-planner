@@ -53,6 +53,8 @@ viaggio, e tiene la presenza (chi guarda quale giornata). I conflitti si riconos
 aveva davanti (`baseVersion`): se nel frattempo un altro ha cambiato lo stesso elemento, la risposta è 409. Anche
 una `baseVersion` più vecchia della pulizia del registro (`trips.changes_pruned_version`, vedi sotto) è un 409: le
 modifiche degli altri in mezzo non si possono più controllare.
+La connessione si chiude alla scadenza dell'access token (`CloseOnAuthenticationExpiration`; l'app si ricollega con
+uno rinnovato) e subito quando l'account viene bloccato o eliminato (`HubConnections`).
 
 **Accesso.** Authelia (con utenti e gruppi in lldap) è il fornitore OpenID Connect di Travel Planner e di Immich.
 L'API è un client confidenziale: flusso Authorization Code con PKCE, state e nonce in `LoginRequest`, verifica
