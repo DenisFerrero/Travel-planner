@@ -158,6 +158,57 @@ void main() {
       expect(await store.pending(), isEmpty);
     });
 
+    test('con l’API ferma dietro il proxy si usa il viaggio salvato, come senza rete', () async {
+      await trips.get('t-1');
+      server.handle = (_) => (502, const ProxyError('Bad Gateway'));
+
+      final trip = await trips.get('t-1');
+      expect(trip.days.single.stops.first.name, 'Colosseo');
+      expect(container.read(connectivityProvider), NetworkStatus.offline);
+
+      // Anche un 503 del proxy (pagina di testo); quello dell'API (JSON) resta un errore normale.
+      container.read(connectivityProvider.notifier).reportOnline();
+      server.handle = (_) => (503, const ProxyError('Service Unavailable'));
+      expect((await trips.get('t-1')).days.single.stops.first.name, 'Colosseo');
+      expect(container.read(connectivityProvider), NetworkStatus.offline);
+      container.read(connectivityProvider.notifier).reportOnline();
+      server.handle = (_) => (503, {'title': 'Immich non risponde: riprova più tardi.'});
+      await expectLater(trips.photos('t-1'), throwsA(isA<ApiException>().having((e) => e.statusCode, 'statusCode', 503)));
+      expect(container.read(connectivityProvider), NetworkStatus.online);
+    });
+
+    test('la coda resta intatta con l’API ferma, troppe richieste, un errore del server o la sessione da rinnovare', () async {
+      await trips.get('t-1');
+      server.online = false;
+      await trips.updateStop('t-1', 's-1', name: 'Colosseo', durationMinutes: 120, baseVersion: 5);
+      await trips.deleteStop('t-1', 's-3');
+      server.online = true;
+
+      for (final (status, body) in <(int, Object?)>[
+        (502, const ProxyError('Bad Gateway')),
+        (504, const ProxyError('Gateway Timeout')),
+        (503, const ProxyError('Service Unavailable')),
+        (429, {'title': 'Troppe richieste'}),
+        (500, {'title': 'Errore interno'}),
+        (401, {'title': 'Sessione non valida.'}),
+      ]) {
+        server.handle = (_) => (status, body);
+        await container.read(offlineSyncProvider.notifier).flush();
+        await pumpEventQueue();
+        expect((await store.pending()).length, 2, reason: '$status: le modifiche restano in coda');
+        expect(container.read(offlineSyncProvider)?.rejected ?? [], isEmpty, reason: '$status: niente segnalato come rifiutato');
+      }
+
+      // Quando l'API torna, partono tutte, nell'ordine.
+      server.handle = (_) => (200, tripJson(version: 7));
+      await container.read(offlineSyncProvider.notifier).flush();
+      await pumpEventQueue();
+      expect(await store.pending(), isEmpty);
+      expect(container.read(offlineSyncProvider)?.sent, 2);
+      final writes = server.requests.where((r) => r.$1 != 'GET').toList();
+      expect(writes.skip(writes.length - 2).map((r) => r.$1), ['PUT', 'DELETE']);
+    });
+
     test('da offline le modifiche che servono i percorsi non si fanno e lo si dice', () async {
       await trips.get('t-1');
       server.online = false;

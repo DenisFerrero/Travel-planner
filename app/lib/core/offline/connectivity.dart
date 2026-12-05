@@ -7,6 +7,16 @@ import '../api/api_client.dart';
 
 enum NetworkStatus { online, offline }
 
+/// Risposta del proxy (Traefik, Caddy) con l'API ferma, es. durante un riavvio o un aggiornamento: per l'app è come
+/// essere senza rete. Il 503 dell'API stessa (Immich o la ricerca dei luoghi che non rispondono) ha un corpo JSON
+/// (problem+json) e resta un errore normale.
+bool isServerDown(Response<dynamic>? response) {
+  final status = response?.statusCode;
+  if (status == 502 || status == 504) return true;
+  if (status != 503) return false;
+  return !(response!.headers.value(Headers.contentTypeHeader) ?? '').contains('json');
+}
+
 /// Verifica se il server risponde (usata mentre si è offline per accorgersi del ritorno della rete).
 final serverProbeProvider = Provider<Future<bool> Function()>((ref) {
   final dio = createDio();
@@ -15,7 +25,7 @@ final serverProbeProvider = Provider<Future<bool> Function()>((ref) {
       await dio.get<Object?>('/api/version');
       return true;
     } on DioException catch (e) {
-      return e.response != null;
+      return e.response != null && !isServerDown(e.response);
     }
   };
 });

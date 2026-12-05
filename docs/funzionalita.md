@@ -534,6 +534,10 @@ L'app conserva sul dispositivo i viaggi aperti e quelli in programma. Senza rete
 - su Android la **mappa offline** del viaggio (vie intorno a tappe e alloggi) si scarica dal menu del viaggio;
 - la foto di uno scontrino resta sul telefono e si allega alla spesa al ritorno della rete.
 
+Se il server di casa si riavvia o si sta aggiornando, l'app si comporta come senza rete: si continua con i dati sul
+dispositivo e le modifiche restano in coda finché il server non torna. Uscendo dall'account con modifiche o foto
+ancora da inviare, l'app chiede conferma.
+
 <div class="phones" markdown>
 <figure markdown>
 ![Offline](screens/trip_offline_mobile.png){ .screen }

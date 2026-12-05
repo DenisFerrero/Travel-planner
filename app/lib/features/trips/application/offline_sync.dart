@@ -23,6 +23,12 @@ class SyncReport {
 
 final offlineSyncProvider = NotifierProvider<OfflineSync, SyncReport?>(OfflineSync.new);
 
+/// Risposte dopo cui una modifica in coda si riprova invece di scartarla: sessione da rinnovare (401), tempo scaduto
+/// (408), troppe richieste (429), errore del server (5xx). Solo i rifiuti veri (dati non validi, conflitto, elemento
+/// eliminato, permessi) la tolgono dalla coda.
+bool isTemporaryError(int? statusCode) =>
+    statusCode == 401 || statusCode == 408 || statusCode == 429 || (statusCode != null && statusCode >= 500);
+
 /// Invia al server, nell'ordine, le modifiche fatte offline. Il server controlla i conflitti con la versione
 /// che l'utente aveva davanti (baseVersion): una modifica rifiutata si scarta e viene segnalata.
 class OfflineSync extends Notifier<SyncReport?> {
@@ -63,15 +69,15 @@ class OfflineSync extends Notifier<SyncReport?> {
     final touched = <String>{};
     final rejected = <(String, String)>[];
     var sent = 0;
-    var offline = false;
+    var retryLater = false;
     for (final change in pending) {
       try {
         await dio.request<Object?>(change.path, data: change.body, options: Options(method: change.method, extra: {outboxExtra: true}));
         sent++;
       } on DioException catch (e) {
-        // Ancora senza rete: si riprova al prossimo ritorno della connessione.
-        if (e.response == null) {
-          offline = true;
+        // Senza rete, API ferma o errore temporaneo: la modifica e quelle dopo restano in coda per il prossimo invio.
+        if (e.response == null || isServerDown(e.response) || isTemporaryError(e.response!.statusCode)) {
+          retryLater = true;
           break;
         }
         rejected.add((change.label, ApiException.fromDio(e).message));
@@ -79,7 +85,7 @@ class OfflineSync extends Notifier<SyncReport?> {
       await store.dequeue(change.id);
       touched.add(change.tripId);
     }
-    if (!offline) await _upload(store, touched, rejected);
+    if (!retryLater) await _upload(store, touched, rejected);
 
     for (final tripId in touched) {
       if (ref.read(tripControllerProvider(tripId).exists)) unawaited(ref.read(tripControllerProvider(tripId).notifier).reload());
@@ -111,7 +117,7 @@ class OfflineSync extends Notifier<SyncReport?> {
             );
           }
         } on ApiException catch (e) {
-          if (e.statusCode == null || e.statusCode! >= 500) return;
+          if (e.statusCode == null || isTemporaryError(e.statusCode)) return;
           rejected.add((photo ? l10n.photoUploadLabel(upload.fileName) : l10n.receiptUploadLabel(upload.fileName), e.message));
         }
       }

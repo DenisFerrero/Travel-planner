@@ -37,6 +37,13 @@ Map<String, dynamic> tripJson({int version = 5}) {
 
 List<dynamic> stopsOf(Map<String, dynamic> trip) => (trip['days'] as List).first['stops'] as List;
 
+/// Pagina di errore del proxy (Traefik, Caddy) con l'API ferma: testo, non JSON.
+class ProxyError {
+  const ProxyError(this.text);
+
+  final String text;
+}
+
 /// Server finto: risponde con [handle] finché è [online], altrimenti la connessione fallisce.
 class FakeServer implements HttpClientAdapter {
   var online = true;
@@ -48,6 +55,11 @@ class FakeServer implements HttpClientAdapter {
     if (!online) throw DioException.connectionError(requestOptions: options, reason: 'rete assente');
     requests.add((options.method, options.path, options.data));
     final (status, body) = handle(options);
+    if (body is ProxyError) {
+      return ResponseBody.fromString(body.text, status, headers: {
+        Headers.contentTypeHeader: ['text/plain; charset=utf-8'],
+      });
+    }
     return ResponseBody.fromString(jsonEncode(body), status, headers: {
       Headers.contentTypeHeader: [Headers.jsonContentType],
     });

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:travel_planner/core/api/api_exception.dart';
 import 'package:travel_planner/features/admin/admin_users_screen.dart';
 import 'package:travel_planner/features/auth/data/login_browser.dart';
 import 'package:travel_planner/features/auth/presentation/login_screen.dart';
@@ -19,6 +20,33 @@ void main() {
     await pumpApp(tester, size: desktopSize, storage: FakeTokenStorage('refresh'));
 
     expect(find.byType(TripsScreen), findsOneWidget);
+  });
+
+  testWidgets('API ferma al rinnovo della sessione: si resta dentro e i dati sul dispositivo restano', (tester) async {
+    for (final status in [502, 503, 504, 429, 500]) {
+      final offline = memoryOfflineStore();
+      await inFakeTime(tester, () => offline.write('auth:user', adminUser.toJson()));
+      final auth = FakeAuthRepository()..refreshError = ApiException('Il server non risponde', statusCode: status);
+      final storage = FakeTokenStorage('refresh');
+      await pumpApp(tester, size: desktopSize, auth: auth, storage: storage, offline: offline, serverProbe: () async => false);
+
+      expect(find.byType(TripsScreen), findsOneWidget, reason: '$status');
+      expect(storage.token, 'refresh', reason: '$status: il token resta per riprovare');
+      // Coda, viaggi salvati e foto in coda: niente cancellato (clear() toglierebbe anche l'utente salvato).
+      expect(await inFakeTime(tester, () => offline.read('auth:user')), isNotNull, reason: '$status');
+    }
+  });
+
+  testWidgets('sessione non più valida (401): si esce e si dimenticano i dati salvati', (tester) async {
+    final offline = memoryOfflineStore();
+    await inFakeTime(tester, () => offline.write('auth:user', adminUser.toJson()));
+    final auth = FakeAuthRepository()..refreshError = ApiException('Sessione non valida.', statusCode: 401);
+    final storage = FakeTokenStorage('refresh');
+    await pumpApp(tester, size: desktopSize, auth: auth, storage: storage, offline: offline);
+
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(storage.token, isNull);
+    expect(await inFakeTime(tester, () => offline.read('auth:user')), isNull);
   });
 
   testWidgets('accesso con Authelia: si apre il browser e al ritorno si entra', (tester) async {

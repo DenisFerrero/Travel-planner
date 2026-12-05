@@ -70,8 +70,10 @@ class OfflineInterceptor extends Interceptor {
 
   @override
   Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
-    if (err.response != null || err.type == DioExceptionType.cancel || err.error is OfflineUnavailable) {
-      if (err.response != null) ref.read(connectivityProvider.notifier).reportOnline();
+    // Con l'API ferma dietro al proxy (502/504) si usano i dati sul dispositivo, come senza rete.
+    final answered = err.response != null && !isServerDown(err.response);
+    if (answered || err.type == DioExceptionType.cancel || err.error is OfflineUnavailable) {
+      if (answered) ref.read(connectivityProvider.notifier).reportOnline();
       return handler.next(err);
     }
     ref.read(connectivityProvider.notifier).reportOffline();
