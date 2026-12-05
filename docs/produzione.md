@@ -204,6 +204,11 @@ per tenere quella locale usare un tag che non esiste su GHCR (es. `IMAGE_TAG=loc
   docker compose -f infra/docker-compose.yml --env-file infra/.env.production logs -f api caddy
   docker compose logs -f traefik authelia     # nella cartella di homelab-edge
   ```
+- Le richieste sono registrate senza segreti, perché i log dei container li legge anche il proxy dell'API di Docker
+  di homelab-edge: l'API scrive una riga per richiesta (`GET /hubs/trips?id=***&access_token=*** 101 5321 ms`:
+  della query restano i nomi dei parametri, la chiave del calendario diventa `***`), Caddy toglie la query da
+  indirizzo, `Referer` e `Location` (`?***`) e la chiave dal percorso del calendario. Il registro degli accessi di
+  Traefik (`EDGE_ACCESS_LOG` di homelab-edge, spento in partenza) scriverebbe invece gli indirizzi completi.
 - Il monitoraggio di homelab-edge controlla `/health` e scrive ai membri di `travel-planner-admin` se smette di
   rispondere.
 
