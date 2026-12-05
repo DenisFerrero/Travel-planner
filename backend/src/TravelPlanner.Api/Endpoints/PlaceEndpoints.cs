@@ -43,6 +43,7 @@ public static class PlaceEndpoints
                 await using var content = file.OpenReadStream();
                 return (await service.PreviewAsync(user.GetUserId(), content, file.FileName, http.RequestLanguage(), ct)).ToHttpResult();
             })
+            .RequireRateLimiting(RateLimitPolicies.Upload)
             .DisableAntiforgery();
 
         places.MapPost("/import", async (PlaceImportInput body, ClaimsPrincipal user, PlaceImportService service, CancellationToken ct) =>
@@ -92,7 +93,9 @@ public static class PlaceEndpoints
         tags.MapDelete("/{id:guid}", async (Guid id, ClaimsPrincipal user, CollectionService service, CancellationToken ct) =>
             await service.DeleteTagAsync(user.GetUserId(), id, ct) ? Results.NoContent() : Results.NotFound());
 
-        var geocoding = app.MapGroup("/api/geocoding").WithTags("Ricerca luoghi").RequireAuthorization();
+        // Per utente: senza limite un solo account potrebbe far bloccare l'indirizzo del server dall'istanza pubblica di Photon.
+        var geocoding = app.MapGroup("/api/geocoding").WithTags("Ricerca luoghi").RequireAuthorization()
+            .RequireRateLimiting(RateLimitPolicies.Geocoding);
 
         geocoding.MapGet("/search", async (string? q, double? lat, double? lon, int? limit, IGeocodingService geocoder, HttpContext http, CancellationToken ct) =>
         {

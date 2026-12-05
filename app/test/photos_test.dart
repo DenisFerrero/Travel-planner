@@ -221,6 +221,21 @@ void main() {
     expect(find.byKey(const Key('pending-photos')), findsNothing);
   });
 
+  testWidgets('oltre il limite di caricamenti al minuto (429) le foto vanno in coda, non si perdono', (tester) async {
+    final platform = FakePhotosPlatform(picked: [
+      (name: 'IMG_1.jpg', bytes: List.filled(5, 1), modifiedAt: null),
+      (name: 'IMG_2.jpg', bytes: List.filled(6, 1), modifiedAt: null),
+    ]);
+    final trips = await openPhotos(tester, album: const TripPhotos(available: true), platform: platform);
+    trips.photoUploadError = ApiException('Troppe richieste: riprova tra poco.', statusCode: 429);
+
+    await tester.tap(find.byKey(const Key('upload-photos')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 foto in attesa di invio'), findsOneWidget);
+    expect(find.textContaining('Troppe richieste'), findsNothing);
+  });
+
   testWidgets('M22: una foto rifiutata dal server non blocca la coda', (tester) async {
     final platform = FakePhotosPlatform(picked: [(name: 'IMG_1.jpg', bytes: List.filled(5, 1), modifiedAt: null)]);
     final trips = await openPhotos(tester, album: const TripPhotos(available: true), platform: platform);

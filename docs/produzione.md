@@ -318,6 +318,12 @@ Le impostazioni della mappa arrivano all'app dall'API: si cambiano senza ricompi
 
 L'API legge l'indirizzo vero del client da `X-Forwarded-For` risalendo i proxy della rete interna (Traefik e Caddy): i limiti
 sulle richieste di accesso valgono per chi le fa, non per Traefik.
+
+Limiti sulle richieste (oltre: 429 con `Retry-After`; l'app mette in coda e riprova): accesso 20 al minuto per
+indirizzo IP (`RateLimiting:AuthPermitPerMinute`); per utente, al minuto, 20 ottimizzazioni dell'ordine
+(`RateLimiting:OptimizePerMinute`, ognuna può usare due secondi di CPU), 60 ricerche di luoghi, indirizzi e "cosa
+c'è qui vicino" (`RateLimiting:GeocodingPerMinute`: l'istanza pubblica di Photon blocca chi esagera) e 60 caricamenti
+di foto, documenti e file da importare (`RateLimiting:UploadsPerMinute`).
 Il [calendario in abbonamento](funzionalita.md#calendario-in-abbonamento) sta sotto `/api/calendar/` e si apre
 senza accesso: va lasciato raggiungibile da Internet (Google e Outlook lo scaricano dai loro server). La sua mappa
 usa i tile raster di `MAP_TILE_URL` o, se c'è solo il basemap PMTiles, quelli di OpenStreetMap.
