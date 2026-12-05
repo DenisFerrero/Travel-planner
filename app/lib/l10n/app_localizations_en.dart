@@ -780,6 +780,23 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String videosTooLarge(int count, int mb) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count videos are',
+      one: '1 video is',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'were',
+      one: 'was',
+    );
+    return '$_temp0 over $mb MB and $_temp1 not uploaded.';
+  }
+
+  @override
   String get photosOpenImmich => 'Open in Immich';
 
   @override

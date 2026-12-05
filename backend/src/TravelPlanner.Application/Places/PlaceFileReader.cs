@@ -40,16 +40,26 @@ public static partial class PlaceFileReader
 
     public const int MaxPlaces = 2000;
 
-    public static ImportedFile Read(byte[] content, string fileName)
+    public static ImportedFile Read(byte[] content, string fileName) => Read(new MemoryStream(content, writable: false), fileName);
+
+    /// <summary>
+    /// Legge dallo stream (deve poter tornare all'inizio, come quello di un file caricato), senza copiarlo prima in
+    /// memoria: un KMZ si apre direttamente come archivio.
+    /// </summary>
+    public static ImportedFile Read(Stream content, string fileName)
     {
-        if (content.Length == 0)
+        var origin = content.Position;
+        var head = new byte[2];
+        var read = content.ReadAtLeast(head, 2, throwOnEndOfStream: false);
+        content.Position = origin;
+        if (read == 0)
             throw new PlaceImportException("Il file non contiene luoghi.");
         var extension = Path.GetExtension(fileName).ToLowerInvariant();
 
         ImportedFile file;
         try
         {
-            if (content is [(byte)'P', (byte)'K', ..])
+            if (read == 2 && head[0] == (byte)'P' && head[1] == (byte)'K')
                 file = ReadKmz(content);
             else
             {
@@ -78,9 +88,10 @@ public static partial class PlaceFileReader
 
     private const string UnknownFormat = "Formato non riconosciuto: usa un file di Google Takeout (JSON o CSV), KML, KMZ o GPX.";
 
-    private static string Decode(byte[] content)
+    private static string Decode(Stream content)
     {
-        var text = Encoding.UTF8.GetString(content);
+        using var reader = new StreamReader(content, new UTF8Encoding(false), detectEncodingFromByteOrderMarks: false, leaveOpen: true);
+        var text = reader.ReadToEnd();
         return text.Length > 0 && text[0] == '﻿' ? text[1..] : text;
     }
 
@@ -276,9 +287,9 @@ public static partial class PlaceFileReader
 
     // ---------------------------------------------------------------- KML, KMZ e GPX
 
-    private static ImportedFile ReadKmz(byte[] content)
+    private static ImportedFile ReadKmz(Stream content)
     {
-        using var zip = new ZipArchive(new MemoryStream(content), ZipArchiveMode.Read);
+        using var zip = new ZipArchive(content, ZipArchiveMode.Read, leaveOpen: true);
         // Il KML principale è "doc.kml" o il primo .kml dell'archivio.
         var entry = zip.Entries.FirstOrDefault(e => e.FullName.Equals("doc.kml", StringComparison.OrdinalIgnoreCase))
             ?? zip.Entries.FirstOrDefault(e => e.FullName.EndsWith(".kml", StringComparison.OrdinalIgnoreCase))
