@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TravelPlanner.Api.Endpoints;
@@ -18,8 +20,8 @@ public class OidcLoginTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private static string? LoginError(Uri back) => ApiFactory.QueryValue(back, "login_error");
 
-    private async Task<HttpResponseMessage> ExchangeAsync(string? code) =>
-        await factory.CreateClient().PostAsJsonAsync("/api/auth/oidc/exchange", new { code, device = "test" });
+    private async Task<HttpResponseMessage> ExchangeAsync(string? code, string? verifier = ApiFactory.LoginVerifier) =>
+        await factory.CreateClient().PostAsJsonAsync("/api/auth/oidc/exchange", new { code, verifier, device = "test" });
 
     [Fact]
     public async Task FirstLogin_CreatesTheAccount_WithNameAndRoleFromAuthelia()
@@ -158,6 +160,56 @@ public class OidcLoginTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.Unauthorized, (await ExchangeAsync(null)).StatusCode);
     }
 
+    [Theory]
+    [InlineData("web")]
+    [InlineData("android")]
+    public async Task ExchangeCode_NeedsTheVerifierOfTheAppThatStartedTheLogin(string target)
+    {
+        // Login CSRF sul web: l'attaccante entra come sé stesso, si ferma al ritorno e manda alla vittima
+        // https://<dominio>/?login_code=... Su Android: un'altra app con lo schema travelplanner:// intercetta il codice.
+        // In entrambi i casi manca il verificatore che solo l'app che ha avviato l'accesso conosce.
+        var code = ApiFactory.QueryValue(await factory.OidcLoginAsync(OidcUser.New(Access), target), "login_code");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await ExchangeAsync(code, verifier: null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await ExchangeAsync(code, verifier: "")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await ExchangeAsync(code, verifier: "verificatore-di-un-altro-accesso-0123456789abcdef")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await ExchangeAsync(code, verifier: ApiFactory.LoginChallenge())).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await ExchangeAsync(code, verifier: new string('a', 10_000))).StatusCode);
+
+        // I tentativi sbagliati non bruciano il codice: l'app giusta entra ancora.
+        (await ExchangeAsync(code)).EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task ExchangeCode_AcceptsTheVerifierAsInPkceS256()
+    {
+        // Stessa challenge che calcola l'app (loginChallenge): esempio di RFC 7636.
+        var browser = factory.CreateBrowser();
+        var start = await browser.GetAsync("/api/auth/oidc/start?target=android&challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
+        var back = await browser.GetAsync(factory.Oidc.Authorize(start.Headers.Location!.ToString(), OidcUser.New(Access)));
+        var code = ApiFactory.QueryValue(back.Headers.Location!, "login_code");
+
+        (await ExchangeAsync(code, "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")).EnsureSuccessStatusCode();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("corta")]
+    [InlineData("challenge+con/caratteri=non-ammessi-0123456789abcdefghij")]
+    public async Task Start_NeedsTheChallengeOfTheApp(string? challenge)
+    {
+        var url = QueryHelpers.AddQueryString("/api/auth/oidc/start", "target", "android");
+        if (challenge is not null)
+            url = QueryHelpers.AddQueryString(url, "challenge", challenge);
+
+        var response = await factory.CreateBrowser().GetAsync(url);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        Assert.Contains("challenge", problem!.Errors.Keys);
+    }
+
     [Fact]
     public async Task UnknownState_IsRejected_AndStateWorksOnlyOnce()
     {
@@ -165,7 +217,7 @@ public class OidcLoginTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.BadRequest, (await browser.GetAsync("/api/auth/oidc/callback?code=x&state=inventato")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await browser.GetAsync("/api/auth/oidc/callback?code=x")).StatusCode);
 
-        var start = await browser.GetAsync("/api/auth/oidc/start");
+        var start = await browser.GetAsync(ApiFactory.StartUrl());
         var callback = factory.Oidc.Authorize(start.Headers.Location!.ToString(), OidcUser.New(Access));
         var first = await browser.GetAsync(callback);
         Assert.NotNull(ApiFactory.QueryValue(first.Headers.Location!, "login_code"));
@@ -180,8 +232,8 @@ public class OidcLoginTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         // Un codice di Authelia rubato e iniettato in un altro accesso: il verificatore PKCE non corrisponde.
         var browser = factory.CreateBrowser();
-        var victim = (await browser.GetAsync("/api/auth/oidc/start")).Headers.Location!.ToString();
-        var attacker = (await browser.GetAsync("/api/auth/oidc/start")).Headers.Location!.ToString();
+        var victim = (await browser.GetAsync(ApiFactory.StartUrl())).Headers.Location!.ToString();
+        var attacker = (await browser.GetAsync(ApiFactory.StartUrl())).Headers.Location!.ToString();
         var stolen = ApiFactory.QueryValue(new Uri(factory.Oidc.Authorize(victim, OidcUser.New(Access))), "code");
         var attackerState = ApiFactory.QueryValue(new Uri(attacker), "state");
 
@@ -219,7 +271,7 @@ public class OidcLoginTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         // Authelia rifiuta chi non è nel gruppo del servizio prima ancora di tornare a Travel Planner.
         var browser = factory.CreateBrowser();
-        var start = await browser.GetAsync("/api/auth/oidc/start?returnUrl=" + Uri.EscapeDataString(ApiFactory.WebAppUrl + "/#/accedi"));
+        var start = await browser.GetAsync(ApiFactory.StartUrl(returnUrl: ApiFactory.WebAppUrl + "/#/accedi"));
 
         var back = await browser.GetAsync(FakeOidcProvider.Deny(start.Headers.Location!.ToString()));
 
@@ -242,14 +294,14 @@ public class OidcLoginTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [InlineData("//altro-sito.example/")]
     public async Task ReturnUrl_MustBeTheWebApp(string returnUrl)
     {
-        var response = await factory.CreateBrowser().GetAsync("/api/auth/oidc/start?returnUrl=" + Uri.EscapeDataString(returnUrl));
+        var response = await factory.CreateBrowser().GetAsync(ApiFactory.StartUrl(returnUrl: returnUrl));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]
     public async Task UnknownTarget_IsRejected() =>
-        Assert.Equal(HttpStatusCode.BadRequest, (await factory.CreateBrowser().GetAsync("/api/auth/oidc/start?target=ios")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await factory.CreateBrowser().GetAsync(ApiFactory.StartUrl(target: "ios"))).StatusCode);
 
     [Fact]
     public async Task AutheliaDown_GoesBackToTheAppWithAnError()
@@ -259,7 +311,7 @@ public class OidcLoginTests(ApiFactory factory) : IClassFixture<ApiFactory>
         factory.Oidc.Down = true;
         try
         {
-            var start = await fresh.CreateClient(new() { AllowAutoRedirect = false }).GetAsync("/api/auth/oidc/start?target=android");
+            var start = await fresh.CreateClient(new() { AllowAutoRedirect = false }).GetAsync(ApiFactory.StartUrl(target: "android"));
 
             Assert.Equal(HttpStatusCode.Redirect, start.StatusCode);
             Assert.Equal("travelplanner://auth?login_error=unavailable", start.Headers.Location!.OriginalString);

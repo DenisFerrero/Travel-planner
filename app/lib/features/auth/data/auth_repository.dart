@@ -11,16 +11,21 @@ class AuthRepository {
 
   final Dio _dio;
 
-  /// Pagina che avvia l'accesso con Authelia: l'API rimanda il browser alla pagina di accesso.
-  Uri loginUrl({String? returnUrl}) => Uri.parse('$apiBaseUrl/api/auth/oidc/start').replace(queryParameters: {
+  /// Pagina che avvia l'accesso con Authelia: l'API rimanda il browser alla pagina di accesso. [challenge] è quella
+  /// del verificatore che l'app presenterà a [exchange] (`loginChallenge`).
+  Uri loginUrl({String? returnUrl, required String challenge}) =>
+      Uri.parse('$apiBaseUrl/api/auth/oidc/start').replace(queryParameters: {
         'target': kIsWeb ? 'web' : 'android',
         'returnUrl': ?returnUrl,
+        'challenge': challenge,
       });
 
-  /// Scambia il codice monouso ricevuto al ritorno da Authelia con i token dell'app.
-  Future<AuthSession> exchange(String code) async {
+  /// Scambia il codice monouso ricevuto al ritorno da Authelia con i token dell'app, con il verificatore della
+  /// challenge mandata all'avvio.
+  Future<AuthSession> exchange(String code, String verifier) async {
     final response = await callApi(() => _dio.post('/api/auth/oidc/exchange', data: {
           'code': code,
+          'verifier': verifier,
           'device': _deviceName,
           'useCookie': kIsWeb,
         }));

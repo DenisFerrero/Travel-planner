@@ -31,7 +31,11 @@ public class AuthService(
 
     /// <summary>Prepara l'accesso: state, nonce e PKCE restano nel database, il browser va su Authelia.</summary>
     /// <param name="returnUrl">Pagina dell'app web a cui tornare, già controllata dall'endpoint (solo web).</param>
-    public async Task<string> StartLoginAsync(LoginTarget target, string? returnUrl, CancellationToken ct = default)
+    /// <param name="appChallenge">
+    /// SHA-256 in base64url del verificatore che l'app ha generato e tiene per sé (<see cref="IsValidAppChallenge"/>):
+    /// serve per scambiare il codice monouso.
+    /// </param>
+    public async Task<string> StartLoginAsync(LoginTarget target, string? returnUrl, string appChallenge, CancellationToken ct = default)
     {
         var now = clock.GetUtcNow();
         // Accessi mai conclusi o già usati: dopo un giorno non servono più a niente.
@@ -46,6 +50,7 @@ public class AuthService(
             StateHash = hasher.Hash(state),
             Nonce = nonce,
             CodeVerifier = verifier,
+            AppChallenge = appChallenge,
             Target = target,
             ReturnUrl = target == LoginTarget.Web ? returnUrl : null,
             CreatedAt = now,
@@ -137,10 +142,14 @@ public class AuthService(
         return Redirect(request, code: exchangeCode);
     }
 
-    /// <summary>L'app consegna il codice monouso ricevuto al ritorno e ottiene i propri token.</summary>
-    public async Task<AuthResult> ExchangeLoginCodeAsync(string? code, string? device, CancellationToken ct = default)
+    /// <summary>
+    /// L'app consegna il codice monouso ricevuto al ritorno, con il verificatore della challenge mandata all'avvio, e
+    /// ottiene i propri token. Con un verificatore sbagliato il codice resta valido: chi lo ha intercettato non può
+    /// usarlo, e nemmeno bruciarlo all'app che ha avviato l'accesso.
+    /// </summary>
+    public async Task<AuthResult> ExchangeLoginCodeAsync(string? code, string? verifier, string? device, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(code))
+        if (string.IsNullOrWhiteSpace(code) || string.IsNullOrEmpty(verifier) || verifier.Length > MaxAppVerifierLength)
             return AuthResult.Failure(AuthError.InvalidLoginCode);
 
         var now = clock.GetUtcNow();
@@ -148,6 +157,11 @@ public class AuthService(
         var request = await db.LoginRequests.FirstOrDefaultAsync(r => r.ExchangeCodeHash == hash, ct);
         if (request?.UserId is not { } userId)
             return AuthResult.Failure(AuthError.InvalidLoginCode);
+        if (!MatchesAppChallenge(verifier, request.AppChallenge))
+        {
+            logger.LogWarning("Codice di accesso presentato senza il verificatore dell'app che ha avviato l'accesso");
+            return AuthResult.Failure(AuthError.InvalidLoginCode);
+        }
 
         var claimed = await db.LoginRequests
             .Where(r => r.Id == request.Id && r.ExchangedAt == null && r.ExpiresAt > now)
@@ -322,4 +336,20 @@ public class AuthService(
     }
 
     private static string RandomToken() => Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
+
+    /// <summary>Verificatore dell'app: come in PKCE (RFC 7636) al più 128 caratteri; oltre si rifiuta senza calcoli.</summary>
+    private const int MaxAppVerifierLength = 128;
+
+    /// <summary>Challenge dell'app: SHA-256 in base64url senza "=" (43 caratteri), come <c>code_challenge</c> S256.</summary>
+    public static bool IsValidAppChallenge(string? challenge) =>
+        challenge is { Length: 43 } && challenge.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
+
+    private static bool MatchesAppChallenge(string verifier, string challenge)
+    {
+        var expected = SHA256.HashData(Encoding.UTF8.GetBytes(verifier));
+        var stored = new byte[SHA256.HashSizeInBytes];
+        return Base64Url.TryDecodeFromChars(challenge, stored, out var written)
+            && written == stored.Length
+            && CryptographicOperations.FixedTimeEquals(expected, stored);
+    }
 }

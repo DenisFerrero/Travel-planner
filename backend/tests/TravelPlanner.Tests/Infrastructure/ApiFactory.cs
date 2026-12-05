@@ -148,15 +148,31 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>Client che non segue i redirect: per vedere dove l'API rimanda il browser.</summary>
     public HttpClient CreateBrowser() => CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
+    /// <summary>Verificatore che l'app tiene per sé durante l'accesso dei test (da presentare a /oidc/exchange).</summary>
+    public const string LoginVerifier = "verificatore-di-prova-dell-app-0123456789abcdefghij";
+
+    /// <summary>Challenge di <see cref="LoginVerifier"/>, mandata a /oidc/start.</summary>
+    public static string LoginChallenge(string verifier = LoginVerifier) =>
+        System.Buffers.Text.Base64Url.EncodeToString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(verifier)));
+
+    /// <summary>Indirizzo di /oidc/start come lo apre l'app, con la challenge di <paramref name="verifier"/>.</summary>
+    public static string StartUrl(string? target = null, string? returnUrl = null, string verifier = LoginVerifier) =>
+        QueryHelpers.AddQueryString("/api/auth/oidc/start", new Dictionary<string, string?>
+        {
+            ["target"] = target,
+            ["returnUrl"] = returnUrl,
+            ["challenge"] = LoginChallenge(verifier),
+        }.Where(p => p.Value is not null));
+
     /// <summary>
     /// Accesso completo come dal browser: /oidc/start, pagina di Authelia (finta), /oidc/callback. Restituisce
-    /// l'indirizzo a cui l'API rimanda l'app, con "login_code" o "login_error".
+    /// l'indirizzo a cui l'API rimanda l'app, con "login_code" o "login_error". Il codice si scambia con
+    /// <see cref="LoginVerifier"/> (o con <paramref name="verifier"/>).
     /// </summary>
-    public async Task<Uri> OidcLoginAsync(OidcUser user, string target = "web", string? returnUrl = null)
+    public async Task<Uri> OidcLoginAsync(OidcUser user, string target = "web", string? returnUrl = null, string verifier = LoginVerifier)
     {
         var browser = CreateBrowser();
-        var start = await browser.GetAsync(QueryHelpers.AddQueryString("/api/auth/oidc/start",
-            new Dictionary<string, string?> { ["target"] = target, ["returnUrl"] = returnUrl }.Where(p => p.Value is not null)));
+        var start = await browser.GetAsync(StartUrl(target, returnUrl, verifier));
         Assert.Equal(HttpStatusCode.Redirect, start.StatusCode);
         var callback = await browser.GetAsync(Oidc.Authorize(start.Headers.Location!.ToString(), user));
         Assert.Equal(HttpStatusCode.Redirect, callback.StatusCode);
@@ -171,7 +187,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         var back = await OidcLoginAsync(user);
         var code = QueryValue(back, "login_code") ?? throw new InvalidOperationException($"Accesso rifiutato: {back}");
-        var exchange = await CreateClient().PostAsJsonAsync("/api/auth/oidc/exchange", new { code, device = "test" });
+        var exchange = await CreateClient().PostAsJsonAsync("/api/auth/oidc/exchange", new { code, verifier = LoginVerifier, device = "test" });
         exchange.EnsureSuccessStatusCode();
         return (await exchange.Content.ReadFromJsonAsync<AuthResponse>())!;
     }

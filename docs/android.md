@@ -24,7 +24,9 @@ flutter build appbundle --release --dart-define=API_BASE_URL=https://viaggi.exam
 **Accedi** apre la pagina di Authelia in un Auth Tab di Chrome (o in una Custom Tab sui browser che non lo hanno)
 sopra l'app, con [flutter_web_auth_2](https://pub.dev/packages/flutter_web_auth_2). Dopo la password Authelia
 rimanda all'API, che riporta all'app con `travelplanner://auth?login_code=...`: l'indirizzo lo intercetta
-l'attività `CallbackActivity` registrata in `AndroidManifest.xml`. Il browser condivide la sessione di Authelia:
+l'attività `CallbackActivity` registrata in `AndroidManifest.xml`. Il codice vale solo con il verificatore che
+l'app ha tenuto in memoria dall'avvio dell'accesso: un'altra app che registrasse lo stesso schema non potrebbe
+usarlo. Il browser condivide la sessione di Authelia:
 se si è entrati da poco (anche in Immich) la password non viene chiesta di nuovo. Dettagli in
 [Accesso con Authelia](accesso.md).
 

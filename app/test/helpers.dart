@@ -21,6 +21,7 @@ import 'package:travel_planner/features/auth/application/auth_controller.dart';
 import 'package:travel_planner/features/auth/data/auth_models.dart';
 import 'package:travel_planner/features/auth/data/auth_repository.dart';
 import 'package:travel_planner/features/auth/data/login_browser.dart';
+import 'package:travel_planner/features/auth/data/login_verifier.dart';
 import 'package:travel_planner/features/auth/data/token_storage.dart';
 import 'package:travel_planner/features/home/account_data_repository.dart';
 import 'package:travel_planner/features/home/calendar_feed_repository.dart';
@@ -84,14 +85,22 @@ class FakeAuthRepository implements AuthRepository {
 
   AuthSession get _session => AuthSession(accessToken: 'access', refreshToken: 'refresh', user: user);
 
-  @override
-  Uri loginUrl({String? returnUrl}) =>
-      Uri.parse('https://viaggi.example/api/auth/oidc/start').replace(queryParameters: {'target': 'android', 'returnUrl': ?returnUrl});
+  /// Challenge dell'ultimo accesso avviato: come il server, lo scambio vuole il suo verificatore.
+  String? challenge;
 
   @override
-  Future<AuthSession> exchange(String code) async {
+  Uri loginUrl({String? returnUrl, required String challenge}) {
+    this.challenge = challenge;
+    return Uri.parse('https://viaggi.example/api/auth/oidc/start')
+        .replace(queryParameters: {'target': 'android', 'returnUrl': ?returnUrl, 'challenge': challenge});
+  }
+
+  @override
+  Future<AuthSession> exchange(String code, String verifier) async {
     exchangedCodes.add(code);
-    if (code != validCode) throw ApiException('Accesso non valido o scaduto. Riprova.', statusCode: 401);
+    if (code != validCode || (challenge != null && loginChallenge(verifier) != challenge)) {
+      throw ApiException('Accesso non valido o scaduto. Riprova.', statusCode: 401);
+    }
     return _session;
   }
 
@@ -108,7 +117,20 @@ class FakeAuthRepository implements AuthRepository {
 
 /// Pagina di Authelia finta: restituisce l'indirizzo di ritorno scelto dal test (null = pagina chiusa).
 class FakeLoginBrowser implements LoginBrowser {
-  FakeLoginBrowser({this.back, this.pending});
+  FakeLoginBrowser({this.back, this.pending, this.verifier});
+
+  /// Verificatore dell'accesso avviato da questa scheda (sul web, rimasto in sessionStorage prima di Authelia).
+  String? verifier;
+
+  @override
+  void rememberVerifier(String value) => verifier = value;
+
+  @override
+  String? takeVerifier() {
+    final value = verifier;
+    verifier = null;
+    return value;
+  }
 
   /// Ritorno all'app dopo [open], es. `travelplanner://auth?login_code=424242`.
   Uri? back;
