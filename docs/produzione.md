@@ -31,13 +31,43 @@ flowchart LR
 
 Travel Planner avvia solo i suoi servizi:
 
-- **travel-planner-web**: Caddy con l'app web già compilata, solo interno (nessuna porta pubblica): serve l'app, il
-  basemap delle mappe e inoltra `/api`, `/hubs` e `/health` all'API.
+- **travel-planner-web**: Caddy con l'app web già compilata, solo interno (nessuna porta pubblica, la 8080 sulla rete
+  `edge`, senza privilegi): serve l'app, il basemap delle mappe e inoltra `/api`, `/hubs` e `/health` all'API.
 - **travel-planner-api**: l'API .NET; all'avvio aggiorna lo schema del database.
 - **backup**: archivio degli allegati ogni notte; il database lo salva homelab-edge ([Backup e ripristino](backup.md)).
 - facoltativi: Valhalla, OpenTripPlanner e Photon ([Mappe e percorsi](mappe-e-percorsi.md)).
 
-Entrambe le immagini sono pubblicate dalla [pipeline](ci-cd.md) su `ghcr.io/denisferrero/`, per amd64 e arm64.
+Le immagini di app web e API, e quella di Photon, sono pubblicate dalla [pipeline](ci-cd.md) su
+`ghcr.io/denisferrero/`, per amd64 e arm64.
+
+## Container irrobustiti
+
+Il server di casa è condiviso con il PostgreSQL di homelab-edge e con Immich: ogni container di Travel Planner ha un
+**limite di memoria**, così se un servizio cresce troppo (OpenTripPlanner con una regione grande, Photon durante
+un'importazione) il kernel chiude quel container e non il database. Inoltre, come i container di homelab-edge:
+
+- `no-new-privileges` e `cap_drop: ALL`: nessun privilegio guadagnabile e nessuna capability, salvo quelle che
+  servono (sotto);
+- file system in **sola lettura** dove il servizio scrive solo nei suoi volumi, con le cartelle temporanee in
+  memoria (`tmpfs`);
+- **healthcheck** su API, Caddy, backup, Valhalla, OpenTripPlanner e Photon: un container non sano lo segnala il monitoraggio
+  di homelab-edge (campo `compose_project` di `infra/edge/service.toml`).
+
+| Servizio | Memoria (predefinita) | Utente e capability | Sola lettura |
+|---|---|---|---|
+| `caddy` (web) | 128 MB | utente 10001 dell'immagine, porta 8080, nessuna capability | sì (`/config` e `/data` in memoria) |
+| `api` | `API_MEMORY` (1 GB) | utente `app` dell'immagine, nessuna capability | sì (`/tmp` in memoria, 256 MB: i file caricati in attesa) |
+| `backup` | 256 MB | root con la sola `DAC_OVERRIDE` (legge tutti gli allegati, scrive in `BACKUP_DIR`), senza rete | sì |
+| `valhalla` | `VALHALLA_MEMORY` (2 GB) | root con `DAC_OVERRIDE` e `FOWNER` (scrive tile e permessi nella cartella dei dati) | sì |
+| `otp` | `OTP_MEMORY` (2 GB) | root senza capability, grafo in sola lettura | sì |
+| `otp-build` | `OTP_BUILD_MEMORY` (3 GB) | root con `DAC_OVERRIDE` (scrive il grafo) | sì |
+| `photon` | `PHOTON_MEMORY` (3 GB) | root con `DAC_OVERRIDE` e `FOWNER` (importa nella cartella dei dati) | sì |
+
+Per OpenTripPlanner e Photon il valore è il limite del container: Java prende per l'heap il 75% (OTP) o il 65%
+(Photon, il resto serve all'indice), senza un secondo numero da tenere allineato. L'API .NET si regola da sola sul
+limite (heap entro il 75%). Se `docker compose ps` mostra un servizio che si riavvia, `docker inspect` dice se è stato
+chiuso per la memoria (`OOMKilled`): alzare il suo limite nel `.env.production` e rilanciare `deploy.sh`. I valori
+misurati sono in [Requisiti del server](requisiti.md).
 
 ## homelab-edge
 
@@ -152,13 +182,15 @@ infra/scripts/deploy.sh
    ```
    Lo script controlla che ci siano le reti `edge` e `homelab-db`, il segreto del client e la password del
    database, crea i segreti dell'API la prima volta, poi aspetta che `https://<dominio>/health/ready` risponda.
+   Con i servizi di percorso controlla anche che il grafo di OpenTripPlanner sia della versione dell'immagine
+   ([Mappe e percorsi](mappe-e-percorsi.md#percorsi-reali-valhalla-e-opentripplanner)).
 5. Entrare con il primo amministratore di homelab-edge (è in tutti i gruppi) e creare gli altri utenti in lldap
    (**Utenti** → **Gestisci utenti**), nel gruppo `travel-planner`.
 
 ## Aggiornamenti automatici
 
 Il Watchtower di homelab-edge controlla il registro ogni notte (`UPDATES_SCHEDULE` nel suo `.env`, alle 4:00 dopo i
-backup delle 3:00). Se trova una nuova immagine per app web o API la scarica, riavvia il servizio ed elimina quella
+backup: database alle 03:30, allegati alle 03:45). Se trova una nuova immagine per app web o API la scarica, riavvia il servizio ed elimina quella
 vecchia. Il resto (backup degli allegati, Photon, servizi di percorso) non ha l'etichetta e non viene toccato. Travel Planner non
 ha un Watchtower suo: due aggiornerebbero gli stessi container due volte.
 
@@ -252,14 +284,15 @@ indirizzi mostrati non ci sono mai credenziali, query o chiavi.
 | `COMPOSE_PROFILES` | profili facoltativi sempre attivi: `routing`, `geocoding` |
 | `REGIONS` | zone coperte, file di `infra/regions` ([Mappe e percorsi](mappe-e-percorsi.md#zone-coperte)) |
 | `MAP_BASEMAP_URL`, `MAP_TILE_URL`, `MAP_ATTRIBUTION` | sfondo delle mappe ([Mappe e percorsi](mappe-e-percorsi.md)) |
-| `GEOCODING_URL`, `GEOCODING_FALLBACK_URL`, `PHOTON_HEAP`, `PHOTON_VERSION` | ricerca dei luoghi ([Mappe e percorsi](mappe-e-percorsi.md#ricerca-dei-luoghi)) |
+| `GEOCODING_URL`, `GEOCODING_FALLBACK_URL`, `PHOTON_MEMORY`, `PHOTON_VERSION` | ricerca dei luoghi ([Mappe e percorsi](mappe-e-percorsi.md#ricerca-dei-luoghi)) |
 | `NEARBY_OVERPASS_URL` | Overpass API facoltativa per "Cosa c'è qui vicino" (bagni, bancomat, parcheggi senza nome); vuota = solo Photon ([Mappe e percorsi](mappe-e-percorsi.md#cosa-ce-qui-vicino)) |
-| `VALHALLA_ENABLED`, `TRANSIT_ENABLED`, `TRANSIT_ATTRIBUTION`, `OTP_*` | percorsi reali |
+| `VALHALLA_ENABLED`, `TRANSIT_ENABLED`, `TRANSIT_ATTRIBUTION`, `VALHALLA_MEMORY`, `OTP_MEMORY`, `OTP_BUILD_MEMORY` | percorsi reali ([Mappe e percorsi](mappe-e-percorsi.md#percorsi-reali-valhalla-e-opentripplanner)) |
+| `API_MEMORY` | limite di memoria dell'API ([Container irrobustiti](#container-irrobustiti)) |
 | `ANDROID_PACKAGE` | pacchetto dell'app Android in `google-services.json`, se diverso da `it.travelplanner.travel_planner` ([Notifiche push](notifiche-push.md)) |
 | `WEATHER_ENABLED`, `WEATHER_URL`, `WEATHER_RAIN_ALERTS` | meteo delle giornate e avvisi di pioggia ([Mappe e percorsi](mappe-e-percorsi.md#meteo)) |
 | `EXCHANGE_RATES_ENABLED`, `EXCHANGE_RATES_URL` | cambio proposto nelle spese in altra valuta, dai cambi di riferimento BCE ([Funzionalità](funzionalita.md#spese-e-documenti)); `false` = cambio sempre a mano |
 | `PHOTOS_ENABLED`, `PHOTOS_URL`, `PHOTOS_PUBLIC_URL` | foto ([Foto con Immich](foto.md)); la chiave API è nel file `photos_api_key` |
-| `BACKUP_HOUR`, `BACKUP_KEEP_DAYS`, `BACKUP_DIR`, `TZ` | backup degli allegati ([Backup e ripristino](backup.md#allegati)) |
+| `BACKUP_TIME`, `BACKUP_KEEP_DAYS`, `BACKUP_KEEP_WEEKLY`, `BACKUP_KEEP_MONTHLY`, `BACKUP_DIR`, `TZ` | backup degli allegati ([Backup e ripristino](backup.md#allegati)) |
 
 Dominio del cookie, SMTP, primo amministratore, base di lldap e gruppo che gestisce gli utenti sono nel `.env` di
 homelab-edge.

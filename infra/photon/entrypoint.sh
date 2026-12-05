@@ -7,7 +7,13 @@ set -eu
 
 JAR=/opt/photon/photon.jar
 DATA=/photon
-JAVA="java -Xmx${PHOTON_HEAP}"
+# Heap di Java: PHOTON_HEAP (es. 2g) se indicato, altrimenti il 65% del limite di memoria del container (il resto
+# serve all'indice).
+if [ -n "${PHOTON_HEAP:-}" ]; then
+  JAVA="java -Xmx$PHOTON_HEAP"
+else
+  JAVA="java -XX:MaxRAMPercentage=65"
+fi
 
 case "${1:-serve}" in
   serve)
