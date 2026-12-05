@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/dates.dart';
 import 'trip_models.dart';
 
 /// Voce di una lista modello: come quelle del viaggio, senza incaricato e con la scadenza relativa alla partenza.
@@ -31,12 +32,9 @@ class ChecklistTemplateItem {
         notes: item.notes,
         perPerson: item.perPerson,
         dueDaysBefore: item.kind == ChecklistKind.todo && item.dueDate != null
-            ? _utcDay(startDate).difference(_utcDay(item.dueDate!)).inDays.clamp(minDueDaysBefore, maxDueDaysBefore)
+            ? daysBetween(item.dueDate!, startDate).clamp(minDueDaysBefore, maxDueDaysBefore)
             : null,
       );
-
-  /// Giorno senza ora in UTC: così i giorni si contano giusti anche a cavallo del cambio dell'ora legale.
-  static DateTime _utcDay(DateTime d) => DateTime.utc(d.year, d.month, d.day);
 
   static const minDueDaysBefore = -60;
   static const maxDueDaysBefore = 365;

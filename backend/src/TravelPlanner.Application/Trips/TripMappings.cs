@@ -46,8 +46,9 @@ public static class TripMappings
 
     /// <param name="dayLegs">Tratte allineate alle tappe ordinate (la prima solo con un punto di partenza) e tratta finale.</param>
     /// <param name="transfers">Spostamenti della giornata: possono far partire gli orari più tardi dell'ora scelta.</param>
+    /// <param name="timeZone">Fuso del luogo in cui si è nella giornata (<see cref="DayZones.For"/>).</param>
     public static TripDayDto ToDto(this TripDay day, IReadOnlyList<Stop> orderedStops, DayLegs dayLegs, ResolvedAnchor? start, ResolvedAnchor? end,
-        DayTransferPlan? transfers = null)
+        DayTransferPlan? transfers = null, string? timeZone = null)
     {
         transfers ??= DayTransferPlan.None;
         var legs = dayLegs.Legs;
@@ -72,7 +73,8 @@ public static class TripMappings
             delay is { } d ? new DayDelayDto(orderedStops[d.Index].Id, d.Minutes) : null,
             transfers.Transfers.Select(t => new DayTransferDto(t.Transfer.Id, t.Arrival, t.DepartureMinute, t.ArrivalMinute)).ToList(),
             transfers.StartsFromTransfer(day) ? transfers.EarliestStart : null,
-            transfers.EndsAtTransfer(day) ? transfers.LatestEnd : null);
+            transfers.EndsAtTransfer(day) ? transfers.LatestEnd : null,
+            timeZone);
     }
 
     private static DayAnchorDto Anchor(ResolvedAnchor a, int minute, LegDto? leg) =>
@@ -170,11 +172,30 @@ public class TripDtoBuilder(LegPlanner legs, IAppDbContext db)
         var plan = DayTransfers.For(day, transfers);
         var start = DayAnchors.Start(day, lodgings, plan);
         var end = DayAnchors.End(day, lodgings, plan);
-        var planned = await legs.PlanDayAsync(day, stops, Point(start), Point(end), timeZone, callProviders, ct, plan.StartTime(day));
-        return day.ToDto(stops, planned, start, end, plan);
+        // Gli orari della giornata sono quelli del posto: anche i mezzi pubblici si cercano nella sua ora.
+        var zone = DayZones.For(start, stops, timeZone);
+        var planned = await legs.PlanDayAsync(day, stops, Point(start), Point(end), zone, callProviders, ct, plan.StartTime(day));
+        return day.ToDto(stops, planned, start, end, plan, zone);
     }
 
     private static GeoPoint? Point(ResolvedAnchor? a) => a is null ? null : new GeoPoint(a.Latitude, a.Longitude);
+}
+
+/// <summary>
+/// Fuso della giornata: gli orari del programma sono sempre quelli del luogo in cui si è (dopo un volo Roma–Lisbona,
+/// l'ora di Lisbona), quindi il fuso si ricava dalla posizione come per gli spostamenti: quella della partenza della
+/// giornata (pernottamento o arrivo di uno spostamento), altrimenti della prima tappa, altrimenti il fuso del viaggio.
+/// </summary>
+public static class DayZones
+{
+    public static string For(ResolvedAnchor? start, IReadOnlyList<Stop> orderedStops, string tripZone)
+    {
+        if (start is not null)
+            return TransferService.TimeZoneAt(start.Latitude, start.Longitude, tripZone);
+        if (orderedStops.Count > 0)
+            return TransferService.TimeZoneAt(orderedStops[0].Location.Y, orderedStops[0].Location.X, tripZone);
+        return tripZone;
+    }
 }
 
 /// <summary>Orari nel formato "HH:mm" usato dall'API.</summary>

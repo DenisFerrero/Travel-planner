@@ -172,18 +172,20 @@ public class WeatherService(
         // Le visite possono finire dopo mezzanotte: si chiede anche il giorno dopo l'ultima giornata.
         var from = outdoorDays.Min(d => d.Day.Date);
         var to = outdoorDays.Max(d => d.Day.Date).AddDays(1);
-        var areas = new Dictionary<(double, double), Dictionary<DateTime, HourlyWeather>?>();
+        var areas = new Dictionary<(double, double, string), Dictionary<DateTime, HourlyWeather>?>();
         foreach (var (day, outdoor) in outdoorDays)
         {
             var dto = await dtos.DayAsync(day, trip.Lodgings, trip.Transfers, trip.TimeZone, callProviders: true, ct);
             var times = dto.Stops.ToDictionary(s => s.Id);
+            // Ore della previsione nello stesso fuso degli orari della giornata (quello del luogo in cui si è).
+            var zone = dto.TimeZone ?? trip.TimeZone;
             var rainy = new List<StopRainDto>();
             var available = true;
             foreach (var stop in outdoor.OrderBy(s => s.SortOrder))
             {
-                var key = (Math.Round(stop.Location.Y, 1), Math.Round(stop.Location.X, 1));
+                var key = (Math.Round(stop.Location.Y, 1), Math.Round(stop.Location.X, 1), zone);
                 if (!areas.TryGetValue(key, out var hours))
-                    areas[key] = hours = (await HourlyAsync(key.Item1, key.Item2, from, to, trip.TimeZone, ct))?.ToDictionary(h => h.Time);
+                    areas[key] = hours = (await HourlyAsync(key.Item1, key.Item2, from, to, zone, ct))?.ToDictionary(h => h.Time);
                 if (hours is null)
                 {
                     available = false;

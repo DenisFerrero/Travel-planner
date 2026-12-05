@@ -196,7 +196,7 @@ AppNotification _notification(String id, DateTime at, {bool read = false, Notifi
       read: read,
     );
 
-/// Lo stesso viaggio in un altro fuso orario.
+/// Lo stesso viaggio in un altro fuso orario (anche le giornate).
 Trip _inZone(Trip trip, String timeZone) => Trip(
   id: trip.id,
   name: trip.name,
@@ -207,14 +207,14 @@ Trip _inZone(Trip trip, String timeZone) => Trip(
   role: trip.role,
   version: trip.version,
   members: trip.members,
-  days: trip.days,
+  days: [for (final d in trip.days) d.copyWith(timeZone: timeZone)],
 );
 
 void main() {
   setUpAll(tzdata.initializeTimeZones);
 
   group('promemoria', () {
-    test('partenza della giornata e tappe a orario fisso, nel fuso del viaggio', () async {
+    test('partenza della giornata e tappe a orario fisso, nel fuso della giornata', () async {
       final trip = await FakeTripsRepository(withHotel: true).get('t-roma');
       final day = trip.days.first;
       final lunch = day.stops.firstWhere((s) => s.fixedTime == '13:00');
