@@ -113,7 +113,8 @@ public static class AuthEndpoints
         var fromCookie = string.IsNullOrEmpty(body?.RefreshToken);
         var token = fromCookie ? http.Request.Cookies[RefreshCookieName] : body!.RefreshToken;
         var result = await auth.RefreshAsync(token, body?.Device, ct);
-        if (result.Error is not null && fromCookie)
+        // Con una rotazione contemporanea il cookie ha già il token nuovo: toglierlo chiuderebbe la sessione.
+        if (result.Error is AuthError.InvalidRefreshToken && fromCookie)
             DeleteRefreshCookie(http);
         return ToResponse(result, http, fromCookie);
     }
@@ -137,6 +138,9 @@ public static class AuthEndpoints
             {
                 AuthError.InvalidLoginCode => Results.Problem(
                     title: "Accesso non valido o scaduto. Riprova.", statusCode: StatusCodes.Status401Unauthorized),
+                // Non 401: l'app la tratta come un errore temporaneo e riprova, senza uscire.
+                AuthError.RefreshInProgress => Results.Problem(
+                    title: "Sessione appena rinnovata da un'altra richiesta. Riprova.", statusCode: StatusCodes.Status409Conflict),
                 _ => Results.Problem(
                     title: "Sessione non valida. Effettua di nuovo l'accesso.", statusCode: StatusCodes.Status401Unauthorized),
             };

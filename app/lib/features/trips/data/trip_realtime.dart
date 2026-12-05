@@ -75,11 +75,8 @@ abstract class TripRealtime {
 final tripRealtimeProvider = Provider<TripRealtime>((ref) {
   final realtime = SignalRTripRealtime(
     url: '$apiBaseUrl/hubs/trips',
-    accessToken: () async {
-      final auth = ref.read(authControllerProvider.notifier);
-      if (auth.accessToken == null) await auth.refreshSession();
-      return auth.accessToken ?? '';
-    },
+    // Il server chiude la connessione alla scadenza del token: ricollegandosi serve un token ancora valido.
+    accessToken: () async => await ref.read(authControllerProvider.notifier).freshAccessToken() ?? '',
     refreshToken: () => ref.read(authControllerProvider.notifier).refreshSession(),
   );
   ref.onDispose(realtime.dispose);

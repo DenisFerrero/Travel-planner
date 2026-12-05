@@ -53,13 +53,18 @@ viaggio, e tiene la presenza (chi guarda quale giornata). I conflitti si riconos
 aveva davanti (`baseVersion`): se nel frattempo un altro ha cambiato lo stesso elemento, la risposta è 409. Anche
 una `baseVersion` più vecchia della pulizia del registro (`trips.changes_pruned_version`, vedi sotto) è un 409: le
 modifiche degli altri in mezzo non si possono più controllare.
+La connessione si chiude alla scadenza dell'access token (`CloseOnAuthenticationExpiration`; l'app si ricollega con
+uno rinnovato) e subito quando l'account viene bloccato o eliminato (`HubConnections`).
 
 **Accesso.** Authelia (con utenti e gruppi in lldap) è il fornitore OpenID Connect di Travel Planner e di Immich.
 L'API è un client confidenziale: flusso Authorization Code con PKCE, state e nonce in `LoginRequest`, verifica
 dell'`id_token` (`OidcClient`), gruppi per accesso e ruolo. Al ritorno rimanda all'app con un codice monouso che
 l'app scambia con i token dell'API: access token JWT di 15 minuti e refresh token a rotazione. Il codice è legato
 all'app che ha avviato l'accesso come in PKCE (challenge all'avvio in `LoginRequest.AppChallenge`, verificatore
-allo scambio).
+allo scambio). Il refresh token si rivendica con un aggiornamento condizionale (`RevokedAt` ancora vuoto): di due
+rinnovi contemporanei con lo stesso token ne passa uno, l'altro riceve 409 e riprova (sul web il cookie ha già il
+token nuovo); lo stesso token ripresentato oltre `AuthService.RotationGrace` (10 secondi) è un riuso e chiude tutte
+le sessioni dell'utente.
 Così SignalR, offline e sessione in background non dipendono da Authelia; Authelia si ripassa al più tardi ogni
 30 giorni. Authelia e lldap, con Traefik davanti a tutto, il database condiviso e Watchtower, sono di homelab-edge,
 in produzione e in sviluppo; Travel Planner si dichiara con `infra/edge/service.toml`. Dettagli in
@@ -117,7 +122,9 @@ L'app salva l'ultimo cambio per coppia di valute per usarlo offline.
 viaggio nasce al primo caricamento (`trips.photo_album_id`) ed è condiviso con gli account Immich dei partecipanti
 (e solo con loro: `ShareAlbumAsync` toglie chi non partecipa più, all'apertura delle foto e a ogni allineamento).
 L'elenco attribuisce giornata e tappa da ora locale e posizione dello scatto; miniature e originali passano
-dall'API con link firmati a scadenza arrotondata, così le immagini restano in cache. Al caricamento
+dall'API con link firmati a scadenza arrotondata, così le immagini restano in cache; il link comprende chi l'ha
+ricevuto e a ogni apertura si ricontrolla che partecipi ancora al viaggio con l'account attivo (risposta ricordata
+per `Photos:MemberCheck`, un minuto). Al caricamento
 `IMediaMetadataReader` (MetadataExtractor) legge data e GPS dal file, l'API sceglie giornata e tappa (anche dagli
 orari della visita, per le foto senza GPS) e manda a Immich il file XMP di `PhotoMetadata` (descrizione, tag
 gerarchici, id nello spazio dei nomi `urn:travel-planner:photo:1`); la riga di `trip_photos` ricorda chi l'ha

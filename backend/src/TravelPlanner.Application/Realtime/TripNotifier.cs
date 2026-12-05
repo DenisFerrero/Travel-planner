@@ -18,6 +18,9 @@ public interface ITripNotifier
 
     /// <summary>Nuove notifiche per questi utenti: le app collegate aggiornano il numero delle non lette.</summary>
     Task NotificationsChangedAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct = default);
+
+    /// <summary>Account bloccato o eliminato: si chiudono subito tutte le sue connessioni in tempo reale.</summary>
+    Task UserRevokedAsync(Guid userId, CancellationToken ct = default);
 }
 
 /// <summary>Senza tempo reale (es. strumenti a riga di comando): non avvisa nessuno.</summary>
@@ -30,4 +33,6 @@ public class NullTripNotifier : ITripNotifier
     public Task AccessRevokedAsync(Guid tripId, Guid userId, CancellationToken ct = default) => Task.CompletedTask;
 
     public Task NotificationsChangedAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct = default) => Task.CompletedTask;
+
+    public Task UserRevokedAsync(Guid userId, CancellationToken ct = default) => Task.CompletedTask;
 }

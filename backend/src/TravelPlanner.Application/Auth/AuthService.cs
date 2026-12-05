@@ -26,6 +26,12 @@ public class AuthService(
     TimeProvider clock,
     ILogger<AuthService> logger)
 {
+    /// <summary>
+    /// Un token ruotato da meno di così e presentato di nuovo è una richiesta contemporanea (due schede, una
+    /// risposta persa), non un furto: si risponde di riprovare invece di chiudere tutte le sessioni.
+    /// </summary>
+    public static readonly TimeSpan RotationGrace = TimeSpan.FromSeconds(10);
+
     private readonly AuthOptions _options = options.Value;
     private readonly OidcOptions _oidc = oidcOptions.Value;
 
@@ -192,8 +198,12 @@ public class AuthService(
         if (current is null)
             return AuthResult.Failure(AuthError.InvalidRefreshToken);
 
-        if (current.RevokedAt is not null && current.ReplacedByTokenId is not null)
+        if (current.RevokedAt is { } revokedAt && current.ReplacedByTokenId is not null)
         {
+            // Ruotato un attimo fa da un'altra richiesta con lo stesso token: niente nuova sessione, ma nemmeno un
+            // furto. Un token rubato non ne ottiene una sua: la rotazione l'ha già fatta l'altra richiesta.
+            if (now - revokedAt < RotationGrace)
+                return AuthResult.Failure(AuthError.RefreshInProgress);
             // Riuso di un token già ruotato: possibile furto, si revocano tutte le sessioni dell'utente.
             await db.RefreshTokens
                 .Where(t => t.UserId == current.UserId && t.RevokedAt == null)
@@ -204,9 +214,18 @@ public class AuthService(
         if (!current.IsActive(now) || !current.User.IsActive || NeedsReauthentication(current.User, now))
             return AuthResult.Failure(AuthError.InvalidRefreshToken);
 
+        // Il token si rivendica con un aggiornamento condizionale: di due richieste contemporanee con lo stesso token
+        // ne passa una sola, l'altra non crea una seconda sessione valida.
         var tokens = IssueTokens(current.User, device ?? current.Device, now, out var replacement);
-        current.RevokedAt = now;
-        current.ReplacedByTokenId = replacement.Id;
+        var claimed = await db.RefreshTokens
+            .Where(t => t.Id == current.Id && t.RevokedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now).SetProperty(t => t.ReplacedByTokenId, replacement.Id), ct);
+        if (claimed == 0)
+        {
+            // Ruotato da un'altra richiesta, oppure chiuso nel frattempo (uscita, blocco).
+            var rotated = await db.RefreshTokens.AsNoTracking().AnyAsync(t => t.Id == current.Id && t.ReplacedByTokenId != null, ct);
+            return AuthResult.Failure(rotated ? AuthError.RefreshInProgress : AuthError.InvalidRefreshToken);
+        }
         await db.SaveChangesAsync(ct);
         return AuthResult.Success(tokens);
     }
@@ -242,9 +261,10 @@ public class AuthService(
     }
 
     /// <summary>
-    /// Stesso utente di Authelia (claim "sub"), oppure l'account con la stessa email. L'email in lldap la decide
-    /// l'amministratore: è lei a identificare la persona anche se Authelia cambiasse identificativo (es. database di
-    /// Authelia ricreato).
+    /// Stesso utente di Authelia (claim "sub"), oppure, la prima volta, l'account con la stessa email (solo se
+    /// Authelia la dà per verificata). Un account già legato a un altro utente di Authelia non si ricollega per email,
+    /// tranne con <see cref="OidcOptions.RelinkByEmail"/> (database di Authelia perso e identificativi cambiati): chi
+    /// si mette in lldap l'email di un altro non entra nel suo account.
     /// </summary>
     private async Task<User?> FindOrCreateUserAsync(OidcIdentity identity, string email, DateTimeOffset now, CancellationToken ct)
     {
@@ -268,8 +288,22 @@ public class AuthService(
 
         if (byEmail is not null)
         {
+            if (!identity.EmailVerified)
+            {
+                logger.LogWarning("Email {Email} non verificata da Authelia per {Subject}: account non collegato, accesso rifiutato", email, identity.Subject);
+                return null;
+            }
             if (byEmail.ExternalSubject is not null)
+            {
+                if (!_oidc.RelinkByEmail)
+                {
+                    logger.LogWarning(
+                        "L'email {Email} di {Subject} è di un account legato a un altro utente di Authelia: accesso rifiutato (Oidc:RelinkByEmail per ricollegarlo)",
+                        email, identity.Subject);
+                    return null;
+                }
                 logger.LogWarning("Account {Email} ricollegato a un nuovo utente di Authelia ({Subject})", email, identity.Subject);
+            }
             byEmail.ExternalSubject = identity.Subject;
             return byEmail;
         }

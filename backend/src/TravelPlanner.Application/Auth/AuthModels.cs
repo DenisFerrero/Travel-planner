@@ -34,6 +34,12 @@ public enum AuthError
 {
     InvalidLoginCode,
     InvalidRefreshToken,
+
+    /// <summary>
+    /// Lo stesso refresh token è appena stato ruotato da un'altra richiesta (es. due schede del browser aperte insieme):
+    /// non è un furto né una sessione chiusa, si riprova con il token nuovo (sul web il cookie è già aggiornato).
+    /// </summary>
+    RefreshInProgress,
 }
 
 public record AuthResult(AuthTokens? Tokens, AuthError? Error)

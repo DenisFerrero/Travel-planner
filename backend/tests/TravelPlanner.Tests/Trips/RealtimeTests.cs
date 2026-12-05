@@ -124,6 +124,32 @@ public class RealtimeTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task BlockedAccount_IsDisconnectedAtOnce()
+    {
+        // Con una scheda aperta un utente bloccato continuava a ricevere presenze e modifiche fino alla riconnessione.
+        var admin = factory.CreateAuthenticatedClient(
+            (await factory.LoginAsync(factory.CreateClient(), await factory.RegisterUserAsync(role: Domain.Users.UserRole.Admin))).AccessToken);
+        var (owner, _) = await factory.CreateUserAsync();
+        var (editor, editorUser) = await factory.CreateUserAsync();
+        var trip = await CreateSharedTripAsync(owner, editorUser.Email);
+        await using var editorHub = await ConnectAsync(editor);
+        var closed = new TaskCompletionSource();
+        editorHub.Connection.Closed += _ =>
+        {
+            closed.TrySetResult();
+            return Task.CompletedTask;
+        };
+        await editorHub.Connection.InvokeAsync<PresenceDto>("JoinTrip", trip.Id, (Guid?)null);
+
+        (await admin.PatchAsJsonAsync($"/api/admin/users/{editorUser.Id}", new { isActive = false })).EnsureSuccessStatusCode();
+
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(HubConnectionState.Disconnected, editorHub.Connection.State);
+        // E non si ricollega: l'access token è rifiutato.
+        await Assert.ThrowsAnyAsync<Exception>(() => editorHub.Connection.StartAsync());
+    }
+
+    [Fact]
     public async Task DeletingTheTrip_NotifiesWhoIsLooking()
     {
         var (owner, _) = await factory.CreateUserAsync();

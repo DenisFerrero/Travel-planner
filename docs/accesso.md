@@ -79,7 +79,10 @@ password in `kit/data/prod/secrets/lldap_admin_password` di homelab-edge).
 L'API emette le proprie sessioni, quindi togliere una persona dal gruppo in lldap non chiude quelle già aperte:
 
 - **Subito**: nella pagina **Utenti** dell'app si spegne l'interruttore dell'account. Tutte le sessioni si chiudono
-  e l'accesso resta bloccato anche se la persona è ancora nel gruppo.
+  e l'accesso resta bloccato anche se la persona è ancora nel gruppo. Anche gli access token già emessi (validi
+  ancora per qualche minuto) vengono rifiutati subito, pure dopo un riavvio dell'API (l'elenco degli account
+  bloccati si ricarica dal database all'avvio), e le app aperte perdono il collegamento in tempo reale (presenze e
+  avvisi di modifica). I link delle foto che aveva ricevuto smettono di aprirsi entro un minuto.
 - **Entro 30 giorni**: le sessioni valgono al massimo 30 giorni dall'ultimo passaggio da Authelia
   (`Auth:ReauthenticateAfter`); dopo, l'app chiede di entrare di nuovo e Authelia ricontrolla i gruppi. Chi non è
   più nel gruppo resta fuori. Il limite vale anche per la sessione in background del telefono (promemoria e
@@ -117,8 +120,16 @@ L'eliminazione riguarda **solo Travel Planner**:
 
 L'account è legato all'identificativo dell'utente di Authelia (`sub`): se in lldap cambia l'email, si aggiorna
 anche in Travel Planner. Se l'email nuova è già di un altro account, l'accesso viene rifiutato (lo si vede nei log
-dell'API). Se il database di Authelia va perso (o si passa a un'Authelia nuova senza copiarlo) gli identificativi
-cambiano: al primo accesso gli account si ricollegano di nuovo per email.
+dell'API).
+
+Per email si collega solo un account che non è ancora legato a nessun utente di Authelia, e solo se Authelia dà
+l'email per verificata (`email_verified`; con lldap lo fa sempre). Un account già legato a un altro utente non passa
+a chi ha la stessa email: chi riuscisse a mettersi in lldap l'email di un altro (o la ricevesse dopo che l'altro è
+stato tolto) non entra nel suo account, l'accesso viene rifiutato e il motivo è nei log dell'API.
+
+Se il database di Authelia va perso (o si passa a un'Authelia nuova senza copiarlo) gli identificativi cambiano e
+nessuno riesce più a entrare. In quel caso si mette `OIDC_RELINK_BY_EMAIL=true` in `.env.production`, si rilancia
+`deploy.sh` e, quando tutti sono rientrati (gli account si ricollegano per email), si torna a `false`.
 
 ## Installazione
 

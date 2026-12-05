@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TravelPlanner.Application.Abstractions;
+using TravelPlanner.Application.Auth;
 using TravelPlanner.Application.Photos;
 using TravelPlanner.Application.Trips;
 using TravelPlanner.Infrastructure.Photos;
@@ -115,6 +116,27 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync(photo.PreviewUrl.Replace("/preview?", "/original?"))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync(photo.PreviewUrl.Replace($"/{trip.Id}/", $"/{Guid.NewGuid()}/"))).StatusCode);
+    }
+
+    [Fact]
+    public async Task SignedLinks_StopWorking_ForWhoLeavesTheTrip()
+    {
+        // I link valgono ore (cache delle miniature), ma non per chi non partecipa più: a ogni apertura si ricontrolla.
+        var (owner, friend, _, trip) = await TripAsync();
+        await Read<TripPhotosDto>(await owner.PostAsync($"/api/trips/{trip.Id}/photos", Upload(Name())));
+        var friendPhoto = (await Read<TripPhotosDto>(await friend.GetAsync($"/api/trips/{trip.Id}/photos"))).Photos.Single();
+        var ownerPhoto = (await Read<TripPhotosDto>(await owner.GetAsync($"/api/trips/{trip.Id}/photos"))).Photos.Single();
+        var friendId = (await friend.GetFromJsonAsync<UserDto>("/api/me", ApiJson.Options))!.Id;
+        Assert.Contains($"user={friendId:N}", friendPhoto.ThumbnailUrl);
+
+        // Il link di un altro non si riusa cambiando l'utente: la firma lo comprende.
+        var anonymous = factory.CreateClient();
+        Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync(ownerPhoto.OriginalUrl.Replace(ownerPhoto.OriginalUrl.Split("user=")[1][..32], $"{friendId:N}"))).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync($"/api/trips/{trip.Id}/members/{friendId}")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync(friendPhoto.OriginalUrl)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await anonymous.GetAsync(ownerPhoto.OriginalUrl)).StatusCode);
     }
 
     [Fact]

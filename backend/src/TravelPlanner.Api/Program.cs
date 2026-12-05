@@ -83,7 +83,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddTravelPlannerAuthorization();
 builder.Services.AddSignalR().AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSingleton<PresenceTracker>();
+builder.Services.AddSingleton<HubConnections>();
 builder.Services.AddSingleton<ITripNotifier, SignalRTripNotifier>();
+// Account bloccati ricaricati all'avvio (anche nei test).
+builder.Services.AddHostedService<RevokedUsersLoader>();
 // Notifiche push: anche nei test, che le ricevono da servizi push finti.
 builder.Services.AddHostedService<PushWorker>();
 // Nei test gli avvisi di pioggia si controllano chiamando il servizio, con l'orologio finto; le cartelle dei viaggi
@@ -191,7 +194,9 @@ app.MapNotificationEndpoints();
 app.MapPushEndpoints();
 app.MapMapEndpoints();
 app.MapRegionEndpoints();
-app.MapHub<TripHub>("/hubs/trips");
+// La connessione si chiude alla scadenza dell'access token (l'app si ricollega con uno nuovo): chi è stato bloccato
+// o ha perso la sessione non resta collegato. Il blocco dalla pagina Utenti la chiude subito (HubConnections).
+app.MapHub<TripHub>("/hubs/trips", options => options.CloseOnAuthenticationExpiration = true);
 
 app.Run();
 

@@ -214,6 +214,24 @@ public class PlaceTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Geocoding_IsLimitedPerUser()
+    {
+        // Senza limite un solo account poteva far bloccare l'indirizzo del server dall'istanza pubblica di Photon.
+        var client = await factory.CreateUserClientAsync();
+        for (var i = 0; i < 60; i++)
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/geocoding/search?q=colosseo")).StatusCode);
+
+        var refused = await client.GetAsync("/api/geocoding/search?q=colosseo");
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, refused.StatusCode);
+        Assert.True(refused.Headers.RetryAfter is not null);
+        Assert.Contains("Troppe richieste", await refused.Content.ReadAsStringAsync());
+        // Gli altri utenti non ne risentono.
+        var other = await factory.CreateUserClientAsync();
+        Assert.Equal(HttpStatusCode.OK, (await other.GetAsync("/api/geocoding/search?q=colosseo")).StatusCode);
+    }
+
+    [Fact]
     public async Task Geocoding_ProviderDown_Returns503()
     {
         var client = await factory.CreateUserClientAsync();
