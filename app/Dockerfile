@@ -1,5 +1,6 @@
-# Immagine dell'app web: build Flutter servita da Caddy (infra/Caddyfile), che inoltra all'API /api, /hubs, /health e /r.
-# In produzione sta dietro Traefik (homelab-edge), che riceve l'HTTPS: Caddy serve solo HTTP interno.
+# Immagine dell'app web: build Flutter servita da Caddy (infra/Caddyfile), che inoltra all'API /api, /hubs e /health.
+# In produzione sta dietro Traefik (homelab-edge), che riceve l'HTTPS: Caddy serve solo HTTP interno, sulla porta 8080
+# e senza privilegi.
 # Contesto di build: la radice del repository.
 #   docker build -f app/Dockerfile -t travel-planner-web .
 ARG FLUTTER_VERSION=3.50.1
@@ -23,5 +24,13 @@ COPY app/ ./
 RUN flutter pub get && flutter build web --release --dart-define=API_BASE_URL=
 
 FROM caddy:2.11
+# Utente senza privilegi (la porta 8080 non li chiede); /config e /data (configurazione salvata e stato di Caddy) sue.
+# Nel compose di produzione sono in memoria (tmpfs), con il resto del file system in sola lettura.
+# Lo stesso uid 10001 è nei tmpfs di infra/docker-compose.yml.
+RUN addgroup -S -g 10001 caddy \
+ && adduser -S -D -H -u 10001 -G caddy -h /srv caddy \
+ && chown -R caddy:caddy /config /data
 COPY infra/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /src/build/web /srv/web
+USER caddy
+EXPOSE 8080

@@ -1,10 +1,12 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Threading.Channels;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Common;
 using TravelPlanner.Application.Photos;
+using TravelPlanner.Domain.Trips;
 
 namespace TravelPlanner.Application.Trips;
 
@@ -74,16 +76,24 @@ public class TripFolderService(IAppDbContext db, IFileStorage storage, PhotoServ
         foreach (var attachment in attachments)
         {
             var key = TripFolders.AttachmentKey(folder, attachment);
-            if (key == attachment.StorageKey)
+            if (key == attachment.StorageKey ? await storage.ExistsAsync(key, ct) : await storage.MoveAsync(attachment.StorageKey, key, ct))
+            {
+                if (key != attachment.StorageKey)
+                    await SaveKeyAsync(attachment, key, ct);
                 continue;
-            if (!await storage.MoveAsync(attachment.StorageKey, key, ct))
+            }
+
+            // Il file non è dove dice il database: succede ripristinando database e allegati di momenti diversi (un
+            // viaggio rinominato in mezzo, docs/backup.md#ripristino-coerente). Si cerca per id nelle cartelle del viaggio.
+            var found = await FindAsync(tripId, trip.Number, attachment, ct);
+            if (found is null || !await storage.MoveAsync(found, key, ct))
             {
                 logger.LogWarning("File {Key} del viaggio {TripId} mancante: non si sposta", attachment.StorageKey, tripId);
                 continue;
             }
-            // Solo se nel frattempo nessuno l'ha cambiata (es. un altro giro dello stesso viaggio).
-            await db.Attachments.Where(a => a.Id == attachment.Id && a.StorageKey == attachment.StorageKey)
-                .ExecuteUpdateAsync(s => s.SetProperty(a => a.StorageKey, key), ct);
+            logger.LogInformation("File {Key} del viaggio {TripId} ritrovato in {Found}", attachment.StorageKey, tripId, found);
+            if (key != attachment.StorageKey)
+                await SaveKeyAsync(attachment, key, ct);
         }
 
         try
@@ -96,6 +106,36 @@ public class TripFolderService(IAppDbContext db, IFileStorage storage, PhotoServ
             logger.LogWarning(e, "Album delle foto del viaggio {TripId} non allineato: si riprova più tardi", tripId);
             _photoError = e;
         }
+    }
+
+    /// <summary>Solo se nel frattempo nessuno l'ha cambiata (es. un altro giro dello stesso viaggio).</summary>
+    private Task SaveKeyAsync(Attachment attachment, string key, CancellationToken ct) =>
+        db.Attachments.Where(a => a.Id == attachment.Id && a.StorageKey == attachment.StorageKey)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.StorageKey, key), ct);
+
+    /// <summary>
+    /// Il file dell'allegato in un'altra cartella dello stesso viaggio ("12 - nome vecchio/...", o "trips/..." di prima
+    /// della M37), riconosciuto dal pezzo dell'id nel nome; null se non c'è o se ce n'è più di uno.
+    /// </summary>
+    private async Task<string?> FindAsync(Guid tripId, int tripNumber, Attachment attachment, CancellationToken ct)
+    {
+        var id = attachment.Id.ToString("N")[^8..];
+        var extension = Path.GetExtension(attachment.FileName).ToLowerInvariant();
+        var candidates = (await storage.FindAsync($"*({id}){extension}", ct))
+            .Concat(await storage.FindAsync(id + extension, ct))
+            .Concat(await storage.FindAsync(attachment.Id.ToString(), ct))
+            .Where(key => BelongsToTrip(key, tripId, tripNumber))
+            .Distinct()
+            .ToList();
+        return candidates.Count == 1 ? candidates[0] : null;
+    }
+
+    private static bool BelongsToTrip(string key, Guid tripId, int tripNumber)
+    {
+        var top = key.Split('/')[0];
+        return top == tripNumber.ToString(CultureInfo.InvariantCulture)
+            || top.StartsWith($"{tripNumber} - ", StringComparison.Ordinal)
+            || key.StartsWith($"trips/{tripId}/", StringComparison.Ordinal);
     }
 
     /// <summary>Tutti i viaggi (all'avvio e periodicamente, per i giri non riusciti); restituisce quanti ne ha visti.</summary>

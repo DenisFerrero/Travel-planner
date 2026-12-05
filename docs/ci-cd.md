@@ -21,8 +21,9 @@ produzione. `images` costruisce per **linux/amd64** e **linux/arm64** e pubblica
 - `ghcr.io/denisferrero/travel-planner-photon` (`infra/photon/Dockerfile`), con la versione di Photon come tag
   (es. `1.3.0`): il suo database dipende da quella, quindi non segue i tag dell'app.
 
-Le compilazioni girano sulla piattaforma del runner e producono il risultato per quella di destinazione, senza
-emulazione: .NET con `dotnet publish -a`, mentre l'app web non dipende dall'architettura.
+Le compilazioni girano sulla piattaforma del runner e producono il risultato per quella di destinazione: .NET con
+`dotnet publish -a`, mentre l'app web non dipende dall'architettura. Solo i pochi comandi degli stadi finali (Caddy
+senza privilegi nell'immagine web, Java e `apt-get` in quella di Photon) girano per arm64 in emulazione (QEMU).
 
 | Evento | Tag |
 |---|---|
@@ -79,14 +80,32 @@ loro vedono i segreti della chiave di firma. Le impostazioni si fanno una volta 
 Avvio manuale (**Run workflow**): scegliere il tag anche in *Use workflow from*, non `main`, altrimenti l'ambiente
 rifiuta il job.
 
+### Azioni fissate e permessi del token
+
+Ogni azione esterna è fissata al **commit** della sua versione, non a un tag che chi la pubblica può spostare:
+
+```yaml
+- uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+```
+
+Un tag spostato su codice malevolo girerebbe altrimenti nel job `apk`, che ha la chiave di firma, o nei job che
+pubblicano le immagini. Dependabot aggiorna insieme commit e commento ([Dipendenze](#dipendenze)). Per fissare a mano
+un'azione nuova: `gh api repos/<proprietario>/<azione>/git/ref/tags/<versione>`; se l'oggetto è di tipo `tag`
+(tag annotato), il commit si legge con `gh api repos/<proprietario>/<azione>/git/tags/<sha>`.
+
+Il `GITHUB_TOKEN` di ogni workflow può solo leggere il repository (`permissions: contents: read` in cima); di più
+solo dove serve: `packages: write` nei job che pubblicano le immagini, `contents: write` nel job `apk` (release con
+l'APK), `pages: write` e `id-token: write` nel job che pubblica questo sito.
+
 ## Dipendenze
 
 Ogni lunedì alle 7 **Dependabot** (`.github/dependabot.yml`) confronta le dipendenze con le ultime versioni e apre
 una pull request per gruppo: pacchetti NuGet del backend, pacchetti Dart dell'app, immagini dei Dockerfile, immagini
 dei compose in `infra/`, pacchetti Python della documentazione e azioni dei workflow. Versioni minori e correzioni
 arrivano insieme; una versione maggiore ha una pull request sua, da leggere con le note di rilascio. OpenTripPlanner
-ha sempre una pull request sua: una versione nuova vuole il grafo ricostruito (`build-region.sh`) e una prova dei
-percorsi con i mezzi.
+e Valhalla hanno sempre una pull request loro: una versione nuova vuole i dati ricostruiti (`build-region.sh`, che
+il `deploy.sh` successivo controlla) e una prova dei percorsi. Le azioni dei workflow sono fissate per commit:
+Dependabot cambia commit e versione nel commento ([Azioni fissate](#azioni-fissate-e-permessi-del-token)).
 
 Sulla pull request girano `backend`, `app` e `docs` come su ogni ramo. Prima di unire:
 
@@ -97,14 +116,15 @@ Sulla pull request girano `backend`, `app` e `docs` come su ogni ramo. Prima di 
 
 Restano fuori, da aggiornare a mano: Flutter e .NET stessi (con SDK, immagini e workflow insieme; per questo le
 versioni maggiori di ASP.NET Core, EF Core, Npgsql e delle immagini di .NET sono escluse), Gradle e Kotlin di
-Android (li allinea Flutter), Java di Photon oltre la 21 (LTS), PostgreSQL di sviluppo in versione maggiore, il
-database di Immich e Valhalla (immagine `latest`).
+Android (li allinea Flutter), Java di Photon oltre la 21 (LTS), PostgreSQL di sviluppo in versione maggiore e il
+database di Immich.
 
 ## Impostazioni del repository (una volta)
 
 - **Pages**: Settings → Pages → Source: *GitHub Actions*.
 - **Pacchetti**: al primo push le immagini sono private. Per installare senza credenziali: pagina del
-  pacchetto → Package settings → Change visibility → *Public* (per entrambe). In alternativa, sul server
+  pacchetto → Package settings → Change visibility → *Public* (per tutte e tre, anche `travel-planner-photon`, che
+  serve a `deploy.sh --geocoding`). In alternativa, sul server
   `docker login ghcr.io` (vedi [Produzione](produzione.md#aggiornamenti-automatici)).
 - Le immagini usano solo `GITHUB_TOKEN`. L'APK Android vuole i segreti della chiave di rilascio (nell'ambiente
   `release`) e la variabile `API_BASE_URL`: vedi [App Android con Obtainium](obtainium.md#preparare-il-repository-una-volta).

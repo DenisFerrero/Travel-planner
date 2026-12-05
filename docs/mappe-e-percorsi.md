@@ -81,6 +81,23 @@ stampa il testo) e `infra/scripts/deploy.sh --routing`. I feed GTFS coprono poch
 periodicamente. Per date oltre il calendario l'API usa lo stesso giorno della settimana e segna gli orari come
 indicativi.
 
+Lo script scarica e costruisce tutto in cartelle a parte (`infra/data/valhalla.new` e `otp.new`) mentre Valhalla e
+OTP continuano a rispondere con i dati in uso; solo quando il grafo OTP e le tile di Valhalla sono pronti le mette al
+posto di quelle vecchie e riavvia i due servizi. Se un download (Geofabrik, BBBike, un feed GTFS) o una costruzione
+non riesce, i dati di prima restano. Servono spazio su disco per due copie e, durante la costruzione, la memoria di
+`otp-build` (`OTP_BUILD_MEMORY`) oltre a quella dei servizi in uso.
+
+### Versioni di Valhalla e OpenTripPlanner
+
+Le immagini di Valhalla e OpenTripPlanner sono fissate a una versione in `infra/docker-compose.yml` (le propone
+Dependabot, ognuna in una pull request sua). Con una versione nuova i dati vanno ricostruiti: OTP non carica un
+grafo di un'altra versione, e `deploy.sh --routing` se ne accorge e si ferma prima di avviare, con il comando da
+lanciare (`infra/scripts/build-region.sh <regioni>`). Le tile di Valhalla di solito restano valide, ma dopo un
+aggiornamento conviene ricostruirle con lo stesso script.
+
+Memoria: `VALHALLA_MEMORY` (2 GB), `OTP_MEMORY` (2 GB) e `OTP_BUILD_MEMORY` (3 GB) sono i limiti dei container; Java
+usa per OTP il 75% del limite ([Container irrobustiti](produzione.md#container-irrobustiti)).
+
 ### Spegnerli
 
 Quando il server è sotto carico si possono fermare (`docker compose … stop valhalla otp`): l'API passa alle stime
@@ -113,8 +130,9 @@ Lo script scarica il dump (solo se è cambiato), lo importa con le lingue italia
 database: durante l'importazione, che per l'Italia richiede qualche decina di minuti, Photon continua a
 rispondere con i dati precedenti. Per tenerli aggiornati basta rilanciarlo, anche da cron una volta a settimana.
 
-- **Risorse**: per un paese come l'Italia si stimano qualche GB di disco e `PHOTON_HEAP=2g` (memoria Java):
-  alla prima importazione conviene controllare con `docker stats` e alzare `PHOTON_HEAP` se serve.
+- **Risorse**: per un paese come l'Italia si stimano qualche GB di disco e 3 GB di memoria, `PHOTON_MEMORY=3g`
+  (limite del container; Java ne usa il 65%, il resto serve all'indice): alla prima importazione conviene
+  controllare con `docker stats` e alzarlo se il container viene chiuso per la memoria.
 - **Più paesi**: Photon importa un dump alla volta. Regioni dello stesso paese lo condividono; per paesi diversi
   serve un dump che li contenga tutti (es. quello di un continente), indicato nella prima regione.
 - **Riserva**: se l'istanza propria è ferma o non trova nulla, l'API prova `GEOCODING_FALLBACK_URL` (di base

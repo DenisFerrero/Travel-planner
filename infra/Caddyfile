@@ -33,7 +33,8 @@
 	}
 }
 
-:80 {
+# Porta 8080: Caddy gira senza privilegi (app/Dockerfile) e una porta sotto la 1024 li chiederebbe.
+:8080 {
 	encode zstd gzip
 
 	@api path /api/* /hubs/* /health /health/*

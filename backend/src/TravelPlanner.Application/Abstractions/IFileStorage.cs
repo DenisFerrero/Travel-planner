@@ -11,6 +11,14 @@ public interface IFileStorage
     /// <summary>Contenuto del file, oppure null se non esiste.</summary>
     Task<Stream?> OpenReadAsync(string key, CancellationToken ct = default);
 
+    Task<bool> ExistsAsync(string key, CancellationToken ct = default);
+
+    /// <summary>
+    /// Chiavi dei file con il nome che corrisponde a <paramref name="fileNamePattern"/> (caratteri jolly * e ?), in
+    /// qualunque cartella; escluse quelle che iniziano con un punto (es. ".restore" del ripristino).
+    /// </summary>
+    Task<IReadOnlyList<string>> FindAsync(string fileNamePattern, CancellationToken ct = default);
+
     Task DeleteAsync(string key, CancellationToken ct = default);
 
     /// <summary>
