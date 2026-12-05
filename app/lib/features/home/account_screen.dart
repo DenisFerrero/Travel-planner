@@ -18,9 +18,11 @@ import 'calendar_feed_dialog.dart';
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
 
-  /// Uscendo si cancellano i dati sul dispositivo: se ci sono modifiche fatte offline non ancora inviate, si chiede conferma.
+  /// Uscendo si cancellano i dati sul dispositivo: se ci sono modifiche fatte offline o foto (scontrini, album) non
+  /// ancora inviate, si chiede conferma.
   Future<void> _logout(BuildContext context, WidgetRef ref) async {
-    final pending = await ref.read(offlineStoreProvider).pending();
+    final store = ref.read(offlineStoreProvider);
+    final pending = [...await store.pending(), ...await store.pendingUploads()];
     if (pending.isNotEmpty && context.mounted) {
       final confirmed = await showDialog<bool>(
         context: context,
