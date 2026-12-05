@@ -13,7 +13,8 @@ Le [foto](foto.md) non sono in questi archivi: stanno in Immich, che ha il suo b
 
 La pagina [Stato del sistema](produzione.md#stato-del-sistema) mostra tutti e tre: età e dimensione dell'ultimo
 backup e, se non è riuscito, il messaggio di errore. I backup avvengono prima del controllo degli aggiornamenti di
-Watchtower (alle 4:00), così prima di ogni migrazione del database c'è una copia recente.
+Watchtower (alle 4:00), così prima di ogni migrazione del database c'è una copia recente: il database alle 03:30,
+gli allegati subito dopo, alle 03:45 (vedi [Ripristino coerente](#ripristino-coerente)).
 
 Dopo l'[eliminazione di un account](accesso.md#eliminare-un-account) i suoi dati restano nei backup più vecchi
 finché non scadono: ripristinando uno di quei backup l'account torna com'era, e va eliminato di nuovo.
@@ -60,19 +61,35 @@ $C start api
 Se si ripristina un backup fatto con una versione precedente dell'app, fissare prima `IMAGE_TAG` a quella
 versione: all'avvio l'API più recente aggiornerebbe di nuovo lo schema.
 
+Insieme al database vanno ripristinati gli allegati **della stessa notte**: [Ripristino coerente](#ripristino-coerente).
+
 ## Allegati
 
-Ogni notte alle `BACKUP_HOUR` (fuso `TZ`) il servizio `backup` salva in `BACKUP_DIR` l'archivio degli allegati,
-`attachments-AAAAMMGG-hhmmss.tar.gz`, e tiene `BACKUP_KEEP_DAYS` giorni (predefinito 14). Il servizio legge solo il
-volume degli allegati: non ha rete né accesso al database.
+Ogni notte alle `BACKUP_TIME` (predefinita 03:45, fuso `TZ`), dopo il dump del database delle 03:30, il servizio
+`backup` salva in `BACKUP_DIR` l'archivio degli allegati, `attachments-AAAAMMGG-hhmmss.tar.gz`. Come per il
+database, tiene:
+
+| Cartella | Cosa | Quanti (predefinito) |
+|---|---|---|
+| `BACKUP_DIR` | un archivio per notte | `BACKUP_KEEP_DAYS` giorni (14) |
+| `BACKUP_DIR/weekly` | quello del lunedì | `BACKUP_KEEP_WEEKLY` (4) |
+| `BACKUP_DIR/monthly` | quello del giorno 1 | `BACKUP_KEEP_MONTHLY` (6) |
+
+Le copie settimanali e mensili sono collegamenti fisici allo stesso file: finché c'è anche l'archivio della notte non
+occupano altro spazio. Il servizio legge solo il volume degli allegati: non ha rete né accesso al database.
+
+L'archivio ha i file in ordine di nome ed è compresso con `gzip --rsyncable`: da una notte all'altra cambia solo dove
+cambiano gli allegati, e la copia fuori dal server (restic di homelab-edge, che salva solo le parti nuove) non
+ricarica ogni notte l'archivio intero.
 
 Nell'archivio ogni viaggio ha una cartella `<numero> - <nome del viaggio>` (lo stesso nome dell'album delle
 [foto](foto.md)), con `Receipt/` per gli scontrini (i file collegati a una spesa) e `Documents/` per tutti gli altri;
 ogni file tiene il suo nome con un pezzo del suo id, per esempio
 `12 - Roma in primavera/Receipt/scontrino bar (0193ab12).jpg`. Quando il viaggio cambia nome, o un file passa da
 documento a scontrino, l'API sposta i file entro pochi secondi (e ricontrolla tutto ogni 30 minuti). Il database dice dove sta ogni
-file, quindi un backup preso durante uno spostamento si ripristina comunque: al primo avvio l'API rimette a posto
-quello che non è nella cartella giusta. Backup e ripristino copiano la cartella degli allegati intera, quindi non
+file; se un file non è lì (un backup preso durante uno spostamento, o database e allegati di momenti diversi con il
+viaggio rinominato in mezzo), l'API lo cerca nelle altre cartelle dello stesso viaggio dal pezzo dell'id nel nome e lo
+rimette a posto, all'avvio e ogni 30 minuti. Backup e ripristino copiano la cartella degli allegati intera, quindi non
 dipendono da questa struttura.
 
 Alla fine di ogni backup, riuscito o no, `backup.sh` scrive l'esito in `BACKUP_DIR/last-backup.json`: la voce
@@ -89,11 +106,39 @@ docker compose -f infra/docker-compose.yml --env-file infra/.env.production run 
 ### Ripristinare gli allegati
 
 ```bash
-infra/scripts/restore.sh infra/backups/attachments-20270410-030000.tar.gz
+infra/scripts/restore.sh --dump travelplanner-20270410-033000.dump   # propone l'archivio della stessa notte
+infra/scripts/restore.sh infra/backups/attachments-20270410-034500.tar.gz
+infra/scripts/restore.sh                                              # elenca gli archivi
 ```
 
-Lo script chiede conferma, ferma l'API, sostituisce gli allegati e la riavvia. Database e allegati si ripristinano
-separatamente: per tornare a una notte precisa, usare il dump e l'archivio della stessa notte.
+Lo script mostra la data dell'archivio e quella del dump del database (indicato con `--dump`, o il più vicino se la
+cartella dei dump di homelab-edge si legge, di solito solo con `sudo`) e avvisa se sono di momenti diversi,
+proponendo l'archivio giusto. Poi chiede conferma, ferma l'API, sostituisce gli allegati (prima estrae l'archivio a
+parte, nello stesso volume; se l'estrazione non riesce i file attuali restano) e la riavvia.
+
+## Ripristino coerente
+
+Database e allegati hanno backup separati: il database da homelab-edge alle 03:30, gli allegati da Travel Planner
+alle 03:45. Vanno ripristinati **dalla stessa notte**, prima il database e poi gli allegati:
+
+1. scegliere il dump, ad esempio `database/backups/travelplanner/daily/travelplanner-20270410-033000.dump` in
+   homelab-edge (o in `weekly/`, `monthly/`);
+2. fermare l'API e ripristinare il database ([Ripristinare il database](#ripristinare-il-database));
+3. nella cartella di Travel Planner, `infra/scripts/restore.sh --dump travelplanner-20270410-033000.dump`: propone
+   l'archivio degli allegati della stessa notte (il primo fatto dopo il dump, anche tra le copie settimanali e
+   mensili), mostra le due date e, dopo la conferma, riavvia l'API.
+
+Con l'archivio della stessa notte ogni file che il database conosce c'è (gli allegati sono salvati dopo il dump).
+Con backup di momenti diversi lo script avvisa:
+
+- **allegati più vecchi del database**: i file caricati in mezzo mancano; le spese e i documenti restano, ma
+  aprendoli il file non si trova;
+- **allegati più nuovi del database**: i file caricati in mezzo restano sul disco senza nessuno che li usi.
+
+In entrambi i casi i viaggi rinominati in mezzo non sono un problema: l'API ritrova i file nella cartella dell'altro
+nome. Gli archivi più vecchi di quelli conservati sul server (`BACKUP_KEEP_*`) sono nella copia fuori dal server di
+homelab-edge, che tiene anche le notti dei dump settimanali e mensili: da lì si recupera l'archivio della stessa notte
+del dump, poi `restore.sh --dump <dump> <archivio>`.
 
 ## Accesso
 

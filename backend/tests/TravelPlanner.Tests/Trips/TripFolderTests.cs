@@ -152,6 +152,47 @@ public class TripFolderTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task FilesInAnotherFolderOfTheTrip_AreFoundAfterARestoreFromDifferentMoments()
+    {
+        var (owner, _) = await factory.CreateUserAsync();
+        var trip = await Read(await owner.PostAsJsonAsync("/api/trips", new { name = "Torino", startDate = "2027-05-01", endDate = "2027-05-02" }));
+        trip = await Read(await owner.PostAsync($"/api/trips/{trip.Id}/attachments", Upload("biglietto.pdf", "biglietto")));
+        trip = await Read(await owner.PostAsync($"/api/trips/{trip.Id}/attachments", Upload("mappa.pdf", "mappa")));
+        var ticket = trip.Attachments.Single(a => a.FileName == "biglietto.pdf").Id;
+        var map = trip.Attachments.Single(a => a.FileName == "mappa.pdf").Id;
+        var number = await NumberAsync(trip.Id);
+        var ticketKey = await KeyAsync(ticket);
+        var mapKey = await KeyAsync(map);
+        Assert.StartsWith($"{number} - Torino/", ticketKey);
+
+        // Database e allegati ripristinati da momenti diversi, con il viaggio rinominato in mezzo: il database dice
+        // "Torino", i file stanno nella cartella di un altro nome (successivo se gli allegati sono più nuovi, precedente
+        // se sono più vecchi). La chiave salvata coincide con quella attesa, quindi senza ricerca nessuno li sposterebbe.
+        var newer = $"{number} - Torino d’inverno/Documents/{Path.GetFileName(ticketKey)}";
+        Directory.CreateDirectory(Path.GetDirectoryName(PathOf(newer))!);
+        File.Move(PathOf(ticketKey), PathOf(newer));
+        var older = $"{number} - Torino in treno/Documents/{Path.GetFileName(mapKey)}";
+        Directory.CreateDirectory(Path.GetDirectoryName(PathOf(older))!);
+        File.Move(PathOf(mapKey), PathOf(older));
+        // Un file con lo stesso pezzo di id in un altro viaggio non conta.
+        var other = $"{number + 1000} - Altro/Documents/{Path.GetFileName(mapKey)}";
+        Directory.CreateDirectory(Path.GetDirectoryName(PathOf(other))!);
+        await File.WriteAllTextAsync(PathOf(other), "altro");
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"/api/trips/{trip.Id}/attachments/{ticket}/content")).StatusCode);
+
+        await SyncAsync(trip.Id);
+
+        Assert.Equal(ticketKey, await KeyAsync(ticket));
+        Assert.Equal(mapKey, await KeyAsync(map));
+        Assert.Equal("biglietto", await owner.GetStringAsync($"/api/trips/{trip.Id}/attachments/{ticket}/content"));
+        Assert.Equal("mappa", await owner.GetStringAsync($"/api/trips/{trip.Id}/attachments/{map}/content"));
+        Assert.False(Directory.Exists(PathOf($"{number} - Torino d’inverno")));
+        Assert.False(Directory.Exists(PathOf($"{number} - Torino in treno")));
+        Assert.Equal("altro", await File.ReadAllTextAsync(PathOf(other)));
+        Directory.Delete(PathOf($"{number + 1000} - Altro"), recursive: true);
+    }
+
+    [Fact]
     public async Task NewTrips_GetTheNextNumber()
     {
         var (owner, _) = await factory.CreateUserAsync();
