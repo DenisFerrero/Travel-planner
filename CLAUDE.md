@@ -84,6 +84,15 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   ferme per `Photos:SettleTime` dopo una modifica; push ritentate (`pushed_to`); container irrobustiti (limiti di
   memoria, `cap_drop`, Caddy non root sulla 8080), `build-region.sh` a parte, ripristino coerente con
   `restore.sh --dump`; azioni della CI fissate per SHA.
+- Correzioni di gravità bassa (unite in `main` il 2026-12-05): link delle foto con l'utente dentro la firma e
+  partecipazione ricontrollata (`Photos:MemberCheck`), `RevokedUsersLoader` all'avvio, rotazione del refresh atomica
+  (409 entro `RotationGrace`), ricollegamento per email solo senza `ExternalSubject` (`Oidc:RelinkByEmail` per il
+  ripristino di Authelia), push di un altro account solo con la sua chiave, limiti per utente (`RateLimiting:*`), CSP
+  sulle pagine web, SignalR chiuso al blocco; cambi a 10 cifre significative, scontrini offline con `attachmentId`,
+  saldi con `Int128`/`BigInt`, valuta bloccata con spese o budget, `trips.changes_pruned_version`; caricamenti su
+  disco (volume `uploads`, video fino a `Photos:MaxVideoBytes`), backup degli allegati 600/700, `deploy.sh` con dump
+  di homelab-edge prima delle migrazioni; `VALHALLA_THREADS` (4, ~200 MB per thread). Collaudi C-370/C-371 in
+  sviluppo.
 - Icona e pulizia (unite in `main` il 2026-12-03): icona da `app/tool/app_icon.py`; nessuno ha ancora installato,
   quindi documentazione e codice senza guide di aggiornamento né compatibilità con versioni vecchie.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
