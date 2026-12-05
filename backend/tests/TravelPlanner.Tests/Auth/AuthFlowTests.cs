@@ -24,11 +24,32 @@ public class AuthFlowTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var newTokens = (await rotated.Content.ReadFromJsonAsync<AuthResponse>())!;
         Assert.NotEqual(auth.RefreshToken, newTokens.RefreshToken);
 
+        factory.Clock.Advance(AuthService.RotationGrace + TimeSpan.FromSeconds(1));
         var reuse = await _client.PostAsJsonAsync("/api/auth/refresh", new { refreshToken = auth.RefreshToken });
         Assert.Equal(HttpStatusCode.Unauthorized, reuse.StatusCode);
 
         var afterReuse = await _client.PostAsJsonAsync("/api/auth/refresh", new { refreshToken = newTokens.RefreshToken });
         Assert.Equal(HttpStatusCode.Unauthorized, afterReuse.StatusCode);
+    }
+
+    [Fact]
+    public async Task ConcurrentRefresh_WithTheSameToken_RotatesItOnce()
+    {
+        // Leggere e poi salvare faceva passare entrambe le richieste: due sessioni valide dallo stesso token (un token
+        // rubato usato insieme a quello vero sfuggiva al controllo del riuso).
+        var auth = await factory.LoginAsync(_client, await factory.RegisterUserAsync());
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => factory.CreateClient()
+            .PostAsJsonAsync("/api/auth/refresh", new { refreshToken = auth.RefreshToken })));
+
+        var winner = Assert.Single(responses, r => r.IsSuccessStatusCode);
+        // Le altre: "riprova", non 401 (che farebbe uscire l'app) e senza chiudere la sessione nuova.
+        Assert.All(responses.Where(r => r != winner), r => Assert.Equal(HttpStatusCode.Conflict, r.StatusCode));
+        var tokens = (await winner.Content.ReadFromJsonAsync<AuthResponse>())!;
+        (await _client.PostAsJsonAsync("/api/auth/refresh", new { refreshToken = tokens.RefreshToken })).EnsureSuccessStatusCode();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
+        Assert.Equal(3, await db.RefreshTokens.CountAsync(t => t.UserId == auth.User.Id));
     }
 
     [Fact]

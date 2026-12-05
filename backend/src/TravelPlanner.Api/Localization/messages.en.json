@@ -69,6 +69,7 @@
   "Scegli un luogo salvato oppure indica nome e posizione della tappa.": "Choose a saved place or enter the stop's name and position.",
   "Scegli una categoria.": "Choose a category.",
   "Scrivi almeno 2 caratteri da cercare.": "Type at least 2 characters to search.",
+  "Sessione appena rinnovata da un'altra richiesta. Riprova.": "Session just renewed by another request. Try again.",
   "Sessione non valida. Effettua di nuovo l'accesso.": "Invalid session. Sign in again.",
   "Specifica sia lat sia lon.": "Specify both lat and lon.",
   "Specifica tutti e quattro i limiti dell'area (minLon, minLat, maxLon, maxLat).": "Specify all four bounds of the area (minLon, minLat, maxLon, maxLat).",
