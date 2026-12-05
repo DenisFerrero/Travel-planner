@@ -4105,7 +4105,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accountDeleteBalances =>
-      'Saldos aún abiertos: después ya no se podrán marcar como pagados';
+      'Saldos aún abiertos: mejor cerrarlos antes, después solo los demás podrán marcarlos como pagados';
 
   @override
   String accountDeletePhotos(int count) {

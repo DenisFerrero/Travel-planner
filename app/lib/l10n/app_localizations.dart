@@ -6091,7 +6091,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountDeleteBalances.
   ///
   /// In it, this message translates to:
-  /// **'Saldi ancora aperti: dopo non si potranno più segnare come pagati'**
+  /// **'Saldi ancora aperti: meglio chiuderli prima, dopo potranno segnarli come pagati solo gli altri'**
   String get accountDeleteBalances;
 
   /// No description provided for @accountDeletePhotos.

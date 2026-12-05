@@ -998,7 +998,7 @@
   "accountDeleteNewOwner": "a {name}",
   "accountDeleteTripsLeft": "Viajes compartidos que se dejan",
   "accountDeleteSharedData": "En los viajes compartidos los gastos, documentos, listas y propuestas se quedan con el grupo, con el nombre «Cuenta eliminada». El diario y las valoraciones de las paradas se eliminan.",
-  "accountDeleteBalances": "Saldos aún abiertos: después ya no se podrán marcar como pagados",
+  "accountDeleteBalances": "Saldos aún abiertos: mejor cerrarlos antes, después solo los demás podrán marcarlos como pagados",
   "accountDeletePhotos": "Eliminar también {count, plural, =1{la foto subida} other{las {count} fotos subidas}} a los viajes compartidos",
   "accountDeletePhotosKept": "Si no las eliminas se quedan en el álbum del viaje, sin el nombre de quien las subió.",
   "accountDeletePhotosTrash": "Van a la papelera de Immich, que se vacía sola después de unos días.",
