@@ -79,7 +79,10 @@ password in `kit/data/prod/secrets/lldap_admin_password` di homelab-edge).
 L'API emette le proprie sessioni, quindi togliere una persona dal gruppo in lldap non chiude quelle già aperte:
 
 - **Subito**: nella pagina **Utenti** dell'app si spegne l'interruttore dell'account. Tutte le sessioni si chiudono
-  e l'accesso resta bloccato anche se la persona è ancora nel gruppo.
+  e l'accesso resta bloccato anche se la persona è ancora nel gruppo. Anche gli access token già emessi (validi
+  ancora per qualche minuto) vengono rifiutati subito, pure dopo un riavvio dell'API (l'elenco degli account
+  bloccati si ricarica dal database all'avvio), e le app aperte perdono il collegamento in tempo reale (presenze e
+  avvisi di modifica). I link delle foto che aveva ricevuto smettono di aprirsi entro un minuto.
 - **Entro 30 giorni**: le sessioni valgono al massimo 30 giorni dall'ultimo passaggio da Authelia
   (`Auth:ReauthenticateAfter`); dopo, l'app chiede di entrare di nuovo e Authelia ricontrolla i gruppi. Chi non è
   più nel gruppo resta fuori. Il limite vale anche per la sessione in background del telefono (promemoria e

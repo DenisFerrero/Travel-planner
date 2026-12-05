@@ -1,7 +1,11 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:travel_planner/core/api/api_exception.dart';
 import 'package:travel_planner/features/admin/admin_users_screen.dart';
+import 'package:travel_planner/features/auth/application/auth_controller.dart';
 import 'package:travel_planner/features/auth/data/login_browser.dart';
 import 'package:travel_planner/features/auth/data/login_verifier.dart';
 import 'package:travel_planner/features/auth/presentation/login_screen.dart';
@@ -36,6 +40,30 @@ void main() {
       // Coda, viaggi salvati e foto in coda: niente cancellato (clear() toglierebbe anche l'utente salvato).
       expect(await inFakeTime(tester, () => offline.read('auth:user')), isNotNull, reason: '$status');
     }
+  });
+
+  testWidgets('tempo reale: un token che sta per scadere si rinnova prima di ricollegarsi', (tester) async {
+    // Il server chiude la connessione in tempo reale alla scadenza del token: ricollegarsi con quello vecchio fallirebbe.
+    String jwt(Duration validity) {
+      final exp = DateTime.now().add(validity).millisecondsSinceEpoch ~/ 1000;
+      final payload = base64Url.encode(utf8.encode(jsonEncode({'sub': 'u', 'exp': exp}))).replaceAll('=', '');
+      return 'e30.$payload.firma';
+    }
+
+    final auth = FakeAuthRepository()..accessToken = jwt(const Duration(seconds: 20));
+    await pumpApp(tester, size: desktopSize, auth: auth, storage: FakeTokenStorage('refresh'));
+    final controller = ProviderScope.containerOf(tester.element(find.byType(TripsScreen))).read(authControllerProvider.notifier);
+    final before = auth.refreshes;
+    auth.accessToken = jwt(const Duration(minutes: 15));
+
+    final token = await inFakeTime(tester, controller.freshAccessToken);
+
+    expect(token, auth.accessToken);
+    expect(auth.refreshes, before + 1);
+    // Ancora valido a lungo: nessun rinnovo.
+    await inFakeTime(tester, controller.freshAccessToken);
+    expect(auth.refreshes, before + 1);
+    expect(accessTokenExpiry('non-un-jwt'), isNull);
   });
 
   testWidgets('sessione non più valida (401): si esce e si dimenticano i dati salvati', (tester) async {

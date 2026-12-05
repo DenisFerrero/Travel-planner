@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -43,6 +45,15 @@ class AuthController extends Notifier<AuthState> {
 
   /// Token di accesso in memoria: non viene mai salvato su disco.
   String? get accessToken => _accessToken;
+
+  /// Token di accesso valido ancora per almeno [margin], rinnovato prima se serve. Lo usa la connessione in tempo
+  /// reale: il server la chiude alla scadenza del token, e ricollegarsi con quello scaduto fallirebbe.
+  Future<String?> freshAccessToken({Duration margin = const Duration(minutes: 1)}) async {
+    final token = _accessToken;
+    final expiry = token == null ? null : accessTokenExpiry(token);
+    if (token == null || (expiry != null && expiry.difference(DateTime.now().toUtc()) < margin)) await refreshSession();
+    return _accessToken;
+  }
 
   AuthRepository get _repository => ref.read(authRepositoryProvider);
   TokenStorage get _storage => ref.read(tokenStorageProvider);
@@ -168,4 +179,17 @@ class AuthController extends Notifier<AuthState> {
     _accessToken = null;
     state = const Unauthenticated();
   }
+}
+
+/// Scadenza ("exp") di un access token JWT; null se non si legge.
+DateTime? accessTokenExpiry(String token) {
+  final parts = token.split('.');
+  if (parts.length != 3) return null;
+  try {
+    final payload = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
+    if (payload case {'exp': final num exp}) return DateTime.fromMillisecondsSinceEpoch(exp.toInt() * 1000, isUtc: true);
+  } on FormatException {
+    // Non è un JWT leggibile.
+  }
+  return null;
 }

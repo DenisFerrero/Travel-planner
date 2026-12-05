@@ -83,7 +83,11 @@ class FakeAuthRepository implements AuthRepository {
   /// Errore del rinnovo della sessione (es. API ferma dietro il proxy), null = rinnovo riuscito.
   ApiException? refreshError;
 
-  AuthSession get _session => AuthSession(accessToken: 'access', refreshToken: 'refresh', user: user);
+  /// Access token delle sessioni emesse e quante volte la sessione è stata rinnovata.
+  String accessToken = 'access';
+  var refreshes = 0;
+
+  AuthSession get _session => AuthSession(accessToken: accessToken, refreshToken: 'refresh', user: user);
 
   /// Challenge dell'ultimo accesso avviato: come il server, lo scambio vuole il suo verificatore.
   String? challenge;
@@ -106,6 +110,7 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<AuthSession> refresh(String? refreshToken) async {
+    refreshes++;
     if (refreshToken == null) throw ApiException('Sessione non valida.', statusCode: 401);
     if (refreshError case final error?) throw error;
     return _session;
