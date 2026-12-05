@@ -53,8 +53,15 @@ public class Expense
     /// <summary>Valuta ISO 4217 della spesa.</summary>
     public required string Currency { get; set; }
 
-    /// <summary>Unità della valuta del viaggio per un'unità della valuta della spesa (1 se coincidono).</summary>
+    /// <summary>
+    /// Unità della valuta del viaggio per un'unità della valuta della spesa (1 se coincidono), con al più
+    /// <see cref="RateDecimals"/> decimali: 1 IDR vale circa 0,00006 EUR, e con meno decimali l'errore sul cambio
+    /// arriverebbe all'1%.
+    /// </summary>
     public decimal ExchangeRate { get; set; } = 1m;
+
+    /// <summary>Decimali del cambio salvati (colonna numeric(20, 12)).</summary>
+    public const int RateDecimals = 12;
 
     public Guid PaidByUserId { get; set; }
 

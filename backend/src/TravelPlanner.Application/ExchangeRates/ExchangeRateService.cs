@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Common;
 using TravelPlanner.Domain.Currencies;
+using TravelPlanner.Domain.Trips;
 
 namespace TravelPlanner.Application.ExchangeRates;
 
@@ -119,8 +120,23 @@ public partial class ExchangeRateService(
         return null;
     }
 
-    /// <summary>Quanti "to" vale 1 "from", con i cambi per 1 euro di entrambe.</summary>
-    public static decimal Cross(decimal fromPerEuro, decimal toPerEuro) => Math.Round(toPerEuro / fromPerEuro, 6, MidpointRounding.AwayFromZero);
+    /// <summary>Cifre significative del cambio suggerito: più di quante ne pubblica la BCE (di solito 5 o 6).</summary>
+    private const int SignificantDigits = 10;
+
+    /// <summary>
+    /// Quanti "to" vale 1 "from", con i cambi per 1 euro di entrambe. Arrotondato a cifre significative (al più i
+    /// decimali che la spesa salva): con un numero fisso di decimali 1 IDR = 0,0000584 EUR perderebbe fino all'1%.
+    /// </summary>
+    public static decimal Cross(decimal fromPerEuro, decimal toPerEuro) => Significant(toPerEuro / fromPerEuro);
+
+    private static decimal Significant(decimal value)
+    {
+        if (value <= 0)
+            return value;
+        var magnitude = (int)Math.Floor(Math.Log10((double)value));
+        var decimals = Math.Clamp(SignificantDigits - 1 - magnitude, 0, Expense.RateDecimals);
+        return Math.Round(value, decimals, MidpointRounding.AwayFromZero) / 1.000000000000000000000000000000000m;
+    }
 
     /// <summary>
     /// Scarica il file più piccolo che contiene la data e salva i giorni mancanti. Un file già scaricato di recente

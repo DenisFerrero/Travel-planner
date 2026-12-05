@@ -132,6 +132,10 @@ public class TripMutator(IAppDbContext db, TimeProvider clock, ITripNotifier not
     {
         if (baseVersion is not { } since)
             return null;
+        // Registro ripulito dopo la versione su cui si è lavorato (modifica offline rimasta in coda per più di un
+        // anno): le modifiche degli altri nel frattempo non si vedono più, quindi si chiede di ricontrollare.
+        if (since < await db.Trips.Where(t => t.Id == m.TripId).Select(t => t.ChangesPrunedVersion).FirstAsync(ct))
+            return $"I dati su cui hai modificato {what} sono troppo vecchi: controlla i dati aggiornati e salva di nuovo.";
         var other = await db.TripChanges
             .Where(c => c.TripId == m.TripId && c.Entity == entity && c.EntityId == entityId && c.Version > since && c.UserId != m.UserId)
             .OrderByDescending(c => c.Version)

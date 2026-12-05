@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sembast/sembast.dart';
 
+import '../ids.dart';
 import 'offline_db.dart';
 import 'offline_files.dart';
 
@@ -46,6 +47,7 @@ class PendingUpload {
     required this.links,
     this.kind = attachment,
     this.modifiedAt,
+    this.uploadId,
   });
 
   static const attachment = 'attachment';
@@ -59,6 +61,11 @@ class PendingUpload {
 
   /// Data del file sul telefono (per le foto: Immich la usa se mancano i metadati dello scatto).
   final DateTime? modifiedAt;
+
+  /// Identificativo dell'allegato, scelto quando il file entra in coda: lo stesso a ogni tentativo, così un
+  /// caricamento ripetuto dopo una risposta persa non duplica l'allegato. Le foto non ne hanno bisogno (Immich
+  /// riconosce i doppioni dal contenuto).
+  final String? uploadId;
 }
 
 final offlineStoreProvider = Provider<OfflineStore>((ref) {
@@ -146,6 +153,7 @@ class OfflineStore {
       'kind': kind,
       'modifiedAt': modifiedAt?.toIso8601String(),
       'createdAt': DateTime.now().toIso8601String(),
+      if (kind == PendingUpload.attachment) 'uploadId': newId(),
     });
     await _files.write('upload-$id', bytes);
     return id;
@@ -167,6 +175,7 @@ class OfflineStore {
         links: (r['links'] as Map? ?? const {}).cast<String, String>(),
         kind: r['kind'] as String? ?? PendingUpload.attachment,
         modifiedAt: r['modifiedAt'] == null ? null : DateTime.parse(r['modifiedAt']! as String),
+        uploadId: r['uploadId'] as String?,
       );
 
   /// Contenuto del file in coda; null se è andato perso (es. cartella svuotata dal sistema).

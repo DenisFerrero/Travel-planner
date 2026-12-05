@@ -178,7 +178,7 @@ public class ExpenseConfiguration : IEntityTypeConfiguration<Expense>
         builder.Property(e => e.Category).HasConversion<string>().HasMaxLength(20);
         builder.Property(e => e.Amount).HasPrecision(12, 2);
         builder.Property(e => e.Currency).HasMaxLength(3);
-        builder.Property(e => e.ExchangeRate).HasPrecision(18, 8);
+        builder.Property(e => e.ExchangeRate).HasPrecision(20, Expense.RateDecimals);
         builder.Property(e => e.SplitMode).HasConversion<string>().HasMaxLength(10).HasDefaultValue(SplitMode.Equal).HasSentinel(SplitMode.Equal);
         builder.Property(e => e.Notes).HasMaxLength(2000);
         builder.Ignore(e => e.AmountInTripCurrency);

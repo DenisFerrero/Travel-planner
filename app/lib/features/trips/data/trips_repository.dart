@@ -229,10 +229,13 @@ class TripsRepository {
   Future<Trip> reorderChecklist(String tripId, ChecklistKind kind, List<String> itemIds) async =>
       _trip(await callApi(() => _dio.put('/api/trips/$tripId/checklist/order', data: {'kind': kind.apiName, 'itemIds': itemIds})));
 
-  Future<Trip> uploadAttachment(String tripId, {required List<int> bytes, required String fileName, AttachmentLinks links = AttachmentLinks.none}) async =>
+  /// [id]: identificativo dato dal dispositivo (la coda offline lo tiene con il file): se la risposta si perde e il
+  /// caricamento riparte, il server non crea un secondo allegato.
+  Future<Trip> uploadAttachment(String tripId, {required List<int> bytes, required String fileName, AttachmentLinks links = AttachmentLinks.none, String? id}) async =>
       _trip(await callApi(() => _dio.post('/api/trips/$tripId/attachments',
           data: FormData.fromMap({
             'file': MultipartFile.fromBytes(bytes, filename: fileName),
+            'attachmentId': id ?? newId(),
             for (final e in links.toJson().entries) if (e.value != null) e.key: e.value,
           }))));
 
@@ -299,7 +302,8 @@ class TripsRepository {
             'file': MultipartFile.fromBytes(bytes, filename: fileName),
             if (modifiedAt != null) 'modifiedAt': modifiedAt.toUtc().toIso8601String(),
           }),
-          options: Options(sendTimeout: const Duration(minutes: 5), receiveTimeout: const Duration(minutes: 2))));
+          // Un video può arrivare a 200 MB: anche con la rete del telefono lenta c'è il tempo di inviarlo.
+          options: Options(sendTimeout: const Duration(minutes: 15), receiveTimeout: const Duration(minutes: 2))));
 
   Future<TripWeather> weather(String tripId) async {
     final response = await callApi(() => _dio.get<Map<String, dynamic>>('/api/trips/$tripId/weather'));

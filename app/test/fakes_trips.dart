@@ -1199,11 +1199,13 @@ class FakeTripsRepository implements TripsRepository {
   }
 
   @override
-  Future<Trip> uploadAttachment(String tripId, {required List<int> bytes, required String fileName, AttachmentLinks links = AttachmentLinks.none}) async {
+  Future<Trip> uploadAttachment(String tripId, {required List<int> bytes, required String fileName, AttachmentLinks links = AttachmentLinks.none, String? id}) async {
+    // Come il server: lo stesso identificativo inviato di nuovo non crea un secondo allegato.
+    if (id != null && attachments.any((a) => a.id == id)) return _changed();
     uploads[fileName] = bytes;
     final lower = fileName.toLowerCase();
     attachments.add(Attachment(
-      id: 'a-new-${_nextId++}', fileName: fileName, size: bytes.length, uploadedBy: _person('u-admin'), createdAt: DateTime.now(),
+      id: id ?? 'a-new-${_nextId++}', fileName: fileName, size: bytes.length, uploadedBy: _person('u-admin'), createdAt: DateTime.now(),
       contentType: lower.endsWith('.pdf') ? 'application/pdf' : lower.endsWith('.txt') ? 'text/plain' : 'image/jpeg',
       dayId: links.dayId, stopId: links.stopId, lodgingId: links.lodgingId, expenseId: links.expenseId,
     ));
