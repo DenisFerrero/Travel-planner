@@ -164,10 +164,72 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsync($"/api/trips/{trip.Id}/photos", Upload(Name()))).StatusCode);
     }
 
+    /// <summary>
+    /// Giro di allineamento quando Immich ha finito con le modifiche di prima (l'orologio non va avanti: i token
+    /// emessi dopo non sarebbero ancora validi per l'API, che li controlla con l'ora vera).
+    /// </summary>
     private async Task SyncAsync(Guid tripId)
+    {
+        using (var scope = factory.Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<IAppDbContext>().TripPhotos.Where(p => p.TripId == tripId)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.WrittenAt, factory.Clock.GetUtcNow() - Settle));
+        await SyncNowAsync(tripId);
+    }
+
+    /// <summary>Giro di allineamento subito, con Immich che sta ancora elaborando caricamenti e modifiche recenti.</summary>
+    private async Task SyncNowAsync(Guid tripId)
     {
         using var scope = factory.Services.CreateScope();
         await scope.ServiceProvider.GetRequiredService<TripFolderService>().SyncAsync(tripId);
+    }
+
+    private TimeSpan Settle => factory.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<PhotosOptions>>().Value.SettleTime;
+
+    [Fact]
+    public async Task JustUploadedPhotos_AreLeftAlone_UntilImmichHasReadThem()
+    {
+        var (owner, _, _, trip) = await TripAsync();
+        var file = Name();
+        factory.Photos.Metadata[file] = (new DateTime(2027, 3, 5, 11, 0, 0), 45.0692, 7.6930);
+        var photos = await Read<TripPhotosDto>(await owner.PostAsync($"/api/trips/{trip.Id}/photos", Upload(file)));
+        var asset = factory.Photos.Assets[photos.Photos.Single().Id];
+        var album = factory.Photos.Albums[AlbumIdOf(photos)];
+        var name = album.Name;
+
+        // Immich sta ancora leggendo il file XMP: descrizione e tag sembrano mancare. Né il ricontrollo né il giro
+        // di una modifica al viaggio (anche una rinomina) toccano la foto: sarebbero due letture insieme.
+        asset.Description = "";
+        lock (factory.Photos.AllTags)
+            asset.Tags.Clear();
+        await SyncNowAsync(trip.Id);
+        await Read<TripDto>(await owner.PutAsJsonAsync($"/api/trips/{trip.Id}", new { name = "Torino d'inverno", startDate = "2027-03-05", endDate = "2027-03-06" }));
+        await SyncNowAsync(trip.Id);
+        Assert.Equal((0, 0, name), (asset.Writes, asset.Refreshes, album.Name));
+
+        // Finita la lettura: la rinomina, poi una modifica per giro, ognuna dopo che Immich ha finito la precedente.
+        await SyncAsync(trip.Id);
+        Assert.NotEqual(name, album.Name);
+        Assert.Equal(1, asset.Writes + asset.Refreshes);
+        await SyncNowAsync(trip.Id);
+        Assert.Equal(1, asset.Writes + asset.Refreshes);
+        await SyncAsync(trip.Id);
+        Assert.Equal(2, asset.Writes + asset.Refreshes);
+    }
+
+    [Fact]
+    public async Task WhoLeavesTheTrip_LeavesTheSharedAlbum()
+    {
+        var (owner, _, friendEmail, trip) = await TripAsync();
+        var photos = await Read<TripPhotosDto>(await owner.PostAsync($"/api/trips/{trip.Id}/photos", Upload(Name())));
+        var album = factory.Photos.Albums[AlbumIdOf(photos)];
+        Assert.Contains(friendEmail, album.SharedWith);
+
+        var friendId = trip.Members.Single(m => m.Email == friendEmail).UserId;
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync($"/api/trips/{trip.Id}/members/{friendId}")).StatusCode);
+        // L'allineamento dopo la modifica (lo fa anche il giro di ogni 30 minuti), senza aprire le foto.
+        await SyncNowAsync(trip.Id);
+        Assert.DoesNotContain(friendEmail, album.SharedWith);
+        Assert.Single(album.SharedWith);
     }
 
     private async Task<int> NumberAsync(Guid tripId)
@@ -363,7 +425,7 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task ImmichClient_ReadsAlbumPages_AndSharesOnlyWithMissingUsers()
+    public async Task ImmichClient_ReadsAlbumPages_AndSharesOnlyWithTheMembers()
     {
         var handler = new StubImmich();
         var library = new ImmichPhotoLibrary(new HttpClient(handler) { BaseAddress = new Uri("https://immich.example/api/") });
@@ -380,8 +442,9 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         await library.ShareAlbumAsync("album-1", ["Anna@Example.com", "bruno@example.com", "nessuno@example.com"]);
 
-        // Anna c'è già, Bruno no; "nessuno" non ha un account Immich.
-        Assert.Equal("""PUT albums/album-1/users {"albumUsers":[{"userId":"u-bruno","role":"editor"}]}""", handler.Requests.Last());
+        // Anna c'è già, Bruno no; "nessuno" non ha un account Immich; Carla non partecipa più e perde l'album.
+        Assert.Equal(["""PUT albums/album-1/users {"albumUsers":[{"userId":"u-bruno","role":"editor"}]}""", "DELETE albums/album-1/user/u-carla"],
+            handler.Requests.TakeLast(2));
     }
 
     [Fact]
@@ -429,7 +492,7 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
                 ("POST", "assets") => """{"id":"n1","status":"duplicate"}""",
                 ("PUT", "tags") => """[{"id":"t1","value":"Travel Planner/3 - Roma"}]""",
                 ("GET", "users") => """[{"id":"u-anna","email":"anna@example.com"},{"id":"u-bruno","email":"bruno@example.com"},{"id":"u-servizio","email":"servizio@example.com"}]""",
-                ("GET", "albums/album-1") => """{"id":"album-1","ownerId":"u-servizio","albumUsers":[{"user":{"id":"u-anna","email":"anna@example.com"},"role":"editor"}]}""",
+                ("GET", "albums/album-1") => """{"id":"album-1","ownerId":"u-servizio","albumUsers":[{"user":{"id":"u-anna","email":"anna@example.com"},"role":"editor"},{"user":{"id":"u-carla","email":"carla@example.com"},"role":"editor"}]}""",
                 _ => "{}",
             };
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") };

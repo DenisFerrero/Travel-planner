@@ -42,6 +42,9 @@ public class ImmichPhotoLibrary(HttpClient http) : IPhotoLibrary
         if (missing.Count > 0)
             await SendAsync<JsonElement>(HttpMethod.Put, $"albums/{albumId}/users",
                 new { albumUsers = missing.Select(u => new { userId = u.Id, role = "editor" }) }, ct);
+        // Chi non partecipa più al viaggio (uscito, tolto, account eliminato) non vede più l'album.
+        foreach (var gone in album.AlbumUsers.Where(u => u.User.Id != album.OwnerId && !wanted.Contains(u.User.Email.ToLowerInvariant())))
+            await SendAsync<JsonElement>(HttpMethod.Delete, $"albums/{albumId}/user/{gone.User.Id}", null, ct);
     }
 
     public async Task<IReadOnlyList<LibraryPhoto>> ListAsync(string albumId, CancellationToken ct = default)
