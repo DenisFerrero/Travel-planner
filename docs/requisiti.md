@@ -37,9 +37,9 @@ tutto, e dietro homelab-edge sono in comune con gli altri servizi del server.
 | Authelia + lldap | accesso, utenti e gruppi | ~100 MB in tutto | < 100 MB | sempre ([Accesso](accesso.md)), di homelab-edge con il loro backup notturno (trascurabile) |
 | Backup | copie notturne degli allegati (il database lo salva homelab-edge) | trascurabile | quanto gli allegati, per copia | sempre |
 | Basemap PMTiles | mappa vettoriale propria | — (file servito da Caddy) | ~15 MB per una città, centinaia di MB per un paese | facoltativo, consigliato |
-| **Valhalla** | a piedi, bici, auto | **~560 MB** | ~200 MB per una città | profilo `routing` |
-| **OpenTripPlanner** | tram, metro, bus, treni (GTFS) | **~1,2 GB** in uso, **3 GB** durante la costruzione del grafo | ~100 MB per una città | profilo `routing`; `OTP_MEMORY`, `OTP_BUILD_MEMORY` |
-| Photon | ricerca dei luoghi propria | ~2,5 GB con `PHOTON_HEAP=2g` (Italia) | qualche GB per un paese | profilo `geocoding`; senza si usa l'istanza di riserva |
+| **Valhalla** | a piedi, bici, auto | **~560 MB** | ~200 MB per una città | profilo `routing`; limite `VALHALLA_MEMORY` (2 GB) |
+| **OpenTripPlanner** | tram, metro, bus, treni (GTFS) | **~1,2 GB** in uso, **3 GB** durante la costruzione del grafo | ~100 MB per una città | profilo `routing`; limiti `OTP_MEMORY` (2 GB), `OTP_BUILD_MEMORY` (3 GB) |
+| Photon | ricerca dei luoghi propria | ~2,5 GB (Italia) | qualche GB per un paese | profilo `geocoding`, limite `PHOTON_MEMORY` (3 GB); senza si usa l'istanza di riserva |
 | Immich (server, database, valkey) | foto dei viaggi | **~1,2 GB** senza machine learning | database < 1 GB + foto | facoltativo, anche su un altro server ([Foto](foto.md)) |
 
 ### Con o senza i mezzi pubblici e i percorsi a piedi
@@ -48,11 +48,12 @@ tutto, e dietro homelab-edge sono in comune con gli altri servizi del server.
   tipiche per mezzo, e l'app le segna come stime. Bastano 2 GB di RAM.
 - **Solo Valhalla** (piedi, bici, auto reali; mezzi pubblici stimati): aggiungere ~1 GB di RAM.
 - **Valhalla e OpenTripPlanner** (anche tram, metro e bus con orari): aggiungere ~2 GB in uso. La costruzione del
-  grafo (`infra/scripts/build-region.sh`) chiede per qualche minuto `OTP_BUILD_MEMORY` (3 GB di base) in più:
-  su una macchina da 4 GB conviene fermare temporaneamente OTP, o costruire il grafo su un altro computer e
-  copiare `graph.obj`.
+  grafo (`infra/scripts/build-region.sh`) chiede per qualche minuto `OTP_BUILD_MEMORY` (3 GB di base) in più,
+  mentre OTP e Valhalla continuano con i dati di prima: su una macchina da 4 GB conviene fermare temporaneamente
+  OTP, o costruire il grafo su un altro computer e copiare `graph.obj`.
 - **Più città o una regione intera**: la memoria di OpenTripPlanner cresce con la rete (una regione italiana
-  con tutti i feed può chiedere 4–6 GB); alzare `OTP_MEMORY` e `OTP_BUILD_MEMORY` di conseguenza.
+  con tutti i feed può chiedere 4–6 GB); alzare `OTP_MEMORY` e `OTP_BUILD_MEMORY` di conseguenza (sono i limiti
+  dei container, Java ne usa il 75%: [Container irrobustiti](produzione.md#container-irrobustiti)).
 
 ### CPU
 

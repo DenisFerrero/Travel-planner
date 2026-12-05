@@ -72,9 +72,10 @@ Sul server di casa con Docker: **Traefik** riceve l'HTTPS (certificati Let's Enc
 all'immagine `travel-planner-web` (Caddy interno con l'app web già compilata), che serve l'app e, sotto `/api`,
 `/hubs` e `/health`, l'API (`travel-planner-api`), tutto sullo stesso dominio. Le due immagini
 le pubblica la pipeline `images` su `ghcr.io/denisferrero/` (amd64 e arm64) e **Watchtower** le aggiorna ogni
-notte alle 4:00. Gli allegati stanno in un volume Docker; un servizio ne fa il backup ogni notte alle 3:00 (il
-database lo salva homelab-edge). Valhalla e
-OTP restano facoltativi. L'accesso passa da **Authelia** (OpenID Connect, `auth.<dominio>`) con utenti e gruppi in
+notte alle 4:00. Gli allegati stanno in un volume Docker; un servizio ne fa il backup ogni notte alle 03:45, dopo il
+database (che lo salva homelab-edge alle 03:30). Valhalla e
+OTP restano facoltativi. Ogni container ha un limite di memoria, nessuna capability oltre a quelle che servono e,
+dove può, il file system in sola lettura (`docs/produzione.md`, "Container irrobustiti"). L'accesso passa da **Authelia** (OpenID Connect, `auth.<dominio>`) con utenti e gruppi in
 **lldap** (`utenti.<dominio>`). Traefik, Authelia, lldap, il PostgreSQL condiviso e Watchtower sono di
 **homelab-edge**, nel suo repository accanto a questo; Travel Planner si dichiara con `edge/service.toml`. Guida
 completa: `docs/produzione.md` e `docs/accesso.md`.
@@ -114,18 +115,19 @@ semver), oppure un tag fisso per non aggiornare. Per un aggiornamento immediato:
 
 ### Backup e ripristino
 
-Ogni notte alle `BACKUP_HOUR` il servizio `backup` salva in `BACKUP_DIR` l'archivio degli allegati
-(`attachments-*.tar.gz`) e tiene `BACKUP_KEEP_DAYS` giorni. Il database lo salva homelab-edge (con un controllo di
+Ogni notte alle `BACKUP_TIME` (03:45) il servizio `backup` salva in `BACKUP_DIR` l'archivio degli allegati
+(`attachments-*.tar.gz`) e tiene `BACKUP_KEEP_DAYS` giorni, più copie settimanali e mensili come il database. Il database lo salva homelab-edge (con un controllo di
 integrità settimanale), Authelia e lldap il suo kit; homelab-edge copia anche `infra/backups` fuori dal server
 (restic, cifrata).
 
 ```bash
 docker compose -f infra/docker-compose.yml --env-file infra/.env.production run --rm backup now   # backup immediato
-infra/scripts/restore.sh infra/backups/attachments-20270410-030000.tar.gz                        # allegati
+infra/scripts/restore.sh --dump travelplanner-20270410-033000.dump  # allegati della stessa notte del dump
 python3 database/database.py restore travelplanner <dump>     # database, nella cartella di homelab-edge
 ```
 
-Il ripristino degli allegati chiede conferma, ferma l'API, li sostituisce e la riavvia. L'accesso si ripristina in
+Il ripristino degli allegati mostra le date di archivio e dump (database e allegati vanno ripristinati dalla stessa
+notte, `docs/backup.md`), chiede conferma, ferma l'API, li sostituisce e la riavvia. L'accesso si ripristina in
 homelab-edge con il suo `kit/restore.sh` (`docs/backup.md`).
 
 ### Percorsi reali per una o più regioni
@@ -138,6 +140,9 @@ e i feed GTFS, verificandone la licenza.
 infra/scripts/build-region.sh torino            # scarica, costruisce il grafo OTP e riavvia Valhalla e OTP
 infra/scripts/build-region.sh torino milano     # più regioni nello stesso grafo (più RAM per OTP)
 ```
+
+Tutto si costruisce in `data/valhalla.new` e `data/otp.new`: i dati in uso si sostituiscono solo a costruzione
+riuscita.
 
 Poi in `.env.production`: `VALHALLA_ENABLED=true`, `TRANSIT_ENABLED=true`, `TRANSIT_ATTRIBUTION=...` (lo script
 stampa il testo da usare) e `infra/scripts/deploy.sh --routing`. I feed GTFS coprono pochi mesi: rilanciare lo
