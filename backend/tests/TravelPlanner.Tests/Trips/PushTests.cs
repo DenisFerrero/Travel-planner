@@ -301,14 +301,29 @@ public class PushTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.NoContent, await Put(new { kind = "Web", address = "https://fcm.googleapis.com/fcm/send/abc", key = p256dh, auth, language = "it" }));
         Assert.Equal(HttpStatusCode.NoContent, await Put(new { kind = "Web", address = "https://web.push.apple.com/abc", key = p256dh, auth, language = "it" }));
 
-        // Lo stesso telefono con un altro account: la registrazione passa al nuovo.
+        // Chi conosce solo l'indirizzo del telefono di un altro non se lo prende: serve la chiave del dispositivo.
         var token = NewToken();
         Assert.Equal(HttpStatusCode.NoContent, await Put(new { kind = "Fcm", address = token, key, language = "it" }));
         var (other, otherUser) = await factory.CreateUserAsync();
-        await RegisterPhoneAsync(other, token, RandomNumberGenerator.GetBytes(32), "en");
+        var stolen = await other.PutAsJsonAsync("/api/push", new { kind = "Fcm", address = token, key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)), language = "en" });
+        Assert.Equal(HttpStatusCode.Conflict, stolen.StatusCode);
+        var stolenBrowser = await other.PutAsJsonAsync("/api/push", new
+        {
+            kind = "Web", address = "https://fcm.googleapis.com/fcm/send/abc", key = p256dh, auth = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(16)), language = "en",
+        });
+        Assert.Equal(HttpStatusCode.Conflict, stolenBrowser.StatusCode);
+        Assert.Equal(user.Id, (await InScopeAsync(sp => sp.GetRequiredService<IAppDbContext>().PushTargets.SingleAsync(t => t.Address == token))).UserId);
+
+        // Lo stesso telefono (stessa chiave) con un altro account: la registrazione passa al nuovo.
+        await RegisterPhoneAsync(other, token, Convert.FromBase64String(key), "en");
         var target = await InScopeAsync(sp => sp.GetRequiredService<IAppDbContext>().PushTargets.SingleAsync(t => t.Address == token));
         Assert.Equal((otherUser.Id, "en"), (target.UserId, target.Language));
         Assert.Equal(2, await InScopeAsync(sp => sp.GetRequiredService<IAppDbContext>().PushTargets.CountAsync(t => t.UserId == user.Id)));
+        // Stesso browser (stessa iscrizione) con un altro account: anche.
+        Assert.Equal(HttpStatusCode.NoContent, (await other.PutAsJsonAsync("/api/push", new
+        {
+            kind = "Web", address = "https://fcm.googleapis.com/fcm/send/abc", key = p256dh, auth, language = "en",
+        })).StatusCode);
     }
 
     [Fact]
