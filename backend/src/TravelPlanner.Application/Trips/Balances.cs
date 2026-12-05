@@ -37,6 +37,16 @@ public static class Balances
         return balances;
     }
 
+    /// <summary>
+    /// Rimborsi tra partecipanti attuali: quelli di cui si mandano i promemoria (come <c>BudgetSummary.remindable</c>).
+    /// Chi non partecipa più resta nei conti e si può saldare, ma non si ricorda né a lui né a chi gli deve qualcosa.
+    /// </summary>
+    public static List<Settlement> BetweenMembers(IEnumerable<Settlement> settlements, IEnumerable<Guid> members)
+    {
+        var current = members.ToHashSet();
+        return [.. settlements.Where(s => current.Contains(s.From) && current.Contains(s.To))];
+    }
+
     /// <summary>Rimborsi suggeriti per i conti di un viaggio.</summary>
     public static List<Settlement> Settle(IEnumerable<Expense> expenses, IEnumerable<Guid> members) => Settle(Of(expenses, members));
 

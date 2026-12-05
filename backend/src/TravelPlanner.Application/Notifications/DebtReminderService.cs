@@ -13,7 +13,8 @@ namespace TravelPlanner.Application.Notifications;
 /// <summary>
 /// Promemoria dei conti aperti a viaggio finito: a chi deve dare o ricevere, il giorno dopo la fine e poi ogni
 /// <see cref="TripMember.DebtReminderDays"/> giorni, tra le 10 e le 20 dell'ora del viaggio, finché i conti non tornano
-/// o finché non li spegne.
+/// o finché non li spegne. Contano solo i rimborsi tra partecipanti attuali (<see cref="Balances.BetweenMembers"/>):
+/// quelli con chi è uscito dal viaggio restano nella scheda Spese, da saldare, senza promemoria.
 /// </summary>
 public class DebtReminderService(
     IAppDbContext db,
@@ -73,7 +74,8 @@ public class DebtReminderService(
         if (today <= trip.EndDate || time < SendFrom || time >= SendTo)
             return 0;
 
-        var settlements = Balances.Settle(trip.Expenses, trip.Members.Select(m => m.UserId));
+        var members = trip.Members.Select(m => m.UserId).ToList();
+        var settlements = Balances.BetweenMembers(Balances.Settle(trip.Expenses, members), members);
         if (settlements.Count == 0)
             return 0;
 
@@ -85,7 +87,7 @@ public class DebtReminderService(
         if (due.Count == 0)
             return 0;
 
-        var names = await NamesAsync(trip, settlements, ct);
+        var names = trip.Members.ToDictionary(m => m.UserId, m => m.User.DisplayName);
         foreach (var (member, mine) in due)
         {
             // Con il calcolo dei rimborsi una persona o dà o riceve, mai le due cose insieme.
@@ -98,7 +100,7 @@ public class DebtReminderService(
                 TripName = trip.Name,
                 Kind = NotificationKind.DebtReminder,
                 ActorName = "",
-                Subject = mine.Count == 1 ? names(other) : null,
+                Subject = mine.Count == 1 ? names[other] : null,
                 Amount = cents / 100m,
                 Currency = trip.Currency,
                 Count = mine.Count,
@@ -118,16 +120,5 @@ public class DebtReminderService(
             logger.LogWarning(e, "Avviso in tempo reale non inviato per i conti del viaggio {TripId}", trip.Id);
         }
         return recipients.Count;
-    }
-
-    /// <summary>Nomi di partecipanti ed ex partecipanti che compaiono nei rimborsi, come nella scheda Spese.</summary>
-    private async Task<Func<Guid, string>> NamesAsync(Trip trip, List<Settlement> settlements, CancellationToken ct)
-    {
-        var members = trip.Members.ToDictionary(m => m.UserId, m => m.User.DisplayName);
-        var others = settlements.SelectMany(s => new[] { s.From, s.To }).Where(id => !members.ContainsKey(id)).Distinct().ToList();
-        var former = others.Count == 0
-            ? []
-            : await db.Users.Where(u => others.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName, ct);
-        return id => members.GetValueOrDefault(id) ?? former.GetValueOrDefault(id) ?? "Ex partecipante";
     }
 }

@@ -16,9 +16,6 @@ namespace TravelPlanner.Application.Trips;
 /// </summary>
 public class TripFolderQueue
 {
-    /// <summary>Attesa prima di ricontrollare le foto: Immich applica descrizione, tag e spostamenti in background.</summary>
-    public static readonly TimeSpan CheckDelay = TimeSpan.FromMinutes(1);
-
     /// <summary>Ricontrolli di fila al massimo (una modifica per foto a ogni giro); poi c'è il giro completo.</summary>
     public const int MaxChecks = 5;
 
@@ -30,11 +27,14 @@ public class TripFolderQueue
 
     public void Enqueue(Guid tripId) => Add(tripId, 0);
 
-    /// <summary>Ricontrollo numero <paramref name="check"/> dopo <see cref="CheckDelay"/>, se non si è già all'ultimo.</summary>
-    public void CheckLater(Guid tripId, int check = 1)
+    /// <summary>
+    /// Ricontrollo numero <paramref name="check"/> dopo <paramref name="delay"/> (Immich applica descrizione, tag e
+    /// spostamenti in background), se non si è già all'ultimo.
+    /// </summary>
+    public void CheckLater(Guid tripId, int check = 1, TimeSpan delay = default)
     {
         if (check <= MaxChecks)
-            _ = Task.Delay(CheckDelay).ContinueWith(_ => Add(tripId, check), TaskScheduler.Default);
+            _ = Task.Delay(delay).ContinueWith(_ => Add(tripId, check), TaskScheduler.Default);
     }
 
     /// <summary>Viaggio e numero del ricontrollo (0 dopo una modifica).</summary>
@@ -98,8 +98,8 @@ public class TripFolderService(IAppDbContext db, IFileStorage storage, PhotoServ
 
         try
         {
-            if (await photos.SyncAsync(tripId, ct))
-                queue.CheckLater(tripId, check + 1);
+            if (await photos.SyncAsync(tripId, ct) is { } delay)
+                queue.CheckLater(tripId, check + 1, delay);
         }
         catch (PhotoLibraryUnavailableException e)
         {

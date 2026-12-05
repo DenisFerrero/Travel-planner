@@ -276,8 +276,10 @@ public class TransferTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Null(copied.Seats);
         Assert.Equal(copied.Id, copy.Days[1].End!.TransferId);
 
-        // Accorciando il viaggio prima della partenza lo spostamento si toglie.
-        trip = await Read(await owner.PutAsJsonAsync($"/api/trips/{trip.Id}", new { name = trip.Name, startDate = "2027-04-17", endDate = "2027-04-17" }));
+        // Accorciando il viaggio prima della partenza lo spostamento si toglie, solo confermando.
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await owner.PutAsJsonAsync($"/api/trips/{trip.Id}", new { name = trip.Name, startDate = "2027-04-17", endDate = "2027-04-17" })).StatusCode);
+        trip = await Read(await owner.PutAsJsonAsync($"/api/trips/{trip.Id}", new { name = trip.Name, startDate = "2027-04-17", endDate = "2027-04-17", confirmRemovedDays = true }));
         Assert.Empty(trip.Transfers);
     }
 

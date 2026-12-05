@@ -179,6 +179,46 @@ public class TripTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Shortening_RemovesDaysWithDiaryOrLinks_OnlyIfConfirmed()
+    {
+        var (client, me) = await factory.CreateUserAsync();
+        var trip = await CreateTripAsync(client);
+        var last = trip.Days[2];
+        trip = await ReadTripAsync(await client.PostAsJsonAsync($"/api/trips/{trip.Id}/diary", new { dayId = last.Id, text = "Tramonto al Gianicolo" }));
+        trip = await ReadTripAsync(await client.PostAsJsonAsync($"/api/trips/{trip.Id}/expenses", new
+        {
+            description = "Gelato", category = "Food", amount = 4m, paidByUserId = me.Id, dayId = last.Id,
+        }));
+
+        // Senza conferma il viaggio non cambia: il diario non sparisce in silenzio.
+        var silent = await client.PutAsJsonAsync($"/api/trips/{trip.Id}", RomeTrip("2027-04-10", "2027-04-11"));
+        Assert.Equal(HttpStatusCode.BadRequest, silent.StatusCode);
+        var body = await silent.Content.ReadAsStringAsync();
+        Assert.Contains("confirmRemovedDays", body);
+        Assert.Contains("12/04", body);
+        trip = await ReadTripAsync(await client.GetAsync($"/api/trips/{trip.Id}"));
+        Assert.Equal(3, trip.Days.Count);
+        Assert.Single(trip.Diary!);
+
+        // Confermato: la giornata se ne va con il diario, la spesa resta con la sua data.
+        trip = await ReadTripAsync(await client.PutAsJsonAsync($"/api/trips/{trip.Id}", new
+        {
+            name = "Roma in primavera", startDate = "2027-04-10", endDate = "2027-04-11", confirmRemovedDays = true,
+        }));
+        Assert.Equal(2, trip.Days.Count);
+        Assert.Empty(trip.Diary!);
+        var gelato = Assert.Single(trip.Expenses);
+        Assert.Equal((null, new DateOnly(2027, 4, 12)), (gelato.DayId, gelato.Date));
+        var changes = (await client.GetFromJsonAsync<TripChangesDto>($"/api/trips/{trip.Id}/changes?since=0", ApiJson.Options))!;
+        Assert.Contains(changes.Changes, c => c is { Entity: "diary", Op: "delete" });
+
+        // Una giornata vuota si toglie senza chiedere.
+        trip = await ReadTripAsync(await client.PutAsJsonAsync($"/api/trips/{trip.Id}", RomeTrip("2027-04-10", "2027-04-12")));
+        trip = await ReadTripAsync(await client.PutAsJsonAsync($"/api/trips/{trip.Id}", RomeTrip("2027-04-10", "2027-04-11")));
+        Assert.Equal(2, trip.Days.Count);
+    }
+
+    [Fact]
     public async Task UpdateDay_SetsTitleAndStartTime()
     {
         var client = await factory.CreateUserClientAsync();

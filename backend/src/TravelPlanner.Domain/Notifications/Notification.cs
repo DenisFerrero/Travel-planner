@@ -110,7 +110,22 @@ public class Notification
 
     /// <summary>
     /// <see cref="CreatedAt"/> dell'ultima versione mandata come notifica push (o scartata perché l'utente non ha
-    /// dispositivi): una notifica che si somma a un'altra cambia data e si manda di nuovo.
+    /// dispositivi, o dopo troppi tentativi): una notifica che si somma a un'altra cambia data e si manda di nuovo.
     /// </summary>
     public DateTimeOffset? PushedAt { get; set; }
+
+    /// <summary>
+    /// <see cref="CreatedAt"/> della versione a cui si riferiscono <see cref="PushAttempts"/>, <see cref="PushRetryAt"/>
+    /// e <see cref="PushedTo"/>: se la notifica cresce nel frattempo, i tentativi ripartono da zero.
+    /// </summary>
+    public DateTimeOffset? PushAttemptAt { get; set; }
+
+    /// <summary>Invii non riusciti per un errore temporaneo del servizio push.</summary>
+    public int PushAttempts { get; set; }
+
+    /// <summary>Prossimo tentativo dopo un errore temporaneo.</summary>
+    public DateTimeOffset? PushRetryAt { get; set; }
+
+    /// <summary>Dispositivi (<see cref="PushTarget.Id"/>) che hanno già ricevuto questa versione: non la ricevono due volte.</summary>
+    public List<Guid> PushedTo { get; set; } = [];
 }

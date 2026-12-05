@@ -389,6 +389,68 @@
     }
   },
   "tripFormCreate": "Crea viaggio",
+  "tripShortenTitle": "Accorciare il viaggio?",
+  "tripShortenDays": "Con le nuove date si tolgono le giornate del {dates}.",
+  "@tripShortenDays": {
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "tripShortenLost": "Si eliminano:",
+  "tripShortenDiary": "{count, plural, =1{1 voce del diario} other{{count} voci del diario}}",
+  "@tripShortenDiary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripShortenNotes": "titolo e note della giornata",
+  "tripShortenLodgings": "{count, plural, =1{1 pernottamento} other{{count} pernottamenti}}",
+  "@tripShortenLodgings": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripShortenTransfers": "{count, plural, =1{1 spostamento} other{{count} spostamenti}}",
+  "@tripShortenTransfers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripShortenUnlinked": "Restano nel viaggio, senza giornata:",
+  "tripShortenExpenses": "{count, plural, =1{1 spesa} other{{count} spese}}",
+  "@tripShortenExpenses": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripShortenDocuments": "{count, plural, =1{1 documento} other{{count} documenti}}",
+  "@tripShortenDocuments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripShortenProposals": "{count, plural, =1{1 proposta} other{{count} proposte}}",
+  "@tripShortenProposals": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripShortenHint": "Per tenerli, annulla e spostali prima in una giornata che resta.",
+  "tripShortenConfirm": "Accorcia",
   "membersTitle": "Partecipanti",
   "membersIntro": "Chi partecipa vede il viaggio. Chi può modificare aggiunge e sposta le tappe; il proprietario gestisce anche i partecipanti.",
   "membersAddPerson": "Aggiungi una persona",
@@ -3161,7 +3223,7 @@
   },
   "accountDeleteTripsLeft": "Viaggi condivisi da lasciare",
   "accountDeleteSharedData": "Nei viaggi condivisi spese, documenti, liste e proposte restano al gruppo, con il nome “Account eliminato”. Diario e voti alle tappe si eliminano.",
-  "accountDeleteBalances": "Saldi ancora aperti: dopo non si potranno più segnare come pagati",
+  "accountDeleteBalances": "Saldi ancora aperti: meglio chiuderli prima, dopo potranno segnarli come pagati solo gli altri",
   "accountDeletePhotos": "Elimina anche {count, plural, =1{la foto caricata} other{le {count} foto caricate}} nei viaggi condivisi",
   "@accountDeletePhotos": {
     "placeholders": {

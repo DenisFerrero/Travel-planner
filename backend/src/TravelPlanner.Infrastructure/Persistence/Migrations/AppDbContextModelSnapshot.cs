@@ -233,9 +233,26 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("kind");
 
+                    b.Property<DateTimeOffset?>("PushAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("push_attempt_at");
+
+                    b.Property<int>("PushAttempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("push_attempts");
+
+                    b.Property<DateTimeOffset?>("PushRetryAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("push_retry_at");
+
                     b.Property<DateTimeOffset?>("PushedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("pushed_at");
+
+                    b.PrimitiveCollection<List<Guid>>("PushedTo")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("pushed_to");
 
                     b.Property<DateTimeOffset?>("ReadAt")
                         .HasColumnType("timestamp with time zone")
@@ -1667,6 +1684,10 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("UploadedByUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("uploaded_by_user_id");
+
+                    b.Property<DateTimeOffset?>("WrittenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("written_at");
 
                     b.HasKey("Id")
                         .HasName("pk_trip_photos");

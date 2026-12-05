@@ -545,6 +545,96 @@ class AppLocalizationsIt extends AppLocalizations {
   String get tripFormCreate => 'Crea viaggio';
 
   @override
+  String get tripShortenTitle => 'Accorciare il viaggio?';
+
+  @override
+  String tripShortenDays(String dates) {
+    return 'Con le nuove date si tolgono le giornate del $dates.';
+  }
+
+  @override
+  String get tripShortenLost => 'Si eliminano:';
+
+  @override
+  String tripShortenDiary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count voci del diario',
+      one: '1 voce del diario',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tripShortenNotes => 'titolo e note della giornata';
+
+  @override
+  String tripShortenLodgings(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pernottamenti',
+      one: '1 pernottamento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tripShortenTransfers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count spostamenti',
+      one: '1 spostamento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tripShortenUnlinked => 'Restano nel viaggio, senza giornata:';
+
+  @override
+  String tripShortenExpenses(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count spese',
+      one: '1 spesa',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tripShortenDocuments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count documenti',
+      one: '1 documento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tripShortenProposals(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count proposte',
+      one: '1 proposta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tripShortenHint =>
+      'Per tenerli, annulla e spostali prima in una giornata che resta.';
+
+  @override
+  String get tripShortenConfirm => 'Accorcia';
+
+  @override
   String get membersTitle => 'Partecipanti';
 
   @override
@@ -4108,7 +4198,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get accountDeleteBalances =>
-      'Saldi ancora aperti: dopo non si potranno più segnare come pagati';
+      'Saldi ancora aperti: meglio chiuderli prima, dopo potranno segnarli come pagati solo gli altri';
 
   @override
   String accountDeletePhotos(int count) {

@@ -71,7 +71,10 @@ public class FakePhotoLibrary : IPhotoLibrary, IMediaMetadataReader
     {
         Check();
         lock (Users)
+        {
+            Albums[albumId].SharedWith.IntersectWith(emails);
             Albums[albumId].SharedWith.UnionWith(emails.Where(Users.Contains));
+        }
         return Task.CompletedTask;
     }
 
