@@ -22,6 +22,14 @@ public class LoginRequest
 
     public required string CodeVerifier { get; set; }
 
+    /// <summary>
+    /// Challenge dell'app che ha avviato l'accesso (SHA-256 in base64url del suo verificatore, come in PKCE): allo
+    /// scambio del codice monouso l'app deve presentare il verificatore. Così il codice vale solo per chi ha avviato
+    /// l'accesso: un link con il codice di un altro (login CSRF sul web) o un codice intercettato da un'altra app
+    /// con lo stesso schema su Android non bastano.
+    /// </summary>
+    public required string AppChallenge { get; set; }
+
     public LoginTarget Target { get; set; }
 
     /// <summary>Pagina dell'app web a cui tornare (solo per <see cref="LoginTarget.Web"/>).</summary>

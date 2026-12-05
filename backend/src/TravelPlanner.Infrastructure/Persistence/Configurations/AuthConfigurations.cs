@@ -28,6 +28,7 @@ public class LoginRequestConfiguration : IEntityTypeConfiguration<LoginRequest>
         builder.HasIndex(r => r.ExchangeCodeHash).IsUnique();
         builder.Property(r => r.Nonce).HasMaxLength(64);
         builder.Property(r => r.CodeVerifier).HasMaxLength(128);
+        builder.Property(r => r.AppChallenge).HasMaxLength(64);
         builder.Property(r => r.Target).HasConversion<string>().HasMaxLength(16);
         builder.Property(r => r.ReturnUrl).HasMaxLength(2000);
         builder.HasIndex(r => r.ExpiresAt);
