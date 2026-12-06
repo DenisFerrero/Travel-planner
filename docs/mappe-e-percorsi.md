@@ -55,7 +55,7 @@ Sul web la mappa vettoriale si legge solo online: lo spazio del browser non bast
 ## Percorsi reali: Valhalla e OpenTripPlanner
 
 Facoltativi. Senza, le tratte sono stimate dalla distanza in linea d'aria (× 1,3, con velocità tipiche per
-mezzo) e l'app le segna come stime.
+mezzo: in auto 25 km/h nei primi 10 km e 80 km/h oltre) e l'app le segna come stime.
 
 | Servizio | Mezzi | RAM indicativa (Torino) |
 |---|---|---|
