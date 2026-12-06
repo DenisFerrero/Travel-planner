@@ -10,7 +10,7 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
 
 ## Stato
 
-- Milestone M0–M49 completate e unite in `main`. Ultime, 2026-11-30: M14 esportazione, M15 notifiche, M16 saldi,
+- Milestone M0–M51 completate e unite in `main`. Ultime, 2026-11-30: M14 esportazione, M15 notifiche, M16 saldi,
   M17 meteo, M18 copia di viaggi e giornate, M19 foto con Immich, M20 spese divise per quote o importi, M21
   spagnolo, M22 foto complete, M23 liste da fare e bagagli, M24 budget previsto, M25 proposte e voti, M26 pagina
   ricordo condivisibile, M27 notifiche Android. 2026-12-01: M28 modalità In viaggio (scheda Oggi, Naviga, ritardo
@@ -67,7 +67,7 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   `/api/push` (rimozione anche senza sessione con la chiave del dispositivo); nell'app `PushNotificationsController`
   e `web/push-sw.js`; il controllo periodico resta solo per promemoria e widget. Vedi `docs/notifiche-push.md`.
   Collaudi §50.
-- M50 "Promemoria dei conti" (ramo `feature/m50-promemoria-debiti`): a viaggio finito notifica `DebtReminder` a chi
+- M50 "Promemoria dei conti" (unita in `main` il 2026-12-04): a viaggio finito notifica `DebtReminder` a chi
   deve dare o ricevere, il giorno dopo e poi ogni `trip_members.debt_reminder_days` (3, 7, 14; 0 = mai; predefinito
   7), tra le 10 e le 20 ora del viaggio (`DebtReminderService`/`DebtReminderWorker`); saldi rifatti sul server in
   `Balances`, identico a `BudgetSummary` dell'app (stessi casi nei test); scelta personale con
@@ -93,19 +93,16 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   disco (volume `uploads`, video fino a `PHOTOS_MAX_VIDEO_MB`, 300 MB), backup degli allegati 600/700, `deploy.sh` con dump
   di homelab-edge prima delle migrazioni; `VALHALLA_THREADS` (4, ~200 MB per thread). Collaudi C-370/C-371 in
   sviluppo.
-- M51 "Spostamenti porta a porta" (ramo `feature/m51-spostamenti-porta-a-porta`), fase M51a: `Journey`/`JourneyLeg`
-  (biglietto, libere, soste) al posto di `Transfer`, calcolo `JourneySchedule` (grafo per passeggero: àncore sui
-  biglietti, all'indietro prima con `arriveBy` di OTP, in avanti dopo, coincidenze, ritardo), giornata a tratti con
-  il blocco tra le tappe (`Journey.Placement` = dopo la tappa X), ritrovo, chi guida, Casa personale (`User.Home`,
-  mai posizione nelle risposte), anticipi del viaggio (`Trip.JourneyDefaults`). API `/journeys`, `/legs`,
-  `/placement`, `/journey-defaults`, `/api/me/home`. Collaudi §52 (C-530 e seguenti). Restano M51b e M51c.
-- M51 "Spostamenti porta a porta" (ramo `feature/m51-spostamenti-porta-a-porta`, 2026-12-06): `Journey`/`JourneyLeg` al
-  posto di Transfer (biglietti, tratte libere, soste), orari con `JourneySchedule` (àncore, anticipi, coincidenze,
-  percorsi per persona e ritrovo), Casa personale (`User.Home`), blocco nella giornata; parcheggi e noleggi con "dove
-  ho lasciato l'auto" (`PairedLegId`), "Crea il ritorno" (biglietti `NeedsTimes`), procedura in tre domande, spesa da
-  una tratta (`Expense.JourneyLegId`), ritardo con notifica `JourneyDelayed`; Oggi passo per passo (`journey_leg_progress`),
-  promemoria di navetta, imbarco e check-in, franchigia e liquidi nei bagagli, documenti per viaggiare
-  (`travel_documents`, avvisi nell'app con `TripDto.Countries` da `ZoneCountries`), fuso e jet lag, widget. Collaudi §52.
+- M51 "Spostamenti porta a porta" (unita in `main` il 2026-12-06): `Journey`/`JourneyLeg` (biglietti, tratte libere,
+  soste) al posto di `Transfer`; orari con `JourneySchedule` (grafo per passeggero: àncore sui biglietti, all'indietro
+  prima con `arriveBy` di OTP, in avanti dopo, coincidenze, ritardo, ritrovo); blocco nella giornata
+  (`Journey.Placement` = dopo la tappa X), chi guida, Casa personale (`User.Home`, mai posizione nelle risposte),
+  anticipi del viaggio (`Trip.JourneyDefaults`); parcheggi e noleggi con "dove ho lasciato l'auto" (`PairedLegId`),
+  "Crea il ritorno" (biglietti `NeedsTimes`), procedura in tre domande (orari e numero del biglietto facoltativi), spesa
+  da una tratta (`Expense.JourneyLegId`), ritardo con notifica `JourneyDelayed`; Oggi passo per passo
+  (`journey_leg_progress`), promemoria di navetta, imbarco e check-in, franchigia e liquidi nei bagagli, documenti per
+  viaggiare (`travel_documents`, avvisi nell'app con `TripDto.Countries` da `ZoneCountries`), fuso e jet lag, widget.
+  API `/journeys`, `/legs`, `/placement`, `/journey-defaults`, `/api/me/home`, `/api/me/documents`. Collaudi §52.
 - Icona e pulizia (unite in `main` il 2026-12-03): icona da `app/tool/app_icon.py`; nessuno ha ancora installato,
   quindi documentazione e codice senza guide di aggiornamento né compatibilità con versioni vecchie.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
