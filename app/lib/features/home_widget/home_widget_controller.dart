@@ -91,7 +91,11 @@ class HomeWidgetController extends Notifier<HomeWidgetSnapshot?> {
   Future<void> update() async {
     if (!ref.mounted) return;
     try {
-      final snapshot = await writeHomeWidget(ref.read(tripsRepositoryProvider), ref.read(homeWidgetStoreProvider), ref.read(tripClockProvider)());
+      final me = switch (ref.read(authControllerProvider)) {
+        Authenticated(:final user) => user.id,
+        _ => null,
+      };
+      final snapshot = await writeHomeWidget(ref.read(tripsRepositoryProvider), ref.read(homeWidgetStoreProvider), ref.read(tripClockProvider)(), me: me);
       if (!ref.mounted) return;
       state = snapshot;
       await _refreshPlatform();

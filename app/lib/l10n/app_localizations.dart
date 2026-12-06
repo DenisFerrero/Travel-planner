@@ -4261,13 +4261,13 @@ abstract class AppLocalizations {
   /// No description provided for @channelRemindersName.
   ///
   /// In it, this message translates to:
-  /// **'Promemoria delle tappe'**
+  /// **'Promemoria di tappe e spostamenti'**
   String get channelRemindersName;
 
   /// No description provided for @channelRemindersDescription.
   ///
   /// In it, this message translates to:
-  /// **'Prima della partenza delle giornate e delle tappe a orario fisso'**
+  /// **'Prima della partenza delle giornate, delle tappe a orario fisso e negli spostamenti'**
   String get channelRemindersDescription;
 
   /// No description provided for @deviceSection.
@@ -4315,13 +4315,13 @@ abstract class AppLocalizations {
   /// No description provided for @deviceRemindersTitle.
   ///
   /// In it, this message translates to:
-  /// **'Promemoria delle tappe'**
+  /// **'Promemoria di tappe e spostamenti'**
   String get deviceRemindersTitle;
 
   /// No description provided for @deviceRemindersBody.
   ///
   /// In it, this message translates to:
-  /// **'Prima della partenza di ogni giornata e prima di mettersi in strada verso le tappe a orario fisso, nei prossimi 7 giorni.'**
+  /// **'Prima della partenza di ogni giornata, prima di mettersi in strada verso le tappe a orario fisso e negli spostamenti (quando uscire, navetta, imbarco, check-in), nei prossimi 7 giorni.'**
   String get deviceRemindersBody;
 
   /// No description provided for @deviceLead.
@@ -6801,6 +6801,12 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'guida {name}'**
   String legDriverValue(String name);
+
+  /// No description provided for @legDriverYou.
+  ///
+  /// In it, this message translates to:
+  /// **'guidi tu'**
+  String get legDriverYou;
 
   /// No description provided for @legShuttle.
   ///

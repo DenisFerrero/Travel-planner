@@ -653,10 +653,10 @@ In **Account → Notifiche sul telefono** (nell'app per Android) si possono acce
   (sono già nell'elenco); quelle del programma che si aggiornano sostituiscono la precedente. Riaprendo l'app
   spariscono dalla tendina e restano nella voce Notifiche. Servono i servizi Google del telefono e un server
   configurato ([Notifiche push](notifiche-push.md)); altrimenti l'interruttore resta spento.
-- **Promemoria delle tappe**: un avviso prima della partenza di ogni giornata con tappe e prima di partire per
-  ogni tappa a orario fisso (contando la tratta), e prima dell'ora in cui uscire per uno
+- **Promemoria di tappe e spostamenti**: un avviso prima della partenza di ogni giornata con tappe e prima di
+  partire per ogni tappa a orario fisso (contando la tratta), e prima dell'ora in cui uscire per uno
   [spostamento](#spostamenti-porta-a-porta) con biglietti o un'ora fissa che si fa (il primo passo del proprio percorso),
-  con 15, 30 o 60 minuti di anticipo. Gli orari sono quelli
+  con 15, 30 o 60 minuti di anticipo; durante lo spostamento anche navetta, imbarco e apertura del check-in. Gli orari sono quelli
   del luogo in cui si è quel giorno (dopo un volo per Lisbona, l'ora di Lisbona), anche se il telefono è ancora
   sull'ora di casa e nei giorni del cambio dell'ora. Si preparano per i 7 giorni successivi e si aggiornano quando
   il programma cambia (anche per il ritardo indicato prima della partenza), a ogni apertura dell'app e dopo il
@@ -668,7 +668,7 @@ che si ridà dalle impostazioni del sito.
 
 Toccando una notifica si apre il viaggio, già sulla scheda giusta (Spese, Liste, Proposte, Documenti; le
 modifiche al programma aprono il programma); un promemoria apre la scheda Oggi.
-Le notifiche sono nella lingua dell'app e i canali (*Notifiche del gruppo*, *Promemoria delle tappe*) si possono
+Le notifiche sono nella lingua dell'app e i canali (*Notifiche del gruppo*, *Promemoria di tappe e spostamenti*) si possono
 regolare anche dalle impostazioni di Android. Al primo uso l'app chiede il permesso per le notifiche; per i
 promemoria all'ora precisa Android 14 e successivi chiedono un secondo permesso (**Sveglie e promemoria**):
 senza, arrivano con qualche minuto di tolleranza. Uscendo dall'account le notifiche si spengono, sul telefono e
