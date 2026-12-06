@@ -14,7 +14,10 @@ import '../data/trip_models.dart';
 import '../data/trips_repository.dart';
 import 'add_stop_sheet.dart';
 import 'diary_widgets.dart';
+import 'budget_view.dart';
+import 'journey_comforts.dart';
 import 'journey_widgets.dart';
+import 'journey_wizard.dart';
 import 'plan_dialogs.dart';
 
 /// Editor di uno spostamento: dati generali e tratte (aggiungi prima o dopo, riordina, cambia tipo). Senza
@@ -34,8 +37,9 @@ class JourneyEditor extends ConsumerStatefulWidget {
 }
 
 class _JourneyEditorState extends ConsumerState<JourneyEditor> {
-  /// Id dello spostamento: quello esistente o quello scelto per il nuovo, che il server userà.
-  late final String _id = widget.journeyId ?? newId();
+  /// Id dello spostamento: quello esistente o quello scelto per il nuovo, che il server userà. Creato il ritorno,
+  /// l'editor passa a quello.
+  late String _id = widget.journeyId ?? newId();
   late final bool _creating = widget.journeyId == null;
   final _title = TextEditingController();
   final _notes = TextEditingController();
@@ -124,6 +128,56 @@ class _JourneyEditorState extends ConsumerState<JourneyEditor> {
     if (mounted) _baseVersion = _controller.baseVersion;
   }
 
+  /// Crea lo spostamento con le tratte proposte dalla procedura (o da un modello rapido).
+  Future<void> _wizard(Trip trip, {JourneyTemplate? template}) async {
+    final created = await showJourneyWizard(
+      context,
+      trip: trip,
+      date: _date ?? trip.startDate,
+      template: template,
+      onCreate: (legs) => _controller.mutate((r) => r.createJourney(trip.id, id: _id, title: _text(_title), date: _date ?? trip.startDate, legs: legs)),
+    );
+    if (created == true && mounted) _baseVersion = _controller.baseVersion;
+  }
+
+  /// "Crea il ritorno": bozza rovesciata nel giorno scelto, che si apre qui da completare.
+  Future<void> _reverse(Trip trip, Journey journey) async {
+    final day = await showReturnDayDialog(context, trip);
+    if (day == null || !mounted) return;
+    final id = newId();
+    final error = await _run((r) => r.reverseJourney(trip.id, journey.id, id: id, date: day));
+    if (error != null || !mounted) return;
+    setState(() {
+      _id = id;
+      _loaded = false;
+    });
+    showMessage(context, l10n.journeyReverseCreated);
+  }
+
+  /// Spesa nuova dalla tratta: descrizione, categoria, giornata e chi la fa già scritti; l'importo a mano.
+  Future<void> _addExpense(Trip trip, Journey journey, JourneyLeg leg, JourneyTexts texts) async {
+    final date = leg.departure?.date ?? journey.date;
+    final day = trip.days.where((d) => daysBetween(d.date, date) == 0).firstOrNull;
+    await showExpenseDialog(
+      context,
+      trip,
+      prefill: ExpensePrefill(
+        description: leg.family == JourneyLegFamily.stop ? '${leg.kind.label} · ${texts.route(leg)}' : '${leg.title} · ${texts.route(leg)}',
+        dayId: day?.id,
+        splitBetween: leg.passengerIds,
+        journeyLegId: leg.id,
+      ),
+    );
+  }
+
+  /// Ritardo annunciato: il server sposta il resto dello spostamento e avvisa chi fa la tratta.
+  Future<void> _setDelay(Trip trip, Journey journey, JourneyLeg leg) async {
+    final minutes = await showLegDelayDialog(context, leg);
+    if (minutes == null || minutes == leg.delayMinutes || !mounted) return;
+    final error = await _run((r) => r.setJourneyLegDelay(trip.id, journey.id, leg.id, minutes));
+    if (error == null && mounted) showMessage(context, l10n.legDelaySaved);
+  }
+
   Future<void> _saveDetails(Journey journey) async {
     await _run((r) => r.updateJourney(widget.tripId, journey.id,
         title: _text(_title), notes: _text(_notes), date: journey.anchored ? null : _date, meetingNote: _text(_meetingNote), meetingTime: _meetingTime,
@@ -196,7 +250,16 @@ class _JourneyEditorState extends ConsumerState<JourneyEditor> {
           ],
         ),
         const SizedBox(height: 4),
-        if (journey == null || journey.legs.isEmpty)
+        if (journey == null) ...[
+          const SizedBox(height: 4),
+          _QuickStart(
+            enabled: !_busy,
+            onTemplate: (template) => _wizard(trip, template: template),
+            onWizard: () => _wizard(trip),
+          ),
+          const SizedBox(height: 12),
+          Text(l10n.journeyLegsOneByOne, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
+        ] else if (journey.legs.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(l10n.journeyLegsNone, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
@@ -221,24 +284,37 @@ class _JourneyEditorState extends ConsumerState<JourneyEditor> {
                   meeting: leg.id == journey.meetingLegId,
                   enabled: !_busy,
                   onTap: () => _editLeg(trip, journey, leg),
+                  expenses: trip.expensesOfLeg(leg.id),
                   onAction: (action) => switch (action) {
                     _LegAction.before => _addLeg(trip, journey, i),
                     _LegAction.after => _addLeg(trip, journey, i + 1),
                     _LegAction.edit => _editLeg(trip, journey, leg),
+                    _LegAction.expense => _addExpense(trip, journey, leg, texts),
+                    _LegAction.delay => _setDelay(trip, journey, leg),
                     _LegAction.delete => _run((r) => r.deleteJourneyLeg(trip.id, journey.id, leg.id)),
                   },
                 ),
             ],
           ),
         const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
-            key: const Key('journey-add-leg'),
-            onPressed: _busy ? null : () => _addLeg(trip, journey, null),
-            icon: const Icon(Icons.add),
-            label: Text(journey == null ? l10n.journeyAddFirstLeg : l10n.journeyAddLeg),
-          ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              key: const Key('journey-add-leg'),
+              onPressed: _busy ? null : () => _addLeg(trip, journey, null),
+              icon: const Icon(Icons.add),
+              label: Text(journey == null ? l10n.journeyAddFirstLeg : l10n.journeyAddLeg),
+            ),
+            if (journey != null && journey.legs.isNotEmpty)
+              OutlinedButton.icon(
+                key: const Key('journey-reverse'),
+                onPressed: _busy ? null : () => _reverse(trip, journey),
+                icon: const Icon(Icons.u_turn_left),
+                label: Text(l10n.journeyReverse),
+              ),
+          ],
         ),
         if (journey != null) ...[
           const SizedBox(height: 20),
@@ -319,7 +395,53 @@ class _JourneyEditorState extends ConsumerState<JourneyEditor> {
   }
 }
 
-enum _LegAction { edit, before, after, delete }
+enum _LegAction { edit, before, after, expense, delay, delete }
+
+/// Per uno spostamento nuovo: i modelli rapidi e la procedura in tre domande.
+class _QuickStart extends StatelessWidget {
+  const _QuickStart({required this.enabled, required this.onTemplate, required this.onWizard});
+
+  final bool enabled;
+  final ValueChanged<JourneyTemplate> onTemplate;
+  final VoidCallback onWizard;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(8)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.journeyQuickStart, style: textTheme.titleSmall),
+          Text(l10n.journeyQuickStartHint, style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final t in JourneyTemplate.values)
+                ActionChip(
+                  key: ValueKey('journey-template-${t.name}'),
+                  avatar: Icon(t.icon, size: 18),
+                  label: Text(t.label),
+                  onPressed: enabled ? () => onTemplate(t) : null,
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          FilledButton.tonalIcon(
+            key: const Key('journey-wizard-open'),
+            onPressed: enabled ? onWizard : null,
+            icon: const Icon(Icons.quiz_outlined),
+            label: Text(l10n.journeyWizardOpen),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// Una tratta nell'editor: mezzo, orari, da dove a dove, chi la fa, avvisi; trascinabile.
 class _LegCard extends StatelessWidget {
@@ -333,10 +455,14 @@ class _LegCard extends StatelessWidget {
     required this.enabled,
     required this.onTap,
     required this.onAction,
+    this.expenses = const [],
   });
 
   final int index;
   final JourneyLeg leg;
+
+  /// Spese segnate da questa tratta.
+  final List<Expense> expenses;
   final JourneyTexts texts;
   final DateTime day;
 
@@ -378,6 +504,11 @@ class _LegCard extends StatelessWidget {
                         ),
                       JourneyStepRow(leg: leg, texts: texts, day: day),
                       if (leg.routeEstimated) Text(l10n.legEstimated, style: textTheme.labelSmall?.copyWith(color: AppColors.muted)),
+                      for (final e in expenses)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: InfoChip(icon: Icons.receipt_long_outlined, label: l10n.legExpenseValue(Fmt.money(e.amountCents, e.currency))),
+                        ),
                     ],
                   ),
                 ),
@@ -390,6 +521,8 @@ class _LegCard extends StatelessWidget {
                     PopupMenuItem(value: _LegAction.edit, child: Text(l10n.journeyLegEdit)),
                     PopupMenuItem(value: _LegAction.before, child: Text(l10n.journeyAddBefore)),
                     PopupMenuItem(value: _LegAction.after, child: Text(l10n.journeyAddAfter)),
+                    if (leg.kind.canBeExpense) PopupMenuItem(value: _LegAction.expense, child: Text(l10n.legAddExpense)),
+                    if (leg.isTicketed && !leg.needsTimes) PopupMenuItem(value: _LegAction.delay, child: Text(l10n.legDelayAction)),
                     PopupMenuItem(value: _LegAction.delete, child: Text(l10n.journeyLegDelete, style: TextStyle(color: AppColors.error))),
                   ],
                 ),
@@ -456,6 +589,17 @@ class _LegDialogState extends ConsumerState<_LegDialog> {
   late final _connection = TextEditingController(text: widget.leg?.minConnectionMinutes?.toString());
   late final _delay = TextEditingController(text: (widget.leg?.delayMinutes ?? 0) == 0 ? '' : '${widget.leg!.delayMinutes}');
   late final _shuttleMinutes = TextEditingController(text: widget.leg?.shuttleMinutes?.toString());
+  late final _rate = TextEditingController(text: widget.leg?.rate);
+  late final _openingHours = TextEditingController(text: widget.leg?.openingHours);
+  late final _parkingLevel = TextEditingController(text: widget.leg?.parkingLevel);
+  late final _parkingSpot = TextEditingController(text: widget.leg?.parkingSpot);
+  late final _parkingTicket = TextEditingController(text: widget.leg?.parkingTicket);
+  late final _parkingNote = TextEditingController(text: widget.leg?.parkingNote);
+
+  /// Sosta dell'andata a cui rimanda riprendere l'auto o riconsegnare il noleggio. Di base quella già scelta o, se nel
+  /// viaggio ce n'è una sola, quella.
+  late String? _paired = widget.leg?.pairedLegId;
+  var _pairedChosen = false;
   late bool _checkedBaggage = widget.leg?.checkedBaggage ?? false;
   late bool _shuttle = widget.leg?.shuttle ?? false;
   late String? _driver = widget.leg?.driverId;
@@ -467,13 +611,27 @@ class _LegDialogState extends ConsumerState<_LegDialog> {
 
   @override
   void dispose() {
-    for (final c in [_carrier, _number, _booking, _seats, _terminal, _notes, _duration, _advance, _exit, _connection, _delay, _shuttleMinutes]) {
+    for (final c in [_carrier, _number, _booking, _seats, _terminal, _notes, _duration, _advance, _exit, _connection, _delay, _shuttleMinutes, _rate, _openingHours,
+      _parkingLevel, _parkingSpot, _parkingTicket, _parkingNote]) {
       c.dispose();
     }
     super.dispose();
   }
 
   JourneyLegFamily get _family => _kind.family;
+
+  /// Soste dell'andata tra cui scegliere per il tipo attuale (vuoto se non è una sosta di ritorno).
+  List<(Journey, JourneyLeg)> get _pairable {
+    final kind = _kind.pairedKind;
+    return kind == null ? const [] : [for (final x in widget.trip.legsOfKind(kind)) if (x.$2.id != widget.leg?.id) x];
+  }
+
+  /// Sosta dell'andata scelta, o quella proposta se è l'unica (finché non si sceglie a mano).
+  String? get _pairedLeg {
+    final options = _pairable;
+    if (options.any((x) => x.$2.id == _paired)) return _paired;
+    return !_pairedChosen && widget.leg?.pairedLegId == null && options.length == 1 ? options.single.$2.id : null;
+  }
 
   /// Luoghi suggeriti: arrivo della tratta prima, alloggi della notte prima e della sera, la propria Casa.
   List<(String, JourneyPoint)> _suggestions(String? me, HomePlace? home) {
@@ -558,6 +716,7 @@ class _LegDialogState extends ConsumerState<_LegDialog> {
     final ticketed = _family == JourneyLegFamily.ticketed;
     final free = _family == JourneyLegFamily.free;
     final fixed = ticketed || (free && _fixedDeparture && _departureTime != null);
+    final parked = _kind == JourneyLegKind.parkingDrop;
     final draft = JourneyLegDraft(
       kind: _kind,
       from: _from!,
@@ -582,6 +741,13 @@ class _LegDialogState extends ConsumerState<_LegDialog> {
       durationMinutes: ticketed ? null : _int(_duration),
       shuttle: _kind.isParking && _shuttle,
       shuttleMinutes: _kind.isParking && _shuttle ? _int(_shuttleMinutes) : null,
+      rate: _kind.hasDesk ? _text(_rate) : null,
+      openingHours: _kind.hasDesk ? _text(_openingHours) : null,
+      parkingLevel: parked ? _text(_parkingLevel) : null,
+      parkingSpot: parked ? _text(_parkingSpot) : null,
+      parkingTicket: parked ? _text(_parkingTicket) : null,
+      parkingNote: parked ? _text(_parkingNote) : null,
+      pairedLegId: _kind.pairedKind == null ? null : _pairedLeg,
     );
     setState(() => _busy = true);
     final error = await widget.onSave(draft);
@@ -747,6 +913,10 @@ class _LegDialogState extends ConsumerState<_LegDialog> {
               if (_family != JourneyLegFamily.stop) ...[const SizedBox(height: 8), _placeButton(false, me, home)],
               const SizedBox(height: 12),
               if (_family == JourneyLegFamily.ticketed) ...[
+                if (widget.leg?.needsTimes == true) ...[
+                  InfoChip(icon: Icons.edit_calendar_outlined, label: l10n.legNeedsTimesHint, color: AppColors.attention, wrap: true),
+                  const SizedBox(height: 12),
+                ],
                 pair(
                   _dateField('leg-departure-date', l10n.transferDepartureDay, _departureDate, (d) {
                     _departureDate = d;
@@ -858,6 +1028,81 @@ class _LegDialogState extends ConsumerState<_LegDialog> {
                   TextField(controller: _carrier, enabled: !_busy, decoration: InputDecoration(labelText: l10n.legOperator)),
                   TextField(controller: _booking, enabled: !_busy, decoration: InputDecoration(labelText: l10n.transferBookingCode)),
                 ),
+                if (_kind.hasDesk) ...[
+                  const SizedBox(height: 12),
+                  pair(
+                    TextField(
+                      key: const Key('leg-rate'),
+                      controller: _rate,
+                      enabled: !_busy,
+                      decoration: InputDecoration(labelText: l10n.legRate, helperText: l10n.legRateHint, helperMaxLines: 2),
+                    ),
+                    TextField(
+                      key: const Key('leg-opening-hours'),
+                      controller: _openingHours,
+                      enabled: !_busy,
+                      decoration: InputDecoration(labelText: l10n.legOpeningHours, helperText: l10n.legOpeningHoursHint, helperMaxLines: 2),
+                    ),
+                  ),
+                ],
+                if (_kind == JourneyLegKind.parkingDrop) ...[
+                  const SizedBox(height: 16),
+                  Text(l10n.parkedCarTitle, style: textTheme.titleSmall),
+                  Text(l10n.parkedCarHint, style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+                  const SizedBox(height: 8),
+                  pair(
+                    TextField(key: const Key('leg-parking-level'), controller: _parkingLevel, enabled: !_busy, decoration: InputDecoration(labelText: l10n.parkedLevelField)),
+                    TextField(key: const Key('leg-parking-spot'), controller: _parkingSpot, enabled: !_busy, decoration: InputDecoration(labelText: l10n.parkedSpotField)),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(key: const Key('leg-parking-ticket'), controller: _parkingTicket, enabled: !_busy, decoration: InputDecoration(labelText: l10n.parkedTicketField)),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const Key('leg-parking-note'),
+                    controller: _parkingNote,
+                    enabled: !_busy,
+                    maxLines: 2,
+                    minLines: 1,
+                    decoration: InputDecoration(labelText: l10n.parkedNoteField, hintText: l10n.parkedNoteHint),
+                  ),
+                  const SizedBox(height: 4),
+                  if (widget.leg == null)
+                    Text(l10n.parkedCarPhotoLater, style: textTheme.bodySmall?.copyWith(color: AppColors.muted))
+                  else
+                    ParkedCarPhotos(trip: widget.trip, legId: widget.leg!.id),
+                ],
+                if (_kind.pairedKind != null) ...[
+                  const SizedBox(height: 16),
+                  if (_pairable.isEmpty)
+                    Text(_kind == JourneyLegKind.parkingPickup ? l10n.legPairedNoneParking : l10n.legPairedNoneRental,
+                        style: textTheme.bodySmall?.copyWith(color: AppColors.muted))
+                  else ...[
+                    DropdownButtonFormField<String?>(
+                      key: ValueKey('leg-paired-${_kind.apiName}'),
+                      initialValue: _pairedLeg,
+                      isExpanded: true,
+                      decoration: InputDecoration(labelText: _kind == JourneyLegKind.parkingPickup ? l10n.legPairedParking : l10n.legPairedRental),
+                      items: [
+                        DropdownMenuItem(value: null, child: Text(l10n.legPairedNone)),
+                        for (final (j, l) in _pairable)
+                          DropdownMenuItem(
+                            value: l.id,
+                            child: Text('${JourneyTexts(widget.trip, me).place(l.from)} · ${JourneyTexts(widget.trip, me).title(j)}', overflow: TextOverflow.ellipsis),
+                          ),
+                      ],
+                      onChanged: _busy
+                          ? null
+                          : (v) => setState(() {
+                                _paired = v;
+                                _pairedChosen = true;
+                              }),
+                    ),
+                    if (widget.trip.journeyLeg(_pairedLeg)?.$2 case final drop?) ...[
+                      const SizedBox(height: 8),
+                      ParkedCarPanel(trip: widget.trip, drop: drop),
+                    ],
+                  ],
+                ],
               ],
               if (members.length > 1) ...[
                 const SizedBox(height: 16),

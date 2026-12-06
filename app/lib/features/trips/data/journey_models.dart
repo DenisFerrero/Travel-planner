@@ -46,6 +46,22 @@ enum JourneyLegKind {
 
   bool get isParking => this == parkingDrop || this == parkingPickup;
 
+  bool get isRental => this == rentalPickup || this == rentalReturn;
+
+  /// Parcheggio o noleggio: tariffa e orari dello sportello come testo.
+  bool get hasDesk => isParking || isRental;
+
+  /// Sosta a cui rimanda una sosta di ritorno: riprendere l'auto → dove la si è lasciata, riconsegnare il noleggio →
+  /// dove la si è ritirata.
+  JourneyLegKind? get pairedKind => switch (this) {
+        parkingPickup => parkingDrop,
+        rentalReturn => rentalPickup,
+        _ => null,
+      };
+
+  /// Si può segnare come spesa: biglietti, parcheggi, noleggi, taxi.
+  bool get canBeExpense => isTicketed || hasDesk || this == taxi;
+
   String get label => switch (this) {
         flight => l10n.legKindFlight,
         train => l10n.legKindTrain,
@@ -162,6 +178,14 @@ class JourneyLeg {
     this.shortConnection = false,
     this.routeSource,
     this.routeEstimated = false,
+    this.rate,
+    this.openingHours,
+    this.parkingLevel,
+    this.parkingSpot,
+    this.parkingTicket,
+    this.parkingNote,
+    this.pairedLegId,
+    this.needsTimes = false,
   });
 
   final String id;
@@ -209,6 +233,22 @@ class JourneyLeg {
   final String? routeSource;
   final bool routeEstimated;
 
+  /// Parcheggio o noleggio: tariffa e orari come testo (nessun costo calcolato).
+  final String? rate;
+  final String? openingHours;
+
+  /// "Dove ho lasciato l'auto" (lasciando l'auto al parcheggio); le foto sono allegati collegati alla tratta.
+  final String? parkingLevel;
+  final String? parkingSpot;
+  final String? parkingTicket;
+  final String? parkingNote;
+
+  /// Sosta dell'andata a cui rimanda questa (vedi [JourneyLegKind.pairedKind]), anche in un altro spostamento.
+  final String? pairedLegId;
+
+  /// Biglietto ancora senza orari (es. il ritorno appena creato): durata stimata.
+  final bool needsTimes;
+
   JourneyLegFamily get family => kind.family;
 
   bool get isTicketed => kind.isTicketed;
@@ -216,6 +256,9 @@ class JourneyLeg {
   bool get isCommon => passengerIds.isEmpty;
 
   bool travels(String? userId) => passengerIds.isEmpty || passengerIds.contains(userId);
+
+  /// C'è qualcosa su dove è rimasta l'auto.
+  bool get hasParkedCar => parkingLevel != null || parkingSpot != null || parkingTicket != null || parkingNote != null;
 
   /// "Volo IB 1234", "Taxi".
   String get title => number == null ? kind.label : '${kind.label} $number';
@@ -264,6 +307,14 @@ class JourneyLeg {
       shortConnection: json['shortConnection'] as bool? ?? false,
       routeSource: route?['source'] as String?,
       routeEstimated: route?['source'] == 'estimate',
+      rate: json['rate'] as String?,
+      openingHours: json['openingHours'] as String?,
+      parkingLevel: json['parkingLevel'] as String?,
+      parkingSpot: json['parkingSpot'] as String?,
+      parkingTicket: json['parkingTicket'] as String?,
+      parkingNote: json['parkingNote'] as String?,
+      pairedLegId: json['pairedLegId'] as String?,
+      needsTimes: json['needsTimes'] as bool? ?? false,
     );
   }
 
@@ -292,6 +343,13 @@ class JourneyLeg {
         durationMinutes: durationMinutes,
         shuttle: shuttle,
         shuttleMinutes: shuttleMinutes,
+        rate: rate,
+        openingHours: openingHours,
+        parkingLevel: parkingLevel,
+        parkingSpot: parkingSpot,
+        parkingTicket: parkingTicket,
+        parkingNote: parkingNote,
+        pairedLegId: pairedLegId,
       );
 }
 
@@ -487,6 +545,13 @@ class JourneyLegDraft {
     this.durationMinutes,
     this.shuttle = false,
     this.shuttleMinutes,
+    this.rate,
+    this.openingHours,
+    this.parkingLevel,
+    this.parkingSpot,
+    this.parkingTicket,
+    this.parkingNote,
+    this.pairedLegId,
   });
 
   final JourneyLegKind kind;
@@ -512,6 +577,16 @@ class JourneyLegDraft {
   final int? durationMinutes;
   final bool shuttle;
   final int? shuttleMinutes;
+  final String? rate;
+  final String? openingHours;
+  final String? parkingLevel;
+  final String? parkingSpot;
+  final String? parkingTicket;
+  final String? parkingNote;
+  final String? pairedLegId;
+
+  /// Biglietto ancora senza orari: si salva così, da completare.
+  bool get needsTimes => kind.isTicketed && departureTime == null;
 
   Map<String, dynamic> toJson() => {
         'kind': kind.apiName,
@@ -537,6 +612,13 @@ class JourneyLegDraft {
         'durationMinutes': durationMinutes,
         'shuttle': shuttle,
         'shuttleMinutes': shuttleMinutes,
+        'rate': rate,
+        'openingHours': openingHours,
+        'parkingLevel': parkingLevel,
+        'parkingSpot': parkingSpot,
+        'parkingTicket': parkingTicket,
+        'parkingNote': parkingNote,
+        'pairedLegId': pairedLegId,
       };
 }
 

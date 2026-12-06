@@ -6921,6 +6921,516 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Spostamento “{name}” modificato'**
   String offlineEditJourney(String name);
+
+  /// No description provided for @notifJourneyOnTimeAny.
+  ///
+  /// In it, this message translates to:
+  /// **'Di nuovo in orario'**
+  String get notifJourneyOnTimeAny;
+
+  /// No description provided for @notifJourneyOnTime.
+  ///
+  /// In it, this message translates to:
+  /// **'{leg} di nuovo in orario'**
+  String notifJourneyOnTime(String leg);
+
+  /// No description provided for @notifJourneyLateAny.
+  ///
+  /// In it, this message translates to:
+  /// **'Ritardo di {duration}'**
+  String notifJourneyLateAny(String duration);
+
+  /// No description provided for @notifJourneyLate.
+  ///
+  /// In it, this message translates to:
+  /// **'{leg} in ritardo di {duration}'**
+  String notifJourneyLate(String leg, String duration);
+
+  /// No description provided for @notifJourneyEarlyAny.
+  ///
+  /// In it, this message translates to:
+  /// **'In anticipo di {duration}'**
+  String notifJourneyEarlyAny(String duration);
+
+  /// No description provided for @notifJourneyEarly.
+  ///
+  /// In it, this message translates to:
+  /// **'{leg} in anticipo di {duration}'**
+  String notifJourneyEarly(String leg, String duration);
+
+  /// No description provided for @notifJourneyArrival.
+  ///
+  /// In it, this message translates to:
+  /// **'{what}: arrivo alle {time}'**
+  String notifJourneyArrival(String what, String time);
+
+  /// No description provided for @notifJourneyArrivalAt.
+  ///
+  /// In it, this message translates to:
+  /// **'{what}: arrivo a {place} alle {time}'**
+  String notifJourneyArrivalAt(String what, String place, String time);
+
+  /// No description provided for @parkedLevel.
+  ///
+  /// In it, this message translates to:
+  /// **'Piano {level}'**
+  String parkedLevel(String level);
+
+  /// No description provided for @parkedSpot.
+  ///
+  /// In it, this message translates to:
+  /// **'Posto {spot}'**
+  String parkedSpot(String spot);
+
+  /// No description provided for @parkedTicket.
+  ///
+  /// In it, this message translates to:
+  /// **'Ticket {ticket}'**
+  String parkedTicket(String ticket);
+
+  /// No description provided for @parkedCarAt.
+  ///
+  /// In it, this message translates to:
+  /// **'Auto lasciata a {place}'**
+  String parkedCarAt(String place);
+
+  /// No description provided for @rentalPickedUpAt.
+  ///
+  /// In it, this message translates to:
+  /// **'Auto ritirata a {place}'**
+  String rentalPickedUpAt(String place);
+
+  /// No description provided for @parkedCarValue.
+  ///
+  /// In it, this message translates to:
+  /// **'Auto: {where}'**
+  String parkedCarValue(String where);
+
+  /// No description provided for @parkedCarUnknown.
+  ///
+  /// In it, this message translates to:
+  /// **'Non è stato segnato dove è rimasta l\'auto.'**
+  String get parkedCarUnknown;
+
+  /// No description provided for @parkedCarAddPhoto.
+  ///
+  /// In it, this message translates to:
+  /// **'Foto dell\'auto'**
+  String get parkedCarAddPhoto;
+
+  /// No description provided for @parkedCarPhotoQueued.
+  ///
+  /// In it, this message translates to:
+  /// **'Foto aggiunta: parte appena c\'è rete.'**
+  String get parkedCarPhotoQueued;
+
+  /// No description provided for @parkedCarTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Dove ho lasciato l\'auto'**
+  String get parkedCarTitle;
+
+  /// No description provided for @parkedCarHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Da segnare quando la lasci: al ritorno lo ritrovi nella sosta per riprenderla.'**
+  String get parkedCarHint;
+
+  /// No description provided for @parkedLevelField.
+  ///
+  /// In it, this message translates to:
+  /// **'Piano'**
+  String get parkedLevelField;
+
+  /// No description provided for @parkedSpotField.
+  ///
+  /// In it, this message translates to:
+  /// **'Fila o posto'**
+  String get parkedSpotField;
+
+  /// No description provided for @parkedTicketField.
+  ///
+  /// In it, this message translates to:
+  /// **'Numero del ticket'**
+  String get parkedTicketField;
+
+  /// No description provided for @parkedNoteField.
+  ///
+  /// In it, this message translates to:
+  /// **'Indicazioni'**
+  String get parkedNoteField;
+
+  /// No description provided for @parkedNoteHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Es. vicino all\'ascensore blu'**
+  String get parkedNoteHint;
+
+  /// No description provided for @parkedCarPhotoLater.
+  ///
+  /// In it, this message translates to:
+  /// **'Salvata la sosta, potrai aggiungere le foto dell\'auto.'**
+  String get parkedCarPhotoLater;
+
+  /// No description provided for @legRate.
+  ///
+  /// In it, this message translates to:
+  /// **'Tariffa'**
+  String get legRate;
+
+  /// No description provided for @legRateHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Come testo, es. 12 € al giorno'**
+  String get legRateHint;
+
+  /// No description provided for @legRateValue.
+  ///
+  /// In it, this message translates to:
+  /// **'Tariffa {rate}'**
+  String legRateValue(String rate);
+
+  /// No description provided for @legOpeningHours.
+  ///
+  /// In it, this message translates to:
+  /// **'Orari'**
+  String get legOpeningHours;
+
+  /// No description provided for @legOpeningHoursHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Es. 6–24, chiavi alla cassa'**
+  String get legOpeningHoursHint;
+
+  /// No description provided for @legOpeningHoursValue.
+  ///
+  /// In it, this message translates to:
+  /// **'Orari: {hours}'**
+  String legOpeningHoursValue(String hours);
+
+  /// No description provided for @legPairedParking.
+  ///
+  /// In it, this message translates to:
+  /// **'Dove l\'hai lasciata'**
+  String get legPairedParking;
+
+  /// No description provided for @legPairedRental.
+  ///
+  /// In it, this message translates to:
+  /// **'Dove l\'hai ritirata'**
+  String get legPairedRental;
+
+  /// No description provided for @legPairedNone.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna'**
+  String get legPairedNone;
+
+  /// No description provided for @legPairedNoneParking.
+  ///
+  /// In it, this message translates to:
+  /// **'Nel viaggio non c\'è ancora una sosta in cui si lascia l\'auto.'**
+  String get legPairedNoneParking;
+
+  /// No description provided for @legPairedNoneRental.
+  ///
+  /// In it, this message translates to:
+  /// **'Nel viaggio non c\'è ancora il ritiro di un\'auto a noleggio.'**
+  String get legPairedNoneRental;
+
+  /// No description provided for @legNeedsTimes.
+  ///
+  /// In it, this message translates to:
+  /// **'Orari da completare'**
+  String get legNeedsTimes;
+
+  /// No description provided for @legNeedsTimesHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Biglietto da completare: indica giorno e ora di partenza e di arrivo.'**
+  String get legNeedsTimesHint;
+
+  /// No description provided for @legDelayed.
+  ///
+  /// In it, this message translates to:
+  /// **'In ritardo di {duration}'**
+  String legDelayed(String duration);
+
+  /// No description provided for @legEarly.
+  ///
+  /// In it, this message translates to:
+  /// **'In anticipo di {duration}'**
+  String legEarly(String duration);
+
+  /// No description provided for @legDelayTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Ritardo: {leg}'**
+  String legDelayTitle(String leg);
+
+  /// No description provided for @legDelayIntro.
+  ///
+  /// In it, this message translates to:
+  /// **'Il resto dello spostamento si sposta e chi fa la tratta riceve un avviso con l\'ora d\'arrivo.'**
+  String get legDelayIntro;
+
+  /// No description provided for @legDelayOnTime.
+  ///
+  /// In it, this message translates to:
+  /// **'In orario'**
+  String get legDelayOnTime;
+
+  /// No description provided for @legDelayAction.
+  ///
+  /// In it, this message translates to:
+  /// **'Indica un ritardo'**
+  String get legDelayAction;
+
+  /// No description provided for @legDelaySaved.
+  ///
+  /// In it, this message translates to:
+  /// **'Ritardo indicato: chi fa la tratta riceve un avviso.'**
+  String get legDelaySaved;
+
+  /// No description provided for @legAddExpense.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi come spesa'**
+  String get legAddExpense;
+
+  /// No description provided for @legExpenseValue.
+  ///
+  /// In it, this message translates to:
+  /// **'Spesa segnata: {amount}'**
+  String legExpenseValue(String amount);
+
+  /// No description provided for @expenseFromLeg.
+  ///
+  /// In it, this message translates to:
+  /// **'Dalla tratta: {leg}'**
+  String expenseFromLeg(String leg);
+
+  /// No description provided for @journeyReverse.
+  ///
+  /// In it, this message translates to:
+  /// **'Crea il ritorno'**
+  String get journeyReverse;
+
+  /// No description provided for @journeyReverseIntro.
+  ///
+  /// In it, this message translates to:
+  /// **'Le tratte si rovesciano: i biglietti restano da completare con orari, numero e prenotazione.'**
+  String get journeyReverseIntro;
+
+  /// No description provided for @journeyReverseCreate.
+  ///
+  /// In it, this message translates to:
+  /// **'Crea'**
+  String get journeyReverseCreate;
+
+  /// No description provided for @journeyReverseCreated.
+  ///
+  /// In it, this message translates to:
+  /// **'Ritorno creato: completa i biglietti con orari e numero.'**
+  String get journeyReverseCreated;
+
+  /// No description provided for @journeyQuickStart.
+  ///
+  /// In it, this message translates to:
+  /// **'Come ci vai?'**
+  String get journeyQuickStart;
+
+  /// No description provided for @journeyQuickStartHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Un modello o tre domande preparano le tratte; poi completi orari e dettagli.'**
+  String get journeyQuickStartHint;
+
+  /// No description provided for @journeyWizardOpen.
+  ///
+  /// In it, this message translates to:
+  /// **'Rispondi a tre domande'**
+  String get journeyWizardOpen;
+
+  /// No description provided for @journeyLegsOneByOne.
+  ///
+  /// In it, this message translates to:
+  /// **'Oppure aggiungi le tratte una per una.'**
+  String get journeyLegsOneByOne;
+
+  /// No description provided for @templateCarParkingFlight.
+  ///
+  /// In it, this message translates to:
+  /// **'Auto + parcheggio + volo'**
+  String get templateCarParkingFlight;
+
+  /// No description provided for @templateTrainFlight.
+  ///
+  /// In it, this message translates to:
+  /// **'Treno + volo'**
+  String get templateTrainFlight;
+
+  /// No description provided for @templateFlightShuttle.
+  ///
+  /// In it, this message translates to:
+  /// **'Volo + navetta'**
+  String get templateFlightShuttle;
+
+  /// No description provided for @wizardTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuovo spostamento'**
+  String get wizardTitle;
+
+  /// No description provided for @wizardStep.
+  ///
+  /// In it, this message translates to:
+  /// **'Domanda {step} di {total}'**
+  String wizardStep(int step, int total);
+
+  /// No description provided for @wizardBack.
+  ///
+  /// In it, this message translates to:
+  /// **'Indietro'**
+  String get wizardBack;
+
+  /// No description provided for @wizardNext.
+  ///
+  /// In it, this message translates to:
+  /// **'Avanti'**
+  String get wizardNext;
+
+  /// No description provided for @wizardCreate.
+  ///
+  /// In it, this message translates to:
+  /// **'Crea lo spostamento'**
+  String get wizardCreate;
+
+  /// No description provided for @wizardMainQuestion.
+  ///
+  /// In it, this message translates to:
+  /// **'Con cosa viaggi?'**
+  String get wizardMainQuestion;
+
+  /// No description provided for @wizardTimesLater.
+  ///
+  /// In it, this message translates to:
+  /// **'Orari, numero e prenotazione si aggiungono dopo, nella tratta.'**
+  String get wizardTimesLater;
+
+  /// No description provided for @wizardApproachQuestion.
+  ///
+  /// In it, this message translates to:
+  /// **'Come arrivi a {place}?'**
+  String wizardApproachQuestion(String place);
+
+  /// No description provided for @wizardOnwardQuestion.
+  ///
+  /// In it, this message translates to:
+  /// **'Da {place} come prosegui?'**
+  String wizardOnwardQuestion(String place);
+
+  /// No description provided for @wizardOrigin.
+  ///
+  /// In it, this message translates to:
+  /// **'Da dove parti'**
+  String get wizardOrigin;
+
+  /// No description provided for @wizardDestination.
+  ///
+  /// In it, this message translates to:
+  /// **'Dove vai'**
+  String get wizardDestination;
+
+  /// No description provided for @wizardAirportFrom.
+  ///
+  /// In it, this message translates to:
+  /// **'Aeroporto di partenza'**
+  String get wizardAirportFrom;
+
+  /// No description provided for @wizardAirportTo.
+  ///
+  /// In it, this message translates to:
+  /// **'Aeroporto di arrivo'**
+  String get wizardAirportTo;
+
+  /// No description provided for @wizardStationFrom.
+  ///
+  /// In it, this message translates to:
+  /// **'Stazione di partenza'**
+  String get wizardStationFrom;
+
+  /// No description provided for @wizardStationTo.
+  ///
+  /// In it, this message translates to:
+  /// **'Stazione di arrivo'**
+  String get wizardStationTo;
+
+  /// No description provided for @wizardPortFrom.
+  ///
+  /// In it, this message translates to:
+  /// **'Porto di partenza'**
+  String get wizardPortFrom;
+
+  /// No description provided for @wizardPortTo.
+  ///
+  /// In it, this message translates to:
+  /// **'Porto di arrivo'**
+  String get wizardPortTo;
+
+  /// No description provided for @wizardCarParking.
+  ///
+  /// In it, this message translates to:
+  /// **'Auto e parcheggio'**
+  String get wizardCarParking;
+
+  /// No description provided for @wizardAlreadyThere.
+  ///
+  /// In it, this message translates to:
+  /// **'Sono già lì'**
+  String get wizardAlreadyThere;
+
+  /// No description provided for @wizardShuttle.
+  ///
+  /// In it, this message translates to:
+  /// **'Navetta'**
+  String get wizardShuttle;
+
+  /// No description provided for @wizardRental.
+  ///
+  /// In it, this message translates to:
+  /// **'Auto a noleggio'**
+  String get wizardRental;
+
+  /// No description provided for @wizardPickedUp.
+  ///
+  /// In it, this message translates to:
+  /// **'Mi vengono a prendere'**
+  String get wizardPickedUp;
+
+  /// No description provided for @wizardNothingAfter.
+  ///
+  /// In it, this message translates to:
+  /// **'Niente'**
+  String get wizardNothingAfter;
+
+  /// No description provided for @wizardParkingHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Il parcheggio si mette alla partenza, con la navetta: luogo, tariffa e posto si cambiano nella sosta.'**
+  String get wizardParkingHint;
+
+  /// No description provided for @wizardOriginRequired.
+  ///
+  /// In it, this message translates to:
+  /// **'Indica da dove parti.'**
+  String get wizardOriginRequired;
+
+  /// No description provided for @wizardDestinationRequired.
+  ///
+  /// In it, this message translates to:
+  /// **'Indica dove vai.'**
+  String get wizardDestinationRequired;
 }
 
 class _AppLocalizationsDelegate

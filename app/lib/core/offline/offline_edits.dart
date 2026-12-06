@@ -181,6 +181,7 @@ OfflineEdit? _expenseOffline(Map<String, dynamic> trip, String method, String? e
     'date': body['date'],
     'dayId': body['dayId'],
     'stopId': body['stopId'],
+    'journeyLegId': body['journeyLegId'],
     'notes': _clean(body['notes']),
     'createdAt': previous?['createdAt'] ?? DateTime.now().toUtc().toIso8601String(),
   };
@@ -410,8 +411,9 @@ OfflineEdit? _proposalOffline(Map<String, dynamic> trip, String method, String? 
   return null;
 }
 
-/// Tratte: offline si cambiano solo i dettagli (compagnia, numero, prenotazione, posti, terminal, note); tipo, luoghi,
-/// orari, durate, anticipi e chi viaggia cambiano gli orari e le giornate e servono online.
+/// Tratte: offline si cambiano solo i dettagli (compagnia, numero, prenotazione, posti, terminal, note, tariffa e orari di
+/// parcheggi e noleggi, dove è rimasta l'auto, la sosta dell'andata); tipo, luoghi, orari, durate, anticipi e chi viaggia
+/// cambiano gli orari e le giornate e servono online.
 OfflineEdit? _journeyLegOffline(Map<String, dynamic> trip, String journeyId, String legId, Map<String, dynamic> body) {
   final journey = (trip['journeys'] as List? ?? const []).where((j) => (j as Map)['id'] == journeyId).firstOrNull as Map<String, dynamic>?;
   final leg = (journey?['legs'] as List? ?? const []).where((l) => (l as Map)['id'] == legId).firstOrNull as Map<String, dynamic>?;
@@ -440,6 +442,24 @@ OfflineEdit? _journeyLegOffline(Map<String, dynamic> trip, String journeyId, Str
     ..['seats'] = _clean(body['seats'])
     ..['terminal'] = _clean(body['terminal'])
     ..['notes'] = _clean(body['notes']);
+  // Come sul server: tariffa e orari solo per parcheggi e noleggi, il posto dell'auto solo dove la si lascia, la sosta
+  // dell'andata solo riprendendo l'auto o riconsegnando il noleggio (e se è nel viaggio).
+  final kind = leg['kind'];
+  final desk = const {'ParkingDrop', 'ParkingPickup', 'RentalPickup', 'RentalReturn'}.contains(kind);
+  final parked = kind == 'ParkingDrop';
+  final pairedKind = switch (kind) { 'ParkingPickup' => 'ParkingDrop', 'RentalReturn' => 'RentalPickup', _ => null };
+  final paired = body['pairedLegId'];
+  final pairable = pairedKind != null &&
+      (trip['journeys'] as List).any((j) => ((j as Map)['legs'] as List? ?? const []).any((l) => (l as Map)['id'] == paired && l['kind'] == pairedKind));
+  if (paired != null && !pairable) return null;
+  leg
+    ..['rate'] = desk ? _clean(body['rate']) : null
+    ..['openingHours'] = desk ? _clean(body['openingHours']) : null
+    ..['parkingLevel'] = parked ? _clean(body['parkingLevel']) : null
+    ..['parkingSpot'] = parked ? _clean(body['parkingSpot']) : null
+    ..['parkingTicket'] = parked ? _clean(body['parkingTicket']) : null
+    ..['parkingNote'] = parked ? _clean(body['parkingNote']) : null
+    ..['pairedLegId'] = pairable ? paired : null;
   return OfflineEdit(trip, l10n.offlineEditTransfer('${leg['from']['name']}', '${leg['to']['name']}'));
 }
 

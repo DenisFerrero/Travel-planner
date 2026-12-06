@@ -40,14 +40,21 @@ class JourneyTexts {
   /// Chi fa la tratta: "Tu", "Anna", "Anna, Bruno"; vuoto per le tratte di tutti.
   String people(JourneyLeg leg) => [for (final id in leg.passengerIds) id == me ? l10n.journeyYou : trip.memberName(id) ?? '?'].join(', ');
 
-  /// "Iberia · T1 · Prenotazione X7K2PQ · Posti 12A · Guida Anna"
-  String details(JourneyLeg leg) => [
-        ?leg.carrier,
-        if (leg.terminal != null) l10n.legTerminalValue(leg.terminal!),
-        if (leg.bookingCode != null) l10n.transferBooking(leg.bookingCode!),
-        if (leg.seats != null) l10n.transferSeatsValue(leg.seats!),
-        if (leg.driverId != null) l10n.legDriverValue(leg.driverId == me ? l10n.journeyYou : trip.memberName(leg.driverId!) ?? '?'),
-      ].join(' · ');
+  /// "Iberia · T1 · Prenotazione X7K2PQ · Posti 12A · Guida Anna"; per parcheggi e noleggi tariffa e dove è rimasta
+  /// l'auto (riprendendola, quella della sosta dell'andata).
+  String details(JourneyLeg leg) {
+    final paired = trip.journeyLeg(leg.pairedLegId)?.$2;
+    final parked = paired != null ? parkedCarSummary(paired) : leg.kind == JourneyLegKind.parkingDrop ? parkedCarSummary(leg) : '';
+    return [
+      ?leg.carrier,
+      if (leg.terminal != null) l10n.legTerminalValue(leg.terminal!),
+      if (leg.bookingCode != null) l10n.transferBooking(leg.bookingCode!),
+      if (leg.seats != null) l10n.transferSeatsValue(leg.seats!),
+      if (leg.rate != null) l10n.legRateValue(leg.rate!),
+      if (parked.isNotEmpty) l10n.parkedCarValue(parked),
+      if (leg.driverId != null) l10n.legDriverValue(leg.driverId == me ? l10n.journeyYou : trip.memberName(leg.driverId!) ?? '?'),
+    ].join(' · ');
+  }
 
   /// Riassunto dei biglietti: "Volo IB 1234 13:40–15:05".
   String tickets(Journey journey, DateTime day) =>
@@ -60,6 +67,13 @@ class JourneyTexts {
             home == me ? l10n.journeyYouFromHome(leg.departure!.time) : l10n.journeyFromHome(trip.memberName(home) ?? '?', leg.departure!.time),
       ];
 }
+
+/// "Piano -2 · Posto B14 · Ticket 0042": dove è rimasta l'auto, senza le indicazioni.
+String parkedCarSummary(JourneyLeg leg) => [
+      if (leg.parkingLevel != null) l10n.parkedLevel(leg.parkingLevel!),
+      if (leg.parkingSpot != null) l10n.parkedSpot(leg.parkingSpot!),
+      if (leg.parkingTicket != null) l10n.parkedTicket(leg.parkingTicket!),
+    ].join(' · ');
 
 /// Icona principale di uno spostamento: il primo biglietto, o la prima tratta.
 IconData journeyIcon(Journey journey) => (journey.tickets.firstOrNull ?? journey.legs.firstOrNull)?.kind.icon ?? Icons.commute;
@@ -84,8 +98,17 @@ class JourneyMarker extends StatelessWidget {
       );
 }
 
-/// Avvisi di una tratta: in ritardo sull'ora consigliata, coincidenza stretta.
+/// Avvisi di una tratta: biglietto da completare, ritardo annunciato, in ritardo sull'ora consigliata, coincidenza
+/// stretta.
 List<Widget> legWarnings(JourneyLeg leg) => [
+      if (leg.needsTimes) InfoChip(icon: Icons.edit_calendar_outlined, label: l10n.legNeedsTimes, color: AppColors.attention, wrap: true),
+      if (leg.isTicketed && leg.delayMinutes != 0)
+        InfoChip(
+          icon: Icons.schedule,
+          label: leg.delayMinutes > 0 ? l10n.legDelayed(Fmt.duration(leg.delayMinutes)) : l10n.legEarly(Fmt.duration(-leg.delayMinutes)),
+          color: leg.delayMinutes > 0 ? AppColors.error : AppColors.water,
+          wrap: true,
+        ),
       if (leg.lateMinutes > 0)
         InfoChip(icon: Icons.warning_amber_rounded, label: l10n.legLate(Fmt.duration(leg.lateMinutes)), color: AppColors.error, wrap: true),
       if (leg.shortConnection && leg.connectionMinutes != null)

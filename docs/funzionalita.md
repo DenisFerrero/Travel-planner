@@ -188,6 +188,15 @@ il ritorno, anche diversi tra loro.
 - **soste**: lasciare o riprendere l'auto al parcheggio (con la navetta per il terminal), ritirare o riconsegnare
   l'auto a noleggio, controlli di sicurezza, ritiro bagagli, altro. Hanno una durata.
 
+**Come ci vai?** Per uno spostamento nuovo l'editor propone tre **modelli rapidi** ("Auto + parcheggio + volo",
+"Treno + volo", "Volo + navetta") e una **procedura in tre domande**: con cosa si viaggia (volo, treno, bus, traghetto
+o tutto in auto) e tra quali aeroporti o stazioni; come si arriva alla partenza (auto e parcheggio, ci accompagnano,
+taxi, mezzi pubblici, a piedi, treno, già lì) e da dove; come si prosegue dall'arrivo (taxi, mezzi, navetta, auto a
+noleggio, a piedi, ci vengono a prendere) e fino a dove. Le tratte proposte si completano poi nell'editor: il
+biglietto resta "da completare" finché non ha orari, con una durata stimata dalla distanza. Partendo dalla propria
+Casa le tratte prima del biglietto sono solo proprie (il ritrovo è al biglietto); con il treno la Casa non si propone,
+perché si parte da una stazione. Il telefono ricorda l'ultima scelta e la propone la volta dopo.
+
 Nell'editor dello spostamento le tratte si aggiungono **prima** o **dopo** una tratta, si riordinano trascinandole
 e si cambia il tipo. Una tratta nuova propone come luoghi l'arrivo della tratta prima, la partenza di quella dopo,
 l'alloggio della notte prima e quello della sera e, per il primo spostamento del viaggio, la propria
@@ -209,6 +218,29 @@ calcola dai biglietti:
 - senza biglietti (un viaggio in auto) si parte all'ora fissata o, se manca, quando finiscono le tappe prima nella
   giornata dello spostamento;
 - un **ritardo** annunciato su una tratta con biglietto sposta partenza e arrivo, e con loro le tratte collegate.
+
+**Ritardo.** Dal menu di una tratta con biglietto, **Indica un ritardo** (+15, +30, +60 minuti o un valore a scelta;
+negativo se si è in anticipo; **In orario** lo toglie). Il resto dello spostamento e le tappe dopo nella giornata si
+spostano, e chi fa la tratta riceve una notifica con la sua ora d'arrivo a destinazione ("IB 1234 in ritardo di 50
+min: arrivo a Hotel Prado alle 21:50") al posto di "ha modificato il programma"; un nuovo ritardo sostituisce
+l'avviso non ancora letto. È diverso da **Siamo in ritardo** di Oggi, che sposta le tappe della giornata.
+
+**Parcheggi e noleggi.** Lasciare o riprendere l'auto, ritirarla o riconsegnarla a noleggio hanno **tariffa** e
+**orari** come testo (es. "12 € al giorno"): il costo non si calcola. Lasciando l'auto si segna **dove l'ho
+lasciata**: piano, fila o posto, numero del ticket, indicazioni e le **foto** (sul telefono con la fotocamera, nel
+browser scegliendo un file; partono anche senza rete). La sosta per riprendere l'auto rimanda a quella dell'andata,
+anche in un altro spostamento (se ce n'è una sola è già scelta), e ne mostra dati e foto; lo stesso per riconsegnare
+il noleggio.
+
+**Crea il ritorno.** Nell'editor, **Crea il ritorno** chiede il giorno (di base l'ultimo del viaggio) e crea uno
+spostamento con le tratte rovesciate: partenza e arrivo scambiati, la Casa diventa la destinazione, lasciare l'auto
+diventa riprenderla, i controlli diventano il ritiro bagagli. I biglietti restano da completare con orari, numero e
+prenotazione; chi viaggia e chi guida restano.
+
+**Spesa da una tratta.** Dal menu di un biglietto, un parcheggio, un noleggio o un taxi, **Aggiungi come spesa**
+apre una spesa nuova già compilata (descrizione, categoria Trasporti, giornata, chi fa la tratta) e collegata alla
+tratta: l'importo si scrive a mano. Nell'editor la tratta mostra la spesa segnata; eliminando lo spostamento la spesa
+resta.
 
 Gli anticipi del viaggio si cambiano da **Spostamenti** → **Anticipi** (chi può modificare il viaggio; gli altri li
 vedono) e, tratta per tratta, nella tratta stessa.
@@ -247,7 +279,8 @@ evento porta a porta, da quando uscire a quando si è liberi a destinazione, con
 calendario in abbonamento con il proprio percorso). Cambiando le date del viaggio si spostano con lui; uno che
 partirebbe dopo la fine del viaggio viene tolto. Copiando il viaggio restano le tratte di tutti, senza
 prenotazioni, posti, guidatore né Case. Senza rete si cambiano i dettagli delle tratte (compagnia, numero,
-prenotazione, posti, terminal, note) e titolo, note e indicazioni del ritrovo; tipi, luoghi, orari, durate, anticipi,
+prenotazione, posti, terminal, note, tariffa, orari, dove è rimasta l'auto e la sosta dell'andata) e titolo, note e
+indicazioni del ritrovo; le foto dell'auto e le spese entrano in coda; tipi, luoghi, orari, durate, anticipi,
 chi viaggia, aggiunte ed eliminazioni richiedono la connessione.
 
 <div class="phones" markdown>
@@ -270,6 +303,14 @@ chi viaggia, aggiunte ed eliminazioni richiedono la connessione.
 <figure markdown>
 ![Tratta](screens/journey_leg_mobile.png){ .screen }
 <figcaption>Una tratta con biglietto</figcaption>
+</figure>
+<figure markdown>
+![Procedura](screens/journey_wizard_mobile.png){ .screen }
+<figcaption>Nuovo spostamento in tre domande</figcaption>
+</figure>
+<figure markdown>
+![Ritiro dell'auto](screens/journey_leg_pickup_mobile.png){ .screen }
+<figcaption>Riprendendo l'auto: dove la si è lasciata</figcaption>
 </figure>
 <figure markdown>
 ![Oggi con un volo](screens/today_journey_mobile.png){ .screen }
@@ -544,6 +585,8 @@ La voce **Notifiche** della navigazione, con il numero delle non lette, raccogli
   Voti e "ci siamo stati" non generano notifiche;
 - spese che superano il 90% del budget previsto o il budget intero (una volta per soglia, apre le Spese);
 - conti ancora aperti a viaggio finito, finché non tornano (vedi [Promemoria dei conti](#promemoria-dei-conti));
+- ritardo di una tratta che fai, con la tua ora d'arrivo (una per tratta, aggiornata finché non la leggi; apre il
+  programma; vedi [Spostamenti porta a porta](#spostamenti-porta-a-porta));
 - pioggia prevista sulle tappe all'aperto, la sera prima o la mattina (una volta per giornata, apre la giornata;
   vedi [Avviso pioggia](#avviso-pioggia));
 - quando ti aggiungono a un viaggio, cambiano il tuo ruolo o ti tolgono, e quando un viaggio viene eliminato.
