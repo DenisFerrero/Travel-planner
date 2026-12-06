@@ -72,6 +72,18 @@ class TripPhotos {
   /// Video riconosciuti dall'estensione, come sul server.
   static bool isVideoFile(String name) => RegExp(r'\.(mp4|mov|m4v|3gp|webm)$', caseSensitive: false).hasMatch(name);
 
+  /// Nome per un file scelto con il selettore di foto di Android, che dà solo l'identificativo (`1000000021.mp4`):
+  /// come quelli della fotocamera, dalla data dello scatto (`VID_20270305_111500.mp4`, `IMG_...jpg`), ora del
+  /// telefono. Gli altri nomi, o senza data, restano com'erano.
+  static String pickedName(String name, DateTime? takenAt) {
+    final match = RegExp(r'^\d+(\.\w+)?$').firstMatch(name);
+    if (match == null || takenAt == null) return name;
+    final t = takenAt.toLocal();
+    String two(int n) => n.toString().padLeft(2, '0');
+    final stamp = '${t.year}${two(t.month)}${two(t.day)}_${two(t.hour)}${two(t.minute)}${two(t.second)}';
+    return '${isVideoFile(name) ? 'VID' : 'IMG'}_$stamp${match.group(1) ?? ''}';
+  }
+
   /// Peso massimo per il file [name]: quello dei video o quello delle foto.
   int maxBytesFor(String name) => isVideoFile(name) ? maxVideoBytes : maxBytes;
 

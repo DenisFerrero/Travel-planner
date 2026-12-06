@@ -49,7 +49,8 @@ class PhotosPlatform {
       return [
         for (final f in files)
           PickedPhoto(
-            name: f['name']! as String,
+            name: TripPhotos.pickedName(
+                f['name']! as String, f['takenAt'] is int ? DateTime.fromMillisecondsSinceEpoch(f['takenAt']! as int) : null),
             path: f['path']! as String,
             size: f['size']! as int,
             modifiedAt: f['modifiedAt'] is int ? DateTime.fromMillisecondsSinceEpoch(f['modifiedAt']! as int) : null,
