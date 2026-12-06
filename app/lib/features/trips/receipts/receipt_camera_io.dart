@@ -14,13 +14,13 @@ class PhoneReceiptCamera implements ReceiptCamera {
   bool get supported => Platform.isAndroid;
 
   @override
-  Future<ReceiptPhoto?> take() async {
+  Future<ReceiptPhoto?> take({String name = 'scontrino'}) async {
     final photo = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 2400, imageQuality: 85);
     if (photo == null) return null;
 
     final now = DateTime.now();
     final stamp = '${now.year}${_two(now.month)}${_two(now.day)}-${_two(now.hour)}${_two(now.minute)}${_two(now.second)}';
-    return (bytes: await photo.readAsBytes(), fileName: 'scontrino-$stamp.jpg');
+    return (bytes: await photo.readAsBytes(), fileName: '$name-$stamp.jpg');
   }
 
   static String _two(int n) => n.toString().padLeft(2, '0');

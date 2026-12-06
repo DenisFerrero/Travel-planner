@@ -84,15 +84,21 @@ public class ExportTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var (owner, _) = await factory.CreateUserAsync();
         var trip = await Read(await owner.PostAsJsonAsync("/api/trips", new { name = "Roma e Lisbona", startDate = "2027-04-10", endDate = "2027-04-12", timeZone = "Europe/Rome" }));
         await Read(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/days/{trip.Days[0].Id}/stops", new { name = "Colosseo", latitude = 41.8902, longitude = 12.4922 }));
-        await Read(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/transfers", new
+        await Read(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/journeys", new
         {
-            kind = "Flight",
-            from = new { name = "Roma Fiumicino", latitude = 41.8003, longitude = 12.2389 },
-            to = new { name = "Lisbona Humberto Delgado", latitude = 38.7742, longitude = -9.1342 },
-            departureDate = "2027-04-11",
-            departureTime = "06:00",
-            arrivalDate = "2027-04-11",
-            arrivalTime = "07:50",
+            legs = new[]
+            {
+                new
+                {
+                    kind = "Flight",
+                    from = new { name = "Roma Fiumicino", latitude = 41.8003, longitude = 12.2389 },
+                    to = new { name = "Lisbona Humberto Delgado", latitude = 38.7742, longitude = -9.1342 },
+                    departureDate = "2027-04-11",
+                    departureTime = "06:00",
+                    arrivalDate = "2027-04-11",
+                    arrivalTime = "07:50",
+                },
+            },
         }));
         trip = await Read(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/days/{trip.Days[1].Id}/stops",
             new { name = "Torre di Belém", latitude = 38.6916, longitude = -9.2160, fixedTime = "11:00" }));
@@ -107,8 +113,9 @@ public class ExportTests(ApiFactory factory) : IClassFixture<ApiFactory>
         // L'arrivo (dalle 11:00 in poi, conta la tratta dall'aeroporto) è nell'ora di Lisbona, UTC+1 in aprile.
         Assert.Contains($"DTSTART:{Stamp(new DateTime(2027, 4, 11, 0, 0, 0, DateTimeKind.Utc).AddMinutes(belem.ArrivalMinute - 60))}\r\n", ics);
         Assert.Contains($"DTSTART:{Stamp(new DateTime(2027, 4, 10, 0, 0, 0, DateTimeKind.Utc).AddMinutes(rome.ArrivalMinute - 120))}\r\n", ics);
-        // Il volo resta nei fusi dei suoi aeroporti: partenza alle 4:00 UTC, arrivo alle 6:50 UTC.
-        Assert.Contains("DTSTART:20270411T040000Z\r\nDTEND:20270411T065000Z\r\n", ics);
+        // Lo spostamento resta nei fusi dei suoi aeroporti, porta a porta: in aeroporto 2 ore prima (le 4:00 di Roma, 2:00 UTC),
+        // liberi mezz'ora dopo l'arrivo (le 8:20 di Lisbona, 7:20 UTC).
+        Assert.Contains("DTSTART:20270411T020000Z\r\nDTEND:20270411T072000Z\r\n", ics);
     }
 
     [Theory]

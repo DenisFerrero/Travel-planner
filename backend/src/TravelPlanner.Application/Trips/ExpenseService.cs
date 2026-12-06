@@ -114,6 +114,7 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
         e.Date,
         e.DayId,
         e.StopId,
+        e.JourneyLegId,
         e.Notes,
     });
 
@@ -179,6 +180,9 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
         errors.Require(input.Date is null || input.Date >= trip.StartDate.AddDays(-60) && input.Date <= trip.EndDate.AddDays(60), "date",
             "La data è troppo lontana da quelle del viaggio.");
         errors.Require(input.Notes is not { Length: > 2000 }, "notes", "Le note possono avere al massimo 2000 caratteri.");
+        if (input.JourneyLegId is { } legId)
+            errors.Require(await db.JourneyLegs.AnyAsync(l => l.Id == legId && db.Journeys.Any(j => j.Id == l.JourneyId && j.TripId == tripId), ct), "journeyLegId",
+                "La tratta non appartiene al viaggio.");
         if (errors.Any)
             return errors;
 
@@ -194,6 +198,7 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
         expense.Date = input.Date;
         expense.DayId = dayId;
         expense.StopId = input.StopId;
+        expense.JourneyLegId = input.JourneyLegId;
         expense.Notes = Text.Clean(input.Notes);
         return errors;
     }

@@ -88,7 +88,7 @@ public class CalendarFeedService(
             entries.Add((await dtos.BuildAsync(trip, TripRole.Viewer, callProviders: true, ct), trip.UpdatedAt));
         }
 
-        var content = IcsWriter.WriteFeed("Travel Planner", entries, ExportTexts.For(user!.Locale), RefreshInterval);
+        var content = IcsWriter.WriteFeed("Travel Planner", entries, ExportTexts.For(user!.Locale), RefreshInterval, user.Id);
         var etag = "\"" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(content))[..32] + "\"";
         return ServiceResult<CalendarFeedFile>.Ok(new CalendarFeedFile(content, etag));
     }

@@ -32,7 +32,22 @@ String notificationText(AppNotification n) {
     NotificationKind.debtReminder => (n.amountCents ?? 0) < 0
         ? l10n.notifDebtYouOwe(subject, _money(-(n.amountCents ?? 0), n.currency), n.count)
         : l10n.notifDebtOwedToYou(subject, _money(n.amountCents ?? 0, n.currency), n.count),
+    NotificationKind.journeyDelayed => _delay(n),
   };
+}
+
+/// "IB 1234 in ritardo di 50 min: arrivo a Hotel Prado alle 21:50" (minuti nell'importo: negativi = in anticipo).
+String _delay(AppNotification n) {
+  final minutes = (n.amountCents ?? 0) ~/ 100;
+  final leg = n.subject ?? '';
+  // Senza numero né compagnia: "Ritardo di 50 min".
+  final what = switch (minutes) {
+    0 => leg.isEmpty ? l10n.notifJourneyOnTimeAny : l10n.notifJourneyOnTime(leg),
+    > 0 => leg.isEmpty ? l10n.notifJourneyLateAny(Fmt.duration(minutes)) : l10n.notifJourneyLate(leg, Fmt.duration(minutes)),
+    _ => leg.isEmpty ? l10n.notifJourneyEarlyAny(Fmt.duration(-minutes)) : l10n.notifJourneyEarly(leg, Fmt.duration(-minutes)),
+  };
+  final time = n.detail ?? '';
+  return n.place == null ? l10n.notifJourneyArrival(what, time) : l10n.notifJourneyArrivalAt(what, n.place!, time);
 }
 
 String _money(int cents, String? currency) => currency == null ? '' : Fmt.money(cents, currency);
@@ -64,7 +79,7 @@ String notificationRoute(AppNotification n) {
     NotificationKind.debtReminder => '?section=${TripSection.budget.name}',
     NotificationKind.attachmentAdded => '?section=${TripSection.documents.name}',
     NotificationKind.proposalAdded || NotificationKind.proposalClosed => '?section=${TripSection.proposals.name}',
-    NotificationKind.tripChanged || NotificationKind.diaryAdded => '?section=${TripSection.plan.name}',
+    NotificationKind.tripChanged || NotificationKind.diaryAdded || NotificationKind.journeyDelayed => '?section=${TripSection.plan.name}',
     // Il programma della giornata con la pioggia.
     NotificationKind.rainExpected => '?section=${TripSection.plan.name}&date=${n.subject}',
     _ => '',

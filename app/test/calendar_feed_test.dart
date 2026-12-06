@@ -12,6 +12,8 @@ import 'helpers.dart';
 Future<void> openCalendarFeed(WidgetTester tester) async {
   await tester.tap(find.text('Account'));
   await tester.pumpAndSettle();
+  await tester.ensureVisible(find.text('Calendario in abbonamento'));
+  await tester.pumpAndSettle();
   await tester.tap(find.text('Calendario in abbonamento'));
   await tester.pumpAndSettle();
 }

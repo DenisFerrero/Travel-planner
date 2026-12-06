@@ -36,6 +36,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(appBrightness(tester), Brightness.light);
 
+    await tester.ensureVisible(find.text('Scuro'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Scuro'));
     await tester.pumpAndSettle();
     // Si resta sull'account, ricostruito con i colori scuri.

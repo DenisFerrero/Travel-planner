@@ -2425,13 +2425,8 @@
     }
   },
   "offlineDelayCleared": "In orario",
-  "transferFlight": "Volo",
-  "transferTrain": "Treno",
-  "transferFerry": "Traghetto",
-  "transferBus": "Bus",
-  "transferOther": "Altro mezzo",
   "tripMenuTransfers": "Spostamenti",
-  "transfersIntro": "Voli, treni, traghetti e bus da una città all'altra. Nel programma la giornata finisce dove si parte e ricomincia dove si arriva.",
+  "transfersIntro": "Spostamenti porta a porta: dall'alloggio (o da casa) all'arrivo, con taxi, voli, treni, auto e parcheggi. Nel programma ogni spostamento sta tra le tappe della sua giornata.",
   "transfersNone": "Ancora nessuno spostamento",
   "transfersAdd": "Aggiungi spostamento",
   "transferNew": "Nuovo spostamento",
@@ -2453,7 +2448,6 @@
   "transferSeats": "Posti",
   "transferNotes": "Note",
   "transferPassengers": "Chi viaggia",
-  "transferPassengersHint": "Nessuno selezionato = tutti i partecipanti.",
   "transferPlacesRequired": "Scegli da dove si parte e dove si arriva.",
   "transferRemoved": "“{name}” rimosso dagli spostamenti.",
   "@transferRemoved": {
@@ -2488,23 +2482,7 @@
       }
     }
   },
-  "transferDuration": "durata {duration}",
-  "@transferDuration": {
-    "placeholders": {
-      "duration": {
-        "type": "String"
-      }
-    }
-  },
   "transferLocalTime": "orari locali",
-  "transferDepartsAt": "Partenza alle {time}",
-  "@transferDepartsAt": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
   "transferArrivesAt": "Arrivo alle {time}",
   "@transferArrivesAt": {
     "placeholders": {
@@ -2563,8 +2541,8 @@
       }
     }
   },
-  "anchorTransfer": "Luogo dello spostamento",
-  "docLinkTransfer": "Spostamento: {name}",
+  "anchorTransfer": "Arrivo dello spostamento",
+  "docLinkTransfer": "Tratta: {name}",
   "@docLinkTransfer": {
     "placeholders": {
       "name": {
@@ -2579,28 +2557,6 @@
         "type": "String"
       },
       "to": {
-        "type": "String"
-      }
-    }
-  },
-  "reminderTransferTitle": "Tra {minutes} min bisogna essere a {place}",
-  "@reminderTransferTitle": {
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      },
-      "place": {
-        "type": "String"
-      }
-    }
-  },
-  "reminderTransferBody": "{transfer}: partenza alle {time}",
-  "@reminderTransferBody": {
-    "placeholders": {
-      "transfer": {
-        "type": "String"
-      },
-      "time": {
         "type": "String"
       }
     }
@@ -3321,5 +3277,718 @@
         "type": "int"
       }
     }
-  }
+  },
+  "legKindFlight": "Volo",
+  "legKindTrain": "Treno",
+  "legKindBus": "Bus",
+  "legKindFerry": "Traghetto",
+  "legKindWalk": "A piedi",
+  "legKindCar": "Auto",
+  "legKindTaxi": "Taxi",
+  "legKindTransit": "Mezzi pubblici",
+  "legKindBike": "Bici",
+  "legKindLift": "Ci accompagnano",
+  "legKindParkingDrop": "Lascia l'auto al parcheggio",
+  "legKindParkingPickup": "Riprendi l'auto",
+  "legKindRentalPickup": "Ritiro auto a noleggio",
+  "legKindRentalReturn": "Riconsegna auto a noleggio",
+  "legKindSecurity": "Controlli di sicurezza",
+  "legKindBaggageClaim": "Ritiro bagagli",
+  "legKindOther": "Altra sosta",
+  "legFamilyTicketed": "Biglietto",
+  "legFamilyFree": "Libera",
+  "legFamilyStop": "Sosta",
+  "journeyHome": "Casa",
+  "journeyHomeMine": "La tua casa",
+  "journeyHomeOf": "Casa di {name}",
+  "@journeyHomeOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journeyUntitled": "Spostamento",
+  "journeyYou": "Tu",
+  "journeyFromHome": "{name} parte da casa alle {time}",
+  "@journeyFromHome": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "journeyYouFromHome": "Parti da casa alle {time}",
+  "@journeyYouFromHome": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "journeyLeaveAt": "Uscire alle {time}",
+  "@journeyLeaveAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "journeyMeeting": "Ritrovo alle {time}",
+  "@journeyMeeting": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "journeyMeetingHere": "Ritrovo qui",
+  "journeyMeetingTitle": "Ritrovo",
+  "journeyMeetingHint": "Prima del ritrovo ognuno ha le sue tratte; il ritrovo è la prima tratta di tutti.",
+  "journeyMeetingTime": "Ora del ritrovo",
+  "journeyMeetingAuto": "Vuoto = calcolata ({time})",
+  "@journeyMeetingAuto": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "journeyMeetingNote": "Indicazioni per il ritrovo",
+  "journeyStepsShow": "{count, plural, =1{Mostra il passo} other{Mostra i {count} passi}}",
+  "@journeyStepsShow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journeyStepsHide": "Nascondi i passi",
+  "journeyBlockMenu": "Azioni dello spostamento",
+  "journeyEdit": "Modifica lo spostamento",
+  "journeyDefaultPosition": "Rimetti al posto predefinito",
+  "journeyLegCount": "{count, plural, =0{Nessuna tratta} =1{1 tratta} other{{count} tratte}}",
+  "@journeyLegCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journeyHasWarnings": "Orari da controllare",
+  "journeyTitleField": "Titolo (facoltativo)",
+  "journeyDateField": "Giorno",
+  "journeyDateHint": "Serve senza biglietti né un'ora di partenza fissa: si parte quando finiscono le tappe prima.",
+  "journeyLegsTitle": "Tratte",
+  "journeyLegsNone": "Aggiungi la prima tratta: un volo, un treno, un taxi, l’auto fino al parcheggio…",
+  "journeyAddFirstLeg": "Aggiungi la prima tratta",
+  "journeyAddLeg": "Aggiungi tratta",
+  "journeyAddBefore": "Aggiungi prima",
+  "journeyAddAfter": "Aggiungi dopo",
+  "journeyLegMenu": "Azioni della tratta",
+  "journeyLegNew": "Nuova tratta",
+  "journeyLegEdit": "Modifica tratta",
+  "journeyLegDelete": "Elimina tratta",
+  "journeyDelete": "Elimina spostamento",
+  "journeyDeleteConfirm": "Eliminare “{name}” con tutte le sue tratte? I documenti collegati restano, senza collegamento.",
+  "@journeyDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journeyDefaults": "Anticipi",
+  "journeyDefaultsTitle": "Anticipi degli spostamenti",
+  "journeyDefaultsIntro": "Valgono per tutte le tratte del viaggio che non ne hanno di propri. Un volo oltre 3500 km è intercontinentale.",
+  "journeyDefaultsReset": "Valori predefiniti",
+  "defaultsFlightAdvance": "In aeroporto prima di un volo",
+  "defaultsLongHaulAdvance": "Prima di un volo intercontinentale",
+  "defaultsTrainAdvance": "In stazione prima di un treno o un bus",
+  "defaultsFerryAdvance": "Al porto prima di un traghetto",
+  "defaultsFlightExit": "Per uscire dall'aeroporto",
+  "defaultsBaggageExit": "In più con il bagaglio da stiva",
+  "defaultsFerryExit": "Per sbarcare dal traghetto",
+  "defaultsShuttle": "Navetta del parcheggio",
+  "defaultsFlightConnection": "Coincidenza minima tra voli",
+  "defaultsTrainConnection": "Coincidenza minima tra treni",
+  "minutesShort": "min",
+  "legStopPlace": "Dove",
+  "legPlaceRequired": "Scegli il luogo della sosta.",
+  "legTimesRequired": "Indica l'ora di partenza e di arrivo del biglietto.",
+  "legTerminal": "Terminal",
+  "legTerminalValue": "Terminal {terminal}",
+  "@legTerminalValue": {
+    "placeholders": {
+      "terminal": {
+        "type": "String"
+      }
+    }
+  },
+  "legCheckedBaggage": "Bagaglio da stiva",
+  "legMargins": "Anticipi di questa tratta",
+  "legMarginsHint": "Vuoto = quelli del viaggio: {advance} min prima, {exit} min per uscire",
+  "@legMarginsHint": {
+    "placeholders": {
+      "advance": {
+        "type": "int"
+      },
+      "exit": {
+        "type": "int"
+      }
+    }
+  },
+  "legMarginsHintNew": "Vuoto = quelli del viaggio",
+  "legAdvance": "Anticipo",
+  "legExit": "Per uscire",
+  "legMinConnection": "Coincidenza minima",
+  "legDelay": "Ritardo",
+  "legDelayHint": "Annunciato: sposta partenza e arrivo",
+  "legDurationManual": "Durata",
+  "legDurationManualHint": "Vuoto = calcolata dal percorso",
+  "legDurationStop": "Durata",
+  "legDurationStopHint": "Vuoto = la durata tipica della sosta",
+  "legFixedDeparture": "Partenza a un'ora fissa",
+  "legFixedDepartureHint": "Senza, si parte il più tardi possibile prima di un biglietto o appena possibile dopo.",
+  "legDriver": "Chi guida",
+  "legDriverNone": "Nessuno indicato",
+  "legDriverValue": "guida {name}",
+  "@legDriverValue": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "legShuttle": "Con navetta",
+  "legShuttleMinutes": "Navetta",
+  "legShuttleMinutesHint": "Vuoto = {minutes} min (anticipi del viaggio)",
+  "@legShuttleMinutesHint": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "legOperator": "Gestore",
+  "legPassengersHint": "Nessuno selezionato = tutti. Prima del ritrovo ognuno può avere le sue tratte.",
+  "legEstimated": "durata stimata",
+  "legLate": "Si arriva {duration} dopo l’ora consigliata",
+  "@legLate": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "legShortConnection": "Coincidenza di soli {duration}",
+  "@legShortConnection": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "homeLabel": "Casa",
+  "homeNone": "Non impostata",
+  "homeSet": "Imposta",
+  "homeChange": "Cambia",
+  "homeClear": "Togli",
+  "homeHint": "Da dove parti per il primo spostamento di un viaggio. Solo tu vedi dove: agli altri si mostra «parte da casa».",
+  "homePick": "Dove abiti?",
+  "homePickHint": "Indirizzo o luogo vicino: lo vedi solo tu.",
+  "reminderJourneyTitle": "Tra {minutes} min si parte: {name}",
+  "@reminderJourneyTitle": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderJourneyBody": "Uscire alle {time} da {place} ({leg})",
+  "@reminderJourneyBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      },
+      "leg": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderJourneyBodyShort": "Uscire alle {time}",
+  "@reminderJourneyBodyShort": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineEditJourney": "Spostamento “{name}” modificato",
+  "@offlineEditJourney": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifJourneyOnTimeAny": "Di nuovo in orario",
+  "notifJourneyOnTime": "{leg} di nuovo in orario",
+  "@notifJourneyOnTime": {
+    "placeholders": {
+      "leg": {
+        "type": "String"
+      }
+    }
+  },
+  "notifJourneyLateAny": "Ritardo di {duration}",
+  "@notifJourneyLateAny": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "notifJourneyLate": "{leg} in ritardo di {duration}",
+  "@notifJourneyLate": {
+    "placeholders": {
+      "leg": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "notifJourneyEarlyAny": "In anticipo di {duration}",
+  "@notifJourneyEarlyAny": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "notifJourneyEarly": "{leg} in anticipo di {duration}",
+  "@notifJourneyEarly": {
+    "placeholders": {
+      "leg": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "notifJourneyArrival": "{what}: arrivo alle {time}",
+  "@notifJourneyArrival": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "notifJourneyArrivalAt": "{what}: arrivo a {place} alle {time}",
+  "@notifJourneyArrivalAt": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "parkedLevel": "Piano {level}",
+  "@parkedLevel": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "parkedSpot": "Posto {spot}",
+  "@parkedSpot": {
+    "placeholders": {
+      "spot": {
+        "type": "String"
+      }
+    }
+  },
+  "parkedTicket": "Ticket {ticket}",
+  "@parkedTicket": {
+    "placeholders": {
+      "ticket": {
+        "type": "String"
+      }
+    }
+  },
+  "parkedCarAt": "Auto lasciata a {place}",
+  "@parkedCarAt": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "rentalPickedUpAt": "Auto ritirata a {place}",
+  "@rentalPickedUpAt": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "parkedCarValue": "Auto: {where}",
+  "@parkedCarValue": {
+    "placeholders": {
+      "where": {
+        "type": "String"
+      }
+    }
+  },
+  "parkedCarUnknown": "Non è stato segnato dove è rimasta l'auto.",
+  "parkedCarAddPhoto": "Foto dell'auto",
+  "parkedCarPhotoQueued": "Foto aggiunta: parte appena c'è rete.",
+  "parkedCarTitle": "Dove ho lasciato l'auto",
+  "parkedCarHint": "Da segnare quando la lasci: al ritorno lo ritrovi nella sosta per riprenderla.",
+  "parkedLevelField": "Piano",
+  "parkedSpotField": "Fila o posto",
+  "parkedTicketField": "Numero del ticket",
+  "parkedNoteField": "Indicazioni",
+  "parkedNoteHint": "Es. vicino all'ascensore blu",
+  "parkedCarPhotoLater": "Salvata la sosta, potrai aggiungere le foto dell'auto.",
+  "legRate": "Tariffa",
+  "legRateHint": "Come testo, es. 12 € al giorno",
+  "legRateValue": "Tariffa {rate}",
+  "@legRateValue": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "legOpeningHours": "Orari",
+  "legOpeningHoursHint": "Es. 6–24, chiavi alla cassa",
+  "legOpeningHoursValue": "Orari: {hours}",
+  "@legOpeningHoursValue": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "legPairedParking": "Dove l'hai lasciata",
+  "legPairedRental": "Dove l'hai ritirata",
+  "legPairedNone": "Nessuna",
+  "legPairedNoneParking": "Nel viaggio non c'è ancora una sosta in cui si lascia l'auto.",
+  "legPairedNoneRental": "Nel viaggio non c'è ancora il ritiro di un'auto a noleggio.",
+  "legNeedsTimes": "Orari da completare",
+  "legNeedsTimesHint": "Biglietto da completare: indica giorno e ora di partenza e di arrivo.",
+  "legDelayed": "In ritardo di {duration}",
+  "@legDelayed": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "legEarly": "In anticipo di {duration}",
+  "@legEarly": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "legDelayTitle": "Ritardo: {leg}",
+  "@legDelayTitle": {
+    "placeholders": {
+      "leg": {
+        "type": "String"
+      }
+    }
+  },
+  "legDelayIntro": "Il resto dello spostamento si sposta e chi fa la tratta riceve un avviso con l'ora d'arrivo.",
+  "legDelayOnTime": "In orario",
+  "legDelayAction": "Indica un ritardo",
+  "legDelaySaved": "Ritardo indicato: chi fa la tratta riceve un avviso.",
+  "legAddExpense": "Aggiungi come spesa",
+  "legExpenseValue": "Spesa segnata: {amount}",
+  "@legExpenseValue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseFromLeg": "Dalla tratta: {leg}",
+  "@expenseFromLeg": {
+    "placeholders": {
+      "leg": {
+        "type": "String"
+      }
+    }
+  },
+  "journeyReverse": "Crea il ritorno",
+  "journeyReverseIntro": "Le tratte si rovesciano: i biglietti restano da completare con orari, numero e prenotazione.",
+  "journeyReverseCreate": "Crea",
+  "journeyReverseCreated": "Ritorno creato: completa i biglietti con orari e numero.",
+  "journeyQuickStart": "Come ci vai?",
+  "journeyQuickStartHint": "Un modello o tre domande preparano le tratte; poi completi orari e dettagli.",
+  "journeyWizardOpen": "Rispondi a tre domande",
+  "journeyLegsOneByOne": "Oppure aggiungi le tratte una per una.",
+  "templateCarParkingFlight": "Auto + parcheggio + volo",
+  "templateTrainFlight": "Treno + volo",
+  "templateFlightShuttle": "Volo + navetta",
+  "wizardTitle": "Nuovo spostamento",
+  "wizardStep": "Domanda {step} di {total}",
+  "@wizardStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "wizardBack": "Indietro",
+  "wizardNext": "Avanti",
+  "wizardCreate": "Crea lo spostamento",
+  "wizardMainQuestion": "Con cosa viaggi?",
+  "wizardTicketTimes": "Orari del biglietto, se li sai già",
+  "wizardTimesLater": "Orari locali come sul biglietto. Se non li sai ancora lasciali vuoti: si completano dopo nella tratta, con prenotazione e posti.",
+  "wizardApproachQuestion": "Come arrivi a {place}?",
+  "@wizardApproachQuestion": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "wizardOnwardQuestion": "Da {place} come prosegui?",
+  "@wizardOnwardQuestion": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "wizardOrigin": "Da dove parti",
+  "wizardDestination": "Dove vai",
+  "wizardAirportFrom": "Aeroporto di partenza",
+  "wizardAirportTo": "Aeroporto di arrivo",
+  "wizardStationFrom": "Stazione di partenza",
+  "wizardStationTo": "Stazione di arrivo",
+  "wizardPortFrom": "Porto di partenza",
+  "wizardPortTo": "Porto di arrivo",
+  "wizardCarParking": "Auto e parcheggio",
+  "wizardAlreadyThere": "Sono già lì",
+  "wizardShuttle": "Navetta",
+  "wizardRental": "Auto a noleggio",
+  "wizardPickedUp": "Mi vengono a prendere",
+  "wizardNothingAfter": "Niente",
+  "wizardParkingHint": "Il parcheggio si mette alla partenza, con la navetta: luogo, tariffa e posto si cambiano nella sosta.",
+  "wizardOriginRequired": "Indica da dove parti.",
+  "wizardDestinationRequired": "Indica dove vai.",
+  "offlineStepDone": "Passo fatto: {step}",
+  "@offlineStepDone": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineStepUndone": "Passo da fare: {step}",
+  "@offlineStepUndone": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "docKindIdCard": "Carta d'identità",
+  "docKindPassport": "Passaporto",
+  "docKindVisa": "Visto",
+  "docKindTravelAuthorization": "Autorizzazione al viaggio (ESTA, eTA...)",
+  "docKindDrivingLicence": "Patente",
+  "docNeedsPassport": "Per {place} serve il passaporto, valido fino alla fine del viaggio.",
+  "@docNeedsPassport": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "docExpired": "{kind} ({country}) è scaduto il {date}.",
+  "@docExpired": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "country": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "docExpiresDuring": "{kind} ({country}) scade il {date}, prima della fine del viaggio.",
+  "@docExpiresDuring": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "country": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "docsLabel": "Documenti",
+  "docsNone": "Nessun documento",
+  "docExpiresOn": "scade il {date}",
+  "@docExpiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "docsHint": "Tipo, paese e scadenza dei tuoi documenti: li vedi solo tu, per gli avvisi nei viaggi.",
+  "docsAdd": "Aggiungi documento",
+  "docsEdit": "Modifica documento",
+  "docsKind": "Tipo",
+  "docsCountry": "Paese",
+  "docsExpires": "Scadenza",
+  "docsNoNumbers": "Il numero del documento non serve e non si salva.",
+  "legBaggageAllowance": "Franchigia bagagli",
+  "legBaggageAllowanceHint": "Es. 1 bagaglio a mano 10 kg + 1 in stiva 23 kg",
+  "legCheckInHours": "Check-in online da",
+  "legCheckInHoursHint": "Ore prima della partenza",
+  "hoursShort": "h",
+  "legCheckInUrl": "Link del check-in",
+  "todayJourneyDone": "Tutti i passi fatti",
+  "todayStepsDone": "{done} di {total} passi fatti",
+  "@todayStepsDone": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "meetingOnTheWay": "{name}: in arrivo",
+  "@meetingOnTheWay": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "meetingArrived": "{name}: al ritrovo dalle {time}",
+  "@meetingArrived": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "todayStepNavigate": "Naviga",
+  "todayCheckIn": "Check-in online",
+  "todayCheckInFailed": "Non riesco ad aprire il check-in.",
+  "zoneShift": "Fuso orario: {shift}",
+  "@zoneShift": {
+    "placeholders": {
+      "shift": {
+        "type": "String"
+      }
+    }
+  },
+  "jetLagEast": "jet lag: a letto prima e luce al mattino",
+  "jetLagWest": "jet lag: luce nel pomeriggio, svegli fino a sera",
+  "reminderShuttleTitle": "Navetta tra {minutes} min",
+  "@reminderShuttleTitle": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderShuttleBody": "La navetta per il terminal parte alle {time} da {place}",
+  "@reminderShuttleBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderBoardingTitle": "Imbarco a breve: {leg}",
+  "@reminderBoardingTitle": {
+    "placeholders": {
+      "leg": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderBoardingBody": "Imbarco verso le {boarding}, partenza alle {departure}",
+  "@reminderBoardingBody": {
+    "placeholders": {
+      "boarding": {
+        "type": "String"
+      },
+      "departure": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderCheckInTitle": "Check-in online aperto: {leg}",
+  "@reminderCheckInTitle": {
+    "placeholders": {
+      "leg": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderCheckInBody": "Partenza {date} alle {time}",
+  "@reminderCheckInBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "packingAllowances": "Franchigia bagagli",
+  "packingLiquidsWord": "liquidi",
+  "packingLiquids": "Liquidi in busta trasparente (max 100 ml ciascuno)",
+  "packingLiquidsAdd": "Con un volo: aggiungi i liquidi in busta"
 }

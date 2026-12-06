@@ -9,5 +9,5 @@ class _UnsupportedCamera implements ReceiptCamera {
   bool get supported => false;
 
   @override
-  Future<ReceiptPhoto?> take() async => null;
+  Future<ReceiptPhoto?> take({String name = 'scontrino'}) async => null;
 }

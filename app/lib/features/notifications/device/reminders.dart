@@ -24,8 +24,9 @@ class Reminder {
 }
 
 /// Promemoria dei prossimi giorni: [leadMinutes] prima della partenza di ogni giornata con tappe, prima di
-/// mettersi in strada verso le tappe a orario fisso (orario fisso meno la durata della tratta) e prima dell'ora in
-/// cui essere alla partenza di uno spostamento (solo se [userId] viaggia: passeggeri vuoti = tutti). Gli orari sono
+/// mettersi in strada verso le tappe a orario fisso (orario fisso meno la durata della tratta) e prima di uscire per uno
+/// spostamento con biglietti o partenza fissa (il percorso di [userId], solo se lo fa: tratte senza passeggeri = tutti) e,
+/// sui suoi passi, per la navetta dal parcheggio, l'imbarco e l'apertura del check-in online. Gli orari sono
 /// quelli del luogo in cui si è quel giorno (il fuso della giornata), così un viaggio a Lisbona suona all'ora giusta
 /// anche con il telefono ancora sull'ora italiana, e nei giorni del cambio dell'ora le 9:00 restano le 9:00. Solo nel
 /// futuro, entro [horizon], al massimo [max] (Android limita gli allarmi per app).
@@ -70,10 +71,12 @@ List<Reminder> computeReminders(
         if (fixed == null || stop.leg == null) continue;
         final leg = stop.leg!;
         final arrival = _minutes(fixed);
+        // Dopo uno spostamento verso un altro fuso la tappa ha il suo.
+        final stopLocation = zoneLocation(trip.zoneOfStop(day, stop));
         reminders.add(
           Reminder(
             id: notificationIdOf('reminder:stop:${stop.id}'),
-            at: at(arrival, Duration(minutes: leg.durationMinutes) + lead),
+            at: clockTime(stopLocation, day.date, arrival).subtract(Duration(minutes: leg.durationMinutes) + lead),
             title: l10n.reminderStopTitle(leadMinutes, stop.name),
             body: l10n.reminderStopBody(Fmt.clock(arrival), Fmt.duration(leg.durationMinutes), leg.mode.phrase),
             payload: payload,
@@ -83,23 +86,68 @@ List<Reminder> computeReminders(
       }
     }
 
-    // Spostamenti: per quando bisogna essere alla partenza (controlli e imbarco compresi), nel fuso di quel luogo.
-    for (final transfer in trip.transfers) {
-      if (userId != null && transfer.passengerIds.isNotEmpty && !transfer.passengerIds.contains(userId)) continue;
-      final [hour, minute] = transfer.departureTime.split(':').map(int.parse).toList();
-      final d = transfer.departureDate;
-      final departure = tz.TZDateTime(zoneLocation(transfer.departureTimeZone), d.year, d.month, d.day, hour, minute);
-      final beThere = departure.subtract(Duration(minutes: transfer.checkInMinutes));
+    // Spostamenti con biglietti o partenza fissa: per quando uscire (il primo passo della persona, o l'ora in cui essere
+    // alla partenza del biglietto), nel fuso di quel luogo. Solo per chi fa lo spostamento.
+    for (final journey in trip.journeys) {
+      if (!journey.anchored || (userId != null && !journey.travels(userId))) continue;
+      final person = journey.personOf(userId);
+      if (person == null) continue;
+      final first = journey.leg(person.firstLegId);
+      final leave = tz.TZDateTime.from(person.leaveBy.at, zoneLocation(person.leaveBy.timeZone));
+      final title = journey.displayTitle(nameOf: trip.memberName, me: userId);
       reminders.add(
         Reminder(
-          id: notificationIdOf('reminder:transfer:${transfer.id}'),
-          at: beThere.subtract(lead),
-          title: l10n.reminderTransferTitle(leadMinutes, transfer.from.name),
-          body: l10n.reminderTransferBody(transfer.title, transfer.departureTime),
+          id: notificationIdOf('reminder:journey:${journey.id}'),
+          at: leave.subtract(lead),
+          title: l10n.reminderJourneyTitle(leadMinutes, title),
+          body: first == null
+              ? l10n.reminderJourneyBodyShort(person.leaveBy.time)
+              : l10n.reminderJourneyBody(person.leaveBy.time, Journey.placeName(first.from, nameOf: trip.memberName, me: userId), first.title),
           payload: payload,
           tripId: trip.id,
         ),
       );
+
+      // Durante lo spostamento, sui passi della persona: la navetta dal parcheggio, l'imbarco del volo e l'apertura del
+      // check-in online. Già in viaggio basta poco anticipo (al più 15 minuti).
+      final stepLead = Duration(minutes: leadMinutes < 15 ? leadMinutes : 15);
+      for (final leg in journey.legsOf(userId)) {
+        final departure = leg.departure, arrival = leg.arrival;
+        if (departure == null || arrival == null || leg.needsTimes) continue;
+        final location = zoneLocation(departure.timeZone);
+        if (leg.kind == JourneyLegKind.parkingDrop && leg.shuttle) {
+          final shuttle = tz.TZDateTime.from(arrival.at, location).subtract(Duration(minutes: leg.shuttleMinutes ?? trip.journeyDefaults.shuttle));
+          reminders.add(Reminder(
+            id: notificationIdOf('reminder:shuttle:${leg.id}'),
+            at: shuttle.subtract(stepLead),
+            title: l10n.reminderShuttleTitle(stepLead.inMinutes),
+            body: l10n.reminderShuttleBody(Fmt.clock(shuttle.hour * 60 + shuttle.minute), Journey.placeName(leg.from, nameOf: trip.memberName, me: userId)),
+            payload: payload,
+            tripId: trip.id,
+          ));
+        }
+        if (leg.kind == JourneyLegKind.flight) {
+          final boarding = tz.TZDateTime.from(departure.at, location).subtract(const Duration(minutes: boardingMinutes));
+          reminders.add(Reminder(
+            id: notificationIdOf('reminder:boarding:${leg.id}'),
+            at: boarding.subtract(stepLead),
+            title: l10n.reminderBoardingTitle(leg.title),
+            body: l10n.reminderBoardingBody(Fmt.clock(boarding.hour * 60 + boarding.minute), departure.time),
+            payload: payload,
+            tripId: trip.id,
+          ));
+        }
+        if (leg.checkInOpens case final opens? when leg.isTicketed) {
+          reminders.add(Reminder(
+            id: notificationIdOf('reminder:checkin:${leg.id}'),
+            at: tz.TZDateTime.from(opens, location),
+            title: l10n.reminderCheckInTitle(leg.title),
+            body: l10n.reminderCheckInBody(Fmt.shortDate(departure.date), departure.time),
+            payload: payload,
+            tripId: trip.id,
+          ));
+        }
+      }
     }
   }
   final upcoming = [
@@ -108,6 +156,9 @@ List<Reminder> computeReminders(
   ]..sort((a, b) => a.at.compareTo(b.at));
   return upcoming.take(max).toList();
 }
+
+/// Minuti prima della partenza del volo in cui di solito comincia l'imbarco.
+const boardingMinutes = 40;
 
 /// Viaggi che possono avere promemoria nei prossimi giorni.
 bool isUpcoming(TripSummary trip, DateTime now, {Duration horizon = const Duration(days: 7)}) {

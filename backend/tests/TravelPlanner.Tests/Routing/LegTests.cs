@@ -61,12 +61,18 @@ public class FakeTransitRouting : ITransitRoutingProvider
 {
     public int Calls;
     public DateTime? LastDeparture;
+    public bool LastArriveBy;
 
-    public Task<IReadOnlyList<RouteOption>> PlanAsync(GeoPoint from, GeoPoint to, DateOnly day, DateTime departure, string timeZone, CancellationToken ct = default)
+    public Task<IReadOnlyList<RouteOption>> PlanAsync(GeoPoint from, GeoPoint to, DateOnly day, DateTime departure, string timeZone, CancellationToken ct = default,
+        bool arriveBy = false)
     {
         Interlocked.Increment(ref Calls);
         LastDeparture = departure;
+        LastArriveBy = arriveBy;
         var start = (int)(departure - day.ToDateTime(TimeOnly.MinValue)).TotalMinutes;
+        // Arrivando entro un'ora: il tram arriva 5 minuti prima (si parte a piedi 21 minuti prima di quell'ora).
+        if (arriveBy)
+            start -= 21;
         // Il tram passa 7 minuti dopo la partenza dalla tappa e impiega 9 minuti.
         IReadOnlyList<RouteOption> options =
         [
@@ -348,6 +354,30 @@ public class LegsWithRoutingTests(RoutingApiFactory factory) : IClassFixture<Rou
         Assert.Equal(555 + 16, trip.Days[0].Stops[1].ArrivalMinute);
     }
 
+    [Fact]
+    public async Task Transit_BeforeATrain_ArrivesInTime()
+    {
+        var client = await factory.CreateUserClientAsync();
+        var trip = await TripApi.CreateTorinoDayAsync(client);
+        var station = new { name = "Torino Porta Susa", latitude = 45.0718, longitude = 7.6651 };
+        var response = await client.PostAsJsonAsync($"/api/trips/{trip.Id}/journeys", new
+        {
+            legs = new object[]
+            {
+                new { kind = "Transit", from = new { name = "Mole Antonelliana", latitude = 45.0690, longitude = 7.6933 }, to = station },
+                new { kind = "Train", from = station, to = new { name = "Milano Centrale", latitude = 45.4859, longitude = 9.2035 }, departureDate = "2027-04-10",
+                    departureTime = "18:00", arrivalDate = "2027-04-10", arrivalTime = "19:00" },
+            },
+        });
+        trip = await TripApi.ReadAsync(response.StatusCode == HttpStatusCode.OK ? response : throw new Exception(await response.Content.ReadAsStringAsync()));
+
+        // Arrivo in stazione entro le 17:50 (10 minuti prima del treno): OpenTripPlanner cerca "arrivo entro".
+        Assert.True(factory.Transit.LastArriveBy);
+        Assert.Equal(new DateTime(2027, 4, 10, 17, 50, 0), factory.Transit.LastDeparture);
+        var leg = trip.Journeys[0].Legs[0];
+        Assert.Equal(("otp", 18), (leg.Route!.Source, leg.Route.DurationMinutes));
+        Assert.Equal(("17:32", "17:50"), (leg.Departure!.Time, leg.Arrival!.Time));
+    }
 }
 
 /// <summary>Istanza separata: il test sposta in avanti l'orologio finto, che le altre classi condividono.</summary>

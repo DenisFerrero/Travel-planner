@@ -20,11 +20,20 @@ public static class DaySchedule
         IReadOnlyList<(int DurationMinutes, TimeOnly? FixedTime)> stops,
         IReadOnlyList<int>? travelMinutes = null,
         int startTravelMinutes = 0,
+        (int Index, int Minutes)? delay = null) =>
+        Compute(start.Hour * 60 + start.Minute, stops, travelMinutes, startTravelMinutes, delay);
+
+    /// <param name="startMinute">Minuto di partenza dalla mezzanotte della giornata (oltre 1440 = giorno dopo, es. dopo un treno).</param>
+    public static IReadOnlyList<ScheduledStop> Compute(
+        int startMinute,
+        IReadOnlyList<(int DurationMinutes, TimeOnly? FixedTime)> stops,
+        IReadOnlyList<int>? travelMinutes = null,
+        int startTravelMinutes = 0,
         (int Index, int Minutes)? delay = null)
     {
         var result = new List<ScheduledStop>(stops.Count);
         // Con un punto di partenza (es. l'hotel) si arriva alla prima tappa dopo il primo spostamento.
-        var clock = start.Hour * 60 + start.Minute + startTravelMinutes;
+        var clock = startMinute + startTravelMinutes;
         for (var i = 0; i < stops.Count; i++)
         {
             if (i > 0 && travelMinutes is not null && i - 1 < travelMinutes.Count)

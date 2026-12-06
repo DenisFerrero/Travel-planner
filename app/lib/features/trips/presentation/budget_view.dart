@@ -716,9 +716,22 @@ class _ExpenseTile extends StatelessWidget {
   }
 }
 
-Future<void> showExpenseDialog(BuildContext context, Trip trip, {Expense? expense, ReceiptPhoto? receipt}) => showAdaptiveSheet<void>(
+/// Spesa nuova già compilata in parte, es. da una tratta ("Aggiungi come spesa"): l'importo si scrive a mano.
+class ExpensePrefill {
+  const ExpensePrefill({required this.description, this.category = ExpenseCategory.transport, this.dayId, this.splitBetween = const [], this.journeyLegId});
+
+  final String description;
+  final ExpenseCategory category;
+  final String? dayId;
+
+  /// Chi divide la spesa; vuoto = tutti.
+  final List<String> splitBetween;
+  final String? journeyLegId;
+}
+
+Future<void> showExpenseDialog(BuildContext context, Trip trip, {Expense? expense, ReceiptPhoto? receipt, ExpensePrefill? prefill}) => showAdaptiveSheet<void>(
   context,
-  builder: (_) => _ExpenseDialog(trip: trip, expense: expense, receipt: receipt),
+  builder: (_) => _ExpenseDialog(trip: trip, expense: expense, receipt: receipt, prefill: prefill),
 );
 
 /// Fotografa uno scontrino e apre la nuova spesa con la foto da allegare; importo e descrizione si scrivono a mano.
@@ -824,10 +837,13 @@ String _formatShare(double share) =>
 String formatCentsInput(int cents) => '${cents ~/ 100}${currentLanguage != 'en' ? ',' : '.'}${(cents % 100).toString().padLeft(2, '0')}';
 
 class _ExpenseDialog extends ConsumerStatefulWidget {
-  const _ExpenseDialog({required this.trip, this.expense, this.receipt});
+  const _ExpenseDialog({required this.trip, this.expense, this.receipt, this.prefill});
 
   final Trip trip;
   final Expense? expense;
+
+  /// Dati proposti per una spesa nuova (es. da una tratta).
+  final ExpensePrefill? prefill;
 
   /// Scontrino appena fotografato: se l'utente vuole, la foto si allega alla nuova spesa.
   final ReceiptPhoto? receipt;
@@ -839,7 +855,7 @@ class _ExpenseDialog extends ConsumerStatefulWidget {
 class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
   int? _baseVersion;
   var _attach = true;
-  late final _description = TextEditingController(text: widget.expense?.description);
+  late final _description = TextEditingController(text: widget.expense?.description ?? widget.prefill?.description);
   late final _amount = TextEditingController(text: widget.expense == null ? null : formatCentsInput(widget.expense!.amountCents));
   late final _rate = TextEditingController(
     text: widget.expense == null || widget.expense!.currency == widget.trip.currency ? null : formatRate(widget.expense!.exchangeRate),
@@ -869,10 +885,10 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
     });
   }
   late final _notes = TextEditingController(text: widget.expense?.notes);
-  late var _category = widget.expense?.category ?? ExpenseCategory.food;
+  late var _category = widget.expense?.category ?? widget.prefill?.category ?? ExpenseCategory.food;
   late var _currency = widget.expense?.currency ?? widget.trip.currency;
   String? _paidBy;
-  late final Set<String> _split = {...?widget.expense?.splitBetween.map((p) => p.userId)};
+  late final Set<String> _split = {...?widget.expense?.splitBetween.map((p) => p.userId), ...?widget.prefill?.splitBetween};
   late var _mode = widget.expense?.splitMode ?? SplitMode.equal;
 
   /// Quota o importo di ogni persona, se la spesa non è in parti uguali.
@@ -912,7 +928,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
     });
   }
   // Scontrino appena fotografato: la giornata di oggi, se è una del viaggio.
-  late String? _dayId = widget.expense?.dayId ?? (widget.receipt == null ? null : _dayOf(DateTime.now()));
+  late String? _dayId = widget.expense?.dayId ?? widget.prefill?.dayId ?? (widget.receipt == null ? null : _dayOf(DateTime.now()));
   late String? _stopId = widget.expense?.stopId;
   var _busy = false;
   String? _error;
@@ -931,6 +947,9 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
   /// Giornata del viaggio con questa data, se c'è.
   String? _dayOf(DateTime date) =>
       widget.trip.days.where((d) => d.date.year == date.year && d.date.month == date.month && d.date.day == date.day).firstOrNull?.id;
+
+  /// Tratta da cui nasce la spesa: resta anche modificandola.
+  String? get _journeyLegId => widget.expense?.journeyLegId ?? widget.prefill?.journeyLegId;
 
   @override
   void initState() {
@@ -1001,6 +1020,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
       dayId: _dayId,
       stopId: _stopId,
       notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+      journeyLegId: _journeyLegId,
     );
     final error = await ref
         .read(tripControllerProvider(tripId).notifier)
@@ -1130,6 +1150,10 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
           if (widget.receipt case final receipt?) ...[
             _ReceiptPanel(receipt: receipt, attach: _attach, onAttach: (on) => setState(() => _attach = on)),
             const SizedBox(height: 16),
+          ],
+          if (widget.trip.journeyLeg(_journeyLegId)?.$2 case final leg?) ...[
+            InfoChip(key: const Key('expense-leg'), icon: leg.kind.icon, label: l10n.expenseFromLeg(leg.title), color: AppColors.water),
+            const SizedBox(height: 12),
           ],
           TextField(
             key: const Key('expense-description'),

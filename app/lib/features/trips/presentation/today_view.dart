@@ -15,7 +15,10 @@ import '../application/trip_today.dart';
 import '../data/trip_models.dart';
 import 'diary_widgets.dart';
 import 'leg_widgets.dart';
-import 'transfers_sheet.dart';
+import '../../home/home_place.dart';
+import 'documents_view.dart';
+import 'journey_comforts.dart';
+import 'journey_widgets.dart';
 
 /// Apre le indicazioni verso una tappa con l'app di navigazione, avvisando se non ce n'è una.
 Future<void> navigateTo(BuildContext context, WidgetRef ref, TripStop stop) async {
@@ -92,14 +95,35 @@ class _TodayViewState extends ConsumerState<TodayView> {
     showMessage(context, error ?? l10n.todayDelayUpdated);
   }
 
-  /// Indicazioni verso il luogo di partenza (stazione, aeroporto, porto).
-  Future<void> _navigateToTransfer(Transfer transfer) async {
-    final from = transfer.from;
+  /// Indicazioni verso il primo passo dello spostamento (es. l'hotel da cui parte il taxi, o la stazione).
+  Future<void> _navigateToJourney(JourneyPoint from) async {
     final opened = await ref
         .read(navigationLauncherProvider)
-        .navigate(latitude: from.latitude, longitude: from.longitude, name: from.name)
+        .navigate(latitude: from.latitude!, longitude: from.longitude!, name: from.name)
         .catchError((Object _) => false);
     if (!opened && mounted) showMessage(context, l10n.navigateFailed);
+  }
+
+  /// Passo dello spostamento fatto (anche senza rete: parte con la coda).
+  Future<void> _setDone(Journey journey, JourneyLeg leg, bool done) async {
+    final me = currentUserId(ref);
+    if (me == null) return;
+    final error = await ref.read(tripControllerProvider(widget.trip.id).notifier).mutate((r) => r.setJourneyLegDone(widget.trip.id, journey.id, leg.id, userId: me, done: done));
+    if (error != null && mounted) showMessage(context, error);
+  }
+
+  /// Ritardo di un biglietto: si spostano il resto dello spostamento e le tappe dopo, e chi lo fa riceve l'avviso.
+  Future<void> _legDelay(Journey journey, JourneyLeg leg) async {
+    final minutes = await showLegDelayDialog(context, leg);
+    if (minutes == null || minutes == leg.delayMinutes || !mounted) return;
+    final error = await ref.read(tripControllerProvider(widget.trip.id).notifier).mutate((r) => r.setJourneyLegDelay(widget.trip.id, journey.id, leg.id, minutes));
+    if (mounted) showMessage(context, error ?? l10n.legDelaySaved);
+  }
+
+  Future<void> _checkIn(String url) async {
+    final uri = Uri.tryParse(url);
+    final opened = uri != null && await ref.read(documentsPlatformProvider).open(uri).catchError((Object _) => false);
+    if (!opened && mounted) showMessage(context, l10n.todayCheckInFailed);
   }
 
   Future<void> _askDelay(TripDay day, int index) async {
@@ -156,6 +180,10 @@ class _TodayViewState extends ConsumerState<TodayView> {
             Text(l10n.todayHeading(Fmt.longDate(day.date)), style: textTheme.labelLarge?.copyWith(color: AppColors.water)),
             const SizedBox(height: 2),
             Text(day.title ?? trip.name, style: compact ? textTheme.headlineSmall : textTheme.headlineMedium),
+            if (zoneShiftMinutes(trip, day, homeZone: ref.watch(homePlaceProvider).value?.timeZone) case final shift?) ...[
+              const SizedBox(height: 8),
+              TimeZoneShift(minutes: shift),
+            ],
             if (delay != null) ...[
               const SizedBox(height: 12),
               _DelayBanner(
@@ -184,18 +212,24 @@ class _TodayViewState extends ConsumerState<TodayView> {
                 label: Text(l10n.nearbyTitle),
               ),
             ),
-            if (day.transfers.where((t) => trip.transfer(t.transferId) != null).toList() case final transfers when transfers.isNotEmpty) ...[
+            if (day.journeys.where((j) => trip.journey(j.journeyId)?.travels(currentUserId(ref)) ?? false).toList() case final journeys when journeys.isNotEmpty) ...[
               const SizedBox(height: 28),
               Text(l10n.todayTransfers, style: textTheme.titleMedium),
               const SizedBox(height: 8),
-              for (final t in transfers)
+              for (final j in journeys)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: _TransferCard(
-                    transfer: trip.transfer(t.transferId)!,
-                    dayTransfer: t,
-                    members: trip.members,
-                    onNavigate: t.arrival ? null : () => _navigateToTransfer(trip.transfer(t.transferId)!),
+                  child: TodayJourneyCard(
+                    trip: trip,
+                    journey: trip.journey(j.journeyId)!,
+                    dayJourney: j,
+                    day: day,
+                    me: currentUserId(ref),
+                    now: clock,
+                    onNavigate: _navigateToJourney,
+                    onDone: (leg, done) => _setDone(trip.journey(j.journeyId)!, leg, done),
+                    onDelay: canEdit ? (leg) => _legDelay(trip.journey(j.journeyId)!, leg) : null,
+                    onCheckIn: _checkIn,
                   ),
                 ),
             ],
@@ -388,82 +422,6 @@ class _NowCard extends StatelessWidget {
   }
 }
 
-/// Spostamento di oggi: quando partire o arrivare, entro quando essere lì, prenotazione e posti a portata di mano.
-class _TransferCard extends StatelessWidget {
-  const _TransferCard({required this.transfer, required this.dayTransfer, required this.members, this.onNavigate});
-
-  final Transfer transfer;
-  final DayTransfer dayTransfer;
-  final List<TripMember> members;
-
-  /// Indicazioni verso la partenza; null per gli arrivi.
-  final VoidCallback? onNavigate;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final arrival = dayTransfer.arrival;
-    final details = transferDetails(transfer);
-    final travellers = [for (final m in members) if (transfer.passengerIds.contains(m.userId)) m.displayName];
-    return Container(
-      key: ValueKey('today-transfer-${transfer.id}'),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.paper,
-        border: Border(left: const BorderSide(color: AppColors.trail, width: 4)),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TransferMarker(kind: transfer.kind, size: 36),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('${arrival ? l10n.transferArrivalLabel : l10n.transferDepartureLabel} · ${transfer.title}',
-                    style: textTheme.labelLarge?.copyWith(color: AppColors.water)),
-                Text(l10n.transferRoute(transfer.from.name, transfer.to.name), style: textTheme.titleMedium),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 14,
-                  runSpacing: 4,
-                  children: [
-                    Text(
-                      arrival ? l10n.transferArrivesAt(transfer.arrivalTime) : l10n.transferDepartsAt(transfer.departureTime),
-                      style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                    if (!arrival && transfer.checkInMinutes > 0)
-                      InfoChip(
-                        icon: Icons.login,
-                        label: l10n.transferBeThereBy(Fmt.clock(dayTransfer.departureMinute - transfer.checkInMinutes)),
-                        color: AppColors.water,
-                      ),
-                    if (transfer.crossesTimeZones) InfoChip(icon: Icons.public, label: l10n.transferLocalTime),
-                  ],
-                ),
-                if (details.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  SelectableText(details, style: textTheme.bodyMedium),
-                ],
-                if (travellers.isNotEmpty) Text(l10n.transferTravellers(travellers.join(', ')), style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
-                if (onNavigate != null) ...[
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    onPressed: onNavigate,
-                    icon: const Icon(Icons.navigation_outlined),
-                    label: Text(l10n.todayTransferDirections(transfer.from.name)),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 /// Avviso del ritardo del gruppo, con "Siamo in orario" per chi può modificare.
 class _DelayBanner extends StatelessWidget {

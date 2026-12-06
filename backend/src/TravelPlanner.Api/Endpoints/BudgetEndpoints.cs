@@ -26,14 +26,14 @@ public static class BudgetEndpoints
         trips.MapDelete("/expenses/{expenseId:guid}", async (Guid id, Guid expenseId, ClaimsPrincipal user, ExpenseService service, CancellationToken ct) =>
             (await service.DeleteAsync(user.GetUserId(), id, expenseId, ct)).ToHttpResult());
 
-        // Caricamento multipart: campo "file" più collegamenti facoltativi (dayId, stopId, lodgingId, expenseId, transferId)
+        // Caricamento multipart: campo "file" più collegamenti facoltativi (dayId, stopId, lodgingId, expenseId, journeyLegId)
         // e l'identificativo dato dall'app (attachmentId): lo stesso file inviato di nuovo dalla coda offline non si duplica.
         trips.MapPost("/attachments", async (Guid id, IFormFile file, [FromForm] Guid? attachmentId, [FromForm] Guid? dayId, [FromForm] Guid? stopId,
-                [FromForm] Guid? lodgingId, [FromForm] Guid? expenseId, [FromForm] Guid? transferId, ClaimsPrincipal user, AttachmentService service,
+                [FromForm] Guid? lodgingId, [FromForm] Guid? expenseId, [FromForm] Guid? journeyLegId, ClaimsPrincipal user, AttachmentService service,
                 CancellationToken ct) =>
             {
                 await using var content = file.OpenReadStream();
-                var links = new AttachmentLinks(dayId, stopId, lodgingId, expenseId, transferId);
+                var links = new AttachmentLinks(dayId, stopId, lodgingId, expenseId, journeyLegId);
                 return (await service.UploadAsync(user.GetUserId(), id, content, file.FileName, file.Length, links, ct, attachmentId))
                     .ToHttpResult();
             })

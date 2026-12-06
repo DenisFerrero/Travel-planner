@@ -81,8 +81,11 @@ public class Trip
 
     public List<Lodging> Lodgings { get; set; } = [];
 
-    /// <summary>Voli, treni, traghetti e bus tra le città del viaggio.</summary>
-    public List<Transfer> Transfers { get; set; } = [];
+    /// <summary>Spostamenti porta a porta (voli, treni, auto, navette…), con le loro tratte.</summary>
+    public List<Journey> Journeys { get; set; } = [];
+
+    /// <summary>Anticipi degli spostamenti scelti per il viaggio; null = quelli predefiniti.</summary>
+    public JourneyDefaults? JourneyDefaults { get; set; }
 
     public List<Expense> Expenses { get; set; } = [];
 
@@ -241,7 +244,7 @@ public class TripChange
     /// <summary>Versione del viaggio prodotta dalla modifica. Più voci possono condividere la stessa versione.</summary>
     public long Version { get; set; }
 
-    /// <summary>Tipo di entità: trip, member, day, daysettings, stop, lodging, transfer, expense, attachment…</summary>
+    /// <summary>Tipo di entità: trip, member, day, daysettings, stop, lodging, journey, journeyleg, expense, attachment…</summary>
     public required string Entity { get; set; }
 
     public Guid EntityId { get; set; }

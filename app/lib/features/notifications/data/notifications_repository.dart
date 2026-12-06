@@ -24,7 +24,11 @@ enum NotificationKind {
   proposalClosed('ProposalClosed'),
   diaryAdded('DiaryAdded'),
   rainExpected('RainExpected'),
-  debtReminder('DebtReminder');
+  debtReminder('DebtReminder'),
+
+  /// Ritardo di una tratta con biglietto, a chi la fa: minuti nell'importo, ora d'arrivo nel dettaglio, destinazione
+  /// in [AppNotification.place].
+  journeyDelayed('JourneyDelayed');
 
   const NotificationKind(this.apiName);
 
@@ -49,6 +53,7 @@ class AppNotification {
     this.amountCents,
     this.currency,
     this.role,
+    this.place,
   });
 
   final String id;
@@ -65,6 +70,9 @@ class AppNotification {
   final int? amountCents;
   final String? currency;
   final TripRole? role;
+
+  /// Luogo citato (destinazione di uno spostamento in ritardo; assente se è la Casa).
+  final String? place;
   final int count;
   final DateTime createdAt;
   final bool read;
@@ -74,7 +82,7 @@ class AppNotification {
 
   AppNotification markedRead() => AppNotification(
         id: id, kind: kind, tripId: tripId, tripName: tripName, actorName: actorName, subject: subject, detail: detail,
-        amountCents: amountCents, currency: currency, role: role, count: count, createdAt: createdAt, read: true,
+        amountCents: amountCents, currency: currency, role: role, count: count, createdAt: createdAt, read: true, place: place,
       );
 
   factory AppNotification.fromJson(Map<String, dynamic> json) => AppNotification(
@@ -88,6 +96,7 @@ class AppNotification {
         amountCents: json['amount'] == null ? null : ((json['amount'] as num) * 100).round(),
         currency: json['currency'] as String?,
         role: json['role'] == null ? null : TripRole.fromApi(json['role'] as String),
+        place: json['place'] as String?,
         count: json['count'] as int,
         createdAt: DateTime.parse(json['createdAt'] as String).toLocal(),
         read: json['read'] as bool,

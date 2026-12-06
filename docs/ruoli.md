@@ -40,7 +40,7 @@ altro.
 | Scrivere nel diario (modificare ed eliminare solo le proprie voci) e votare le tappe | ✓ | ✓ | ✓ |
 | Proposte: proporre, aggiungere opzioni, votare; modificare o chiudere le proprie proposte | ✓ | ✓ | ✓ |
 | Spuntare le proprie voci "per ognuno" e quelle di cui ci si occupa | ✓ | ✓ | ✓ |
-| Modificare programma, giornate, tappe, alloggi e spostamenti; ottimizzare; scambiare giornate | | ✓ | ✓ |
+| Modificare programma, giornate, tappe, alloggi, spostamenti e anticipi; ottimizzare; scambiare giornate | | ✓ | ✓ |
 | Segnare "ci siamo stati", indicare il ritardo del gruppo | | ✓ | ✓ |
 | Spese, budget, documenti e scontrini | | ✓ | ✓ |
 | Liste da fare e bagagli: aggiungere, modificare, riordinare, usare una lista modello | | ✓ | ✓ |

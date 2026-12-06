@@ -14,6 +14,7 @@ import '../../../core/widgets/feedback.dart';
 import '../application/trip_controller.dart';
 import '../data/trip_models.dart';
 import '../data/trips_repository.dart';
+import 'journey_widgets.dart';
 
 /// File scelto dall'utente da caricare.
 typedef PickedFile = ({String name, List<int> bytes});
@@ -129,7 +130,7 @@ String? attachmentLinkLabel(Trip trip, Attachment a) {
     final l = trip.lodgings.where((l) => l.id == a.lodgingId).firstOrNull;
     if (l != null) return l10n.docLinkLodging(l.name);
   }
-  if (trip.transfer(a.transferId) case final t?) return l10n.docLinkTransfer(t.title);
+  if (trip.journeyLeg(a.journeyLegId) case (final j, final leg)?) return l10n.docLinkTransfer('${leg.title} (${JourneyTexts(trip, null).title(j)})');
   for (final (i, d) in trip.days.indexed) {
     if (a.stopId != null) {
       final s = d.stops.where((s) => s.id == a.stopId).firstOrNull;
@@ -279,8 +280,8 @@ class _AttachmentDialogState extends ConsumerState<_AttachmentDialog> {
           ? 'e:${a.expenseId}'
           : a.lodgingId != null
               ? 'l:${a.lodgingId}'
-              : a.transferId != null
-              ? 't:${a.transferId}'
+              : a.journeyLegId != null
+              ? 't:${a.journeyLegId}'
               : a.stopId != null
                   ? 's:${a.stopId}'
                   : a.dayId != null
@@ -293,7 +294,7 @@ class _AttachmentDialogState extends ConsumerState<_AttachmentDialog> {
     return switch (kind) {
       'e' => AttachmentLinks(expenseId: id),
       'l' => AttachmentLinks(lodgingId: id),
-      't' => AttachmentLinks(transferId: id),
+      't' => AttachmentLinks(journeyLegId: id),
       's' => AttachmentLinks(dayId: day, stopId: id),
       'd' => AttachmentLinks(dayId: id),
       _ => AttachmentLinks.none,
@@ -335,8 +336,12 @@ class _AttachmentDialogState extends ConsumerState<_AttachmentDialog> {
           DropdownMenuItem(value: 's:${s.id}', child: Padding(padding: const EdgeInsets.only(left: 16), child: Text(s.name, overflow: TextOverflow.ellipsis))),
       ],
       for (final l in trip.lodgings) DropdownMenuItem(value: 'l:${l.id}', child: Text(l10n.docLinkLodging(l.name), overflow: TextOverflow.ellipsis)),
-      for (final t in trip.transfers)
-        DropdownMenuItem(value: 't:${t.id}', child: Text('${l10n.docLinkTransfer(t.title)} (${l10n.transferRoute(t.from.name, t.to.name)})', overflow: TextOverflow.ellipsis)),
+      for (final j in trip.journeys)
+        for (final leg in j.legs)
+          DropdownMenuItem(
+            value: 't:${leg.id}',
+            child: Text('${l10n.docLinkTransfer(leg.title)} (${JourneyTexts(trip, null).route(leg)})', overflow: TextOverflow.ellipsis),
+          ),
       for (final e in trip.expenses) DropdownMenuItem(value: 'e:${e.id}', child: Text(l10n.docLinkExpense(e.description), overflow: TextOverflow.ellipsis)),
     ];
     if (!options.any((o) => o.value == _link)) _link = '';

@@ -44,6 +44,12 @@ public class User
 
     public bool CalendarFeedEnabled { get; set; }
 
+    /// <summary>
+    /// Casa: da dove si parte per il primo spostamento di un viaggio e dove si torna. La posizione la vedono solo la
+    /// persona e il server; agli altri partecipanti si mostra solo "parte da casa".
+    /// </summary>
+    public UserHome? Home { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset? LastLoginAt { get; set; }
@@ -57,3 +63,34 @@ public class User
     /// <summary>Nome salvato al posto di quello vero; l'app mostra il suo testo tradotto.</summary>
     public const string DeletedName = "Account eliminato";
 }
+
+public enum TravelDocumentKind
+{
+    IdCard,
+    Passport,
+    Visa,
+
+    /// <summary>Autorizzazione al viaggio (ESTA, eTA, ETIAS...).</summary>
+    TravelAuthorization,
+    DrivingLicence,
+}
+
+/// <summary>
+/// Documento per viaggiare di una persona: tipo, paese che lo rilascia (ISO 3166-1 alpha-2) e scadenza, mai numeri. Lo
+/// vede solo lei, per gli avvisi di scadenza e del passaporto nei suoi viaggi.
+/// </summary>
+public class TravelDocument
+{
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+
+    public Guid UserId { get; set; }
+
+    public TravelDocumentKind Kind { get; set; }
+
+    public string Country { get; set; } = "";
+
+    public DateOnly ExpiresOn { get; set; }
+}
+
+/// <summary>Casa di una persona: nome, posizione (WGS84), indirizzo e fuso IANA ricavato dalla posizione.</summary>
+public record UserHome(string Name, double Latitude, double Longitude, string? Address, string TimeZone);
