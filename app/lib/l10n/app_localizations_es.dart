@@ -4996,4 +4996,180 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get wizardDestinationRequired => 'Indica adónde vas.';
+
+  @override
+  String offlineStepDone(String step) {
+    return 'Paso hecho: $step';
+  }
+
+  @override
+  String offlineStepUndone(String step) {
+    return 'Paso por hacer: $step';
+  }
+
+  @override
+  String get docKindIdCard => 'Documento de identidad';
+
+  @override
+  String get docKindPassport => 'Pasaporte';
+
+  @override
+  String get docKindVisa => 'Visado';
+
+  @override
+  String get docKindTravelAuthorization =>
+      'Autorización de viaje (ESTA, eTA...)';
+
+  @override
+  String get docKindDrivingLicence => 'Permiso de conducir';
+
+  @override
+  String docNeedsPassport(String place) {
+    return 'Para $place hace falta el pasaporte, válido hasta el final del viaje.';
+  }
+
+  @override
+  String docExpired(String kind, String country, String date) {
+    return '$kind ($country) caducó el $date.';
+  }
+
+  @override
+  String docExpiresDuring(String kind, String country, String date) {
+    return '$kind ($country) caduca el $date, antes del final del viaje.';
+  }
+
+  @override
+  String get docsLabel => 'Documentos';
+
+  @override
+  String get docsNone => 'Ningún documento';
+
+  @override
+  String docExpiresOn(String date) {
+    return 'caduca el $date';
+  }
+
+  @override
+  String get docsHint =>
+      'Tipo, país y caducidad de tus documentos: solo los ves tú, para los avisos de los viajes.';
+
+  @override
+  String get docsAdd => 'Añadir documento';
+
+  @override
+  String get docsEdit => 'Editar documento';
+
+  @override
+  String get docsKind => 'Tipo';
+
+  @override
+  String get docsCountry => 'País';
+
+  @override
+  String get docsExpires => 'Caducidad';
+
+  @override
+  String get docsNoNumbers =>
+      'El número del documento no hace falta y no se guarda.';
+
+  @override
+  String get legBaggageAllowance => 'Franquicia de equipaje';
+
+  @override
+  String get legBaggageAllowanceHint =>
+      'P. ej. 1 equipaje de mano 10 kg + 1 facturado 23 kg';
+
+  @override
+  String get legCheckInHours => 'Check-in online desde';
+
+  @override
+  String get legCheckInHoursHint => 'Horas antes de la salida';
+
+  @override
+  String get hoursShort => 'h';
+
+  @override
+  String get legCheckInUrl => 'Enlace del check-in';
+
+  @override
+  String get todayJourneyDone => 'Todos los pasos hechos';
+
+  @override
+  String todayStepsDone(int done, int total) {
+    return '$done de $total pasos hechos';
+  }
+
+  @override
+  String meetingOnTheWay(String name) {
+    return '$name: en camino';
+  }
+
+  @override
+  String meetingArrived(String name, String time) {
+    return '$name: en el punto de encuentro desde las $time';
+  }
+
+  @override
+  String get todayStepNavigate => 'Navegar';
+
+  @override
+  String get todayCheckIn => 'Check-in online';
+
+  @override
+  String get todayCheckInFailed => 'No consigo abrir el check-in.';
+
+  @override
+  String zoneShift(String shift) {
+    return 'Zona horaria: $shift';
+  }
+
+  @override
+  String get jetLagEast => 'jet lag: acostarse antes y luz por la mañana';
+
+  @override
+  String get jetLagWest =>
+      'jet lag: luz por la tarde, despierto hasta la noche';
+
+  @override
+  String reminderShuttleTitle(int minutes) {
+    return 'Lanzadera en $minutes min';
+  }
+
+  @override
+  String reminderShuttleBody(String time, String place) {
+    return 'La lanzadera a la terminal sale a las $time desde $place';
+  }
+
+  @override
+  String reminderBoardingTitle(String leg) {
+    return 'Embarque en breve: $leg';
+  }
+
+  @override
+  String reminderBoardingBody(String boarding, String departure) {
+    return 'Embarque hacia las $boarding, salida a las $departure';
+  }
+
+  @override
+  String reminderCheckInTitle(String leg) {
+    return 'Check-in online abierto: $leg';
+  }
+
+  @override
+  String reminderCheckInBody(String date, String time) {
+    return 'Salida el $date a las $time';
+  }
+
+  @override
+  String get packingAllowances => 'Franquicia de equipaje';
+
+  @override
+  String get packingLiquidsWord => 'líquidos';
+
+  @override
+  String get packingLiquids =>
+      'Líquidos en bolsa transparente (máx. 100 ml cada uno)';
+
+  @override
+  String get packingLiquidsAdd => 'Con un vuelo: añade los líquidos en bolsa';
 }

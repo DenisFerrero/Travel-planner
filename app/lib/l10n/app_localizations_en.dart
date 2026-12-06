@@ -4987,4 +4987,178 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardDestinationRequired => 'Enter where you are going.';
+
+  @override
+  String offlineStepDone(String step) {
+    return 'Step done: $step';
+  }
+
+  @override
+  String offlineStepUndone(String step) {
+    return 'Step to do: $step';
+  }
+
+  @override
+  String get docKindIdCard => 'Identity card';
+
+  @override
+  String get docKindPassport => 'Passport';
+
+  @override
+  String get docKindVisa => 'Visa';
+
+  @override
+  String get docKindTravelAuthorization =>
+      'Travel authorisation (ESTA, eTA...)';
+
+  @override
+  String get docKindDrivingLicence => 'Driving licence';
+
+  @override
+  String docNeedsPassport(String place) {
+    return 'You need a passport for $place, valid until the end of the trip.';
+  }
+
+  @override
+  String docExpired(String kind, String country, String date) {
+    return '$kind ($country) expired on $date.';
+  }
+
+  @override
+  String docExpiresDuring(String kind, String country, String date) {
+    return '$kind ($country) expires on $date, before the end of the trip.';
+  }
+
+  @override
+  String get docsLabel => 'Documents';
+
+  @override
+  String get docsNone => 'No documents';
+
+  @override
+  String docExpiresOn(String date) {
+    return 'expires $date';
+  }
+
+  @override
+  String get docsHint =>
+      'Type, country and expiry of your documents: only you see them, for the notices in your trips.';
+
+  @override
+  String get docsAdd => 'Add document';
+
+  @override
+  String get docsEdit => 'Edit document';
+
+  @override
+  String get docsKind => 'Type';
+
+  @override
+  String get docsCountry => 'Country';
+
+  @override
+  String get docsExpires => 'Expiry date';
+
+  @override
+  String get docsNoNumbers =>
+      'The document number is not needed and is not saved.';
+
+  @override
+  String get legBaggageAllowance => 'Baggage allowance';
+
+  @override
+  String get legBaggageAllowanceHint =>
+      'E.g. 1 cabin bag 10 kg + 1 checked bag 23 kg';
+
+  @override
+  String get legCheckInHours => 'Online check-in from';
+
+  @override
+  String get legCheckInHoursHint => 'Hours before departure';
+
+  @override
+  String get hoursShort => 'h';
+
+  @override
+  String get legCheckInUrl => 'Check-in link';
+
+  @override
+  String get todayJourneyDone => 'All steps done';
+
+  @override
+  String todayStepsDone(int done, int total) {
+    return '$done of $total steps done';
+  }
+
+  @override
+  String meetingOnTheWay(String name) {
+    return '$name: on the way';
+  }
+
+  @override
+  String meetingArrived(String name, String time) {
+    return '$name: at the meeting point since $time';
+  }
+
+  @override
+  String get todayStepNavigate => 'Navigate';
+
+  @override
+  String get todayCheckIn => 'Online check-in';
+
+  @override
+  String get todayCheckInFailed => 'Can\'t open the check-in.';
+
+  @override
+  String zoneShift(String shift) {
+    return 'Time zone: $shift';
+  }
+
+  @override
+  String get jetLagEast => 'jet lag: go to bed earlier and get morning light';
+
+  @override
+  String get jetLagWest => 'jet lag: afternoon light, stay up until evening';
+
+  @override
+  String reminderShuttleTitle(int minutes) {
+    return 'Shuttle in $minutes min';
+  }
+
+  @override
+  String reminderShuttleBody(String time, String place) {
+    return 'The shuttle to the terminal leaves at $time from $place';
+  }
+
+  @override
+  String reminderBoardingTitle(String leg) {
+    return 'Boarding soon: $leg';
+  }
+
+  @override
+  String reminderBoardingBody(String boarding, String departure) {
+    return 'Boarding around $boarding, departure at $departure';
+  }
+
+  @override
+  String reminderCheckInTitle(String leg) {
+    return 'Online check-in open: $leg';
+  }
+
+  @override
+  String reminderCheckInBody(String date, String time) {
+    return 'Departure $date at $time';
+  }
+
+  @override
+  String get packingAllowances => 'Baggage allowance';
+
+  @override
+  String get packingLiquidsWord => 'liquids';
+
+  @override
+  String get packingLiquids => 'Liquids in a clear bag (max 100 ml each)';
+
+  @override
+  String get packingLiquidsAdd => 'With a flight: add liquids in a bag';
 }

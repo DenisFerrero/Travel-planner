@@ -6,7 +6,9 @@ import '../../../core/formatting.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../places/presentation/nearby_sheet.dart';
+import '../../home/home_place.dart';
 import '../application/trip_controller.dart';
+import '../application/trip_today.dart';
 import '../data/trip_models.dart';
 import '../data/trips_repository.dart';
 import '../data/weather_models.dart';
@@ -89,6 +91,7 @@ class DayTimeline extends ConsumerWidget {
       day: day,
       weather: weather,
       weatherSource: forecast?.source,
+      zoneShift: zoneShiftMinutes(trip, day, homeZone: ref.watch(homePlaceProvider).value?.timeZone),
       dayIndex: dayIndex,
       canEdit: canEdit,
       compact: compact,
@@ -338,9 +341,13 @@ class _DayHeader extends StatelessWidget {
     this.onAddLodging,
     this.weather,
     this.weatherSource,
+    this.zoneShift,
   });
 
   final TripDay day;
+
+  /// Ora cambiata rispetto al giorno prima (o alla Casa), in minuti.
+  final int? zoneShift;
 
   /// Previsione della giornata, se è nei prossimi giorni.
   final DayWeather? weather;
@@ -407,6 +414,7 @@ class _DayHeader extends StatelessWidget {
           spacing: 18,
           runSpacing: 6,
           children: [
+            if (zoneShift case final shift?) TimeZoneShift(minutes: shift),
             if (weather != null)
               Tooltip(
                 message: l10n.weatherAt(weather.place),

@@ -149,6 +149,12 @@ HomeWidgetSnapshot computeHomeWidget(List<TripSummary> summaries, List<Trip> tri
         for (final time in [?journey?.leaveBy, ?journey?.departure, ?journey?.arrival]) {
           moments.add(time.at);
         }
+        // Passo per passo: il widget cambia a ogni tratta di tutti.
+        for (final leg in journey?.legsOf(null) ?? const <JourneyLeg>[]) {
+          for (final time in [?leg.departure, ?leg.arrival]) {
+            moments.add(time.at);
+          }
+        }
       }
     }
   }
@@ -209,6 +215,19 @@ HomeWidgetEntry _todayEntry(Trip trip, TripDay day, int minute, DateTime now) {
     final departure = journey?.departure, arrival = journey?.arrival;
     // Istanti assoluti: l'arrivo può essere in un altro fuso (Roma 18:00 → Lisbona 19:35).
     if (journey == null || departure == null || arrival == null || now.isBefore(departure.at) || !now.isBefore(arrival.at)) continue;
+    // Il passo in corso tra quelli di tutti (volo, treno, navetta...), con l'arrivo di quel passo.
+    final step = journey.legsOf(null).where((l) => l.departure != null && l.arrival != null && !now.isBefore(l.departure!.at) && now.isBefore(l.arrival!.at)).firstOrNull;
+    if (step != null) {
+      return HomeWidgetEntry(
+        from: now,
+        caption: journey.displayTitle(nameOf: trip.memberName),
+        title: step.title,
+        detail: step.family == JourneyLegFamily.stop ? step.from.name : l10n.transferRoute(step.from.isHome ? l10n.journeyHome : step.from.name, step.to.isHome ? l10n.journeyHome : step.to.name),
+        time: step.arrival!.time,
+        timeLabel: step.family == JourneyLegFamily.stop ? l10n.widgetTimeUntil : l10n.widgetTimeArrive,
+        route: route,
+      );
+    }
     return HomeWidgetEntry(
       from: now,
       caption: caption,

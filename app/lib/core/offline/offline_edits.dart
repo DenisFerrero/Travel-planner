@@ -25,6 +25,7 @@ final _checklistPath = RegExp(r'^/api/trips/([^/]+)/checklist(?:/([^/]+)(?:/done
 final _proposalsPath = RegExp(r'^/api/trips/([^/]+)/proposals(?:/([^/]+)(?:/(options|votes|close|stop)(?:/([^/]+))?)?)?$');
 final _journeyPath = RegExp(r'^/api/trips/([^/]+)/journeys/([^/]+)$');
 final _journeyLegPath = RegExp(r'^/api/trips/([^/]+)/journeys/([^/]+)/legs/([^/]+)$');
+final _progressPath = RegExp(r'^/api/trips/([^/]+)/journeys/([^/]+)/legs/([^/]+)/progress$');
 final _visitPath = RegExp(r'^/api/trips/([^/]+)/stops/([^/]+)/visit$');
 final _reviewPath = RegExp(r'^/api/trips/([^/]+)/stops/([^/]+)/reviews/([^/]+)$');
 final _diaryPath = RegExp(r'^/api/trips/([^/]+)/diary(?:/([^/]+))?$');
@@ -46,6 +47,7 @@ OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String
   if (_checklistPath.firstMatch(path) case final m?) return _checklistOffline(trip, method, m.group(2), m.group(3), body);
   if (_proposalsPath.firstMatch(path) case final m?) return _proposalOffline(trip, method, m.group(2), m.group(3), m.group(4), body);
   if (_journeyLegPath.firstMatch(path) case final m? when method == 'PUT' && body != null) return _journeyLegOffline(trip, m.group(2)!, m.group(3)!, body);
+  if (_progressPath.firstMatch(path) case final m? when method == 'PUT' && body != null) return _progressOffline(trip, m.group(2)!, m.group(3)!, body);
   if (_journeyPath.firstMatch(path) case final m? when method == 'PUT' && body != null) return _journeyOffline(trip, m.group(2)!, body);
   if (_visitPath.firstMatch(path) case final m?) return _visitOffline(trip, days, method, m.group(2)!);
   if (_reviewPath.firstMatch(path) case final m?) return _reviewOffline(trip, days, method, m.group(2)!, m.group(3)!, body);
@@ -461,6 +463,25 @@ OfflineEdit? _journeyLegOffline(Map<String, dynamic> trip, String journeyId, Str
     ..['parkingNote'] = parked ? _clean(body['parkingNote']) : null
     ..['pairedLegId'] = pairable ? paired : null;
   return OfflineEdit(trip, l10n.offlineEditTransfer('${leg['from']['name']}', '${leg['to']['name']}'));
+}
+
+/// Passo fatto in Oggi, anche senza rete: si segna per chi lo invia, con l'ora in cui l'ha segnato.
+OfflineEdit? _progressOffline(Map<String, dynamic> trip, String journeyId, String legId, Map<String, dynamic> body) {
+  final journey = (trip['journeys'] as List? ?? const []).where((j) => (j as Map)['id'] == journeyId).firstOrNull as Map<String, dynamic>?;
+  final leg = (journey?['legs'] as List? ?? const []).where((l) => (l as Map)['id'] == legId).firstOrNull as Map<String, dynamic>?;
+  final userId = body['userId'] as String?;
+  if (leg == null || userId == null || body['done'] is! bool) return null;
+  final passengers = leg['passengerIds'] as List? ?? const [];
+  if (passengers.isNotEmpty && !passengers.contains(userId)) return null;
+  final doneBy = (leg['doneBy'] as Map?)?.cast<String, dynamic>() ?? <String, dynamic>{};
+  if (body['done'] == true) {
+    doneBy.putIfAbsent(userId, () => body['at'] ?? DateTime.now().toUtc().toIso8601String());
+  } else {
+    doneBy.remove(userId);
+  }
+  leg['doneBy'] = doneBy;
+  final kind = leg['number'] ?? leg['kind'];
+  return OfflineEdit(trip, body['done'] == true ? l10n.offlineStepDone('$kind') : l10n.offlineStepUndone('$kind'));
 }
 
 /// Valore che vale come "assente" per i campi delle tratte.

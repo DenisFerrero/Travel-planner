@@ -3804,5 +3804,190 @@
   "wizardNothingAfter": "Niente",
   "wizardParkingHint": "Il parcheggio si mette alla partenza, con la navetta: luogo, tariffa e posto si cambiano nella sosta.",
   "wizardOriginRequired": "Indica da dove parti.",
-  "wizardDestinationRequired": "Indica dove vai."
+  "wizardDestinationRequired": "Indica dove vai.",
+  "offlineStepDone": "Passo fatto: {step}",
+  "@offlineStepDone": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineStepUndone": "Passo da fare: {step}",
+  "@offlineStepUndone": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "docKindIdCard": "Carta d'identità",
+  "docKindPassport": "Passaporto",
+  "docKindVisa": "Visto",
+  "docKindTravelAuthorization": "Autorizzazione al viaggio (ESTA, eTA...)",
+  "docKindDrivingLicence": "Patente",
+  "docNeedsPassport": "Per {place} serve il passaporto, valido fino alla fine del viaggio.",
+  "@docNeedsPassport": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "docExpired": "{kind} ({country}) è scaduto il {date}.",
+  "@docExpired": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "country": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "docExpiresDuring": "{kind} ({country}) scade il {date}, prima della fine del viaggio.",
+  "@docExpiresDuring": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "country": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "docsLabel": "Documenti",
+  "docsNone": "Nessun documento",
+  "docExpiresOn": "scade il {date}",
+  "@docExpiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "docsHint": "Tipo, paese e scadenza dei tuoi documenti: li vedi solo tu, per gli avvisi nei viaggi.",
+  "docsAdd": "Aggiungi documento",
+  "docsEdit": "Modifica documento",
+  "docsKind": "Tipo",
+  "docsCountry": "Paese",
+  "docsExpires": "Scadenza",
+  "docsNoNumbers": "Il numero del documento non serve e non si salva.",
+  "legBaggageAllowance": "Franchigia bagagli",
+  "legBaggageAllowanceHint": "Es. 1 bagaglio a mano 10 kg + 1 in stiva 23 kg",
+  "legCheckInHours": "Check-in online da",
+  "legCheckInHoursHint": "Ore prima della partenza",
+  "hoursShort": "h",
+  "legCheckInUrl": "Link del check-in",
+  "todayJourneyDone": "Tutti i passi fatti",
+  "todayStepsDone": "{done} di {total} passi fatti",
+  "@todayStepsDone": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "meetingOnTheWay": "{name}: in arrivo",
+  "@meetingOnTheWay": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "meetingArrived": "{name}: al ritrovo dalle {time}",
+  "@meetingArrived": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "todayStepNavigate": "Naviga",
+  "todayCheckIn": "Check-in online",
+  "todayCheckInFailed": "Non riesco ad aprire il check-in.",
+  "zoneShift": "Fuso orario: {shift}",
+  "@zoneShift": {
+    "placeholders": {
+      "shift": {
+        "type": "String"
+      }
+    }
+  },
+  "jetLagEast": "jet lag: a letto prima e luce al mattino",
+  "jetLagWest": "jet lag: luce nel pomeriggio, svegli fino a sera",
+  "reminderShuttleTitle": "Navetta tra {minutes} min",
+  "@reminderShuttleTitle": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderShuttleBody": "La navetta per il terminal parte alle {time} da {place}",
+  "@reminderShuttleBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderBoardingTitle": "Imbarco a breve: {leg}",
+  "@reminderBoardingTitle": {
+    "placeholders": {
+      "leg": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderBoardingBody": "Imbarco verso le {boarding}, partenza alle {departure}",
+  "@reminderBoardingBody": {
+    "placeholders": {
+      "boarding": {
+        "type": "String"
+      },
+      "departure": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderCheckInTitle": "Check-in online aperto: {leg}",
+  "@reminderCheckInTitle": {
+    "placeholders": {
+      "leg": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderCheckInBody": "Partenza {date} alle {time}",
+  "@reminderCheckInBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "packingAllowances": "Franchigia bagagli",
+  "packingLiquidsWord": "liquidi",
+  "packingLiquids": "Liquidi in busta trasparente (max 100 ml ciascuno)",
+  "packingLiquidsAdd": "Con un volo: aggiungi i liquidi in busta"
 }

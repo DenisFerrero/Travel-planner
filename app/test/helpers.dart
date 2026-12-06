@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sembast/sembast_memory.dart';
 import 'package:travel_planner/features/home/home_place.dart';
+import 'package:travel_planner/features/home/travel_documents.dart';
 import 'package:travel_planner/features/notifications/application/device_notifications.dart';
 import 'package:travel_planner/features/notifications/application/unread_notifications.dart';
 import 'package:travel_planner/features/notifications/data/notifications_repository.dart';
@@ -434,4 +435,12 @@ class FakeHomeRepository implements HomeRepository {
 
   @override
   Future<void> clear() async => home = null;
+
+  List<TravelDocument> documents = [];
+
+  @override
+  Future<List<TravelDocument>> loadDocuments() async => documents;
+
+  @override
+  Future<List<TravelDocument>> saveDocuments(List<TravelDocument> documents) async => this.documents = [...documents];
 }

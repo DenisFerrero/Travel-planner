@@ -644,6 +644,7 @@ class FakeTripsRepository implements TripsRepository {
           routeSource: l.kind.family == JourneyLegFamily.free ? 'estimate' : null, routeEstimated: l.kind.family == JourneyLegFamily.free && l.durationMinutes == null,
           rate: l.rate, openingHours: l.openingHours, parkingLevel: l.parkingLevel, parkingSpot: l.parkingSpot, parkingTicket: l.parkingTicket,
           parkingNote: l.parkingNote, pairedLegId: l.pairedLegId, needsTimes: l.needsTimes,
+          checkInHours: l.checkInHours, checkInUrl: l.checkInUrl, baggageAllowance: l.baggageAllowance, doneBy: legsDone[id] ?? const {},
         ),
     ];
     if (models.isEmpty) return Journey(id: j.id, date: j.date, legs: const [], title: j.title, notes: j.notes, meetingNote: j.meetingNote, meetingTime: j.meetingTime);
@@ -788,6 +789,7 @@ class FakeTripsRepository implements TripsRepository {
       proposals: [for (final p in proposals) Proposal.fromJson(p)],
       journeys: allJourneys,
       journeyDefaults: journeyDefaults,
+      countries: countries,
       reviews: [for (final r in reviews) StopReview(stopId: r.stopId, user: _person(r.userId), rating: r.rating, comment: r.comment, updatedAt: r.at)],
       diary: [
         for (final e in diary)
@@ -980,6 +982,23 @@ class FakeTripsRepository implements TripsRepository {
   @override
   Future<Trip> deleteJourneyLeg(String tripId, String journeyId, String legId) async {
     _fakeJourney(journeyId).legs.removeWhere((l) => l.$1 == legId);
+    return _changed();
+  }
+
+  /// Paesi del viaggio (sul server ricavati dai fusi).
+  List<TripCountry> countries = const [];
+
+  /// Passi fatti in Oggi: tratta → persona → quando.
+  final legsDone = <String, Map<String, DateTime>>{};
+
+  @override
+  Future<Trip> setJourneyLegDone(String tripId, String journeyId, String legId, {required String userId, required bool done}) async {
+    final map = legsDone.putIfAbsent(legId, () => {});
+    if (done) {
+      map[userId] = DateTime.now().toUtc();
+    } else {
+      map.remove(userId);
+    }
     return _changed();
   }
 

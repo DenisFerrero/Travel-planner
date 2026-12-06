@@ -6,6 +6,7 @@ import '../../../core/formatting.dart';
 import '../../../core/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
+import '../../home/travel_documents.dart';
 import '../application/trip_controller.dart';
 import '../data/trip_models.dart';
 import 'diary_widgets.dart';
@@ -36,6 +37,7 @@ class _JourneysSheet extends ConsumerWidget {
       children: [
         Text(l10n.transfersIntro, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
         const SizedBox(height: 12),
+        DocumentWarnings(trip: trip),
         if (trip.journeys.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),

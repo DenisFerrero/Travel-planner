@@ -8,6 +8,7 @@ import '../../core/l10n.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/feedback.dart';
 import '../trips/presentation/add_stop_sheet.dart';
+import 'travel_documents.dart';
 
 /// Casa della persona: da dove parte per il primo spostamento di un viaggio. La posizione la vede solo lei.
 class HomePlace {
@@ -28,7 +29,7 @@ class HomePlace {
       );
 }
 
-/// Legge e cambia la Casa (profilo /api/me).
+/// Legge e cambia la Casa e i documenti per viaggiare (profilo /api/me).
 class HomeRepository {
   HomeRepository(this._dio);
 
@@ -40,6 +41,17 @@ class HomeRepository {
       _home((await callApi(() => _dio.put('/api/me/home', data: {'name': name, 'latitude': latitude, 'longitude': longitude, 'address': address}))).data);
 
   Future<void> clear() async => callApi(() => _dio.delete('/api/me/home'));
+
+  Future<List<TravelDocument>> loadDocuments() async => _documents((await callApi(() => _dio.get('/api/me'))).data);
+
+  /// Sostituisce l'elenco intero.
+  Future<List<TravelDocument>> saveDocuments(List<TravelDocument> documents) async =>
+      _documents((await callApi(() => _dio.put('/api/me/documents', data: [for (final d in documents) d.toJson()]))).data);
+
+  static List<TravelDocument> _documents(Object? user) => switch (user) {
+        {'documents': final List<dynamic> list} => [for (final d in list) TravelDocument.fromJson(d as Map<String, dynamic>)],
+        _ => const [],
+      };
 
   static HomePlace? _home(Object? user) => switch (user) {
         {'home': final Map<String, dynamic> home} => HomePlace.fromJson(home),

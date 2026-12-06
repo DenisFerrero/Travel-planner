@@ -125,8 +125,10 @@ void main() {
       expect(morning.title, 'Roma Fiumicino – Lisbona Humberto Delgado');
       expect((morning.detail, morning.time, morning.timeLabel, morning.accent), ('Essere lì entro le 16:00', '18:00', 'parte', true));
 
+      // In volo il passo in corso, con l'arrivo nell'ora del luogo e lo spostamento sopra.
       final flying = await _entryAt(trips, _rome(19, 0, day: 12));
-      expect((flying.detail, flying.time, flying.timeLabel), ('Arrivo alle 19:35', '19:35', 'arrivo'));
+      expect((flying.caption, flying.title, flying.detail), ('Roma Fiumicino – Lisbona Humberto Delgado', 'Volo TP 841', 'Roma Fiumicino – Lisbona Humberto Delgado'));
+      expect((flying.time, flying.timeLabel), ('19:35', 'arrivo'));
       // Le 19:35 di Lisbona sono le 20:35 di Roma.
       expect((await _entryAt(trips, _rome(20, 40, day: 12))).title, 'Giornata libera');
     });

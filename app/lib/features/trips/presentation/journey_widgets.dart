@@ -5,6 +5,9 @@ import '../../../core/formatting.dart';
 import '../../../core/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+import '../application/trip_today.dart';
 import '../data/trip_models.dart';
 
 /// Testi degli spostamenti, con i nomi dei partecipanti (Case comprese) presi dal viaggio.
@@ -330,19 +333,48 @@ class _JourneyBlockState extends State<JourneyBlock> {
   }
 }
 
-/// Spostamento di oggi nella scheda Oggi: quando uscire, i passi di chi usa l'app con prenotazioni e posti a portata di
-/// mano e le indicazioni per la partenza.
+/// Spostamento di oggi nella scheda Oggi, passo per passo: i passi di chi usa l'app con la spunta "fatto", il passo
+/// attuale (il primo non fatto) con le indicazioni, il check-in online quando è aperto e il ritardo; lo stato del
+/// ritrovo (chi è già arrivato) e la franchigia bagagli dei biglietti.
 class TodayJourneyCard extends StatelessWidget {
-  const TodayJourneyCard({super.key, required this.trip, required this.journey, required this.dayJourney, required this.day, required this.me, this.onNavigate});
+  const TodayJourneyCard({
+    super.key,
+    required this.trip,
+    required this.journey,
+    required this.dayJourney,
+    required this.day,
+    required this.me,
+    required this.now,
+    this.onNavigate,
+    this.onDone,
+    this.onDelay,
+    this.onCheckIn,
+  });
 
   final Trip trip;
   final Journey journey;
   final DayJourney dayJourney;
   final TripDay day;
   final String? me;
+  final DateTime now;
 
-  /// Indicazioni verso il primo passo; null per gli arrivi.
+  /// Indicazioni verso il passo attuale (la destinazione di una tratta libera, la partenza di biglietti e soste).
   final void Function(JourneyPoint point)? onNavigate;
+
+  /// Passo fatto o non più.
+  final void Function(JourneyLeg leg, bool done)? onDone;
+
+  /// Ritardo di un biglietto (solo chi può modificare).
+  final void Function(JourneyLeg leg)? onDelay;
+
+  /// Apre il check-in online.
+  final void Function(String url)? onCheckIn;
+
+  /// Dove portano le indicazioni per un passo: null per la Casa o senza posizione.
+  static JourneyPoint? target(JourneyLeg leg) {
+    final point = leg.family == JourneyLegFamily.free ? leg.to : leg.from;
+    return point.isHome || point.latitude == null ? null : point;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -351,7 +383,9 @@ class TodayJourneyCard extends StatelessWidget {
     final legs = journey.legsOf(me);
     final person = journey.personOf(me);
     final inbound = dayJourney.inbound;
-    final first = legs.firstOrNull;
+    final current = legs.where((l) => !l.isDoneBy(me)).firstOrNull;
+    final done = legs.where((l) => l.isDoneBy(me)).length;
+    final meeting = meetingStatus(journey);
     return Container(
       key: ValueKey('today-journey-${journey.id}'),
       padding: const EdgeInsets.all(16),
@@ -376,21 +410,35 @@ class TodayJourneyCard extends StatelessWidget {
                     Text(texts.title(journey), style: textTheme.titleMedium),
                     const SizedBox(height: 4),
                     Text(
-                      inbound
-                          ? l10n.transferArrivesAt(Fmt.clock(dayJourney.arrivalMinute))
-                          : l10n.journeyLeaveAt(person == null ? Fmt.clock(dayJourney.leaveByMinute) : JourneyTexts.clockOn(person.leaveBy, day.date)),
+                      current == null
+                          ? l10n.todayJourneyDone
+                          : inbound
+                              ? l10n.transferArrivesAt(Fmt.clock(dayJourney.arrivalMinute))
+                              : l10n.journeyLeaveAt(person == null ? Fmt.clock(dayJourney.leaveByMinute) : JourneyTexts.clockOn(person.leaveBy, day.date)),
                       style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
                     ),
+                    if (legs.isNotEmpty) Text(l10n.todayStepsDone(done, legs.length), style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
                   ],
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          for (final leg in legs) JourneyStepRow(leg: leg, texts: texts, day: day.date, dense: true),
-          if (journey.meetingAt case final meeting?)
-            Text([l10n.journeyMeeting(JourneyTexts.clockOn(meeting, day.date)), ?journey.meetingNote].join(' · '), style: textTheme.bodyMedium),
-          if (!inbound && onNavigate != null && first != null && !first.from.isHome && first.from.latitude != null) ...[
+          for (final leg in legs)
+            _TodayStep(
+              leg: leg,
+              texts: texts,
+              day: day.date,
+              me: me,
+              current: leg == current,
+              now: now,
+              onDone: onDone,
+              onNavigate: onNavigate == null || target(leg) == null ? null : () => onNavigate!(target(leg)!),
+              onDelay: onDelay,
+              onCheckIn: onCheckIn,
+            ),
+          // Prima di cominciare: le indicazioni per il punto di partenza (es. tornare in hotel dalle tappe).
+          if (legs.firstOrNull case final first? when done == 0 && !inbound && onNavigate != null && !first.from.isHome && first.from.latitude != null) ...[
             const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: () => onNavigate!(first.from),
@@ -398,8 +446,159 @@ class TodayJourneyCard extends StatelessWidget {
               label: Text(l10n.todayTransferDirections(texts.place(first.from))),
             ),
           ],
+          if (journey.meetingAt case final at?) ...[
+            const SizedBox(height: 6),
+            Text([l10n.journeyMeeting(JourneyTexts.clockOn(at, day.date)), ?journey.meetingNote].join(' · '), style: textTheme.bodyMedium),
+            if (meeting.isNotEmpty)
+              Wrap(
+                key: const Key('meeting-status'),
+                spacing: 12,
+                runSpacing: 2,
+                children: [
+                  for (final (userId, arrived) in meeting)
+                    InfoChip(
+                      icon: arrived == null ? Icons.directions_walk : Icons.check_circle_outline,
+                      color: arrived == null ? null : AppColors.water,
+                      label: arrived == null
+                          ? l10n.meetingOnTheWay(userId == me ? l10n.journeyYou : trip.memberName(userId) ?? '?')
+                          : l10n.meetingArrived(userId == me ? l10n.journeyYou : trip.memberName(userId) ?? '?', _clock(arrived, at.timeZone)),
+                    ),
+                ],
+              ),
+          ],
         ],
       ),
+    );
+  }
+
+  static String _clock(DateTime at, String zone) {
+    final local = tz.TZDateTime.from(at, zoneLocation(zone));
+    return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+  }
+}
+
+/// Stato del ritrovo: per chi ha tratte sue prima del ritrovo, quando ha segnato fatta l'ultima (null = in viaggio).
+List<(String, DateTime?)> meetingStatus(Journey journey) {
+  final index = journey.legs.indexWhere((l) => l.id == journey.meetingLegId);
+  if (index <= 0) return const [];
+  final before = journey.legs.take(index).toList();
+  final people = <String>{for (final l in before) ...l.passengerIds};
+  return [
+    for (final p in people)
+      if (before.lastWhere((l) => l.passengerIds.contains(p)) case final last) (p, last.doneBy[p]),
+  ];
+}
+
+class _TodayStep extends StatelessWidget {
+  const _TodayStep({
+    required this.leg,
+    required this.texts,
+    required this.day,
+    required this.me,
+    required this.current,
+    required this.now,
+    this.onDone,
+    this.onNavigate,
+    this.onDelay,
+    this.onCheckIn,
+  });
+
+  final JourneyLeg leg;
+  final JourneyTexts texts;
+  final DateTime day;
+  final String? me;
+  final bool current;
+  final DateTime now;
+  final void Function(JourneyLeg leg, bool done)? onDone;
+  final VoidCallback? onNavigate;
+  final void Function(JourneyLeg leg)? onDelay;
+  final void Function(String url)? onCheckIn;
+
+  @override
+  Widget build(BuildContext context) {
+    final done = leg.isDoneBy(me);
+    final opens = leg.checkInOpens;
+    final checkIn = leg.checkInUrl != null && !done && leg.departure != null && now.isBefore(leg.departure!.at) && (opens == null || !now.isBefore(opens));
+    return Container(
+      key: ValueKey('today-step-${leg.id}'),
+      margin: const EdgeInsets.only(top: 4),
+      padding: EdgeInsets.all(current ? 8 : 0),
+      decoration: current ? BoxDecoration(color: AppColors.water.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(8)) : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Checkbox(
+                key: ValueKey('step-done-${leg.id}'),
+                value: done,
+                onChanged: onDone == null ? null : (v) => onDone!(leg, v ?? false),
+              ),
+              Expanded(
+                child: Opacity(opacity: done ? 0.55 : 1, child: JourneyStepRow(leg: leg, texts: texts, day: day, dense: true)),
+              ),
+            ],
+          ),
+          if (leg.baggageAllowance != null && !done)
+            Padding(
+              padding: const EdgeInsets.only(left: 48, bottom: 2),
+              child: InfoChip(icon: Icons.luggage_outlined, label: leg.baggageAllowance!, wrap: true),
+            ),
+          if (current || checkIn)
+            Padding(
+              padding: const EdgeInsets.only(left: 40),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  if (current && onNavigate != null)
+                    OutlinedButton.icon(
+                      key: ValueKey('step-navigate-${leg.id}'),
+                      onPressed: onNavigate,
+                      icon: const Icon(Icons.navigation_outlined, size: 18),
+                      label: Text(l10n.todayStepNavigate),
+                    ),
+                  if (checkIn && onCheckIn != null)
+                    FilledButton.tonalIcon(
+                      key: ValueKey('step-checkin-${leg.id}'),
+                      onPressed: () => onCheckIn!(leg.checkInUrl!),
+                      icon: const Icon(Icons.how_to_reg_outlined, size: 18),
+                      label: Text(l10n.todayCheckIn),
+                    ),
+                  if (current && leg.isTicketed && !leg.needsTimes && onDelay != null)
+                    TextButton.icon(
+                      key: ValueKey('step-delay-${leg.id}'),
+                      onPressed: () => onDelay!(leg),
+                      icon: const Icon(Icons.more_time, size: 18),
+                      label: Text(l10n.legDelayAction),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Fuso cambiato rispetto al giorno prima ("Fuso orario: +1 h") e, da 3 ore in su, un consiglio per il jet lag.
+class TimeZoneShift extends StatelessWidget {
+  const TimeZoneShift({super.key, required this.minutes});
+
+  final int minutes;
+
+  @override
+  Widget build(BuildContext context) {
+    final sign = minutes > 0 ? '+' : '−';
+    final label = l10n.zoneShift('$sign${Fmt.duration(minutes.abs())}');
+    final jetLag = minutes.abs() >= 180;
+    return InfoChip(
+      key: const Key('zone-shift'),
+      icon: Icons.public,
+      color: jetLag ? AppColors.attention : AppColors.water,
+      wrap: jetLag,
+      label: jetLag ? '$label · ${minutes > 0 ? l10n.jetLagEast : l10n.jetLagWest}' : label,
     );
   }
 }

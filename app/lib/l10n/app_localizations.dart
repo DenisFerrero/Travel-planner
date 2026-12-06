@@ -7431,6 +7431,282 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Indica dove vai.'**
   String get wizardDestinationRequired;
+
+  /// No description provided for @offlineStepDone.
+  ///
+  /// In it, this message translates to:
+  /// **'Passo fatto: {step}'**
+  String offlineStepDone(String step);
+
+  /// No description provided for @offlineStepUndone.
+  ///
+  /// In it, this message translates to:
+  /// **'Passo da fare: {step}'**
+  String offlineStepUndone(String step);
+
+  /// No description provided for @docKindIdCard.
+  ///
+  /// In it, this message translates to:
+  /// **'Carta d\'identità'**
+  String get docKindIdCard;
+
+  /// No description provided for @docKindPassport.
+  ///
+  /// In it, this message translates to:
+  /// **'Passaporto'**
+  String get docKindPassport;
+
+  /// No description provided for @docKindVisa.
+  ///
+  /// In it, this message translates to:
+  /// **'Visto'**
+  String get docKindVisa;
+
+  /// No description provided for @docKindTravelAuthorization.
+  ///
+  /// In it, this message translates to:
+  /// **'Autorizzazione al viaggio (ESTA, eTA...)'**
+  String get docKindTravelAuthorization;
+
+  /// No description provided for @docKindDrivingLicence.
+  ///
+  /// In it, this message translates to:
+  /// **'Patente'**
+  String get docKindDrivingLicence;
+
+  /// No description provided for @docNeedsPassport.
+  ///
+  /// In it, this message translates to:
+  /// **'Per {place} serve il passaporto, valido fino alla fine del viaggio.'**
+  String docNeedsPassport(String place);
+
+  /// No description provided for @docExpired.
+  ///
+  /// In it, this message translates to:
+  /// **'{kind} ({country}) è scaduto il {date}.'**
+  String docExpired(String kind, String country, String date);
+
+  /// No description provided for @docExpiresDuring.
+  ///
+  /// In it, this message translates to:
+  /// **'{kind} ({country}) scade il {date}, prima della fine del viaggio.'**
+  String docExpiresDuring(String kind, String country, String date);
+
+  /// No description provided for @docsLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Documenti'**
+  String get docsLabel;
+
+  /// No description provided for @docsNone.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun documento'**
+  String get docsNone;
+
+  /// No description provided for @docExpiresOn.
+  ///
+  /// In it, this message translates to:
+  /// **'scade il {date}'**
+  String docExpiresOn(String date);
+
+  /// No description provided for @docsHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Tipo, paese e scadenza dei tuoi documenti: li vedi solo tu, per gli avvisi nei viaggi.'**
+  String get docsHint;
+
+  /// No description provided for @docsAdd.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi documento'**
+  String get docsAdd;
+
+  /// No description provided for @docsEdit.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica documento'**
+  String get docsEdit;
+
+  /// No description provided for @docsKind.
+  ///
+  /// In it, this message translates to:
+  /// **'Tipo'**
+  String get docsKind;
+
+  /// No description provided for @docsCountry.
+  ///
+  /// In it, this message translates to:
+  /// **'Paese'**
+  String get docsCountry;
+
+  /// No description provided for @docsExpires.
+  ///
+  /// In it, this message translates to:
+  /// **'Scadenza'**
+  String get docsExpires;
+
+  /// No description provided for @docsNoNumbers.
+  ///
+  /// In it, this message translates to:
+  /// **'Il numero del documento non serve e non si salva.'**
+  String get docsNoNumbers;
+
+  /// No description provided for @legBaggageAllowance.
+  ///
+  /// In it, this message translates to:
+  /// **'Franchigia bagagli'**
+  String get legBaggageAllowance;
+
+  /// No description provided for @legBaggageAllowanceHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Es. 1 bagaglio a mano 10 kg + 1 in stiva 23 kg'**
+  String get legBaggageAllowanceHint;
+
+  /// No description provided for @legCheckInHours.
+  ///
+  /// In it, this message translates to:
+  /// **'Check-in online da'**
+  String get legCheckInHours;
+
+  /// No description provided for @legCheckInHoursHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Ore prima della partenza'**
+  String get legCheckInHoursHint;
+
+  /// No description provided for @hoursShort.
+  ///
+  /// In it, this message translates to:
+  /// **'h'**
+  String get hoursShort;
+
+  /// No description provided for @legCheckInUrl.
+  ///
+  /// In it, this message translates to:
+  /// **'Link del check-in'**
+  String get legCheckInUrl;
+
+  /// No description provided for @todayJourneyDone.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutti i passi fatti'**
+  String get todayJourneyDone;
+
+  /// No description provided for @todayStepsDone.
+  ///
+  /// In it, this message translates to:
+  /// **'{done} di {total} passi fatti'**
+  String todayStepsDone(int done, int total);
+
+  /// No description provided for @meetingOnTheWay.
+  ///
+  /// In it, this message translates to:
+  /// **'{name}: in arrivo'**
+  String meetingOnTheWay(String name);
+
+  /// No description provided for @meetingArrived.
+  ///
+  /// In it, this message translates to:
+  /// **'{name}: al ritrovo dalle {time}'**
+  String meetingArrived(String name, String time);
+
+  /// No description provided for @todayStepNavigate.
+  ///
+  /// In it, this message translates to:
+  /// **'Naviga'**
+  String get todayStepNavigate;
+
+  /// No description provided for @todayCheckIn.
+  ///
+  /// In it, this message translates to:
+  /// **'Check-in online'**
+  String get todayCheckIn;
+
+  /// No description provided for @todayCheckInFailed.
+  ///
+  /// In it, this message translates to:
+  /// **'Non riesco ad aprire il check-in.'**
+  String get todayCheckInFailed;
+
+  /// No description provided for @zoneShift.
+  ///
+  /// In it, this message translates to:
+  /// **'Fuso orario: {shift}'**
+  String zoneShift(String shift);
+
+  /// No description provided for @jetLagEast.
+  ///
+  /// In it, this message translates to:
+  /// **'jet lag: a letto prima e luce al mattino'**
+  String get jetLagEast;
+
+  /// No description provided for @jetLagWest.
+  ///
+  /// In it, this message translates to:
+  /// **'jet lag: luce nel pomeriggio, svegli fino a sera'**
+  String get jetLagWest;
+
+  /// No description provided for @reminderShuttleTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Navetta tra {minutes} min'**
+  String reminderShuttleTitle(int minutes);
+
+  /// No description provided for @reminderShuttleBody.
+  ///
+  /// In it, this message translates to:
+  /// **'La navetta per il terminal parte alle {time} da {place}'**
+  String reminderShuttleBody(String time, String place);
+
+  /// No description provided for @reminderBoardingTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Imbarco a breve: {leg}'**
+  String reminderBoardingTitle(String leg);
+
+  /// No description provided for @reminderBoardingBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Imbarco verso le {boarding}, partenza alle {departure}'**
+  String reminderBoardingBody(String boarding, String departure);
+
+  /// No description provided for @reminderCheckInTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Check-in online aperto: {leg}'**
+  String reminderCheckInTitle(String leg);
+
+  /// No description provided for @reminderCheckInBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Partenza {date} alle {time}'**
+  String reminderCheckInBody(String date, String time);
+
+  /// No description provided for @packingAllowances.
+  ///
+  /// In it, this message translates to:
+  /// **'Franchigia bagagli'**
+  String get packingAllowances;
+
+  /// No description provided for @packingLiquidsWord.
+  ///
+  /// In it, this message translates to:
+  /// **'liquidi'**
+  String get packingLiquidsWord;
+
+  /// No description provided for @packingLiquids.
+  ///
+  /// In it, this message translates to:
+  /// **'Liquidi in busta trasparente (max 100 ml ciascuno)'**
+  String get packingLiquids;
+
+  /// No description provided for @packingLiquidsAdd.
+  ///
+  /// In it, this message translates to:
+  /// **'Con un volo: aggiungi i liquidi in busta'**
+  String get packingLiquidsAdd;
 }
 
 class _AppLocalizationsDelegate
