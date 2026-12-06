@@ -40,9 +40,16 @@ public class TripMutation(Guid tripId, long version, Guid userId, TripRole role,
     public void Delete(string entity, Guid entityId) => Add(entity, entityId, "delete", null);
 
     /// <summary>Notifica per un partecipante (chi fa la modifica non la riceve). Le modifiche al programma si notificano da sole.</summary>
+    /// <param name="replace">Sostituisce la notifica dello stesso tipo e oggetto non ancora letta (es. un ritardo aggiornato).</param>
     public void Notify(Guid recipient, NotificationKind kind, string? subject = null, decimal? amount = null, string? currency = null, TripRole? role = null,
-        string? detail = null) =>
-        Notifications.Add(new PendingNotification(recipient, kind, subject, amount, currency, role, detail));
+        string? detail = null, string? place = null, bool replace = false) =>
+        Notifications.Add(new PendingNotification(recipient, kind, subject, amount, currency, role, detail, place, replace));
+
+    /// <summary>
+    /// La modifica ha già la sua notifica (es. il ritardo di una tratta): niente "ha modificato il programma" in più,
+    /// anche se cambiano le giornate.
+    /// </summary>
+    internal bool QuietPlan { get; set; }
 
     /// <summary>Avvisa tutti gli altri partecipanti con una notifica che conta le volte finché non viene letta.</summary>
     public void NotifyAll(NotificationKind kind) => GroupedNotifications.Add(kind);

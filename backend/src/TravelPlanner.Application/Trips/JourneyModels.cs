@@ -18,6 +18,9 @@ public record JourneyTimeDto(DateOnly Date, string Time, string TimeZone, DateTi
 /// <see cref="MinConnection"/> sono i margini effettivi (scelti o predefiniti). <see cref="Direction"/>: Fixed (orario
 /// del biglietto o partenza fissa), Backward (all'indietro da una tratta fissa dopo), Forward (in avanti).
 /// <see cref="Route"/>: percorso calcolato delle tratte libere (senza la linea se tocca la Casa di qualcuno).
+/// Parcheggi e noleggi: tariffa e orari come testo, "dove ho lasciato l'auto" (piano, posto, ticket, note) e la sosta
+/// dell'andata a cui rimanda una di ritorno (<see cref="PairedLegId"/>). <see cref="NeedsTimes"/>: biglietto ancora senza
+/// orari (durata stimata).
 /// </summary>
 public record JourneyLegDto(
     Guid Id,
@@ -57,7 +60,15 @@ public record JourneyLegDto(
     int WaitMinutes,
     int? ConnectionMinutes,
     bool ShortConnection,
-    LegDto? Route);
+    LegDto? Route,
+    string? Rate = null,
+    string? OpeningHours = null,
+    string? ParkingLevel = null,
+    string? ParkingSpot = null,
+    string? ParkingTicket = null,
+    string? ParkingNote = null,
+    Guid? PairedLegId = null,
+    bool NeedsTimes = false);
 
 /// <summary>
 /// Spostamento di una persona (<see cref="UserId"/> null = chi fa solo le tratte di tutti): da quando uscire
@@ -127,7 +138,8 @@ public record JourneyPointInput(string? Name, double? Latitude, double? Longitud
 /// <summary>
 /// Tratta da salvare. Orari locali "HH:mm"; i fusi si ricavano dalle coordinate. <see cref="Id"/> scelto dall'app
 /// (per non creare doppioni se la richiesta si ripete); <see cref="Position"/> solo aggiungendo (null = in fondo).
-/// <see cref="PassengerIds"/> vuoto = tutti.
+/// <see cref="PassengerIds"/> vuoto = tutti. Una tratta con biglietto si può salvare senza orari (tutti e quattro
+/// assenti): resta da completare. <see cref="DelayMinutes"/> assente = resta quello di prima.
 /// </summary>
 public record JourneyLegInput(
     Guid? Id,
@@ -155,7 +167,14 @@ public record JourneyLegInput(
     bool? Shuttle = null,
     int? ShuttleMinutes = null,
     int? Position = null,
-    long? BaseVersion = null);
+    long? BaseVersion = null,
+    string? Rate = null,
+    string? OpeningHours = null,
+    string? ParkingLevel = null,
+    string? ParkingSpot = null,
+    string? ParkingTicket = null,
+    string? ParkingNote = null,
+    Guid? PairedLegId = null);
 
 /// <summary>
 /// Spostamento da creare (con le prime tratte) o i suoi dati generali da modificare. <see cref="Date"/> serve solo
@@ -173,6 +192,14 @@ public record JourneyInput(
 
 /// <summary>Posizione del blocco: dopo la tappa <see cref="AfterStopId"/> della giornata (null = in cima); <see cref="DayId"/> null = predefinita.</summary>
 public record JourneyPlacementInput(Guid? DayId, Guid? AfterStopId);
+
+/// <summary>
+/// Bozza del ritorno: id scelto dall'app, giorno (null = ultimo del viaggio) e titolo (null = "Partenza → Arrivo").
+/// </summary>
+public record JourneyReverseInput(Guid? Id, DateOnly? Date = null, string? Title = null);
+
+/// <summary>Ritardo annunciato di una tratta con biglietto, in minuti (negativo = in anticipo, 0 = in orario).</summary>
+public record LegDelayInput(int? Minutes);
 
 /// <summary>Nuova posizione della tratta nello spostamento, da 0.</summary>
 public record JourneyLegMoveInput(int? Position);

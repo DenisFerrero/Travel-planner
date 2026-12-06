@@ -82,6 +82,9 @@ public class Expense
 
     public Guid? StopId { get; set; }
 
+    /// <summary>Tratta di uno spostamento da cui è nata la spesa (biglietto, parcheggio, noleggio, taxi).</summary>
+    public Guid? JourneyLegId { get; set; }
+
     public string? Notes { get; set; }
 
     public Guid CreatedByUserId { get; set; }

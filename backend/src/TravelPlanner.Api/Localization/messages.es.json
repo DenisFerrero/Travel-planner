@@ -233,5 +233,15 @@
   "Puoi scegliere solo la tua Casa.": "Solo puedes elegir tu propia Casa.",
   "La tratta non appartiene al viaggio.": "El tramo no pertenece al viaje.",
   "Indica nome e posizione della Casa.": "Indica el nombre y la ubicación de tu Casa.",
-  "Con uno spostamento tra le tappe l'ordine non si può ottimizzare: metti lo spostamento all'inizio o alla fine della giornata.": "Con un desplazamiento entre las paradas no se puede optimizar el orden: pon el desplazamiento al principio o al final del día."
+  "Con uno spostamento tra le tappe l'ordine non si può ottimizzare: metti lo spostamento all'inizio o alla fine della giornata.": "Con un desplazamiento entre las paradas no se puede optimizar el orden: pon el desplazamiento al principio o al final del día.",
+  "Il ritardo si indica su una tratta con biglietto e orari.": "El retraso se indica en un trayecto con billete y horarios.",
+  "Lo spostamento non ha tratte da rovesciare.": "El desplazamiento no tiene trayectos que invertir.",
+  "La tariffa può avere al massimo 200 caratteri.": "La tarifa puede tener como máximo 200 caracteres.",
+  "Gli orari possono avere al massimo 200 caratteri.": "El horario puede tener como máximo 200 caracteres.",
+  "Il piano può avere al massimo 30 caratteri.": "La planta puede tener como máximo 30 caracteres.",
+  "Il posto può avere al massimo 30 caratteri.": "La plaza puede tener como máximo 30 caracteres.",
+  "Il numero del ticket può avere al massimo 50 caratteri.": "El número del tique puede tener como máximo 50 caracteres.",
+  "Le indicazioni per ritrovare l'auto possono avere al massimo 500 caratteri.": "Las indicaciones para encontrar el coche pueden tener como máximo 500 caracteres.",
+  "Il parcheggio dell'andata non è in questo viaggio.": "El aparcamiento de la ida no está en este viaje.",
+  "Il ritiro dell'auto a noleggio non è in questo viaggio.": "La recogida del coche de alquiler no está en este viaje."
 }

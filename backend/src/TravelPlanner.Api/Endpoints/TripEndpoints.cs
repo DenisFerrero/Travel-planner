@@ -72,6 +72,13 @@ public static class TripEndpoints
         trips.MapDelete("/{id:guid}/journeys/{journeyId:guid}/legs/{legId:guid}", async (Guid id, Guid journeyId, Guid legId, ClaimsPrincipal user,
                 JourneyService service, CancellationToken ct) =>
             (await service.DeleteLegAsync(user.GetUserId(), id, journeyId, legId, ct)).ToHttpResult());
+        trips.MapPut("/{id:guid}/journeys/{journeyId:guid}/legs/{legId:guid}/delay", async (Guid id, Guid journeyId, Guid legId, LegDelayInput body,
+                ClaimsPrincipal user, JourneyService service, CancellationToken ct) =>
+            (await service.SetDelayAsync(user.GetUserId(), id, journeyId, legId, body, ct)).ToHttpResult());
+        // Bozza del ritorno, da completare nell'editor.
+        trips.MapPost("/{id:guid}/journeys/{journeyId:guid}/reverse", async (Guid id, Guid journeyId, JourneyReverseInput body, ClaimsPrincipal user,
+                JourneyService service, CancellationToken ct) =>
+            (await service.ReverseAsync(user.GetUserId(), id, journeyId, body, ct)).ToHttpResult());
         trips.MapPut("/{id:guid}/journey-defaults", async (Guid id, JourneyDefaultsInput body, ClaimsPrincipal user, JourneyService service, CancellationToken ct) =>
             (await service.SetDefaultsAsync(user.GetUserId(), id, body, ct)).ToHttpResult());
 

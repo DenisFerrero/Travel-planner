@@ -60,6 +60,13 @@ public enum NotificationKind
     /// persona se il rimborso è uno solo.
     /// </summary>
     DebtReminder,
+
+    /// <summary>
+    /// Ritardo di una tratta con biglietto, a chi la fa. Oggetto: numero o compagnia (può mancare); importo: i minuti
+    /// (negativi = in anticipo, 0 = di nuovo in orario); dettaglio: l'ora d'arrivo a destinazione (HH:mm, locale);
+    /// <see cref="Notification.Place"/>: la destinazione (null se è la Casa).
+    /// </summary>
+    JourneyDelayed,
 }
 
 /// <summary>
@@ -90,6 +97,9 @@ public class Notification
 
     /// <summary>Secondo testo, es. l'opzione scelta di una proposta.</summary>
     public string? Detail { get; set; }
+
+    /// <summary>Luogo citato dalla notifica (destinazione di uno spostamento in ritardo).</summary>
+    public string? Place { get; set; }
 
     public decimal? Amount { get; set; }
 

@@ -120,7 +120,7 @@ public class TripDtoBuilder(LegPlanner legs, JourneyPlanner journeys, IAppDbCont
 
     public static ExpenseDto ToDto(Expense e, Func<Guid, PersonDto> people) => new(
         e.Id, e.Description, e.Category, e.Amount, e.Currency, e.ExchangeRate, e.AmountInTripCurrency, people(e.PaidByUserId),
-        e.SplitBetween.Select(people).ToList(), e.Date, e.DayId, e.StopId, e.Notes, e.CreatedAt, e.SplitMode, e.SplitWeights);
+        e.SplitBetween.Select(people).ToList(), e.Date, e.DayId, e.StopId, e.Notes, e.CreatedAt, e.SplitMode, e.SplitWeights, e.JourneyLegId);
 
     /// <summary>Nomi di chi compare in spese, allegati, liste, voti e diario, anche se non partecipa più al viaggio.</summary>
     private async Task<Func<Guid, PersonDto>> PeopleAsync(Trip trip, CancellationToken ct)
@@ -197,7 +197,8 @@ public class TripDtoBuilder(LegPlanner legs, JourneyPlanner journeys, IAppDbCont
     /// a <paramref name="before"/> e, dove una tappa ora arriva da un altro punto, azzera il percorso scelto per la tratta.
     /// </summary>
     /// <param name="details">Spostamento da registrare comunque (dati generali cambiati, per riconoscere i conflitti).</param>
-    internal async Task RecordChangesAsync(TripMutation m, Trip trip, (TripPlanResult Plan, Dictionary<Guid, GeoPoint?> Previous) before, CancellationToken ct,
+    /// <returns>Il viaggio calcolato dopo la modifica.</returns>
+    internal async Task<TripPlanResult> RecordChangesAsync(TripMutation m, Trip trip, (TripPlanResult Plan, Dictionary<Guid, GeoPoint?> Previous) before, CancellationToken ct,
         Guid? details = null)
     {
         var after = await SnapshotAsync(trip, ct);
@@ -221,7 +222,7 @@ public class TripDtoBuilder(LegPlanner legs, JourneyPlanner journeys, IAppDbCont
         var previousJourneys = before.Plan.Journeys.ToDictionary(j => j.Id, j => JsonSerializer.Serialize(j, TripMutation.Json));
         foreach (var journey in after.Plan.Journeys)
             if (journey.Id == details || previousJourneys.GetValueOrDefault(journey.Id) != JsonSerializer.Serialize(journey, TripMutation.Json))
-                m.Upsert("journey", journey.Id, journey);
+                m.Upsert("journey", journey.Id, journey);        return after.Plan;
     }
 
     /// <summary>

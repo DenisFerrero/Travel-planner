@@ -233,5 +233,15 @@
   "Puoi scegliere solo la tua Casa.": "You can only choose your own Home.",
   "La tratta non appartiene al viaggio.": "The leg doesn't belong to the trip.",
   "Indica nome e posizione della Casa.": "Enter the name and location of your Home.",
-  "Con uno spostamento tra le tappe l'ordine non si può ottimizzare: metti lo spostamento all'inizio o alla fine della giornata.": "With a journey between the stops the order can't be optimised: move the journey to the start or end of the day."
+  "Con uno spostamento tra le tappe l'ordine non si può ottimizzare: metti lo spostamento all'inizio o alla fine della giornata.": "With a journey between the stops the order can't be optimised: move the journey to the start or end of the day.",
+  "Il ritardo si indica su una tratta con biglietto e orari.": "A delay can only be set on a ticketed leg with times.",
+  "Lo spostamento non ha tratte da rovesciare.": "The journey has no legs to reverse.",
+  "La tariffa può avere al massimo 200 caratteri.": "The rate can be at most 200 characters.",
+  "Gli orari possono avere al massimo 200 caratteri.": "The opening hours can be at most 200 characters.",
+  "Il piano può avere al massimo 30 caratteri.": "The level can be at most 30 characters.",
+  "Il posto può avere al massimo 30 caratteri.": "The space can be at most 30 characters.",
+  "Il numero del ticket può avere al massimo 50 caratteri.": "The ticket number can be at most 50 characters.",
+  "Le indicazioni per ritrovare l'auto possono avere al massimo 500 caratteri.": "The directions to find the car can be at most 500 characters.",
+  "Il parcheggio dell'andata non è in questo viaggio.": "The outbound car park isn't in this trip.",
+  "Il ritiro dell'auto a noleggio non è in questo viaggio.": "The rental car pickup isn't in this trip."
 }
