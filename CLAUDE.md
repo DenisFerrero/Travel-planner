@@ -99,6 +99,13 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   il blocco tra le tappe (`Journey.Placement` = dopo la tappa X), ritrovo, chi guida, Casa personale (`User.Home`,
   mai posizione nelle risposte), anticipi del viaggio (`Trip.JourneyDefaults`). API `/journeys`, `/legs`,
   `/placement`, `/journey-defaults`, `/api/me/home`. Collaudi §52 (C-530 e seguenti). Restano M51b e M51c.
+- M51 "Spostamenti porta a porta" (ramo `feature/m51-spostamenti-porta-a-porta`, 2026-12-06): `Journey`/`JourneyLeg` al
+  posto di Transfer (biglietti, tratte libere, soste), orari con `JourneySchedule` (àncore, anticipi, coincidenze,
+  percorsi per persona e ritrovo), Casa personale (`User.Home`), blocco nella giornata; parcheggi e noleggi con "dove
+  ho lasciato l'auto" (`PairedLegId`), "Crea il ritorno" (biglietti `NeedsTimes`), procedura in tre domande, spesa da
+  una tratta (`Expense.JourneyLegId`), ritardo con notifica `JourneyDelayed`; Oggi passo per passo (`DoneBy`),
+  promemoria di navetta, imbarco e check-in, franchigia e liquidi nei bagagli, documenti per viaggiare
+  (`User.Documents`, avvisi nell'app con `TripDto.Countries` da `ZoneCountries`), fuso e jet lag, widget. Collaudi §52.
 - Icona e pulizia (unite in `main` il 2026-12-03): icona da `app/tool/app_icon.py`; nessuno ha ancora installato,
   quindi documentazione e codice senza guide di aggiornamento né compatibilità con versioni vecchie.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
