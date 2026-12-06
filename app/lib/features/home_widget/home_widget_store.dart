@@ -72,8 +72,8 @@ class ChannelHomeWidgetPlatform implements HomeWidgetPlatform {
 }
 
 /// Calcola e scrive i dati del widget dai viaggi (anche da quelli salvati per l'offline, se [trips] passa dalla
-/// cache dell'app). Un viaggio che non si riesce a leggere non blocca gli altri.
-Future<HomeWidgetSnapshot> writeHomeWidget(TripsRepository trips, HomeWidgetStore store, DateTime now) async {
+/// cache dell'app). Un viaggio che non si riesce a leggere non blocca gli altri. [me]: chi usa il telefono.
+Future<HomeWidgetSnapshot> writeHomeWidget(TripsRepository trips, HomeWidgetStore store, DateTime now, {String? me}) async {
   final summaries = await trips.list();
   final full = <Trip>[];
   for (final summary in summaries.where((s) => mayBeInProgress(s, now))) {
@@ -83,7 +83,7 @@ Future<HomeWidgetSnapshot> writeHomeWidget(TripsRepository trips, HomeWidgetStor
       // Senza i dettagli quel viaggio conta solo come "prossimo viaggio".
     }
   }
-  final snapshot = computeHomeWidget(summaries, full, now);
+  final snapshot = computeHomeWidget(summaries, full, now, me: me);
   await store.save(snapshot);
   return snapshot;
 }

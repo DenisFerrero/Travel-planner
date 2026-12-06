@@ -15,6 +15,7 @@ import 'package:travel_planner/features/trips/application/trip_today.dart';
 import 'device_notifications_test.dart' show FakeBackgroundSession, FakeScheduler;
 import 'fakes_trips.dart';
 import 'helpers.dart';
+import 'journey_day_test.dart' show tripDayOfTravel;
 
 /// Il widget sul telefono, finto: conta i ridisegni e fa finta di essere stato toccato.
 class FakeHomeWidgetPlatform implements HomeWidgetPlatform {
@@ -131,6 +132,25 @@ void main() {
       expect((flying.time, flying.timeLabel), ('19:35', 'arrivo'));
       // Le 19:35 di Lisbona sono le 20:35 di Roma.
       expect((await _entryAt(trips, _rome(20, 40, day: 12))).title, 'Giornata libera');
+    });
+
+    test('spostamento con i propri passi: chi parte prima del ritrovo vede la sua uscita e il passo in corso', () async {
+      final trips = tripDayOfTravel();
+      final journey = (await trips.get('t-roma')).journey('j-day')!;
+      final mine = journey.personOf('u-admin')!, car = journey.leg('jl-car')!;
+      Future<HomeWidgetEntry> at(DateTime now, String? me) async => (await writeHomeWidget(trips, MemoryHomeWidgetStore(), now, me: me)).entryAt(now);
+
+      // In auto verso il parcheggio prima del ritrovo: l'uscita è la propria, non quella del gruppo.
+      final morning = await at(_rome(8, 0, day: 12), 'u-admin');
+      expect((morning.time, morning.timeLabel), (mine.departure.time, 'parte'));
+      expect(mine.departure.at.isBefore(journey.departure!.at), isTrue);
+      expect((await at(_rome(8, 0, day: 12), null)).time, journey.departure!.time);
+
+      // Durante l'auto il passo in corso è l'auto, per chi la guida; chi va in taxi non la vede.
+      final driving = car.departure!.at.add(const Duration(minutes: 5));
+      final entry = await at(driving, 'u-admin');
+      expect((entry.title, entry.time, entry.timeLabel), (car.title, car.arrival!.time, 'arrivo'));
+      expect((await at(driving, 'u-2')).title, isNot(car.title));
     });
 
     test('nessun viaggio oggi: il prossimo, con i giorni che mancano', () async {

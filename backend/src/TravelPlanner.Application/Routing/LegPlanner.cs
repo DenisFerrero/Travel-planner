@@ -306,6 +306,9 @@ public static class RouteEstimator
     /// <summary>Le strade non sono dritte: la distanza reale è in media un terzo più lunga.</summary>
     public const double DetourFactor = 1.3;
 
+    /// <summary>In auto i primi chilometri sono in città (25 km/h), il resto su strade extraurbane (80 km/h).</summary>
+    public const double CarUrbanMeters = 10_000;
+
     public static RouteOption Estimate(TravelMode mode, GeoPoint from, GeoPoint to) => Estimate(mode, [from, to]);
 
     /// <summary>Stima lungo una spezzata (punti di passaggio compresi).</summary>
@@ -316,7 +319,7 @@ public static class RouteEstimator
         {
             TravelMode.Walk => meters / KmhToMs(4.5),
             TravelMode.Bike => meters / KmhToMs(14),
-            TravelMode.Car => meters / KmhToMs(25) + 5 * 60,
+            TravelMode.Car => Math.Min(meters, CarUrbanMeters) / KmhToMs(25) + Math.Max(0, meters - CarUrbanMeters) / KmhToMs(80) + 5 * 60,
             // Attesa e accesso alla fermata più la velocità commerciale urbana; a piedi se conviene.
             _ => Math.Min(meters / KmhToMs(4.5), 10 * 60 + meters / KmhToMs(18)),
         };

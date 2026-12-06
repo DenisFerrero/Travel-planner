@@ -9,6 +9,38 @@ void showMessage(BuildContext context, String message) {
     ..showSnackBar(SnackBar(content: Text(message)));
 }
 
+/// Errore in fondo a un modulo che scorre: quando compare (o cambia) si porta in vista, perché sul telefono il
+/// pulsante che lo provoca sta sotto e il messaggio resterebbe nascosto.
+class VisibleError extends StatefulWidget {
+  const VisibleError(this.message, {super.key});
+
+  final String message;
+
+  @override
+  State<VisibleError> createState() => _VisibleErrorState();
+}
+
+class _VisibleErrorState extends State<VisibleError> {
+  @override
+  void initState() {
+    super.initState();
+    _show();
+  }
+
+  @override
+  void didUpdateWidget(VisibleError oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.message != widget.message) _show();
+  }
+
+  void _show() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Scrollable.ensureVisible(context, alignment: 1, duration: const Duration(milliseconds: 200));
+      });
+
+  @override
+  Widget build(BuildContext context) => Text(widget.message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.error));
+}
+
 /// Errore di caricamento con possibilità di riprovare.
 class LoadError extends StatelessWidget {
   const LoadError({super.key, required this.message, required this.onRetry});
