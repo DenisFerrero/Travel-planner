@@ -303,7 +303,7 @@ class _ReturnDayDialogState extends State<_ReturnDayDialog> {
               ],
               if (_error != null) ...[
                 const SizedBox(height: 12),
-                Text(_error!, style: textTheme.bodyMedium?.copyWith(color: AppColors.error)),
+                VisibleError(_error!),
               ],
             ],
           ),

@@ -395,6 +395,34 @@ void main() {
       expect(find.text('Orari da completare'), findsNothing);
     });
 
+    testWidgets('sul telefono l\'errore della procedura si porta in vista', (tester) async {
+      await pumpApp(tester, size: mobileSize, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(), offline: memoryOfflineStore());
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await openJourneys(tester);
+      await tester.tap(find.byKey(const Key('journey-add')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('journey-template-flightShuttle')));
+      await tester.pumpAndSettle();
+      for (final (key, place) in [('wizard-from', 'Colosseo'), ('wizard-to', 'Terrazza del Pincio')]) {
+        await tester.tap(find.byKey(Key(key)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(place).last);
+        await tester.pumpAndSettle();
+      }
+      await tester.ensureVisible(find.byKey(const Key('wizard-departure-time')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('wizard-departure-time')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('wizard-departure-time')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('wizard-next')));
+      await tester.pumpAndSettle();
+      expect(find.text("Indica l'ora di partenza e di arrivo del biglietto.").hitTestable(), findsOneWidget);
+    });
+
     testWidgets('la procedura sul telefono e con "Treno + volo" chiede la stazione, non la Casa', (tester) async {
       final trips = FakeTripsRepository();
       await pumpApp(tester, size: mobileSize, storage: FakeTokenStorage('refresh'), trips: trips, home: FakeHomeRepository(const HomePlace(name: 'Casa mia', latitude: 41.93, longitude: 12.52)));

@@ -1154,7 +1154,7 @@ class _LegDialogState extends ConsumerState<_LegDialog> {
               TextField(controller: _notes, enabled: !_busy, decoration: InputDecoration(labelText: l10n.transferNotes), maxLines: 2, minLines: 1),
               if (_error != null) ...[
                 const SizedBox(height: 12),
-                Text(_error!, style: textTheme.bodyMedium?.copyWith(color: AppColors.error)),
+                VisibleError(_error!),
               ],
             ],
           ),

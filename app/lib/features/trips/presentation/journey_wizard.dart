@@ -7,6 +7,7 @@ import '../../../core/dates.dart';
 import '../../../core/l10n.dart';
 import '../../../core/offline/offline_store.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/feedback.dart';
 import '../../home/home_place.dart';
 import '../data/trip_models.dart';
 import 'add_stop_sheet.dart';
@@ -498,7 +499,7 @@ class _JourneyWizardState extends ConsumerState<_JourneyWizard> {
               ...body,
               if (_error != null) ...[
                 const SizedBox(height: 12),
-                Text(_error!, style: textTheme.bodyMedium?.copyWith(color: AppColors.error)),
+                VisibleError(_error!),
               ],
             ],
           ),
