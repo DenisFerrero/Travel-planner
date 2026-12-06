@@ -142,7 +142,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get offlineNeedsConnection =>
-      'Sei offline: questa modifica richiede la connessione. Da offline puoi cambiare i dettagli delle tappe e delle giornate.';
+      'Sei offline: questa modifica richiede la connessione. Da offline puoi cambiare i dettagli di tappe, giornate e spostamenti, non gli orari dei biglietti.';
 
   @override
   String offlineEditStop(String name) {
@@ -5045,7 +5045,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String docExpired(String kind, String country, String date) {
-    return '$kind ($country) è scaduto il $date.';
+    return '$kind ($country) ha superato la scadenza del $date.';
   }
 
   @override

@@ -32,7 +32,7 @@
   "errorNoServer": "Can't reach the server. Check your connection and try again.",
   "errorGeneric": "Something went wrong (code {code}). Try again.",
   "offlineNotSaved": "You're offline and this data isn't saved on the device. Try again when you're back online.",
-  "offlineNeedsConnection": "You're offline: this change needs a connection. While offline you can edit the details of stops and days.",
+  "offlineNeedsConnection": "You're offline: this change needs a connection. While offline you can edit the details of stops, days and journeys, not ticket times.",
   "offlineEditStop": "Edit stop “{name}”",
   "offlineDeleteStop": "Delete stop “{name}”",
   "offlineEditDay": "Edit {day}",

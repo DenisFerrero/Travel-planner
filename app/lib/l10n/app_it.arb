@@ -150,7 +150,7 @@
     }
   },
   "offlineNotSaved": "Sei offline e questi dati non sono salvati sul dispositivo. Riprova quando torna la connessione.",
-  "offlineNeedsConnection": "Sei offline: questa modifica richiede la connessione. Da offline puoi cambiare i dettagli delle tappe e delle giornate.",
+  "offlineNeedsConnection": "Sei offline: questa modifica richiede la connessione. Da offline puoi cambiare i dettagli di tappe, giornate e spostamenti, non gli orari dei biglietti.",
   "offlineEditStop": "Modifica della tappa “{name}”",
   "@offlineEditStop": {
     "placeholders": {
@@ -3838,7 +3838,7 @@
       }
     }
   },
-  "docExpired": "{kind} ({country}) è scaduto il {date}.",
+  "docExpired": "{kind} ({country}) ha superato la scadenza del {date}.",
   "@docExpired": {
     "placeholders": {
       "kind": {
