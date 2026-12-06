@@ -244,10 +244,19 @@ inesatti. Gli orari si costruiscono come data e ora locali (`clockTime`), mai so
 giorni si contano sulle date (`daysBetween`, `addDays` in `core/dates.dart`), mai con `difference().inDays` o
 `Duration(days: n)`: tra due mezzanotti passano 23 ore a fine marzo e 25 a fine ottobre.
 
-**Spostamenti.** Voli, treni, traghetti e bus (`Transfer`) hanno orari locali di partenza e arrivo; il fuso si
-ricava dalla posizione con GeoTimeZone (dati inclusi nella libreria, niente servizi esterni). Nella giornata un
-arrivo diventa il punto di partenza e l'ora minima d'inizio, una partenza il punto d'arrivo e l'ora massima
-(`DayTransfers.For`, `DayAnchors`), con margini per tipo (controlli, uscita).
+**Spostamenti.** Uno spostamento (`Journey`) ha tratte (`JourneyLeg`) con biglietto, libere o soste; i biglietti
+hanno orari locali e il fuso si ricava dalla posizione con GeoTimeZone (dati inclusi nella libreria, niente servizi
+esterni). `JourneySchedule` calcola gli orari su un grafo: ogni tratta segue la tratta precedente di ciascuno dei
+suoi passeggeri (`PassengerIds`, vuoto = tutti), così le tratte comuni dopo quelle personali sono il ritrovo. Àncore
+sono i biglietti (ritardo compreso) e le partenze fisse; prima si calcola all'indietro (durate con `arriveBy` di
+OpenTripPlanner), dopo in avanti, con anticipi, uscite e coincidenze da `Trip.JourneyDefaults` o dalla tratta. Le
+durate delle tratte libere vengono da `LegPlanner.PlanJourneyLegAsync` (stessa cache dei percorsi). La giornata
+(`TripDtoBuilder.AssembleAsync`) è fatta di tratti separati dagli spostamenti (`DayJourneyDto`, posizione scelta in
+`Journey.Placement` come "dopo la tappa X"): le tappe prima finiscono all'origine (avviso se oltre l'ora in cui
+uscire), quelle dopo partono dalla destinazione, nel suo fuso (`StopDto.TimeZone`). Uno spostamento senza biglietti
+si calcola dentro la sua giornata, partendo quando finiscono le tappe prima. La Casa di un partecipante
+(`User.Home`) entra nei calcoli ma esce dalle risposte senza posizione, indirizzo né linea. Ogni modifica confronta
+le giornate calcolate prima e dopo e registra quelle cambiate.
 
 **Fuso della giornata.** Gli orari del programma sono quelli del luogo in cui si è. Ogni giornata ha quindi il suo
 fuso (`timeZone` nella risposta, `DayZones.For`): quello della partenza della giornata (pernottamento o arrivo di uno

@@ -972,6 +972,51 @@ partecipanti e una spesa pagata da uno solo, divisa tra tutti; notifiche del gru
 - [ ] **C-523 Stato del sistema.** Come amministratore. Atteso: "Promemoria dei conti" tra i lavori periodici, con
   intervallo di 30 minuti e i promemoria inviati nell'ultimo giro.
 
+## 52. Spostamenti porta a porta 👥
+
+Riferimento: [docs/funzionalita.md](docs/funzionalita.md#spostamenti-porta-a-porta). Viaggio di prova "Spagna" di
+quattro giorni con tre partecipanti (Anna, Bruno, Carla): alloggi a Barcellona, Madrid e nelle Asturie, spostamenti
+Barcellona → Madrid in treno, Madrid → Oviedo in auto, ritorno in aereo. L'andata da casa: Anna in auto con
+parcheggio e navetta, Bruno in treno, ritrovo al volo. Servizi di percorso attivi dove indicato. (I codici C-520–C-523
+sono già della §51: questa sezione parte da C-530.)
+
+- [ ] **C-530 Andata porta a porta.** Anna imposta la Casa in Account; crea l'andata: auto da Casa al parcheggio
+  (solo Anna), sosta "Lascia l'auto al parcheggio" con navetta, volo; Bruno aggiunge la sua tratta in treno fino
+  all'aeroporto. Atteso: il volo è il ritrovo, ognuno vede "Uscire alle …" con il proprio orario, l'auto parte il
+  più tardi possibile per essere in aeroporto 2 ore prima (navetta compresa).
+- [ ] **C-531 Casa riservata.** Bruno e Carla aprono il viaggio (web e Android) e il calendario in abbonamento.
+  Atteso: vedono "Casa di Anna" e "Anna parte da casa alle …", mai indirizzo, coordinate o la linea della tratta
+  sulla mappa; Bruno non può scegliere la Casa di Anna per una tratta sua, ma può modificare le note della tratta
+  di Anna lasciandola com'è.
+- [ ] **C-532 Treno tra due città.** Giornata a Barcellona con tre tappe e il treno per Madrid del pomeriggio.
+  Atteso: il blocco sta dopo l'ultima tappa, la tratta verso l'hotel (o la stazione) arriva entro l'ora in cui
+  uscire; allungando una tappa compare l'avviso "Si arriva … dopo l'ora consigliata"; la sera la giornata finisce
+  all'hotel di Madrid.
+- [ ] **C-533 Spostamento tra le tappe.** Trascinare il blocco del treno dopo la prima tappa e aggiungere una tappa
+  a Madrid dopo. Atteso: la tappa di Madrid parte dalla destinazione del treno dopo l'arrivo; spostando o
+  eliminando la tappa prima il blocco resta al suo posto; *Rimetti al posto predefinito* lo riporta in fondo.
+- [ ] **C-534 Viaggio in auto senza biglietti.** Madrid → Oviedo solo in auto con il giorno indicato, dopo due
+  tappe. Atteso: si parte quando finisce l'ultima tappa; aggiungendo una partenza fissa alle 15 gli orari
+  seguono quell'ora; con OpenTripPlanner/Valhalla spenti la durata è stimata e l'app lo dice.
+- [ ] **C-535 Coincidenze e ritardo.** Ritorno con scalo: due voli a 45 minuti uno dall'altro. Atteso: avviso di
+  coincidenza stretta; indicando 40 minuti di ritardo sul primo volo partenza e arrivo slittano e l'avviso
+  peggiora; con i mezzi pubblici prima del volo OpenTripPlanner cerca "arrivo entro".
+- [ ] **C-536 Anticipi del viaggio.** Da *Spostamenti* → *Anticipi* portare l'anticipo dei voli a 90 minuti; poi
+  su una tratta l'anticipo a 60. Atteso: tutti gli orari prima dei voli si spostano subito per tutti (in tempo
+  reale), quello della tratta vale solo lì; chi può solo vedere legge i valori ma non li cambia.
+- [ ] **C-537 Treno notte.** Treno che parte alle 22 e arriva alle 8:30. Atteso: chiude la prima giornata, apre la
+  seconda dalla stazione d'arrivo, con "Si comincia alle …, dopo l'arrivo".
+- [ ] **C-538 Oggi, promemoria e widget.** Il giorno del ritorno, su Android con i promemoria accesi. Atteso: in
+  *Oggi* i propri passi e "Uscire alle …"; promemoria prima dell'ora in cui uscire (solo a chi fa lo spostamento);
+  il widget mostra l'ora in cui essere alla partenza e, durante il volo, l'ora d'arrivo nell'ora del luogo.
+- [ ] **C-539 Offline.** In modalità aereo cambiare la prenotazione di un volo e il titolo dello spostamento, poi
+  provare a cambiare l'orario. Atteso: i dettagli entrano in coda e arrivano al ritorno della rete; l'orario chiede
+  la connessione.
+- [ ] **C-540 PDF, calendario, copia e date.** Esportare PDF e .ics, copiare il viaggio all'anno dopo, spostare le
+  date di una settimana. Atteso: nel PDF i blocchi nelle giornate e l'elenco delle tratte con prenotazioni; nel
+  calendario un evento per spostamento da quando uscire a quando si è liberi; nella copia solo le tratte di tutti,
+  senza prenotazioni; con le date nuove gli spostamenti restano agli stessi orari locali.
+
 ---
 
 ## Esiti
