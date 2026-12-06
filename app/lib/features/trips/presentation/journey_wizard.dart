@@ -223,6 +223,7 @@ class _JourneyWizardState extends ConsumerState<_JourneyWizard> {
   JourneyPoint? _from;
   JourneyPoint? _to;
   JourneyPoint? _origin;
+  JourneyPoint? _suggestedOrigin;
   JourneyPoint? _destination;
   var _originDefault = false;
   var _busy = false;
@@ -265,11 +266,15 @@ class _JourneyWizardState extends ConsumerState<_JourneyWizard> {
     final home = homeValue.value;
     final first = widget.trip.journeys.isEmpty;
     if (first && home != null && me != null) {
-      _origin = JourneyPoint(name: home.name, homeUserId: me);
+      _suggestedOrigin = JourneyPoint(name: home.name, homeUserId: me);
     } else if (widget.trip.lodgingForNight(addDays(widget.date, -1)) case final l?) {
-      _origin = _lodging(l);
+      _suggestedOrigin = _lodging(l);
     }
   }
+
+  /// Da dove si parte per l'avvicinamento: quella scelta o, tranne che in treno (la Casa e l'alloggio non sono
+  /// stazioni), quella di base.
+  JourneyPoint? get _originPoint => _origin ?? (_choice.approach == WizardApproach.train ? null : _suggestedOrigin);
 
   String _mainFrom() => switch (_choice.main) {
         WizardMain.flight => l10n.wizardAirportFrom,
@@ -288,7 +293,7 @@ class _JourneyWizardState extends ConsumerState<_JourneyWizard> {
   String? _validate() {
     if (_step == 0 && (_from == null || _to == null)) return l10n.transferPlacesRequired;
     if (_step == 0 && !_car && _ticket.partial) return l10n.legTimesRequired;
-    if (_step == 1 && _choice.approach != WizardApproach.none && _origin == null) return l10n.wizardOriginRequired;
+    if (_step == 1 && _choice.approach != WizardApproach.none && _originPoint == null) return l10n.wizardOriginRequired;
     if (_step == 2 && _choice.onward != WizardOnward.none && _destination == null) return l10n.wizardDestinationRequired;
     return null;
   }
@@ -311,7 +316,7 @@ class _JourneyWizardState extends ConsumerState<_JourneyWizard> {
       _choice,
       from: _from!,
       to: _to!,
-      origin: _choice.approach == WizardApproach.none ? null : _origin,
+      origin: _choice.approach == WizardApproach.none ? null : _originPoint,
       destination: _choice.onward == WizardOnward.none ? null : _destination,
       me: me,
       times: _car ? null : _ticket.times,
@@ -425,8 +430,6 @@ class _JourneyWizardState extends ConsumerState<_JourneyWizard> {
     final homeValue = ref.watch(homePlaceProvider);
     final home = homeValue.value;
     _defaultOrigin(me, homeValue);
-    // Il treno parte da una stazione, non da casa.
-    if (_choice.approach == WizardApproach.train && _origin?.isHome == true) _origin = null;
     final trip = widget.trip;
     final lodgings = <(String, JourneyPoint)>[
       for (final night in [addDays(widget.date, -1), widget.date])
@@ -457,12 +460,15 @@ class _JourneyWizardState extends ConsumerState<_JourneyWizard> {
             _place(
               'wizard-origin',
               _choice.approach == WizardApproach.train ? l10n.wizardStationFrom : l10n.wizardOrigin,
-              _origin,
+              _originPoint,
               _from,
               (p) => _origin = p,
+              // Il treno parte da una stazione: niente Casa né alloggi da proporre.
               suggestions: [
-                if (home != null && me != null && _choice.approach != WizardApproach.train) (l10n.journeyHomeMine, JourneyPoint(name: home.name, homeUserId: me)),
-                ...lodgings,
+                if (_choice.approach != WizardApproach.train) ...[
+                  if (home != null && me != null) (l10n.journeyHomeMine, JourneyPoint(name: home.name, homeUserId: me)),
+                  ...lodgings,
+                ],
               ],
             ),
             if (_choice.approach == WizardApproach.carParking) ...[

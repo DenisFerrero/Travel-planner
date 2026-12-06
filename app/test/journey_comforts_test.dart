@@ -446,13 +446,20 @@ void main() {
       // Il primo spostamento proporrebbe la Casa, ma il treno parte da una stazione.
       expect(find.text('Stazione di partenza'), findsOneWidget);
       expect(find.byKey(const ValueKey('wizard-origin-suggest-La tua casa')), findsNothing);
+      String origin() => tester.widgetList<Text>(find.descendant(of: find.byKey(const Key('wizard-origin')), matching: find.byType(Text))).last.data!;
+      expect(origin(), 'Scegli il luogo');
       await tester.tap(find.byKey(const Key('wizard-next')));
       await tester.pumpAndSettle();
       expect(find.text('Indica da dove parti.'), findsOneWidget);
-      // Con l'auto la Casa torna come partenza proposta.
+      // Con l'auto la Casa torna come partenza di base.
       await tester.tap(find.byKey(const ValueKey('wizard-approach-carParking')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('wizard-origin-suggest-La tua casa')), findsOneWidget);
+      expect(origin(), 'La tua casa');
+      // C-544: di nuovo in treno, né la Casa né l'alloggio come stazione.
+      await tester.tap(find.byKey(const ValueKey('wizard-approach-train')));
+      await tester.pumpAndSettle();
+      expect(origin(), 'Scegli il luogo');
+      expect(find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('wizard-origin-suggest-')), findsNothing);
     });
   });
 }
