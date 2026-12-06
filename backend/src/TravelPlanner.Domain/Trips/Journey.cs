@@ -68,6 +68,41 @@ public static class JourneyLegKinds
     /// <summary>Soste con il parcheggio, dove può esserci una navetta.</summary>
     public static bool IsParking(this JourneyLegKind kind) => kind is JourneyLegKind.ParkingDrop or JourneyLegKind.ParkingPickup;
 
+    /// <summary>Soste con l'auto a noleggio.</summary>
+    public static bool IsRental(this JourneyLegKind kind) => kind is JourneyLegKind.RentalPickup or JourneyLegKind.RentalReturn;
+
+    /// <summary>
+    /// Sosta a cui rimanda una sosta di ritorno: riprendere l'auto (al parcheggio dove la si è lasciata), riconsegnare
+    /// l'auto a noleggio (dove la si è ritirata). Null per le altre.
+    /// </summary>
+    public static JourneyLegKind? PairedKind(this JourneyLegKind kind) => kind switch
+    {
+        JourneyLegKind.ParkingPickup => JourneyLegKind.ParkingDrop,
+        JourneyLegKind.RentalReturn => JourneyLegKind.RentalPickup,
+        _ => null,
+    };
+
+    /// <summary>Tipo della tratta nel viaggio di ritorno: si lascia l'auto → si riprende, controlli ↔ ritiro bagagli.</summary>
+    public static JourneyLegKind Reversed(this JourneyLegKind kind) => kind switch
+    {
+        JourneyLegKind.ParkingDrop => JourneyLegKind.ParkingPickup,
+        JourneyLegKind.ParkingPickup => JourneyLegKind.ParkingDrop,
+        JourneyLegKind.RentalPickup => JourneyLegKind.RentalReturn,
+        JourneyLegKind.RentalReturn => JourneyLegKind.RentalPickup,
+        JourneyLegKind.Security => JourneyLegKind.BaggageClaim,
+        JourneyLegKind.BaggageClaim => JourneyLegKind.Security,
+        _ => kind,
+    };
+
+    /// <summary>Durata stimata di una tratta con biglietto ancora senza orari, dalla distanza in linea d'aria.</summary>
+    public static int EstimatedTicketMinutes(this JourneyLegKind kind, double kilometers) => Math.Max(15, (int)Math.Round(kind switch
+    {
+        JourneyLegKind.Flight => 40 + kilometers / 750 * 60,
+        JourneyLegKind.Train => kilometers / 100 * 60,
+        JourneyLegKind.Bus => kilometers / 60 * 60,
+        _ => kilometers / 30 * 60,
+    }));
+
     /// <summary>Durata predefinita di una sosta.</summary>
     public static int DefaultStopMinutes(this JourneyLegKind kind) => kind switch
     {
@@ -222,9 +257,36 @@ public class JourneyLeg
     /// <summary>Minuti di navetta; null = predefiniti del viaggio.</summary>
     public int? ShuttleMinutes { get; set; }
 
+    /// <summary>Parcheggio o noleggio: tariffa come testo (es. "12 € al giorno"), senza calcolare il costo.</summary>
+    public string? Rate { get; set; }
+
+    /// <summary>Parcheggio o noleggio: orari dello sportello come testo (es. "6–24, consegna chiavi alla cassa").</summary>
+    public string? OpeningHours { get; set; }
+
+    /// <summary>"Dove ho lasciato l'auto" (solo lasciando l'auto al parcheggio): piano.</summary>
+    public string? ParkingLevel { get; set; }
+
+    /// <summary>Fila o posto.</summary>
+    public string? ParkingSpot { get; set; }
+
+    /// <summary>Numero del ticket del parcheggio.</summary>
+    public string? ParkingTicket { get; set; }
+
+    /// <summary>Indicazioni per ritrovare l'auto (le foto sono allegati collegati alla tratta).</summary>
+    public string? ParkingNote { get; set; }
+
+    /// <summary>
+    /// Sosta a cui rimanda questa (vedi <see cref="JourneyLegKinds.PairedKind"/>), anche in un altro spostamento dello
+    /// stesso viaggio: riprendendo l'auto si vedono i dati di dove la si è lasciata.
+    /// </summary>
+    public Guid? PairedLegId { get; set; }
+
     public JourneyLegFamily Family => Kind.Family();
 
     public bool IsTicketed => Family == JourneyLegFamily.Ticketed;
+
+    /// <summary>Tratta con biglietto ancora senza orari (es. il ritorno appena creato): la durata è stimata.</summary>
+    public bool NeedsTimes => IsTicketed && DepartureTime is null;
 
     /// <summary>Partenza fissa: quella del biglietto o quella scelta per una tratta libera (ritardo compreso).</summary>
     public DateTimeOffset? FixedDeparture =>

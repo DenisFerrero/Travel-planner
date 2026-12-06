@@ -32,6 +32,7 @@ public static class PushTexts
         Func<string, int, string> DiaryAdded,
         Func<string, string, int, string> RainExpected,
         Func<bool, string, string, int, string> DebtReminder,
+        Func<string, int, string, string, string> JourneyDelayed,
         string Today,
         string Tomorrow,
         string DeletedAccount,
@@ -62,6 +63,12 @@ public static class PushTexts
             (owes, s, m, n) => "Conti ancora aperti: " + (owes
                 ? n == 1 ? $"devi {m} a {s}" : $"devi {m} a {n} persone"
                 : n == 1 ? $"{s} ti deve {m}" : $"{n} persone ti devono {m}"),
+            (l, d, t, p) => (d == 0
+                ? l.Length == 0 ? "Di nuovo in orario" : $"{l} di nuovo in orario"
+                : d > 0
+                    ? l.Length == 0 ? $"Ritardo di {Duration(d)}" : $"{l} in ritardo di {Duration(d)}"
+                    : l.Length == 0 ? $"In anticipo di {Duration(-d)}" : $"{l} in anticipo di {Duration(-d)}")
+                + (p.Length == 0 ? $": arrivo alle {t}" : $": arrivo a {p} alle {t}"),
             "oggi", "domani", "Account eliminato", "Può vedere", "Può modificare", "Proprietario"),
         ["en"] = new(
             (a, n) => n == 1 ? $"{a} changed the itinerary" : $"{a} made {n} changes to the itinerary",
@@ -84,6 +91,12 @@ public static class PushTexts
             (owes, s, m, n) => "Still to settle: " + (owes
                 ? n == 1 ? $"you owe {s} {m}" : $"you owe {m} to {n} people"
                 : n == 1 ? $"{s} owes you {m}" : $"{n} people owe you {m}"),
+            (l, d, t, p) => (d == 0
+                ? l.Length == 0 ? "Back on time" : $"{l} back on time"
+                : d > 0
+                    ? l.Length == 0 ? $"Delay of {Duration(d)}" : $"{l} delayed by {Duration(d)}"
+                    : l.Length == 0 ? $"Early by {Duration(-d)}" : $"{l} early by {Duration(-d)}")
+                + (p.Length == 0 ? $": arriving at {t}" : $": arriving at {p} at {t}"),
             "today", "tomorrow", "Deleted account", "Can view", "Can edit", "Owner"),
         ["es"] = new(
             (a, n) => n == 1 ? $"{a} ha modificado el itinerario" : $"{a} ha hecho {n} cambios en el itinerario",
@@ -106,6 +119,12 @@ public static class PushTexts
             (owes, s, m, n) => "Cuentas pendientes: " + (owes
                 ? n == 1 ? $"debes {m} a {s}" : $"debes {m} a {n} personas"
                 : n == 1 ? $"{s} te debe {m}" : $"{n} personas te deben {m}"),
+            (l, d, t, p) => (d == 0
+                ? l.Length == 0 ? "De nuevo en hora" : $"{l} de nuevo en hora"
+                : d > 0
+                    ? l.Length == 0 ? $"Retraso de {Duration(d)}" : $"{l} con retraso de {Duration(d)}"
+                    : l.Length == 0 ? $"Adelanto de {Duration(-d)}" : $"{l} con adelanto de {Duration(-d)}")
+                + (p.Length == 0 ? $": llegada a las {t}" : $": llegada a {p} a las {t}"),
             "hoy", "mañana", "Cuenta eliminada", "Puede ver", "Puede editar", "Propietario"),
     };
 
@@ -150,6 +169,7 @@ public static class PushTexts
             NotificationKind.RainExpected => t.RainExpected(RainDay(n, t, language, zone), n.Detail ?? "", n.Count),
             NotificationKind.DebtReminder => t.DebtReminder(n.Amount < 0, subject,
                 n.Amount is { } debt && n.Currency is { } debtCurrency ? Money(Math.Abs(debt), debtCurrency, language) : "", n.Count),
+            NotificationKind.JourneyDelayed => t.JourneyDelayed(subject, (int)(n.Amount ?? 0), n.Detail ?? "", n.Place ?? ""),
             _ => "",
         };
     }
@@ -170,12 +190,16 @@ public static class PushTexts
                 or NotificationKind.DebtReminder => "?section=budget",
             NotificationKind.AttachmentAdded => "?section=documents",
             NotificationKind.ProposalAdded or NotificationKind.ProposalClosed => "?section=proposals",
-            NotificationKind.TripChanged or NotificationKind.DiaryAdded => "?section=plan",
+            NotificationKind.TripChanged or NotificationKind.DiaryAdded or NotificationKind.JourneyDelayed => "?section=plan",
             NotificationKind.RainExpected => $"?section=plan&date={n.Subject}",
             _ => "",
         };
         return $"/trips/{tripId}{section}";
     }
+
+    /// <summary>Durata come nell'app (Fmt.duration): "50 min", "1 h", "1 h 05".</summary>
+    public static string Duration(int minutes) =>
+        minutes < 60 ? $"{minutes} min" : minutes % 60 == 0 ? $"{minutes / 60} h" : $"{minutes / 60} h {minutes % 60:00}";
 
     /// <summary>Importo come nell'app: "1.234,50 €" in italiano e spagnolo, "€1,234.50" in inglese.</summary>
     public static string Money(decimal amount, string currency, string language)

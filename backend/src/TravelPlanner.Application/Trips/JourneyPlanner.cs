@@ -172,7 +172,8 @@ public class JourneyPlanner(LegPlanner legs)
                 timed?.Direction ?? ScheduleDirection.Forward,
                 s.Advance, s.Exit, s.MinConnection,
                 timed?.LateMinutes ?? 0, timed?.WaitMinutes ?? 0, timed?.ConnectionMinutes, timed?.ShortConnection ?? false,
-                routes.GetValueOrDefault(l.Id));
+                routes.GetValueOrDefault(l.Id),
+                l.Rate, l.OpeningHours, l.ParkingLevel, l.ParkingSpot, l.ParkingTicket, l.ParkingNote, l.PairedLegId, l.NeedsTimes);
         }).ToList();
 
         int Index(Guid id) => ordered.FindIndex(l => l.Id == id);
@@ -220,9 +221,14 @@ public class JourneyPlanner(LegPlanner legs)
         return new Point(name, location is null ? null : new GeoPoint(location.Y, location.X), address, zone, null);
     }
 
-    /// <summary>Durata già nota: soste (navetta compresa), tratte libere scritte a mano o senza una posizione da cui calcolarla.</summary>
+    /// <summary>
+    /// Durata già nota: soste (navetta compresa), tratte libere scritte a mano o senza una posizione da cui calcolarla,
+    /// biglietti ancora senza orari (stimata dalla distanza).
+    /// </summary>
     private static int? FixedDuration(JourneyLeg leg, Point from, Point to, JourneyDefaults defaults) => leg.Family switch
     {
+        JourneyLegFamily.Ticketed when leg.NeedsTimes => leg.Kind.EstimatedTicketMinutes(from.Geo is { } a && to.Geo is { } b
+            ? GeoMath.DistanceMeters(a.Latitude, a.Longitude, b.Latitude, b.Longitude) / 1000 : 0),
         JourneyLegFamily.Stop => (leg.DurationMinutes ?? leg.Kind.DefaultStopMinutes()) + (leg.Kind.IsParking() && leg.Shuttle ? leg.ShuttleMinutes ?? defaults.Shuttle : 0),
         JourneyLegFamily.Free => leg.DurationMinutes ?? (from.Geo is null || to.Geo is null ? UnknownLegMinutes : null),
         _ => null,

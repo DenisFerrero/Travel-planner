@@ -233,6 +233,11 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("kind");
 
+                    b.Property<string>("Place")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("place");
+
                     b.Property<DateTimeOffset?>("PushAttemptAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("push_attempt_at");
@@ -854,6 +859,10 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(20,12)")
                         .HasColumnName("exchange_rate");
 
+                    b.Property<Guid?>("JourneyLegId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journey_leg_id");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
@@ -897,6 +906,9 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("DayId")
                         .HasDatabaseName("ix_expenses_day_id");
+
+                    b.HasIndex("JourneyLegId")
+                        .HasDatabaseName("ix_expenses_journey_leg_id");
 
                     b.HasIndex("PaidByUserId")
                         .HasDatabaseName("ix_expenses_paid_by_user_id");
@@ -1059,10 +1071,44 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("number");
 
+                    b.Property<string>("OpeningHours")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("opening_hours");
+
+                    b.Property<Guid?>("PairedLegId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("paired_leg_id");
+
+                    b.Property<string>("ParkingLevel")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("parking_level");
+
+                    b.Property<string>("ParkingNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("parking_note");
+
+                    b.Property<string>("ParkingSpot")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("parking_spot");
+
+                    b.Property<string>("ParkingTicket")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("parking_ticket");
+
                     b.PrimitiveCollection<List<Guid>>("PassengerIds")
                         .IsRequired()
                         .HasColumnType("uuid[]")
                         .HasColumnName("passenger_ids");
+
+                    b.Property<string>("Rate")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("rate");
 
                     b.Property<string>("Seats")
                         .HasMaxLength(100)
@@ -2142,6 +2188,12 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasForeignKey("DayId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_expenses_trip_days_day_id");
+
+                    b.HasOne("TravelPlanner.Domain.Trips.JourneyLeg", null)
+                        .WithMany()
+                        .HasForeignKey("JourneyLegId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_expenses_journey_legs_journey_leg_id");
 
                     b.HasOne("TravelPlanner.Domain.Users.User", "PaidBy")
                         .WithMany()

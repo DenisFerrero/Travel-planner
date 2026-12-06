@@ -52,6 +52,13 @@ public sealed class ExportTexts
         Meeting = c => $"ritrovo alle {c}",
         ShortConnection = m => $"coincidenza di soli {m} min",
         Terminal = "Terminal",
+        Rate = "Tariffa",
+        Desk = "Orari",
+        ParkedCar = "Auto",
+        Level = "piano",
+        Spot = "posto",
+        Ticket = "ticket",
+        TimesToComplete = "orari da completare",
     };
 
     public static readonly ExportTexts English = new("en", new CultureInfo("en-GB"))
@@ -93,6 +100,13 @@ public sealed class ExportTexts
         Meeting = c => $"meet at {c}",
         ShortConnection = m => $"only {m} min to connect",
         Terminal = "Terminal",
+        Rate = "Rate",
+        Desk = "Opening hours",
+        ParkedCar = "Car",
+        Level = "level",
+        Spot = "space",
+        Ticket = "ticket",
+        TimesToComplete = "times to be added",
         LateForTransfer = m => $"arriving {m} min after the recommended time",
         Booking = "Booking",
         Seats = "Seats",
@@ -138,6 +152,13 @@ public sealed class ExportTexts
         Meeting = c => $"encuentro a las {c}",
         ShortConnection = m => $"conexión de solo {m} min",
         Terminal = "Terminal",
+        Rate = "Tarifa",
+        Desk = "Horario",
+        ParkedCar = "Coche",
+        Level = "planta",
+        Spot = "plaza",
+        Ticket = "tique",
+        TimesToComplete = "horarios por completar",
         BeThereBy = c => $"estar allí antes de las {c}",
         LateForTransfer = m => $"se llega {m} min después de la hora aconsejada",
         Booking = "Reserva",
@@ -216,6 +237,13 @@ public sealed class ExportTexts
     public required Func<string, string> Meeting { get; init; }
     public required Func<int, string> ShortConnection { get; init; }
     public required string Terminal { get; init; }
+    public required string Rate { get; init; }
+    public required string Desk { get; init; }
+    public required string ParkedCar { get; init; }
+    public required string Level { get; init; }
+    public required string Spot { get; init; }
+    public required string Ticket { get; init; }
+    public required string TimesToComplete { get; init; }
 
     public string Kind(JourneyLegKind kind) => (Language, kind) switch
     {
@@ -297,6 +325,8 @@ public sealed class ExportTexts
     /// </summary>
     public string Schedule(JourneyLegDto leg)
     {
+        if (leg.NeedsTimes)
+            return TimesToComplete;
         if (leg.Departure is not { } departure || leg.Arrival is not { } arrival)
             return "";
         var days = arrival.Date.DayNumber - departure.Date.DayNumber;
@@ -318,6 +348,14 @@ public sealed class ExportTexts
             details.Add($"{Booking}: {code}");
         if (leg.Seats is { } seats)
             details.Add($"{Seats}: {seats}");
+        if (leg.Rate is { } rate)
+            details.Add($"{Rate}: {rate}");
+        if (leg.OpeningHours is { } hours)
+            details.Add($"{Desk}: {hours}");
+        var parked = new[] { leg.ParkingLevel is { } l ? $"{Level} {l}" : null, leg.ParkingSpot is { } p ? $"{Spot} {p}" : null,
+            leg.ParkingTicket is { } t ? $"{Ticket} {t}" : null, leg.ParkingNote }.OfType<string>().ToList();
+        if (parked.Count > 0)
+            details.Add($"{ParkedCar}: {string.Join(", ", parked)}");
         if (leg.DriverId is { } driver && members.TryGetValue(driver, out var name))
             details.Add(Driver(name));
         if (leg.PassengerIds.Count > 0)

@@ -187,8 +187,15 @@ public class JourneyLegConfiguration : IEntityTypeConfiguration<JourneyLeg>
         builder.Property(l => l.Seats).HasMaxLength(100);
         builder.Property(l => l.Terminal).HasMaxLength(50);
         builder.Property(l => l.Notes).HasMaxLength(4000);
+        builder.Property(l => l.Rate).HasMaxLength(200);
+        builder.Property(l => l.OpeningHours).HasMaxLength(200);
+        builder.Property(l => l.ParkingLevel).HasMaxLength(30);
+        builder.Property(l => l.ParkingSpot).HasMaxLength(30);
+        builder.Property(l => l.ParkingTicket).HasMaxLength(50);
+        builder.Property(l => l.ParkingNote).HasMaxLength(500);
         builder.Ignore(l => l.Family);
         builder.Ignore(l => l.IsTicketed);
+        builder.Ignore(l => l.NeedsTimes);
         builder.Ignore(l => l.FixedDeparture);
         builder.Ignore(l => l.FixedArrival);
     }
@@ -213,6 +220,7 @@ public class ExpenseConfiguration : IEntityTypeConfiguration<Expense>
         // Se la giornata o la tappa spariscono la spesa resta, senza collegamento.
         builder.HasOne<TripDay>().WithMany().HasForeignKey(e => e.DayId).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne<Stop>().WithMany().HasForeignKey(e => e.StopId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<JourneyLeg>().WithMany().HasForeignKey(e => e.JourneyLegId).OnDelete(DeleteBehavior.SetNull);
     }
 }
 
@@ -370,6 +378,7 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
         builder.Property(n => n.ActorName).HasMaxLength(200);
         builder.Property(n => n.Subject).HasMaxLength(Notification.SubjectMaxLength);
         builder.Property(n => n.Detail).HasMaxLength(Notification.SubjectMaxLength);
+        builder.Property(n => n.Place).HasMaxLength(Notification.SubjectMaxLength);
         builder.Property(n => n.Currency).HasMaxLength(3);
         builder.Property(n => n.Amount).HasPrecision(18, 2);
         builder.HasOne<User>().WithMany().HasForeignKey(n => n.UserId).OnDelete(DeleteBehavior.Cascade);

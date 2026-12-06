@@ -100,6 +100,8 @@ public class TripCopyService(IAppDbContext db, TripService trips, TripMutator mu
 
         // Gli spostamenti restano agli stessi orari locali, con le sole tratte di tutti: quelle personali, le Case,
         // prenotazioni, posti, guidatore e ritardi sono di quel viaggio e di quei partecipanti.
+        // Le soste di ritorno rimandano alla copia della sosta dell'andata (se è stata copiata anche lei).
+        var copiedLegs = new Dictionary<Guid, JourneyLeg>();
         foreach (var j in source.Journeys.OrderBy(j => j.Date))
         {
             var legs = j.Legs.Where(l => l.PassengerIds.Count == 0 && l.FromHomeUserId is null && l.ToHomeUserId is null).OrderBy(l => l.SortOrder).ToList();
@@ -116,7 +118,7 @@ public class TripCopyService(IAppDbContext db, TripService trips, TripMutator mu
                         : null,
             };
             foreach (var (l, i) in legs.Select((l, i) => (l, i)))
-                journey.Legs.Add(new JourneyLeg
+                journey.Legs.Add(copiedLegs[l.Id] = new JourneyLeg
                 {
                     SortOrder = i,
                     Kind = l.Kind,
@@ -143,9 +145,14 @@ public class TripCopyService(IAppDbContext db, TripService trips, TripMutator mu
                     DurationMinutes = l.DurationMinutes,
                     Shuttle = l.Shuttle,
                     ShuttleMinutes = l.ShuttleMinutes,
+                    Rate = l.Rate,
+                    OpeningHours = l.OpeningHours,
+                    PairedLegId = l.PairedLegId,
                 });
             trip.Journeys.Add(journey);
         }
+        foreach (var leg in copiedLegs.Values)
+            leg.PairedLegId = leg.PairedLegId is { } paired && copiedLegs.TryGetValue(paired, out var copy) ? copy.Id : null;
 
         // Le voci del gruppo già fatte non servono più; quelle "per ognuno" ripartono senza spunte.
         foreach (var kind in source.Checklist.GroupBy(i => i.Kind))
