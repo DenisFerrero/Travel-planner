@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/dates.dart';
 import '../../../core/l10n.dart';
 
+/// Giorni e ore di un biglietto da creare (locali di ciascun luogo), se già noti (procedura, ritorno).
+typedef TicketTimes = ({DateTime departureDate, String departureTime, DateTime arrivalDate, String arrivalTime});
+
 /// Famiglia di una tratta: con biglietto (orari fissi), libera (durata calcolata) o sosta (una durata in un posto).
 enum JourneyLegFamily {
   ticketed('Ticketed'),

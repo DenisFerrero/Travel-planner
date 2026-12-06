@@ -155,7 +155,9 @@ tempo della tratta. L'app segnala:
 - quelle in cui si arriva **fuori dall'orario di apertura** (formato OpenStreetMap, es. `Tu-Su 09:00-19:00`).
 
 Con i **pernottamenti** la giornata parte dall'alloggio della notte prima e torna a quello della sera; si può
-scegliere un altro punto o nessuno.
+scegliere un altro punto o nessuno. Il primo giorno, senza la notte prima, parte dall'alloggio della sera, tranne se
+quel giorno uno spostamento parte da un altro posto (casa, un'altra città): allora la giornata comincia dallo
+spostamento.
 
 <div class="phones" markdown>
 <figure markdown>
@@ -237,8 +239,9 @@ il noleggio.
 
 **Crea il ritorno.** Nell'editor, **Crea il ritorno** chiede il giorno (di base l'ultimo del viaggio) e crea uno
 spostamento con le tratte rovesciate: partenza e arrivo scambiati, la Casa diventa la destinazione, lasciare l'auto
-diventa riprenderla, i controlli diventano il ritiro bagagli. I biglietti restano da completare con orari, numero e
-prenotazione; chi viaggia e chi guida restano.
+diventa riprenderla, i controlli diventano il ritiro bagagli. Se il ritorno ha un solo biglietto, nello stesso
+passo se ne possono scrivere già orari (partenza nel giorno scelto) e numero; altrimenti i biglietti restano da
+completare con orari, numero e prenotazione. Chi viaggia e chi guida restano.
 
 **Spesa da una tratta.** Dal menu di un biglietto, un parcheggio, un noleggio o un taxi, **Aggiungi come spesa**
 apre una spesa nuova già compilata (descrizione, categoria Trasporti, giornata, chi fa la tratta) e collegata alla
@@ -652,10 +655,10 @@ In **Account → Notifiche sul telefono** (nell'app per Android) si possono acce
   (sono già nell'elenco); quelle del programma che si aggiornano sostituiscono la precedente. Riaprendo l'app
   spariscono dalla tendina e restano nella voce Notifiche. Servono i servizi Google del telefono e un server
   configurato ([Notifiche push](notifiche-push.md)); altrimenti l'interruttore resta spento.
-- **Promemoria delle tappe**: un avviso prima della partenza di ogni giornata con tappe e prima di partire per
-  ogni tappa a orario fisso (contando la tratta), e prima dell'ora in cui uscire per uno
+- **Promemoria di tappe e spostamenti**: un avviso prima della partenza di ogni giornata con tappe e prima di
+  partire per ogni tappa a orario fisso (contando la tratta), e prima dell'ora in cui uscire per uno
   [spostamento](#spostamenti-porta-a-porta) con biglietti o un'ora fissa che si fa (il primo passo del proprio percorso),
-  con 15, 30 o 60 minuti di anticipo. Gli orari sono quelli
+  con 15, 30 o 60 minuti di anticipo; durante lo spostamento anche navetta, imbarco e apertura del check-in. Gli orari sono quelli
   del luogo in cui si è quel giorno (dopo un volo per Lisbona, l'ora di Lisbona), anche se il telefono è ancora
   sull'ora di casa e nei giorni del cambio dell'ora. Si preparano per i 7 giorni successivi e si aggiornano quando
   il programma cambia (anche per il ritardo indicato prima della partenza), a ogni apertura dell'app e dopo il
@@ -667,7 +670,7 @@ che si ridà dalle impostazioni del sito.
 
 Toccando una notifica si apre il viaggio, già sulla scheda giusta (Spese, Liste, Proposte, Documenti; le
 modifiche al programma aprono il programma); un promemoria apre la scheda Oggi.
-Le notifiche sono nella lingua dell'app e i canali (*Notifiche del gruppo*, *Promemoria delle tappe*) si possono
+Le notifiche sono nella lingua dell'app e i canali (*Notifiche del gruppo*, *Promemoria di tappe e spostamenti*) si possono
 regolare anche dalle impostazioni di Android. Al primo uso l'app chiede il permesso per le notifiche; per i
 promemoria all'ora precisa Android 14 e successivi chiedono un secondo permesso (**Sveglie e promemoria**):
 senza, arrivano con qualche minuto di tolleranza. Uscendo dall'account le notifiche si spengono, sul telefono e

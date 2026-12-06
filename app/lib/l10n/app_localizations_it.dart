@@ -142,7 +142,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get offlineNeedsConnection =>
-      'Sei offline: questa modifica richiede la connessione. Da offline puoi cambiare i dettagli delle tappe e delle giornate.';
+      'Sei offline: questa modifica richiede la connessione. Da offline puoi cambiare i dettagli di tappe, giornate e spostamenti, non gli orari dei biglietti.';
 
   @override
   String offlineEditStop(String name) {
@@ -2827,11 +2827,11 @@ class AppLocalizationsIt extends AppLocalizations {
       'Modifiche, spese e proposte dei compagni di viaggio';
 
   @override
-  String get channelRemindersName => 'Promemoria delle tappe';
+  String get channelRemindersName => 'Promemoria di tappe e spostamenti';
 
   @override
   String get channelRemindersDescription =>
-      'Prima della partenza delle giornate e delle tappe a orario fisso';
+      'Prima della partenza delle giornate, delle tappe a orario fisso e negli spostamenti';
 
   @override
   String get deviceSection => 'Notifiche sul telefono';
@@ -2859,11 +2859,11 @@ class AppLocalizationsIt extends AppLocalizations {
       'Il browser non permette a questo sito di mostrare notifiche: si consentono dalle impostazioni del sito.';
 
   @override
-  String get deviceRemindersTitle => 'Promemoria delle tappe';
+  String get deviceRemindersTitle => 'Promemoria di tappe e spostamenti';
 
   @override
   String get deviceRemindersBody =>
-      'Prima della partenza di ogni giornata e prima di mettersi in strada verso le tappe a orario fisso, nei prossimi 7 giorni.';
+      'Prima della partenza di ogni giornata, prima di mettersi in strada verso le tappe a orario fisso e negli spostamenti (quando uscire, navetta, imbarco, check-in), nei prossimi 7 giorni.';
 
   @override
   String get deviceLead => 'Anticipo';
@@ -4610,6 +4610,9 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get legDriverYou => 'guidi tu';
+
+  @override
   String get legShuttle => 'Con navetta';
 
   @override
@@ -4884,6 +4887,14 @@ class AppLocalizationsIt extends AppLocalizations {
       'Le tratte si rovesciano: i biglietti restano da completare con orari, numero e prenotazione.';
 
   @override
+  String get journeyReverseIntroTicket =>
+      'Le tratte si rovesciano. Del biglietto puoi scrivere già orari e numero; prenotazione e posti si completano dopo.';
+
+  @override
+  String get journeyReverseCreatedTimed =>
+      'Ritorno creato con gli orari del biglietto.';
+
+  @override
   String get journeyReverseCreate => 'Crea';
 
   @override
@@ -5034,7 +5045,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String docExpired(String kind, String country, String date) {
-    return '$kind ($country) è scaduto il $date.';
+    return '$kind ($country) ha superato la scadenza del $date.';
   }
 
   @override

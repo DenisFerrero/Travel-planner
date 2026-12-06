@@ -295,7 +295,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineNeedsConnection.
   ///
   /// In it, this message translates to:
-  /// **'Sei offline: questa modifica richiede la connessione. Da offline puoi cambiare i dettagli delle tappe e delle giornate.'**
+  /// **'Sei offline: questa modifica richiede la connessione. Da offline puoi cambiare i dettagli di tappe, giornate e spostamenti, non gli orari dei biglietti.'**
   String get offlineNeedsConnection;
 
   /// No description provided for @offlineEditStop.
@@ -4261,13 +4261,13 @@ abstract class AppLocalizations {
   /// No description provided for @channelRemindersName.
   ///
   /// In it, this message translates to:
-  /// **'Promemoria delle tappe'**
+  /// **'Promemoria di tappe e spostamenti'**
   String get channelRemindersName;
 
   /// No description provided for @channelRemindersDescription.
   ///
   /// In it, this message translates to:
-  /// **'Prima della partenza delle giornate e delle tappe a orario fisso'**
+  /// **'Prima della partenza delle giornate, delle tappe a orario fisso e negli spostamenti'**
   String get channelRemindersDescription;
 
   /// No description provided for @deviceSection.
@@ -4315,13 +4315,13 @@ abstract class AppLocalizations {
   /// No description provided for @deviceRemindersTitle.
   ///
   /// In it, this message translates to:
-  /// **'Promemoria delle tappe'**
+  /// **'Promemoria di tappe e spostamenti'**
   String get deviceRemindersTitle;
 
   /// No description provided for @deviceRemindersBody.
   ///
   /// In it, this message translates to:
-  /// **'Prima della partenza di ogni giornata e prima di mettersi in strada verso le tappe a orario fisso, nei prossimi 7 giorni.'**
+  /// **'Prima della partenza di ogni giornata, prima di mettersi in strada verso le tappe a orario fisso e negli spostamenti (quando uscire, navetta, imbarco, check-in), nei prossimi 7 giorni.'**
   String get deviceRemindersBody;
 
   /// No description provided for @deviceLead.
@@ -6802,6 +6802,12 @@ abstract class AppLocalizations {
   /// **'guida {name}'**
   String legDriverValue(String name);
 
+  /// No description provided for @legDriverYou.
+  ///
+  /// In it, this message translates to:
+  /// **'guidi tu'**
+  String get legDriverYou;
+
   /// No description provided for @legShuttle.
   ///
   /// In it, this message translates to:
@@ -7222,6 +7228,18 @@ abstract class AppLocalizations {
   /// **'Le tratte si rovesciano: i biglietti restano da completare con orari, numero e prenotazione.'**
   String get journeyReverseIntro;
 
+  /// No description provided for @journeyReverseIntroTicket.
+  ///
+  /// In it, this message translates to:
+  /// **'Le tratte si rovesciano. Del biglietto puoi scrivere già orari e numero; prenotazione e posti si completano dopo.'**
+  String get journeyReverseIntroTicket;
+
+  /// No description provided for @journeyReverseCreatedTimed.
+  ///
+  /// In it, this message translates to:
+  /// **'Ritorno creato con gli orari del biglietto.'**
+  String get journeyReverseCreatedTimed;
+
   /// No description provided for @journeyReverseCreate.
   ///
   /// In it, this message translates to:
@@ -7489,7 +7507,7 @@ abstract class AppLocalizations {
   /// No description provided for @docExpired.
   ///
   /// In it, this message translates to:
-  /// **'{kind} ({country}) è scaduto il {date}.'**
+  /// **'{kind} ({country}) ha superato la scadenza del {date}.'**
   String docExpired(String kind, String country, String date);
 
   /// No description provided for @docExpiresDuring.

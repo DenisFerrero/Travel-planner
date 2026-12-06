@@ -150,7 +150,7 @@
     }
   },
   "offlineNotSaved": "Sei offline e questi dati non sono salvati sul dispositivo. Riprova quando torna la connessione.",
-  "offlineNeedsConnection": "Sei offline: questa modifica richiede la connessione. Da offline puoi cambiare i dettagli delle tappe e delle giornate.",
+  "offlineNeedsConnection": "Sei offline: questa modifica richiede la connessione. Da offline puoi cambiare i dettagli di tappe, giornate e spostamenti, non gli orari dei biglietti.",
   "offlineEditStop": "Modifica della tappa “{name}”",
   "@offlineEditStop": {
     "placeholders": {
@@ -2271,8 +2271,8 @@
   },
   "channelGroupName": "Notifiche del gruppo",
   "channelGroupDescription": "Modifiche, spese e proposte dei compagni di viaggio",
-  "channelRemindersName": "Promemoria delle tappe",
-  "channelRemindersDescription": "Prima della partenza delle giornate e delle tappe a orario fisso",
+  "channelRemindersName": "Promemoria di tappe e spostamenti",
+  "channelRemindersDescription": "Prima della partenza delle giornate, delle tappe a orario fisso e negli spostamenti",
   "deviceSection": "Notifiche sul telefono",
   "deviceGroupTitle": "Notifiche del gruppo",
   "deviceGroupBody": "Modifiche, spese e proposte dei compagni di viaggio, appena succedono, anche con l'app chiusa.",
@@ -2280,8 +2280,8 @@
   "browserGroupBody": "Modifiche, spese e proposte dei compagni di viaggio, appena succedono, anche con la scheda chiusa (finché il browser è aperto).",
   "pushUnavailable": "Non attive su questo server: le notifiche restano nell'elenco dell'app.",
   "pushRefused": "Il browser non permette a questo sito di mostrare notifiche: si consentono dalle impostazioni del sito.",
-  "deviceRemindersTitle": "Promemoria delle tappe",
-  "deviceRemindersBody": "Prima della partenza di ogni giornata e prima di mettersi in strada verso le tappe a orario fisso, nei prossimi 7 giorni.",
+  "deviceRemindersTitle": "Promemoria di tappe e spostamenti",
+  "deviceRemindersBody": "Prima della partenza di ogni giornata, prima di mettersi in strada verso le tappe a orario fisso e negli spostamenti (quando uscire, navetta, imbarco, check-in), nei prossimi 7 giorni.",
   "deviceLead": "Anticipo",
   "deviceLeadMinutes": "{minutes} min",
   "@deviceLeadMinutes": {
@@ -3456,6 +3456,7 @@
   "legDriver": "Chi guida",
   "legDriverNone": "Nessuno indicato",
   "legDriverValue": "guida {name}",
+  "legDriverYou": "guidi tu",
   "@legDriverValue": {
     "placeholders": {
       "name": {
@@ -3746,6 +3747,8 @@
   },
   "journeyReverse": "Crea il ritorno",
   "journeyReverseIntro": "Le tratte si rovesciano: i biglietti restano da completare con orari, numero e prenotazione.",
+  "journeyReverseIntroTicket": "Le tratte si rovesciano. Del biglietto puoi scrivere già orari e numero; prenotazione e posti si completano dopo.",
+  "journeyReverseCreatedTimed": "Ritorno creato con gli orari del biglietto.",
   "journeyReverseCreate": "Crea",
   "journeyReverseCreated": "Ritorno creato: completa i biglietti con orari e numero.",
   "journeyQuickStart": "Come ci vai?",
@@ -3835,7 +3838,7 @@
       }
     }
   },
-  "docExpired": "{kind} ({country}) è scaduto il {date}.",
+  "docExpired": "{kind} ({country}) ha superato la scadenza del {date}.",
   "@docExpired": {
     "placeholders": {
       "kind": {

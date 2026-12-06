@@ -176,8 +176,15 @@ class TripsRepository {
           data: {'done': done, 'at': DateTime.now().toUtc().toIso8601String(), 'userId': userId})));
 
   /// Bozza del ritorno di uno spostamento con l'id [id], nel giorno [date] (null = ultimo del viaggio).
-  Future<Trip> reverseJourney(String tripId, String journeyId, {required String id, DateTime? date}) async =>
-      _trip(await callApi(() => _dio.post('/api/trips/$tripId/journeys/$journeyId/reverse', data: {'id': id, 'date': date == null ? null : isoDate(date)})));
+  Future<Trip> reverseJourney(String tripId, String journeyId, {required String id, DateTime? date, TicketTimes? times, String? number}) async =>
+      _trip(await callApi(() => _dio.post('/api/trips/$tripId/journeys/$journeyId/reverse', data: {
+            'id': id,
+            'date': date == null ? null : isoDate(date),
+            'departureTime': times?.departureTime,
+            'arrivalDate': times == null ? null : isoDate(times.arrivalDate),
+            'arrivalTime': times?.arrivalTime,
+            'number': number,
+          })));
 
   /// Posizione del blocco nella giornata: dopo la tappa [afterStopId] (null = in cima); [dayId] null = predefinita.
   Future<Trip> placeJourney(String tripId, String journeyId, {String? dayId, String? afterStopId}) async =>

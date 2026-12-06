@@ -1020,7 +1020,7 @@ class FakeTripsRepository implements TripsRepository {
 
   /// Come il server: tratte rovesciate, biglietti senza orari né numero, ritiro dell'auto che rimanda al parcheggio.
   @override
-  Future<Trip> reverseJourney(String tripId, String journeyId, {required String id, DateTime? date}) async {
+  Future<Trip> reverseJourney(String tripId, String journeyId, {required String id, DateTime? date, TicketTimes? times, String? number}) async {
     if (journeys.any((j) => j.id == id)) return _changed();
     final source = _fakeJourney(journeyId);
     JourneyLegKind reversed(JourneyLegKind k) => switch (k) {
@@ -1039,6 +1039,11 @@ class FakeTripsRepository implements TripsRepository {
             durationMinutes: l.kind.isTicketed ? null : l.durationMinutes, shuttle: l.kind.isParking && l.shuttle,
             rate: l.kind.hasDesk ? l.rate : null, openingHours: l.kind.hasDesk ? l.openingHours : null,
             pairedLegId: reversed(l.kind).pairedKind == l.kind ? legId : null,
+            departureDate: l.kind.isTicketed && times != null ? date : null,
+            departureTime: l.kind.isTicketed ? times?.departureTime : null,
+            arrivalDate: l.kind.isTicketed ? times?.arrivalDate : null,
+            arrivalTime: l.kind.isTicketed ? times?.arrivalTime : null,
+            number: l.kind.isTicketed ? number : null,
           )),
       ]));
     return _changed();

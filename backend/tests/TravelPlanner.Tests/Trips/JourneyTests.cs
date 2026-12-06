@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json;
 using TravelPlanner.Application.Auth;
 using TravelPlanner.Application.Exports;
 using TravelPlanner.Application.Notifications;
@@ -175,6 +176,23 @@ public class JourneyTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Null(day.EarliestStartMinute);
         Assert.Equal(("Hotel Gòtic", (Guid?)null), (day.Start!.Name, day.Start.JourneyId));
         Assert.Equal("Europe/Madrid", day.TimeZone);
+    }
+
+    [Fact]
+    public async Task FirstDay_LeavingFromElsewhere_DoesNotStartAtTonightsHotel()
+    {
+        var (owner, _, _, _, trip) = await TripAsync();
+        // Solo l'hotel di Madrid, dalla prima notte: il primo giorno si parte da Barcellona in taxi e volo.
+        await Read(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/lodgings", new { name = "Hotel Prado", latitude = 40.4140, longitude = -3.6940, checkIn = "2027-04-10", nights = 2 }));
+        trip = await Read(await Create(owner, trip, Taxi, Flight(date: "2027-04-10")));
+
+        var day = trip.Days[0];
+        // La mattina non si è all'hotel di stasera: niente partenza da lì né tratta Madrid → Barcellona prima del taxi.
+        Assert.Null(day.Start);
+        Assert.Null(Assert.Single(day.Journeys!).ApproachLeg);
+        Assert.Equal("Hotel Prado", day.End!.Name);
+        // Senza spostamenti, il primo giorno comincia ancora dall'hotel di stasera.
+        Assert.Equal("Hotel Prado", trip.Days[1].Start!.Name);
     }
 
     [Fact]
@@ -376,6 +394,35 @@ public class JourneyTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task CarTripIntoTheNextDay_IsTheSame_WhenOnlyThatDayIsRecalculated()
+    {
+        var (owner, _, _, _, trip) = await TripAsync();
+        await Read(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/days/{trip.Days[0].Id}/stops",
+            new { name = "Sagrada Família", latitude = 41.4036, longitude = 2.1744, durationMinutes = 180, fixedTime = "20:00" }));
+        await Read(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/days/{trip.Days[1].Id}/stops", new { name = "Museo del Prado", latitude = 40.4138, longitude = -3.6921 }));
+        trip = await Read(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/journeys", new
+        {
+            date = "2027-04-10",
+            legs = new[] { new { kind = "Car", from = new { name = "Sagrada Família", latitude = 41.4036, longitude = 2.1744 }, to = HotelMadrid } },
+        }));
+        var journey = trip.Journeys[0];
+        Assert.False(journey.Anchored);
+        // In auto dopo la visita delle 20: si arriva a Madrid nella notte e la giornata dopo comincia lì.
+        var full = trip.Days[1];
+        Assert.True(Assert.Single(full.Journeys!).Inbound);
+        Assert.Equal(journey.Id, full.Start!.JourneyId);
+
+        // Cambiando solo la seconda giornata si ricalcola lei sola: deve venire uguale a quella del viaggio intero.
+        var version = (await owner.GetFromJsonAsync<TripChangesDto>($"/api/trips/{trip.Id}/changes?since=0", ApiJson.Options))!.Version;
+        trip = await Read(await owner.PatchAsJsonAsync($"/api/trips/{trip.Id}/days/{full.Id}", new { title = "Madrid" }));
+        var changes = (await owner.GetFromJsonAsync<TripChangesDto>($"/api/trips/{trip.Id}/changes?since={version}", ApiJson.Options))!;
+        var recorded = changes.Changes.Last(c => c is { Entity: "day", Op: "upsert" } && c.EntityId == full.Id).Data!.Value.Deserialize<TripDayDto>(ApiJson.Options)!;
+        Assert.Equal(journey.Id, recorded.Start!.JourneyId);
+        Assert.True(Assert.Single(recorded.Journeys!).Inbound);
+        Assert.Equal(trip.Days[1].Stops[0].ArrivalMinute, recorded.Stops[0].ArrivalMinute);
+    }
+
+    [Fact]
     public async Task MovingAndCopyingTheTrip_MoveTheJourneys_AndCopiesKeepOnlyTheSharedLegs()
     {
         var (owner, ownerUser, _, _, trip) = await TripAsync();
@@ -547,6 +594,26 @@ public class JourneyTests(ApiFactory factory) : IClassFixture<ApiFactory>
             arrivalDate = "2027-04-12", arrivalTime = "20:20", carrier = "Iberia", number = "IB 1235" }));
         back = trip.Journeys.Single(j => j.Id == id);
         Assert.Equal((false, true, "19:00"), (back.Legs[2].NeedsTimes, back.Anchored, back.Legs[2].Departure!.Time));
+
+        // Con un biglietto solo, orari e numero si danno già creando il ritorno: niente da completare.
+        trip = await Read(await Create(owner, trip, Taxi, Flight()));
+        var single = trip.Journeys.Single(j => j.Legs.Count == 2);
+        var singleUrl = $"/api/trips/{trip.Id}/journeys/{single.Id}/reverse";
+        var timedId = Guid.NewGuid();
+        trip = await Read(await owner.PostAsJsonAsync(singleUrl, new { id = timedId, date = "2027-04-12", departureTime = "21:10", arrivalDate = "2027-04-12", arrivalTime = "22:30", number = "IB 1237" }));
+        var timed = trip.Journeys.Single(j => j.Id == timedId);
+        var ticket = timed.Legs.Single(l => l.Kind == JourneyLegKind.Flight);
+        Assert.Equal((false, "21:10", "22:30", "IB 1237", true), (ticket.NeedsTimes, ticket.Departure!.Time, ticket.Arrival!.Time, ticket.Number, timed.Anchored));
+        // Una sola ora, l'arrivo prima della partenza o più biglietti: si completano nella tratta.
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(singleUrl, new { id = Guid.NewGuid(), date = "2027-04-12", departureTime = "21:10" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(singleUrl, new { id = Guid.NewGuid(), date = "2027-04-12", departureTime = "21:10", arrivalTime = "20:00" })).StatusCode);
+        trip = await Read(await Create(owner, trip,
+            new { kind = "Train", from = new { name = "Barcelona Sants", latitude = 41.3793, longitude = 2.1404 }, to = ElPrat, departureDate = "2027-04-11", departureTime = "11:00",
+                arrivalDate = "2027-04-11", arrivalTime = "11:30" },
+            Flight()));
+        var twoTickets = trip.Journeys.Single(j => j.Legs.Count(l => l.Family == JourneyLegFamily.Ticketed) == 2);
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/journeys/{twoTickets.Id}/reverse",
+            new { id = Guid.NewGuid(), date = "2027-04-12", number = "IB 1" })).StatusCode);
 
         // Un viaggio con un altro spostamento non rovesciabile: richiesta senza tratte, data fuori dal viaggio, sola lettura.
         Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(url, new { id = Guid.NewGuid(), date = "2027-05-01" })).StatusCode);

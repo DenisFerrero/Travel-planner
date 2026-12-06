@@ -17,7 +17,7 @@ class DeviceNotificationsState {
     this.language = 'it',
     this.aliveAt,
     this.shownGroupIds = const [],
-    this.reminderIds = const [],
+    this.reminders = const {},
     this.widgetActive = false,
   });
 
@@ -34,8 +34,11 @@ class DeviceNotificationsState {
   /// Notifiche del gruppo arrivate per push e mostrate sul telefono (per toglierle quando si apre l'app).
   final List<int> shownGroupIds;
 
-  /// Promemoria programmati (per toglierli quando cambiano le tappe).
-  final List<int> reminderIds;
+  /// Promemoria programmati con la loro ora: si tolgono quando cambiano le tappe, ma non quelli già scattati o in
+  /// arrivo (senza allarmi esatti Android li consegna fino a un'ora dopo), che toglierebbero anche la notifica mostrata.
+  final Map<int, DateTime> reminders;
+
+  List<int> get reminderIds => reminders.keys.toList();
 
   /// C'è almeno un widget sulla schermata principale: anche lui va aggiornato con l'app chiusa.
   final bool widgetActive;
@@ -49,7 +52,7 @@ class DeviceNotificationsState {
     String? language,
     DateTime? aliveAt,
     List<int>? shownGroupIds,
-    List<int>? reminderIds,
+    Map<int, DateTime>? reminders,
     bool? widgetActive,
   }) => DeviceNotificationsState(
     remindersEnabled: remindersEnabled ?? this.remindersEnabled,
@@ -57,7 +60,7 @@ class DeviceNotificationsState {
     language: language ?? this.language,
     aliveAt: aliveAt ?? this.aliveAt,
     shownGroupIds: shownGroupIds ?? this.shownGroupIds,
-    reminderIds: reminderIds ?? this.reminderIds,
+    reminders: reminders ?? this.reminders,
     widgetActive: widgetActive ?? this.widgetActive,
   );
 
@@ -67,7 +70,7 @@ class DeviceNotificationsState {
     'language': language,
     'aliveAt': aliveAt?.toUtc().toIso8601String(),
     'shownGroupIds': shownGroupIds,
-    'reminderIds': reminderIds,
+    'reminders': {for (final MapEntry(:key, :value) in reminders.entries) '$key': value.toUtc().toIso8601String()},
     'widgetActive': widgetActive,
   };
 
@@ -77,7 +80,10 @@ class DeviceNotificationsState {
     language: json['language'] as String? ?? 'it',
     aliveAt: DateTime.tryParse(json['aliveAt'] as String? ?? ''),
     shownGroupIds: [for (final id in json['shownGroupIds'] as List? ?? const []) id as int],
-    reminderIds: [for (final id in json['reminderIds'] as List? ?? const []) id as int],
+    reminders: {
+      for (final MapEntry(:key, :value) in (json['reminders'] as Map? ?? const {}).entries)
+        if (int.tryParse('$key') case final id? when value is String && DateTime.tryParse(value) != null) id: DateTime.parse(value),
+    },
     widgetActive: json['widgetActive'] as bool? ?? false,
   );
 }

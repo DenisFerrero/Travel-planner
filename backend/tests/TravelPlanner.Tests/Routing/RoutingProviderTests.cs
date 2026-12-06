@@ -171,6 +171,11 @@ public class RoutingProviderTests
         Assert.InRange(walk.DurationSeconds / 60, 17, 21);
         Assert.InRange(bike.DurationSeconds / 60, 5, 7);
         Assert.Equal(2, walk.Path.Length);
+
+        // In auto in città come prima; Barcellona-Madrid (~505 km in linea d'aria) in circa 8 ore, non 26.
+        Assert.InRange(RouteEstimator.Estimate(TravelMode.Car, PortaNuova, PiazzaCastello).DurationSeconds / 60, 8, 9);
+        var long_ = RouteEstimator.Estimate(TravelMode.Car, new GeoPoint(41.4036, 2.1744), new GeoPoint(40.4140, -3.6940));
+        Assert.InRange(long_.DurationSeconds / 3600.0, 7.5, 8.8);
     }
 
     /// <summary>Codifica di riferimento (algoritmo Google) per costruire risposte realistiche.</summary>

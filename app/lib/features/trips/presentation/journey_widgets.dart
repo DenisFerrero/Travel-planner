@@ -55,7 +55,7 @@ class JourneyTexts {
       if (leg.seats != null) l10n.transferSeatsValue(leg.seats!),
       if (leg.rate != null) l10n.legRateValue(leg.rate!),
       if (parked.isNotEmpty) l10n.parkedCarValue(parked),
-      if (leg.driverId != null) l10n.legDriverValue(leg.driverId == me ? l10n.journeyYou : trip.memberName(leg.driverId!) ?? '?'),
+      if (leg.driverId != null) leg.driverId == me ? l10n.legDriverYou : l10n.legDriverValue(trip.memberName(leg.driverId!) ?? '?'),
     ].join(' · ');
   }
 

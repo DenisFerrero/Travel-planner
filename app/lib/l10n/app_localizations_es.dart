@@ -142,7 +142,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get offlineNeedsConnection =>
-      'Estás sin conexión: este cambio requiere conexión. Sin conexión puedes cambiar los detalles de las paradas y los días.';
+      'Estás sin conexión: este cambio requiere conexión. Sin conexión puedes cambiar los detalles de paradas, días y trayectos, no los horarios de los billetes.';
 
   @override
   String offlineEditStop(String name) {
@@ -2824,11 +2824,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Cambios, gastos y propuestas de tus compañeros de viaje';
 
   @override
-  String get channelRemindersName => 'Recordatorios de paradas';
+  String get channelRemindersName => 'Recordatorios de paradas y trayectos';
 
   @override
   String get channelRemindersDescription =>
-      'Antes de salir cada día y antes de las paradas a hora fija';
+      'Antes de salir cada día, antes de las paradas a hora fija y en los trayectos';
 
   @override
   String get deviceSection => 'Notificaciones en el teléfono';
@@ -2856,11 +2856,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'El navegador no permite a este sitio mostrar notificaciones: se permiten en la configuración del sitio.';
 
   @override
-  String get deviceRemindersTitle => 'Recordatorios de paradas';
+  String get deviceRemindersTitle => 'Recordatorios de paradas y trayectos';
 
   @override
   String get deviceRemindersBody =>
-      'Antes de salir cada día y antes de ponerse en camino hacia las paradas a hora fija, en los próximos 7 días.';
+      'Antes de salir cada día, antes de ponerse en camino hacia las paradas a hora fija y en los trayectos (cuándo salir, lanzadera, embarque, check-in), en los próximos 7 días.';
 
   @override
   String get deviceLead => 'Antelación';
@@ -4608,6 +4608,9 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get legDriverYou => 'conduces tú';
+
+  @override
   String get legShuttle => 'Con lanzadera';
 
   @override
@@ -4881,6 +4884,14 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get journeyReverseIntro =>
       'Los trayectos se invierten: los billetes quedan por completar con horarios, número y reserva.';
+
+  @override
+  String get journeyReverseIntroTicket =>
+      'Los trayectos se invierten. Del billete ya puedes escribir horarios y número; la reserva y los asientos se completan después.';
+
+  @override
+  String get journeyReverseCreatedTimed =>
+      'Vuelta creada con los horarios del billete.';
 
   @override
   String get journeyReverseCreate => 'Crear';

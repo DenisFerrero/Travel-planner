@@ -160,6 +160,8 @@
   "Uno spostamento può durare al massimo {0} ore.": "A journey can last at most {0} hours.",
   "La partenza deve essere tra il {0} e il {1}.": "Departure must be between {0} and {1}.",
   "L'arrivo deve essere entro il {0}.": "Arrival must be by {0}.",
+  "Orari e numero si indicano qui solo per un ritorno con un biglietto: completali nella tratta.": "Times and number can be given here only for a return with one ticket: add them in the leg.",
+  "L'arrivo deve essere tra il giorno del ritorno e il {0}.": "Arrival must be between the return day and {0}.",
   "questo spostamento": "this journey",
   "Esiste già uno spostamento con questo identificativo.": "A journey with this identifier already exists.",
   "Un viaggio può avere al massimo {0} spostamenti.": "A trip can have at most {0} journeys.",
