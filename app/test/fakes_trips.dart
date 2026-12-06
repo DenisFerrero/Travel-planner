@@ -189,29 +189,63 @@ class _Stop {
   bool? outdoor;
 }
 
-/// Frecciarossa Milano → Roma: si arriva alle 9:20 del primo giorno, che comincia lì.
-final sampleTrain = TransferDraft(
-  kind: TransferKind.train,
+const _termini = JourneyPoint(name: 'Roma Termini', latitude: 41.9010, longitude: 12.5016, address: 'Piazza dei Cinquecento');
+const _fiumicino = JourneyPoint(name: 'Roma Fiumicino', latitude: 41.8003, longitude: 12.2389);
+const _hotelMonti = JourneyPoint(name: 'Hotel Monti', latitude: 41.8955, longitude: 12.4935, address: 'Via Panisperna 42, Roma');
+
+/// Frecciarossa Milano → Roma e i mezzi fino all'hotel: si arriva il primo giorno, che comincia dall'hotel.
+final sampleTrain = JourneyLegDraft(
+  kind: JourneyLegKind.train,
   number: 'FR 9515',
-  from: const TransferPoint(name: 'Milano Centrale', latitude: 45.4864, longitude: 9.2041),
-  to: const TransferPoint(name: 'Roma Termini', latitude: 41.9010, longitude: 12.5016, address: 'Piazza dei Cinquecento'),
+  carrier: 'Trenitalia',
+  bookingCode: 'PNR4X2',
+  seats: 'Carrozza 7, posti 12A–12B',
+  from: const JourneyPoint(name: 'Milano Centrale', latitude: 45.4864, longitude: 9.2041),
+  to: _termini,
   departureDate: DateTime(2027, 4, 10),
   departureTime: '06:20',
   arrivalDate: DateTime(2027, 4, 10),
   arrivalTime: '09:20',
 );
 
+const sampleTransitToHotel = JourneyLegDraft(kind: JourneyLegKind.transit, from: _termini, to: _hotelMonti, durationMinutes: 20);
+
 /// Volo Roma → Lisbona l'ultimo giorno: 2 h 35 min anche se gli orari locali dicono 1 h 35 min.
-final sampleFlight = TransferDraft(
-  kind: TransferKind.flight,
+final sampleFlight = JourneyLegDraft(
+  kind: JourneyLegKind.flight,
   number: 'TP 841',
-  from: const TransferPoint(name: 'Roma Fiumicino', latitude: 41.8003, longitude: 12.2389),
-  to: const TransferPoint(name: 'Lisbona Humberto Delgado', latitude: 38.7742, longitude: -9.1342),
+  carrier: 'TAP Air Portugal',
+  bookingCode: 'X7K2PQ',
+  terminal: '1',
+  checkedBaggage: true,
+  from: _fiumicino,
+  to: const JourneyPoint(name: 'Lisbona Humberto Delgado', latitude: 38.7742, longitude: -9.1342),
   departureDate: DateTime(2027, 4, 12),
   departureTime: '18:00',
   arrivalDate: DateTime(2027, 4, 12),
   arrivalTime: '19:35',
 );
+
+/// Giulia e Marco in taxi dall'hotel, Anna da casa sua: il ritrovo è il volo.
+const sampleTaxiToAirport = JourneyLegDraft(kind: JourneyLegKind.taxi, from: _hotelMonti, to: _fiumicino, durationMinutes: 45, passengerIds: ['u-admin', 'u-2']);
+const sampleAnnaFromHome = JourneyLegDraft(kind: JourneyLegKind.car, from: JourneyPoint(name: 'Casa', homeUserId: 'u-3'), to: _fiumicino, durationMinutes: 50,
+    passengerIds: ['u-3']);
+
+/// Spostamento del server finto: tratte come bozze, con l'id.
+class FakeJourney {
+  FakeJourney(this.id, {required this.date, this.title, this.notes, this.meetingNote, this.meetingTime});
+
+  final String id;
+  DateTime date;
+  String? title;
+  String? notes;
+  String? meetingNote;
+  String? meetingTime;
+  String? placedDayId;
+  String? placedAfterStopId;
+  bool placed = false;
+  final legs = <(String, JourneyLegDraft)>[];
+}
 
 class _Day {
   _Day(this.id, this.date, {this.title, this.startTime = '09:00', this.defaultMode = TravelMode.walk});
@@ -381,17 +415,19 @@ class FakeTripsRepository implements TripsRepository {
   /// Zone coperte dichiarate dal server finto (vuoto = nessuna, come in un'installazione senza REGIONS).
   final List<CoverageRegion> coverage;
 
-  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false, bool withBudget = false, bool withChecklist = false, bool withProposals = false, bool withTransfers = false, bool withDiary = false, this.budget, this.basemapConfig, this.coverage = const [], this.forecast = const TripWeather(available: false), this.album = const TripPhotos(available: false)}) {
+  FakeTripsRepository({this.role = TripRole.owner, bool empty = false, this.estimateReason, bool withHotel = false, bool withBudget = false, bool withChecklist = false, bool withProposals = false, bool withJourneys = false, bool withDiary = false, this.budget, this.basemapConfig, this.coverage = const [], this.forecast = const TripWeather(available: false), this.album = const TripPhotos(available: false)}) {
     if (empty) return;
     if (withBudget) _sampleBudget();
     if (withChecklist) _sampleChecklist();
     if (withProposals) _sampleProposals();
     if (withDiary) _sampleDiary();
-    if (withHotel) _lodgings.add(_Lodging('l-1', sampleHotel, DateTime(2027, 4, 10), 3, notes: 'Check-in dalle 14'));
-    if (withTransfers) {
-      transfers.addAll([
-        _transfer('tr-1', sampleTrain, carrier: 'Trenitalia', bookingCode: 'PNR4X2', seats: 'Carrozza 7, posti 12A–12B'),
-        _transfer('tr-2', sampleFlight, carrier: 'TAP Air Portugal', bookingCode: 'X7K2PQ', passengerIds: ['u-admin', 'u-2']),
+    // Con gli spostamenti l'ultima sera si vola a Lisbona: l'hotel di Roma è per due notti.
+    if (withHotel) _lodgings.add(_Lodging('l-1', sampleHotel, DateTime(2027, 4, 10), withJourneys ? 2 : 3, notes: 'Check-in dalle 14'));
+    if (withJourneys) {
+      journeys.addAll([
+        FakeJourney('j-1', date: DateTime(2027, 4, 10))..legs.addAll([('jl-1', sampleTrain), ('jl-2', sampleTransitToHotel)]),
+        FakeJourney('j-2', date: DateTime(2027, 4, 12), meetingNote: 'Al banco TAP del terminal 1')
+          ..legs.addAll([('jl-3', sampleTaxiToAirport), ('jl-4', sampleAnnaFromHome), ('jl-5', sampleFlight)]),
       ]);
     }
     final place = {for (final p in samplePlaces) p.id: p};
@@ -503,77 +539,188 @@ class FakeTripsRepository implements TripsRepository {
 
   (Place, String?, bool)? _endOf(_Day d) => _anchor(d.endSetting, () => _night(d.date));
 
-  /// Spostamenti (come sul server): orari locali, fuso semplificato dalla longitudine (Lisbona a ovest di 6° O).
-  final transfers = <Transfer>[];
+  /// Spostamenti (come sul server, semplificati): orari locali, fuso dalla longitudine (Lisbona a ovest di 6° O), durate
+  /// delle tratte libere scritte o 30 minuti, Casa nel fuso di Roma.
+  final journeys = <FakeJourney>[];
 
   static int _offsetHours(String zone) => zone == 'Europe/Lisbon' ? 1 : 2;
 
-  static String _zoneAt(TransferPoint p) => _zoneAtLongitude(p.longitude);
+  static String _zoneOf(JourneyPoint p) => p.isHome ? 'Europe/Rome' : _zoneAtLongitude(p.longitude!);
 
   static String _zoneAtLongitude(double longitude) => longitude < -6 ? 'Europe/Lisbon' : 'Europe/Rome';
 
-  Transfer _transfer(String id, TransferDraft d, {String? carrier, String? bookingCode, String? seats, List<String>? passengerIds}) {
-    DateTime at(DateTime date, String time, String zone) {
-      final [h, m] = time.split(':').map(int.parse).toList();
-      return DateTime.utc(date.year, date.month, date.day, h, m).subtract(Duration(hours: _offsetHours(zone)));
-    }
+  static DateTime _instant(DateTime date, String time, String zone) {
+    final [h, m] = time.split(':').map(int.parse).toList();
+    return DateTime.utc(date.year, date.month, date.day, h, m).subtract(Duration(hours: _offsetHours(zone)));
+  }
 
-    final (fromZone, toZone) = (_zoneAt(d.from), _zoneAt(d.to));
-    final departure = at(d.departureDate, d.departureTime, fromZone), arrival = at(d.arrivalDate, d.arrivalTime, toZone);
-    if (!arrival.isAfter(departure)) throw ApiException("L'arrivo deve essere dopo la partenza (gli orari sono quelli locali di ciascun luogo).", statusCode: 400);
-    final passengers = passengerIds ?? d.passengerIds;
-    return Transfer(
-      id: id, kind: d.kind, from: d.from, to: d.to,
-      departureDate: d.departureDate, departureTime: d.departureTime, departureTimeZone: fromZone,
-      arrivalDate: d.arrivalDate, arrivalTime: d.arrivalTime, arrivalTimeZone: toZone,
-      departureAt: departure, arrivalAt: arrival, durationMinutes: arrival.difference(departure).inMinutes,
-      checkInMinutes: switch (d.kind) { TransferKind.flight => 120, TransferKind.ferry => 45, TransferKind.train || TransferKind.bus => 10, _ => 0 },
-      exitMinutes: switch (d.kind) { TransferKind.flight => 30, TransferKind.ferry => 20, _ => 0 },
-      carrier: carrier ?? d.carrier, number: d.number, bookingCode: bookingCode ?? d.bookingCode, seats: seats ?? d.seats, notes: d.notes,
-      passengerIds: members.every((m) => passengers.contains(m.userId)) ? const [] : passengers,
+  static JourneyTime _time(DateTime at, String zone) {
+    final local = at.add(Duration(hours: _offsetHours(zone)));
+    return JourneyTime(
+      date: DateTime(local.year, local.month, local.day),
+      time: '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}',
+      timeZone: zone,
+      at: at,
     );
   }
 
-  /// Spostamenti della giornata, quello da cui si parte e quello a cui si arriva.
-  ({List<DayTransfer> list, Transfer? inbound, Transfer? outbound}) _transfersOf(_Day d) {
-    int minute(DateTime date, String time) => DateTime.utc(date.year, date.month, date.day).difference(DateTime.utc(d.date.year, d.date.month, d.date.day)).inMinutes + _minutes(time);
-    final list = <DayTransfer>[];
-    for (final t in transfers..sort((a, b) => a.departureAt.compareTo(b.departureAt))) {
-      final departsToday = t.departureDate == d.date, arrivesToday = t.arrivalDate == d.date;
-      if (!departsToday && !arrivesToday) continue;
-      final departure = minute(t.departureDate, t.departureTime);
-      list.add(DayTransfer(
-        transferId: t.id,
-        arrival: arrivesToday && (!departsToday || departure < _minutes(d.startTime)),
-        departureMinute: departure,
-        arrivalMinute: minute(t.arrivalDate, t.arrivalTime),
-      ));
+  int _advance(JourneyLegDraft l) => l.advanceMinutes ?? switch (l.kind) { JourneyLegKind.flight => 120, JourneyLegKind.ferry => 45, JourneyLegKind.train || JourneyLegKind.bus => 10, _ => 0 };
+
+  int _exit(JourneyLegDraft l) => l.exitMinutes ?? switch (l.kind) { JourneyLegKind.flight => 30 + (l.checkedBaggage ? 15 : 0), JourneyLegKind.ferry => 20, _ => 0 };
+
+  int _duration(JourneyLegDraft l) => l.kind.family == JourneyLegFamily.stop
+      ? (l.durationMinutes ?? 15) + (l.kind.isParking && l.shuttle ? l.shuttleMinutes ?? 15 : 0)
+      : l.durationMinutes ?? 30;
+
+  /// Come JourneySchedule sul server: biglietti fissi, prima all'indietro, dopo in avanti, tratte personali fino al ritrovo.
+  Journey _journey(FakeJourney j) {
+    final legs = j.legs;
+    bool travels(JourneyLegDraft l, String? person) => l.passengerIds.isEmpty || l.passengerIds.contains(person);
+    final persons = <String?>{for (final (_, l) in legs) ...l.passengerIds, if (legs.any((x) => x.$2.passengerIds.isEmpty)) null};
+    final start = List<DateTime?>.filled(legs.length, null), end = List<DateTime?>.filled(legs.length, null);
+    DateTime? fixedDeparture(JourneyLegDraft l) =>
+        l.departureTime == null || l.departureDate == null ? null : _instant(l.departureDate!, l.departureTime!, _zoneOf(l.from)).add(Duration(minutes: l.delayMinutes));
+    for (final (i, (_, l)) in legs.indexed) {
+      if (l.kind.isTicketed) {
+        start[i] = fixedDeparture(l);
+        end[i] = _instant(l.arrivalDate!, l.arrivalTime!, _zoneOf(l.to)).add(Duration(minutes: l.delayMinutes));
+      } else if (fixedDeparture(l) case final d?) {
+        start[i] = d;
+        end[i] = d.add(Duration(minutes: _duration(l)));
+      }
     }
-    Transfer? of(DayTransfer? t) => t == null ? null : transfers.firstWhere((x) => x.id == t.transferId);
-    final arrivals = list.where((t) => t.arrival).toList()..sort((a, b) => b.arrivalMinute.compareTo(a.arrivalMinute));
-    final departures = list.where((t) => !t.arrival).toList()..sort((a, b) => a.departureMinute.compareTo(b.departureMinute));
-    return (list: list, inbound: of(arrivals.firstOrNull), outbound: of(departures.firstOrNull));
+    int? nextOf(int i, String? person) {
+      for (var k = i + 1; k < legs.length; k++) {
+        if (travels(legs[k].$2, person)) return k;
+      }
+      return null;
+    }
+
+    // All'indietro dalle tratte fisse dopo.
+    for (var i = legs.length - 1; i >= 0; i--) {
+      if (start[i] != null) continue;
+      final l = legs[i].$2;
+      DateTime? latest;
+      for (final person in l.passengerIds.isEmpty ? persons : <String?>{...l.passengerIds}) {
+        final k = nextOf(i, person);
+        if (k == null || start[k] == null) continue;
+        final margin = legs[k].$2.kind.isTicketed ? _advance(legs[k].$2) : 0;
+        final candidate = start[k]!.subtract(Duration(minutes: margin));
+        if (latest == null || candidate.isBefore(latest)) latest = candidate;
+      }
+      if (latest != null) {
+        end[i] = latest;
+        start[i] = latest.subtract(Duration(minutes: _duration(l)));
+      }
+    }
+    // In avanti: dopo le tratte già fisse, o dalle 9 del giorno.
+    for (final (i, (_, l)) in legs.indexed) {
+      if (start[i] != null) continue;
+      DateTime? from;
+      for (var k = i - 1; k >= 0; k--) {
+        final other = legs[k].$2;
+        final shared = l.passengerIds.isEmpty || other.passengerIds.isEmpty || other.passengerIds.any(l.passengerIds.contains);
+        if (!shared || end[k] == null) continue;
+        final margin = legs[k].$2.kind.isTicketed ? _exit(legs[k].$2) : 0;
+        from = end[k]!.add(Duration(minutes: margin));
+        break;
+      }
+      start[i] = from ?? _instant(j.date, '09:00', legs.isEmpty ? 'Europe/Rome' : _zoneOf(legs.first.$2.from));
+      end[i] = start[i]!.add(Duration(minutes: _duration(l)));
+    }
+    final models = [
+      for (final (i, (id, l)) in legs.indexed)
+        JourneyLeg(
+          id: id, position: i, kind: l.kind, from: l.from, to: l.kind.family == JourneyLegFamily.stop ? l.from : l.to,
+          passengerIds: members.every((m) => l.passengerIds.contains(m.userId)) ? const [] : l.passengerIds,
+          driverId: l.driverId, departureDate: l.departureDate, departureTime: l.departureTime, arrivalDate: l.arrivalDate, arrivalTime: l.arrivalTime,
+          carrier: l.carrier, number: l.number, bookingCode: l.bookingCode, seats: l.seats, terminal: l.terminal, notes: l.notes,
+          advanceMinutes: l.advanceMinutes, exitMinutes: l.exitMinutes, minConnectionMinutes: l.minConnectionMinutes, checkedBaggage: l.checkedBaggage,
+          delayMinutes: l.delayMinutes, durationMinutes: l.durationMinutes, shuttle: l.shuttle, shuttleMinutes: l.shuttleMinutes,
+          departure: _time(start[i]!, _zoneOf(l.from)), arrival: _time(end[i]!, _zoneOf(l.kind.family == JourneyLegFamily.stop ? l.from : l.to)),
+          scheduledMinutes: end[i]!.difference(start[i]!).inMinutes, advance: _advance(l), exit: _exit(l),
+          routeSource: l.kind.family == JourneyLegFamily.free ? 'estimate' : null, routeEstimated: l.kind.family == JourneyLegFamily.free && l.durationMinutes == null,
+        ),
+    ];
+    if (models.isEmpty) return Journey(id: j.id, date: j.date, legs: const [], title: j.title, notes: j.notes, meetingNote: j.meetingNote, meetingTime: j.meetingTime);
+    JourneyTime leaveBy(JourneyLeg l) => l.isTicketed ? _time(l.departure!.at.subtract(Duration(minutes: l.advance)), _zoneOf(l.from)) : l.departure!;
+    JourneyTime ready(JourneyLeg l) => l.isTicketed ? _time(l.arrival!.at.add(Duration(minutes: l.exit)), _zoneOf(l.to)) : l.arrival!;
+    final common = [for (final l in models) if (l.isCommon) l];
+    final meeting = common.isNotEmpty && models.indexOf(common.first) > 0 ? common.first : null;
+    final origin = meeting ?? models.first;
+    final destination = common.isNotEmpty ? common.last : models.last;
+    final people = [
+      for (final person in persons)
+        if (models.where((l) => l.travels(person)).toList() case final mine when mine.isNotEmpty)
+          JourneyPerson(userId: person, firstLegId: mine.first.id, lastLegId: mine.last.id, leaveBy: leaveBy(mine.first), departure: mine.first.departure!,
+              arrival: mine.last.arrival!, ready: ready(mine.last)),
+    ];
+    return Journey(
+      id: j.id, date: j.date, legs: models, title: j.title, notes: j.notes, meetingNote: j.meetingNote, meetingTime: j.meetingTime,
+      origin: origin.from, destination: destination.to, leaveBy: leaveBy(origin), departure: origin.departure, arrival: destination.arrival, ready: ready(destination),
+      meetingLegId: meeting?.id, meetingAt: meeting == null ? null : leaveBy(meeting), people: people,
+      anchored: legs.any((x) => x.$2.kind.isTicketed || (x.$2.kind.family == JourneyLegFamily.free && x.$2.departureTime != null)),
+    );
+  }
+
+  /// Spostamenti della giornata: partiti prima (in cima) o in partenza oggi, con la posizione tra le tappe.
+  List<DayJourney> _journeysOf(_Day d, List<Journey> all) {
+    final list = <DayJourney>[];
+    for (final j in all) {
+      if (j.leaveBy == null) continue;
+      int minute(JourneyTime t) => t.minuteOf(d.date);
+      final departs = j.leaveBy!.date == d.date, arrives = j.arrival!.date == d.date;
+      if (departs) {
+        final fake = journeys.firstWhere((f) => f.id == j.id);
+        final early = arrives && minute(j.departure!) < _minutes(d.startTime);
+        var position = early ? 0 : d.stops.length;
+        if (fake.placed && fake.placedDayId == d.id) {
+          final index = fake.placedAfterStopId == null ? -1 : d.stops.indexWhere((s) => s.id == fake.placedAfterStopId);
+          position = fake.placedAfterStopId == null ? 0 : index < 0 ? position : index + 1;
+        }
+        list.add(DayJourney(journeyId: j.id, position: position, placed: fake.placed && fake.placedDayId == d.id, continues: !arrives,
+            leaveByMinute: minute(j.leaveBy!), departureMinute: minute(j.departure!), arrivalMinute: minute(j.arrival!), readyMinute: minute(j.ready!)));
+      } else if (j.leaveBy!.date.isBefore(d.date) && arrives) {
+        list.add(DayJourney(journeyId: j.id, position: 0, inbound: true, leaveByMinute: minute(j.leaveBy!), departureMinute: minute(j.departure!),
+            arrivalMinute: minute(j.arrival!), readyMinute: minute(j.ready!)));
+      }
+    }
+    return list;
   }
 
   Trip _trip() {
+    final allJourneys = [for (final j in journeys) _journey(j)]..sort((a, b) => (a.leaveBy?.at ?? DateTime.utc(a.date.year, a.date.month, a.date.day)).compareTo(b.leaveBy?.at ?? DateTime.utc(b.date.year, b.date.month, b.date.day)));
     final days = [
       for (final d in _days)
         () {
-          final dayTransfers = _transfersOf(d);
-          final inbound = d.startSetting.kind == AnchorKind.auto ? dayTransfers.inbound : null;
-          final outbound = d.endSetting.kind == AnchorKind.auto ? dayTransfers.outbound : null;
-          final inboundDay = dayTransfers.list.where((t) => t.transferId == inbound?.id).firstOrNull;
-          final outboundDay = dayTransfers.list.where((t) => t.transferId == outbound?.id).firstOrNull;
-          final earliest = inbound == null ? null : inboundDay!.arrivalMinute + inbound.exitMinutes;
-          final latest = outbound == null ? null : outboundDay!.departureMinute - outbound.checkInMinutes;
-          final startMinute = earliest != null && earliest > _minutes(d.startTime) ? earliest.clamp(0, 1439) : _minutes(d.startTime);
+          final dayJourneys = _journeysOf(d, allJourneys);
+          Journey journeyOf(DayJourney b) => allJourneys.firstWhere((j) => j.id == b.journeyId);
+          final inbound = d.startSetting.kind == AnchorKind.auto ? dayJourneys.where((b) => b.inbound).lastOrNull : null;
+          final departing = [for (final b in dayJourneys) if (!b.inbound) b]..sort((a, b) => a.position.compareTo(b.position));
+          // Come sul server: apre la giornata solo se parte prima dell'ora d'inizio o è stato messo in cima a mano.
+          final openers = departing.where((b) => b.position == 0 && (b.placed || !b.continues && b.departureMinute < _minutes(d.startTime))).toList();
+          final earliest = [?inbound?.readyMinute, for (final b in openers) b.readyMinute].fold<int?>(null, (m, v) => m == null || v > m ? v : m);
+          final startMinute = earliest != null && earliest > _minutes(d.startTime) ? earliest : _minutes(d.startTime);
           var clock = startMinute;
           final stops = <TripStop>[];
-          (Place, String?, bool)? point(TransferPoint p) => (Place(id: 'transfer', name: p.name, latitude: p.latitude, longitude: p.longitude, category: PlaceCategory.other), null, true);
-          final start = inbound != null ? point(inbound.to) : _startOf(d), end = outbound != null ? point(outbound.from) : _endOf(d);
+          (Place, String?, bool)? point(JourneyPoint? p) => p == null || p.isHome
+              ? null
+              : (Place(id: 'journey', name: p.name, latitude: p.latitude!, longitude: p.longitude!, category: PlaceCategory.other), null, true);
+          final lastContinues = departing.lastOrNull?.continues ?? false;
+          final start = inbound != null ? point(journeyOf(inbound).destination) : openers.isNotEmpty ? point(journeyOf(openers.last).destination) : _startOf(d);
+          final end = lastContinues ? null : _endOf(d);
+          final placed = <DayJourney>[];
           for (final (i, s) in d.stops.indexed) {
             Leg? leg;
-            final from = i > 0 ? d.stops[i - 1].place : start?.$1;
+            Place? previous = i > 0 ? d.stops[i - 1].place : start?.$1;
+            for (final b in departing.where((b) => b.position == i && i > 0)) {
+              placed.add(DayJourney(journeyId: b.journeyId, position: b.position, placed: b.placed, continues: b.continues, leaveByMinute: b.leaveByMinute,
+                  departureMinute: b.departureMinute, arrivalMinute: b.arrivalMinute, readyMinute: b.readyMinute, approachArrivalMinute: clock,
+                  lateMinutes: math.max(0, clock - b.leaveByMinute)));
+              clock = b.readyMinute;
+              previous = point(journeyOf(b).destination)?.$1;
+            }
+            final from = previous;
             if (from != null) {
               final mode = s.mode ?? d.defaultMode;
               leg = _leg(from, s.place, mode, s.mode == null, s.option, i + d.stops.length, estimateReason, clock,
@@ -601,15 +748,22 @@ class FakeTripsRepository implements TripsRepository {
             ));
             clock += s.duration;
           }
-          final lastPlace = d.stops.isEmpty ? start?.$1 : d.stops.last.place;
-          final endLeg = end == null || lastPlace == null ? null : _leg(lastPlace, end.$1, d.defaultMode, true, 0, 1, estimateReason, clock);
-          DayAnchor? anchor((Place, String?, bool)? a, int minute, Leg? leg, String? transferId) => a == null
+          var lastPlace = d.stops.isEmpty ? start?.$1 : d.stops.last.place;
+          for (final b in departing.where((b) => b.position == d.stops.length && b.position > 0)) {
+            placed.add(DayJourney(journeyId: b.journeyId, position: b.position, placed: b.placed, continues: b.continues, leaveByMinute: b.leaveByMinute,
+                departureMinute: b.departureMinute, arrivalMinute: b.arrivalMinute, readyMinute: b.readyMinute, approachArrivalMinute: clock,
+                lateMinutes: math.max(0, clock - b.leaveByMinute)));
+            clock = b.readyMinute;
+            lastPlace = point(journeyOf(b).destination)?.$1;
+          }
+          final endLeg = end == null || lastPlace == null || lastPlace.name == end.$1.name ? null : _leg(lastPlace, end.$1, d.defaultMode, true, 0, 1, estimateReason, clock);
+          DayAnchor? anchor((Place, String?, bool)? a, int minute, Leg? leg, String? journeyId) => a == null
               ? null
-              : DayAnchor(name: a.$1.name, latitude: a.$1.latitude, longitude: a.$1.longitude, lodgingId: a.$2, suggested: a.$3, minute: minute, leg: leg, transferId: transferId);
+              : DayAnchor(name: a.$1.name, latitude: a.$1.latitude, longitude: a.$1.longitude, lodgingId: a.$2, suggested: a.$3, minute: minute, leg: leg, journeyId: journeyId);
           return TripDay(
             id: d.id, date: d.date, title: d.title, notes: d.notes, startTime: d.startTime, defaultMode: d.defaultMode, stops: stops,
-            start: anchor(start, startMinute, null, inbound?.id), end: anchor(end, clock + (endLeg?.durationMinutes ?? 0), endLeg, outbound?.id),
-            transfers: dayTransfers.list, earliestStartMinute: earliest, latestEndMinute: latest,
+            start: anchor(start, startMinute, null, inbound?.journeyId ?? openers.lastOrNull?.journeyId), end: anchor(end, clock + (endLeg?.durationMinutes ?? 0), endLeg, null),
+            journeys: [...dayJourneys.where((b) => b.inbound), ...departing.where((b) => b.position == 0), ...placed], earliestStartMinute: earliest,
             startSetting: d.startSetting, endSetting: d.endSetting,
             // Come sul server: il fuso della partenza della giornata, altrimenti della prima tappa.
             timeZone: _zoneAtLongitude(start?.$1.longitude ?? d.stops.firstOrNull?.place.longitude ?? 12.5),
@@ -628,7 +782,8 @@ class FakeTripsRepository implements TripsRepository {
       checklist: [for (final i in checklist) i.toModel(_person)],
       budget: budget,
       proposals: [for (final p in proposals) Proposal.fromJson(p)],
-      transfers: [...transfers..sort((a, b) => a.departureAt.compareTo(b.departureAt))],
+      journeys: allJourneys,
+      journeyDefaults: journeyDefaults,
       reviews: [for (final r in reviews) StopReview(stopId: r.stopId, user: _person(r.userId), rating: r.rating, comment: r.comment, updatedAt: r.at)],
       diary: [
         for (final e in diary)
@@ -764,26 +919,82 @@ class FakeTripsRepository implements TripsRepository {
     return _changed();
   }
 
-  /// Modifiche agli spostamenti ricevute: (id, bozza, versione di partenza).
-  final transferUpdates = <(String, TransferDraft, int?)>[];
+  /// Modifiche alle tratte ricevute: (id, bozza, versione di partenza).
+  final legUpdates = <(String, JourneyLegDraft, int?)>[];
+  var journeyDefaults = const JourneyDefaults();
+  var _legIds = 100;
+
+  FakeJourney _fakeJourney(String id) => journeys.firstWhere((j) => j.id == id);
 
   @override
-  Future<Trip> createTransfer(String tripId, TransferDraft draft) async {
-    transfers.add(_transfer('tr-${transfers.length + 1}', draft));
+  Future<Trip> createJourney(String tripId, {required String id, String? title, DateTime? date, List<JourneyLegDraft> legs = const []}) async {
+    final first = legs.where((l) => l.departureDate != null).firstOrNull?.departureDate;
+    journeys.add(FakeJourney(id, date: first ?? date ?? _days.first.date, title: title)..legs.addAll([for (final l in legs) ('jl-${_legIds++}', l)]));
     return _changed();
   }
 
   @override
-  Future<Trip> updateTransfer(String tripId, String transferId, TransferDraft draft, {int? baseVersion}) async {
-    transferUpdates.add((transferId, draft, baseVersion));
-    final index = transfers.indexWhere((t) => t.id == transferId);
-    transfers[index] = _transfer(transferId, draft);
+  Future<Trip> updateJourney(String tripId, String journeyId, {String? title, String? notes, DateTime? date, String? meetingNote, String? meetingTime, int? baseVersion}) async {
+    final j = _fakeJourney(journeyId)
+      ..title = title
+      ..notes = notes
+      ..meetingNote = meetingNote
+      ..meetingTime = meetingTime;
+    if (date != null) j.date = date;
     return _changed();
   }
 
   @override
-  Future<Trip> deleteTransfer(String tripId, String transferId) async {
-    transfers.removeWhere((t) => t.id == transferId);
+  Future<Trip> deleteJourney(String tripId, String journeyId) async {
+    journeys.removeWhere((j) => j.id == journeyId);
+    return _changed();
+  }
+
+  @override
+  Future<Trip> addJourneyLeg(String tripId, String journeyId, JourneyLegDraft draft, {int? position}) async {
+    final legs = _fakeJourney(journeyId).legs;
+    legs.insert((position ?? legs.length).clamp(0, legs.length), ('jl-${_legIds++}', draft));
+    return _changed();
+  }
+
+  @override
+  Future<Trip> updateJourneyLeg(String tripId, String journeyId, String legId, JourneyLegDraft draft, {int? baseVersion}) async {
+    legUpdates.add((legId, draft, baseVersion));
+    final legs = _fakeJourney(journeyId).legs;
+    legs[legs.indexWhere((l) => l.$1 == legId)] = (legId, draft);
+    return _changed();
+  }
+
+  @override
+  Future<Trip> moveJourneyLeg(String tripId, String journeyId, String legId, int position) async {
+    final legs = _fakeJourney(journeyId).legs;
+    final leg = legs.removeAt(legs.indexWhere((l) => l.$1 == legId));
+    legs.insert(position.clamp(0, legs.length), leg);
+    return _changed();
+  }
+
+  @override
+  Future<Trip> deleteJourneyLeg(String tripId, String journeyId, String legId) async {
+    _fakeJourney(journeyId).legs.removeWhere((l) => l.$1 == legId);
+    return _changed();
+  }
+
+  /// Posizioni scelte ricevute: (spostamento, giornata, dopo la tappa).
+  final placements = <(String, String?, String?)>[];
+
+  @override
+  Future<Trip> placeJourney(String tripId, String journeyId, {String? dayId, String? afterStopId}) async {
+    placements.add((journeyId, dayId, afterStopId));
+    _fakeJourney(journeyId)
+      ..placed = dayId != null
+      ..placedDayId = dayId
+      ..placedAfterStopId = afterStopId;
+    return _changed();
+  }
+
+  @override
+  Future<Trip> setJourneyDefaults(String tripId, JourneyDefaults defaults) async {
+    journeyDefaults = defaults;
     return _changed();
   }
 

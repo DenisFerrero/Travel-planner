@@ -232,7 +232,7 @@ class Attachment {
     this.stopId,
     this.lodgingId,
     this.expenseId,
-    this.transferId,
+    this.journeyLegId,
   });
 
   final String id;
@@ -245,7 +245,9 @@ class Attachment {
   final String? stopId;
   final String? lodgingId;
   final String? expenseId;
-  final String? transferId;
+
+  /// Tratta di uno spostamento (biglietto, carta d'imbarco).
+  final String? journeyLegId;
 
   AttachmentKind get kind => contentType == 'application/pdf'
       ? AttachmentKind.pdf
@@ -263,14 +265,14 @@ class Attachment {
         dayId: json['dayId'] as String?,
         stopId: json['stopId'] as String?,
         lodgingId: json['lodgingId'] as String?,
-        transferId: json['transferId'] as String?,
+        journeyLegId: json['journeyLegId'] as String?,
         expenseId: json['expenseId'] as String?,
       );
 }
 
 /// Collegamenti di un allegato (tutti facoltativi).
 class AttachmentLinks {
-  const AttachmentLinks({this.dayId, this.stopId, this.lodgingId, this.expenseId, this.transferId});
+  const AttachmentLinks({this.dayId, this.stopId, this.lodgingId, this.expenseId, this.journeyLegId});
 
   static const none = AttachmentLinks();
 
@@ -279,10 +281,10 @@ class AttachmentLinks {
   final String? lodgingId;
   final String? expenseId;
 
-  /// Biglietti e carte d'imbarco di uno spostamento.
-  final String? transferId;
+  /// Biglietti e carte d'imbarco: la tratta di uno spostamento.
+  final String? journeyLegId;
 
-  Map<String, dynamic> toJson() => {'dayId': dayId, 'stopId': stopId, 'lodgingId': lodgingId, 'expenseId': expenseId, 'transferId': transferId};
+  Map<String, dynamic> toJson() => {'dayId': dayId, 'stopId': stopId, 'lodgingId': lodgingId, 'expenseId': expenseId, 'journeyLegId': journeyLegId};
 }
 
 /// Budget previsto per una categoria di spese.

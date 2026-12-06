@@ -16,7 +16,7 @@ import '../data/trips_repository.dart';
 class RemovedDays {
   RemovedDays._(this.days, this.trip, int offset, int end)
       : lodgings = trip.lodgings.where((l) => _dayNumber(l.checkIn) + offset > end).length,
-        transfers = trip.transfers.where((t) => _dayNumber(t.departureDate) + offset > end).length;
+        transfers = trip.journeys.where((j) => _dayNumber(j.date) + offset > end).length;
 
   factory RemovedDays.of(Trip trip, DateTime start, DateTime end) {
     final offset = _dayNumber(start) - _dayNumber(trip.startDate);

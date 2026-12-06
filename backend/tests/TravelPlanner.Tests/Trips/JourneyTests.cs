@@ -139,6 +139,43 @@ public class JourneyTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task MorningTrain_OpensTheFirstDay_ThatStartsWhereItArrives()
+    {
+        var (owner, _, _, _, trip) = await TripAsync();
+        await LodgingsAsync(owner, trip);
+        await Read(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/days/{trip.Days[0].Id}/stops", new { name = "Sagrada Família", latitude = 41.4036, longitude = 2.1744 }));
+
+        trip = await Read(await Create(owner, trip,
+            new { kind = "Train", from = new { name = "Madrid Atocha", latitude = 40.4065, longitude = -3.6895 }, to = new { name = "Barcelona Sants", latitude = 41.3793, longitude = 2.1404 },
+                departureDate = "2027-04-10", departureTime = "06:00", arrivalDate = "2027-04-10", arrivalTime = "08:45" },
+            new { kind = "Taxi", from = new { name = "Barcelona Sants", latitude = 41.3793, longitude = 2.1404 }, to = HotelBarcelona, durationMinutes = 20 }));
+
+        var day = trip.Days[0];
+        var block = Assert.Single(day.Journeys!);
+        Assert.Equal((0, false), (block.Position, block.Inbound));
+        // Nessun alloggio la notte prima: niente tratta per arrivare in stazione; la giornata comincia dall'hotel alle 9:05.
+        Assert.Null(block.ApproachLeg);
+        Assert.Equal((trip.Journeys[0].Id, "Hotel Gòtic", 9 * 60 + 5), (day.Start!.JourneyId, day.Start.Name, day.Start.Minute));
+        Assert.True(day.Stops[0].ArrivalMinute > 9 * 60 + 5);
+    }
+
+    [Fact]
+    public async Task AfternoonFlight_OnADayWithoutStops_DoesNotOpenTheDay()
+    {
+        var (owner, _, _, _, trip) = await TripAsync();
+        await LodgingsAsync(owner, trip);
+
+        trip = await Read(await Create(owner, trip, Taxi, Flight()));
+
+        var day = trip.Days[1];
+        Assert.Equal((0, false), (day.Journeys![0].Position, day.Journeys[0].Placed));
+        // La giornata comincia dall'hotel di Barcellona (si esce per il taxi), non dall'arrivo a Madrid.
+        Assert.Null(day.EarliestStartMinute);
+        Assert.Equal(("Hotel Gòtic", (Guid?)null), (day.Start!.Name, day.Start.JourneyId));
+        Assert.Equal("Europe/Madrid", day.TimeZone);
+    }
+
+    [Fact]
     public async Task NightTrain_EndsOneDay_AndStartsTheNext()
     {
         var (owner, _, _, _, trip) = await TripAsync();

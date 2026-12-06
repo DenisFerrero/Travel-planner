@@ -119,9 +119,10 @@ void main() {
     });
 
     test('spostamento: quando essere in aeroporto, poi l’arrivo nell’ora del luogo', () async {
-      final trips = FakeTripsRepository(withTransfers: true);
+      final trips = FakeTripsRepository(withJourneys: true);
       final morning = await _entryAt(trips, _rome(8, 0, day: 12));
-      expect(morning.title, 'Volo TP 841: Roma Fiumicino – Lisbona Humberto Delgado');
+      // Il gruppo si ritrova al volo: l'ora in cui essere in aeroporto.
+      expect(morning.title, 'Roma Fiumicino – Lisbona Humberto Delgado');
       expect((morning.detail, morning.time, morning.timeLabel, morning.accent), ('Essere lì entro le 16:00', '18:00', 'parte', true));
 
       final flying = await _entryAt(trips, _rome(19, 0, day: 12));

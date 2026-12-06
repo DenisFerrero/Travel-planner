@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/config.dart';
+import '../../../core/dates.dart';
 import '../../../core/formatting.dart';
 import '../../../core/ids.dart';
 import '../../../core/map/basemap.dart';
@@ -127,15 +128,50 @@ class TripsRepository {
   Future<Trip> deleteLodging(String tripId, String lodgingId) async =>
       _trip(await callApi(() => _dio.delete('/api/trips/$tripId/lodgings/$lodgingId')));
 
-  /// Nuovo spostamento; [id] generato dall'app, così la coda offline non crea doppioni.
-  Future<Trip> createTransfer(String tripId, TransferDraft draft) async =>
-      _trip(await callApi(() => _dio.post('/api/trips/$tripId/transfers', data: {'id': newId(), ...draft.toJson()})));
+  /// Nuovo spostamento con le prime tratte; gli id li sceglie l'app, così una richiesta ripetuta non crea doppioni.
+  Future<Trip> createJourney(String tripId, {required String id, String? title, DateTime? date, List<JourneyLegDraft> legs = const []}) async =>
+      _trip(await callApi(() => _dio.post('/api/trips/$tripId/journeys', data: {
+            'id': id,
+            'title': title,
+            'date': date == null ? null : isoDate(date),
+            'legs': [for (final l in legs) {'id': newId(), ...l.toJson()}],
+          })));
 
-  Future<Trip> updateTransfer(String tripId, String transferId, TransferDraft draft, {int? baseVersion}) async =>
-      _trip(await callApi(() => _dio.put('/api/trips/$tripId/transfers/$transferId', data: {...draft.toJson(), 'baseVersion': ?baseVersion})));
+  /// Dati generali dello spostamento (titolo, note, giorno senza biglietti, ritrovo).
+  Future<Trip> updateJourney(String tripId, String journeyId,
+          {String? title, String? notes, DateTime? date, String? meetingNote, String? meetingTime, int? baseVersion}) async =>
+      _trip(await callApi(() => _dio.put('/api/trips/$tripId/journeys/$journeyId', data: {
+            'title': title,
+            'notes': notes,
+            'date': date == null ? null : isoDate(date),
+            'meetingNote': meetingNote,
+            'meetingTime': meetingTime,
+            'baseVersion': ?baseVersion,
+          })));
 
-  Future<Trip> deleteTransfer(String tripId, String transferId) async =>
-      _trip(await callApi(() => _dio.delete('/api/trips/$tripId/transfers/$transferId')));
+  Future<Trip> deleteJourney(String tripId, String journeyId) async =>
+      _trip(await callApi(() => _dio.delete('/api/trips/$tripId/journeys/$journeyId')));
+
+  /// Aggiunge una tratta nella posizione indicata (null = in fondo).
+  Future<Trip> addJourneyLeg(String tripId, String journeyId, JourneyLegDraft draft, {int? position}) async =>
+      _trip(await callApi(() => _dio.post('/api/trips/$tripId/journeys/$journeyId/legs', data: {'id': newId(), ...draft.toJson(), 'position': position})));
+
+  Future<Trip> updateJourneyLeg(String tripId, String journeyId, String legId, JourneyLegDraft draft, {int? baseVersion}) async =>
+      _trip(await callApi(() => _dio.put('/api/trips/$tripId/journeys/$journeyId/legs/$legId', data: {...draft.toJson(), 'baseVersion': ?baseVersion})));
+
+  Future<Trip> moveJourneyLeg(String tripId, String journeyId, String legId, int position) async =>
+      _trip(await callApi(() => _dio.post('/api/trips/$tripId/journeys/$journeyId/legs/$legId/move', data: {'position': position})));
+
+  Future<Trip> deleteJourneyLeg(String tripId, String journeyId, String legId) async =>
+      _trip(await callApi(() => _dio.delete('/api/trips/$tripId/journeys/$journeyId/legs/$legId')));
+
+  /// Posizione del blocco nella giornata: dopo la tappa [afterStopId] (null = in cima); [dayId] null = predefinita.
+  Future<Trip> placeJourney(String tripId, String journeyId, {String? dayId, String? afterStopId}) async =>
+      _trip(await callApi(() => _dio.put('/api/trips/$tripId/journeys/$journeyId/placement', data: {'dayId': dayId, 'afterStopId': afterStopId})));
+
+  /// Anticipi degli spostamenti del viaggio.
+  Future<Trip> setJourneyDefaults(String tripId, JourneyDefaults defaults) async =>
+      _trip(await callApi(() => _dio.put('/api/trips/$tripId/journey-defaults', data: defaults.toJson())));
 
   /// Imposta il budget previsto; null (o vuoto) lo toglie.
   Future<Trip> setBudget(String tripId, TripBudget? budget, {int? baseVersion}) async => _trip(await callApi(

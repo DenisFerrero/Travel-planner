@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sembast/sembast_memory.dart';
+import 'package:travel_planner/features/home/home_place.dart';
 import 'package:travel_planner/features/notifications/application/device_notifications.dart';
 import 'package:travel_planner/features/notifications/application/unread_notifications.dart';
 import 'package:travel_planner/features/notifications/data/notifications_repository.dart';
@@ -352,6 +353,7 @@ Future<void> pumpApp(
   FakeCalendarFeedRepository? calendarFeed,
   FakeAccountDataRepository? accountData,
   FakeChecklistTemplatesRepository? templates,
+  FakeHomeRepository? home,
   FakeTripsRepository? trips,
   FakePlacesRepository? places,
   FakeTripRealtime? realtime,
@@ -385,6 +387,7 @@ Future<void> pumpApp(
       accountDataRepositoryProvider.overrideWithValue(accountData ?? FakeAccountDataRepository()),
       checklistTemplatesRepositoryProvider.overrideWithValue(templates ?? FakeChecklistTemplatesRepository()),
       tripsRepositoryProvider.overrideWithValue(trips ?? FakeTripsRepository()),
+      homeRepositoryProvider.overrideWithValue(home ?? FakeHomeRepository()),
       placesRepositoryProvider.overrideWithValue(places ?? FakePlacesRepository()),
       tripRealtimeProvider.overrideWithValue(realtime ?? FakeTripRealtime()),
       notificationsRepositoryProvider.overrideWithValue(notifications ?? FakeNotificationsRepository()),
@@ -414,4 +417,21 @@ FinderBase<Element> findSection(String label) {
   if (find.byTooltip(label).evaluate().isNotEmpty) return find.byTooltip(label);
   if (find.text(label).evaluate().isNotEmpty) return find.text(label);
   return find.textContaining(RegExp('^${RegExp.escape(label)}' r' \(\d+\)$'));
+}
+
+/// Casa della persona sul server finto (nessuna, salvo indicazione).
+class FakeHomeRepository implements HomeRepository {
+  FakeHomeRepository([this.home]);
+
+  HomePlace? home;
+
+  @override
+  Future<HomePlace?> load() async => home;
+
+  @override
+  Future<HomePlace?> save({required String name, required double latitude, required double longitude, String? address}) async =>
+      home = HomePlace(name: name, latitude: latitude, longitude: longitude, address: address);
+
+  @override
+  Future<void> clear() async => home = null;
 }

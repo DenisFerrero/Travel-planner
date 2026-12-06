@@ -143,14 +143,12 @@ HomeWidgetSnapshot computeHomeWidget(List<TripSummary> summaries, List<Trip> tri
           ..add(at(stop.arrivalMinute))
           ..add(at(stop.departureMinute));
       }
-      for (final t in day.transfers) {
-        final transfer = trip.transfer(t.transferId);
-        if (transfer == null) continue;
+      for (final j in day.journeys) {
+        final journey = trip.journey(j.journeyId);
         // Istanti assoluti: partenza e arrivo possono essere in fusi diversi da quello della giornata.
-        moments
-          ..add(transfer.departureAt)
-          ..add(transfer.arrivalAt)
-          ..add(transfer.departureAt.subtract(Duration(minutes: transfer.checkInMinutes)));
+        for (final time in [?journey?.leaveBy, ?journey?.departure, ?journey?.arrival]) {
+          moments.add(time.at);
+        }
       }
     }
   }
@@ -206,16 +204,17 @@ HomeWidgetEntry _todayEntry(Trip trip, TripDay day, int minute, DateTime now) {
   final plan = todayPlan(day, minute);
 
   // Spostamento in corso (partito e non ancora arrivato): l'ora d'arrivo, in quella del luogo d'arrivo.
-  for (final t in day.transfers) {
-    final transfer = trip.transfer(t.transferId);
+  for (final j in day.journeys) {
+    final journey = trip.journey(j.journeyId);
+    final departure = journey?.departure, arrival = journey?.arrival;
     // Istanti assoluti: l'arrivo può essere in un altro fuso (Roma 18:00 → Lisbona 19:35).
-    if (transfer == null || now.isBefore(transfer.departureAt) || !now.isBefore(transfer.arrivalAt)) continue;
+    if (journey == null || departure == null || arrival == null || now.isBefore(departure.at) || !now.isBefore(arrival.at)) continue;
     return HomeWidgetEntry(
       from: now,
       caption: caption,
-      title: '${transfer.title}: ${l10n.transferRoute(transfer.from.name, transfer.to.name)}',
-      detail: l10n.transferArrivesAt(transfer.arrivalTime),
-      time: transfer.arrivalTime,
+      title: journey.displayTitle(nameOf: trip.memberName),
+      detail: l10n.transferArrivesAt(arrival.time),
+      time: arrival.time,
       timeLabel: l10n.widgetTimeArrive,
       route: route,
     );
@@ -223,21 +222,20 @@ HomeWidgetEntry _todayEntry(Trip trip, TripDay day, int minute, DateTime now) {
 
   // Spostamento in partenza oggi non ancora partito: conta se viene prima della prossima tappa.
   final departing = [
-    for (final t in day.transfers)
-      if (!t.arrival && minute < t.departureMinute && trip.transfer(t.transferId) != null) t,
+    for (final j in day.journeys)
+      if (!j.inbound && minute < j.departureMinute && trip.journey(j.journeyId) != null) j,
   ]..sort((a, b) => a.departureMinute.compareTo(b.departureMinute));
-  final transferLeg = departing.firstOrNull;
-  if (transferLeg != null) {
-    final transfer = trip.transfer(transferLeg.transferId)!;
-    final beThere = transferLeg.departureMinute - transfer.checkInMinutes;
-    final stopFirst = plan.next != null && plan.leaveAt! <= beThere;
+  final next = departing.firstOrNull;
+  if (next != null) {
+    final journey = trip.journey(next.journeyId)!;
+    final stopFirst = plan.next != null && plan.leaveAt! <= next.leaveByMinute;
     if (!stopFirst && plan.phase != TodayPhase.atStop) {
       return HomeWidgetEntry(
         from: now,
         caption: caption,
-        title: '${transfer.title}: ${l10n.transferRoute(transfer.from.name, transfer.to.name)}',
-        detail: transfer.checkInMinutes > 0 ? l10n.transferBeThereBy(Fmt.clock(beThere)) : null,
-        time: Fmt.clock(transferLeg.departureMinute),
+        title: journey.displayTitle(nameOf: trip.memberName),
+        detail: next.leaveByMinute < next.departureMinute ? l10n.transferBeThereBy(Fmt.clock(next.leaveByMinute)) : null,
+        time: Fmt.clock(next.departureMinute),
         timeLabel: l10n.widgetTimeDeparts,
         route: route,
         accent: true,

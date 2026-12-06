@@ -23,7 +23,8 @@ final _budgetPath = RegExp(r'^/api/trips/([^/]+)/budget$');
 final _debtRemindersPath = RegExp(r'^/api/trips/([^/]+)/debt-reminders$');
 final _checklistPath = RegExp(r'^/api/trips/([^/]+)/checklist(?:/([^/]+)(?:/done/([^/]+))?)?$');
 final _proposalsPath = RegExp(r'^/api/trips/([^/]+)/proposals(?:/([^/]+)(?:/(options|votes|close|stop)(?:/([^/]+))?)?)?$');
-final _transferPath = RegExp(r'^/api/trips/([^/]+)/transfers/([^/]+)$');
+final _journeyPath = RegExp(r'^/api/trips/([^/]+)/journeys/([^/]+)$');
+final _journeyLegPath = RegExp(r'^/api/trips/([^/]+)/journeys/([^/]+)/legs/([^/]+)$');
 final _visitPath = RegExp(r'^/api/trips/([^/]+)/stops/([^/]+)/visit$');
 final _reviewPath = RegExp(r'^/api/trips/([^/]+)/stops/([^/]+)/reviews/([^/]+)$');
 final _diaryPath = RegExp(r'^/api/trips/([^/]+)/diary(?:/([^/]+))?$');
@@ -33,7 +34,8 @@ String? tripOfPath(String path) => RegExp(r'^/api/trips/([^/]+)/').firstMatch(pa
 
 /// Applica offline una modifica al viaggio salvato. Sono possibili solo quelle che non richiedono di ricalcolare
 /// i percorsi: dettagli di una tappa, titolo/note/ora di partenza della giornata, ritardo del gruppo, eliminazione di
-/// una tappa, spese, budget, liste, proposte e voti, dettagli di uno spostamento (non luoghi né orari), "ci siamo stati",
+/// una tappa, spese, budget, liste, proposte e voti, dettagli di spostamenti e tratte (non luoghi, orari né chi viaggia),
+/// "ci siamo stati",
 /// voti alle tappe, diario e promemoria dei conti.
 /// Restituisce null se la modifica richiede la connessione.
 OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String path, Map<String, dynamic>? body) {
@@ -43,7 +45,8 @@ OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String
   if (_expensesPath.firstMatch(path) case final m?) return _expenseOffline(trip, method, m.group(2), body);
   if (_checklistPath.firstMatch(path) case final m?) return _checklistOffline(trip, method, m.group(2), m.group(3), body);
   if (_proposalsPath.firstMatch(path) case final m?) return _proposalOffline(trip, method, m.group(2), m.group(3), m.group(4), body);
-  if (_transferPath.firstMatch(path) case final m? when method == 'PUT' && body != null) return _transferOffline(trip, m.group(2)!, body);
+  if (_journeyLegPath.firstMatch(path) case final m? when method == 'PUT' && body != null) return _journeyLegOffline(trip, m.group(2)!, m.group(3)!, body);
+  if (_journeyPath.firstMatch(path) case final m? when method == 'PUT' && body != null) return _journeyOffline(trip, m.group(2)!, body);
   if (_visitPath.firstMatch(path) case final m?) return _visitOffline(trip, days, method, m.group(2)!);
   if (_reviewPath.firstMatch(path) case final m?) return _reviewOffline(trip, days, method, m.group(2)!, m.group(3)!, body);
   if (_diaryPath.firstMatch(path) case final m?) return _diaryOffline(trip, days, method, m.group(2), body);
@@ -78,7 +81,7 @@ OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String
       if (body['outdoor'] case final bool outdoor) stop['outdoor'] = outdoor;
       // Gli orari di apertura si ricontrollano sul server.
       if (body['openingHours'] != null) stop['opening'] = null;
-      reschedule(day);
+      if (!reschedule(day, trip)) return null;
       return OfflineEdit(trip, l10n.offlineEditStop('${stop['name']}'));
     }
     if (method == 'DELETE') {
@@ -86,7 +89,9 @@ OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String
       // La tratta verso la tappa successiva partiva da quella eliminata: va ricalcolata online.
       if (index < stops.length) (stops[index] as Map<String, dynamic>)['leg'] = null;
       if (index == stops.length && day['end'] is Map) (day['end'] as Map<String, dynamic>)['leg'] = null;
-      reschedule(day);
+      // Uno spostamento messo dopo la tappa eliminata cambia posto: si ricalcola online.
+      if ((day['journeys'] as List? ?? const []).isNotEmpty) return null;
+      if (!reschedule(day, trip)) return null;
       return OfflineEdit(trip, l10n.offlineDeleteStop('${stop['name']}'));
     }
     return null;
@@ -99,7 +104,7 @@ OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String
     final from = body?['fromStopId'] as String?;
     if (minutes != 0 && !(day['stops'] as List).any((s) => (s as Map)['id'] == from)) return null;
     day['delay'] = minutes == 0 ? null : {'fromStopId': from, 'minutes': minutes};
-    reschedule(day);
+    if (!reschedule(day, trip)) return null;
     return OfflineEdit(trip, minutes == 0 ? l10n.offlineDelayCleared : l10n.offlineDelaySet(Fmt.duration(minutes.abs())));
   }
 
@@ -110,19 +115,17 @@ OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String
     if (body['defaultMode'] != null && body['defaultMode'] != day['defaultMode']) return null;
     if (!_sameAnchor(body['start'], day['startSetting']) || !_sameAnchor(body['end'], day['endSetting'])) return null;
     // Uno spostamento che parte e arriva oggi apre la giornata se parte prima dell'ora d'inizio, altrimenti la chiude:
-    // se cambia ruolo cambiano partenza e arrivo, che si calcolano online.
+    // cambiando l'ora può cambiare posto, e partenza e arrivo si calcolano online.
     final startTime = (body['startTime'] ?? day['startTime']) as String;
-    for (final t in day['transfers'] as List? ?? const []) {
-      final transfer = t as Map;
-      final departure = transfer['departureMinute'] as int;
-      if (departure >= 0 && departure < 1440 && (transfer['arrivalMinute'] as int) < 1440 && (departure < _minutes(startTime)) != transfer['arrival']) return null;
-    }
+    if (startTime != day['startTime'] && (day['journeys'] as List? ?? const []).any((j) => (j as Map)['inbound'] != true)) return null;
     day
       ..['title'] = _clean(body['title'])
       ..['notes'] = _clean(body['notes'])
       ..['startTime'] = startTime;
-    if (day['start'] is Map) (day['start'] as Map<String, dynamic>)['minute'] = _startMinute(day);
-    reschedule(day);
+    if (day['start'] is Map && !(day['journeys'] as List? ?? const []).any((j) => (j as Map)['inbound'] != true && j['position'] == 0)) {
+      (day['start'] as Map<String, dynamic>)['minute'] = _startMinute(day);
+    }
+    if (!reschedule(day, trip)) return null;
     return OfflineEdit(trip, l10n.offlineEditDay(Fmt.longDate(DateTime.parse(day['date'] as String))));
   }
   return null;
@@ -407,32 +410,57 @@ OfflineEdit? _proposalOffline(Map<String, dynamic> trip, String method, String? 
   return null;
 }
 
-/// Spostamenti: offline si cambiano solo i dettagli (compagnia, numero, prenotazione, posti, note, chi viaggia);
-/// mezzo, luoghi e orari cambiano le giornate e servono online.
-OfflineEdit? _transferOffline(Map<String, dynamic> trip, String transferId, Map<String, dynamic> body) {
-  final transfer = (trip['transfers'] as List? ?? const []).where((t) => (t as Map)['id'] == transferId).firstOrNull as Map<String, dynamic>?;
-  if (transfer == null) return null;
-  bool same(String key) => body[key] == transfer[key];
+/// Tratte: offline si cambiano solo i dettagli (compagnia, numero, prenotazione, posti, terminal, note); tipo, luoghi,
+/// orari, durate, anticipi e chi viaggia cambiano gli orari e le giornate e servono online.
+OfflineEdit? _journeyLegOffline(Map<String, dynamic> trip, String journeyId, String legId, Map<String, dynamic> body) {
+  final journey = (trip['journeys'] as List? ?? const []).where((j) => (j as Map)['id'] == journeyId).firstOrNull as Map<String, dynamic>?;
+  final leg = (journey?['legs'] as List? ?? const []).where((l) => (l as Map)['id'] == legId).firstOrNull as Map<String, dynamic>?;
+  if (journey == null || leg == null) return null;
+  bool same(String key) => (body[key] ?? _neutral(key)) == (leg[key] ?? _neutral(key));
   bool samePoint(String key) {
     final a = body[key] as Map?;
-    final b = transfer[key] as Map;
-    return a != null && a['name'] == b['name'] && a['latitude'] == b['latitude'] && a['longitude'] == b['longitude'];
+    final b = leg[key] as Map;
+    if (a == null) return false;
+    if (b['homeUserId'] != null || a['homeUserId'] != null) return a['homeUserId'] == b['homeUserId'];
+    return a['name'] == b['name'] && a['latitude'] == b['latitude'] && a['longitude'] == b['longitude'];
   }
 
   if (!same('kind') || !samePoint('from') || !samePoint('to')) return null;
-  if (!same('departureDate') || !same('departureTime') || !same('arrivalDate') || !same('arrivalTime')) return null;
-  final members = [for (final m in trip['members'] as List) (m as Map)['userId']];
-  final passengers = [for (final id in body['passengerIds'] as List? ?? const []) id];
-  if (!passengers.every(members.contains)) return null;
-  transfer
+  for (final key in const ['driverId', 'departureDate', 'departureTime', 'arrivalDate', 'arrivalTime', 'advanceMinutes', 'exitMinutes', 'minConnectionMinutes',
+    'checkedBaggage', 'delayMinutes', 'durationMinutes', 'shuttle', 'shuttleMinutes']) {
+    if (!same(key)) return null;
+  }
+  final passengers = {for (final id in body['passengerIds'] as List? ?? const []) id};
+  final current = {for (final id in leg['passengerIds'] as List? ?? const []) id};
+  if (passengers.length != current.length || !passengers.containsAll(current)) return null;
+  leg
     ..['carrier'] = _clean(body['carrier'])
     ..['number'] = _clean(body['number'])
     ..['bookingCode'] = _clean(body['bookingCode'])
     ..['seats'] = _clean(body['seats'])
+    ..['terminal'] = _clean(body['terminal'])
+    ..['notes'] = _clean(body['notes']);
+  return OfflineEdit(trip, l10n.offlineEditTransfer('${leg['from']['name']}', '${leg['to']['name']}'));
+}
+
+/// Valore che vale come "assente" per i campi delle tratte.
+Object? _neutral(String key) => switch (key) {
+      'checkedBaggage' || 'shuttle' => false,
+      'delayMinutes' => 0,
+      _ => null,
+    };
+
+/// Spostamento: offline si cambiano titolo, note e indicazioni per il ritrovo; giorno e ora del ritrovo servono online.
+OfflineEdit? _journeyOffline(Map<String, dynamic> trip, String journeyId, Map<String, dynamic> body) {
+  final journey = (trip['journeys'] as List? ?? const []).where((j) => (j as Map)['id'] == journeyId).firstOrNull as Map<String, dynamic>?;
+  if (journey == null) return null;
+  if (body['meetingTime'] != journey['meetingTime']) return null;
+  if (body['date'] != null && body['date'] != journey['date']) return null;
+  journey
+    ..['title'] = _clean(body['title'])
     ..['notes'] = _clean(body['notes'])
-    // Come sul server: tutti i partecipanti = nessuno indicato.
-    ..['passengerIds'] = members.every(passengers.contains) ? const <dynamic>[] : passengers;
-  return OfflineEdit(trip, l10n.offlineEditTransfer('${transfer['from']['name']}', '${transfer['to']['name']}'));
+    ..['meetingNote'] = _clean(body['meetingNote']);
+  return OfflineEdit(trip, l10n.offlineEditJourney('${journey['title'] ?? ''}'.isEmpty ? l10n.journeyUntitled : '${journey['title']}'));
 }
 
 extension on String? {
@@ -441,18 +469,42 @@ extension on String? {
 
 /// Ricalcola gli orari della giornata a cascata come il server, con le durate delle tratte già note
 /// (una tratta mancante conta 0 finché non viene ricalcolata) e il ritardo del gruppo, se c'è.
-void reschedule(Map<String, dynamic> day) {
-  final start = day['start'] as Map<String, dynamic>?;
-  var clock = _startMinute(day);
+/// Ricalcola gli orari delle tappe di [day] con le tratte già note. Gli spostamenti con biglietti o partenza fissa
+/// fanno ripartire l'orologio dal loro arrivo; con uno senza (gli orari dipendono dalle tappe prima) serve il server e
+/// si restituisce false.
+bool reschedule(Map<String, dynamic> day, [Map<String, dynamic>? trip]) {
   final stops = day['stops'] as List;
+  final journeys = [
+    for (final j in day['journeys'] as List? ?? const [])
+      if ((j as Map)['inbound'] != true) j as Map<String, dynamic>,
+  ]..sort((a, b) => (a['position'] as int).compareTo(b['position'] as int));
+  for (final j in journeys) {
+    final full = (trip?['journeys'] as List? ?? const []).where((t) => (t as Map)['id'] == j['journeyId']).firstOrNull as Map?;
+    if (full?['anchored'] != true) return false;
+  }
+  var clock = _startMinute(day);
   final delay = day['delay'] as Map<String, dynamic>?;
   // Eliminata la tappa da cui valeva, il ritardo non vale più (come sul server).
   if (delay != null && !stops.any((s) => (s as Map)['id'] == delay['fromStopId'])) day['delay'] = null;
+  void journeysAt(int index) {
+    for (final j in journeys.where((j) => j['position'] == index)) {
+      final approach = (j['approachLeg'] as Map?)?['durationMinutes'] as int?;
+      if (index > 0) {
+        final arrival = clock + (approach ?? 0);
+        if (j['approachArrivalMinute'] != null || approach != null) j['approachArrivalMinute'] = arrival;
+        j['lateMinutes'] = (arrival - (j['leaveByMinute'] as int)).clamp(0, 1 << 30);
+      }
+      final ready = j['readyMinute'] as int;
+      clock = index == 0 ? (clock > ready ? clock : ready) : ready;
+    }
+  }
+
   for (var i = 0; i < stops.length; i++) {
+    journeysAt(i);
     final stop = stops[i] as Map<String, dynamic>;
     final leg = stop['leg'] as Map<String, dynamic>?;
-    // La prima tappa ha la tratta dalla partenza (es. l'hotel) solo se c'è un punto di partenza.
-    if (i > 0 || start != null) clock += (leg?['durationMinutes'] as int?) ?? 0;
+    // La tratta verso una tappa c'è solo se c'è un punto da cui arrivare (tappa prima, partenza, spostamento).
+    clock += (leg?['durationMinutes'] as int?) ?? 0;
     if (day['delay'] case {'fromStopId': final String from, 'minutes': final int minutes} when from == stop['id']) {
       clock = (clock + minutes).clamp(0, 1 << 30);
     }
@@ -475,12 +527,13 @@ void reschedule(Map<String, dynamic> day) {
       ..['lateMinutes'] = late;
     clock += duration;
   }
+  journeysAt(stops.length);
   if (day['end'] case final Map<String, dynamic> end) {
     end['minute'] = clock + ((end['leg'] as Map?)?['durationMinutes'] as int? ?? 0);
   }
+  return true;
 }
 
-/// Ora da cui partono gli orari: quella scelta, o più tardi se si arriva con uno spostamento (come sul server).
 int _startMinute(Map<String, dynamic> day) {
   final chosen = _minutes(day['startTime'] as String);
   final earliest = day['earliestStartMinute'] as int?;

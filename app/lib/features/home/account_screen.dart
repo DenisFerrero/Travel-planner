@@ -14,6 +14,7 @@ import '../notifications/presentation/device_notifications_section.dart';
 import '../trips/presentation/checklist_templates_view.dart';
 import 'account_deletion_dialog.dart';
 import 'calendar_feed_dialog.dart';
+import 'home_place.dart';
 
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
@@ -87,6 +88,8 @@ class AccountScreen extends ConsumerWidget {
                 row(l10n.fieldEmail, user.email),
                 const Divider(),
                 row(l10n.fieldRole, user.isAdmin ? l10n.roleAdmin : l10n.roleUser),
+                const Divider(),
+                const HomePlaceSection(),
                 const Divider(),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 14),
