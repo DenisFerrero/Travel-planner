@@ -118,7 +118,8 @@ const homeWidgetHorizon = Duration(days: 7);
 /// Voci del widget dai viaggi: [summaries] tutti i viaggi, [trips] quelli completi che possono essere in corso nei
 /// prossimi giorni (vedi [mayBeInProgress]). Si valuta il contenuto in ogni momento in cui può cambiare (partenze,
 /// arrivi, spostamenti, mezzanotti) e si tengono solo i cambi.
-HomeWidgetSnapshot computeHomeWidget(List<TripSummary> summaries, List<Trip> trips, DateTime now) {
+/// [me]: chi usa il telefono, per i suoi orari e i suoi passi negli spostamenti (es. da casa prima del ritrovo).
+HomeWidgetSnapshot computeHomeWidget(List<TripSummary> summaries, List<Trip> trips, DateTime now, {String? me}) {
   if (tz.timeZoneDatabase.locations.isEmpty) tzdata.initializeTimeZones();
   final until = now.add(homeWidgetHorizon);
   final moments = <DateTime>{now};
@@ -146,11 +147,12 @@ HomeWidgetSnapshot computeHomeWidget(List<TripSummary> summaries, List<Trip> tri
       for (final j in day.journeys) {
         final journey = trip.journey(j.journeyId);
         // Istanti assoluti: partenza e arrivo possono essere in fusi diversi da quello della giornata.
-        for (final time in [?journey?.leaveBy, ?journey?.departure, ?journey?.arrival]) {
+        final person = journey?.personOf(me);
+        for (final time in [?journey?.leaveBy, ?journey?.departure, ?journey?.arrival, ?person?.leaveBy, ?person?.departure, ?person?.arrival]) {
           moments.add(time.at);
         }
-        // Passo per passo: il widget cambia a ogni tratta di tutti.
-        for (final leg in journey?.legsOf(null) ?? const <JourneyLeg>[]) {
+        // Passo per passo: il widget cambia a ogni tratta della persona (quelle di tutti più le sue).
+        for (final leg in journey?.legsOf(me) ?? const <JourneyLeg>[]) {
           for (final time in [?leg.departure, ?leg.arrival]) {
             moments.add(time.at);
           }
@@ -162,7 +164,7 @@ HomeWidgetSnapshot computeHomeWidget(List<TripSummary> summaries, List<Trip> tri
 
   final entries = <HomeWidgetEntry>[];
   for (final moment in sorted) {
-    final entry = homeWidgetEntryAt(summaries, trips, moment);
+    final entry = homeWidgetEntryAt(summaries, trips, moment, me: me);
     if (entries.isEmpty || !entries.last.sameContent(entry)) entries.add(entry);
   }
   return HomeWidgetSnapshot(entries: entries, createdAt: now);
@@ -177,13 +179,13 @@ bool mayBeInProgress(TripSummary trip, DateTime now) {
 
 /// Contenuto del widget in [now]: la giornata del viaggio in corso (come la scheda "Oggi"), altrimenti il prossimo
 /// viaggio, altrimenti un invito ad aprire l'app.
-HomeWidgetEntry homeWidgetEntryAt(List<TripSummary> summaries, List<Trip> trips, DateTime now) {
+HomeWidgetEntry homeWidgetEntryAt(List<TripSummary> summaries, List<Trip> trips, DateTime now, {String? me}) {
   final today = <HomeWidgetEntry>[];
   for (final trip in [...trips]..sort((a, b) => a.startDate.compareTo(b.startDate))) {
     // La giornata di oggi secondo il fuso del viaggio, il minuto nell'ora del luogo in cui si è quel giorno.
     final local = tripLocalNow(trip.timeZone, now);
     final day = trip.days.where((d) => d.date == local.date).firstOrNull;
-    if (day != null) today.add(_todayEntry(trip, day, tripDayMinute(trip, day, now), now));
+    if (day != null) today.add(_todayEntry(trip, day, tripDayMinute(trip, day, now), now, me));
   }
   // Con più viaggi in corso conta quello con qualcosa da fare (un orario), non una giornata libera o finita.
   if (today.isNotEmpty) return today.where((e) => e.time != null).firstOrNull ?? today.first;
@@ -203,8 +205,9 @@ HomeWidgetEntry homeWidgetEntryAt(List<TripSummary> summaries, List<Trip> trips,
   return HomeWidgetEntry(from: now, caption: l10n.appTitle, title: l10n.widgetNoTrips, detail: l10n.widgetOpenApp, route: '/trips');
 }
 
-/// [minute]: minuto dell'orologio dalla mezzanotte della giornata, nel suo fuso.
-HomeWidgetEntry _todayEntry(Trip trip, TripDay day, int minute, DateTime now) {
+/// [minute]: minuto dell'orologio dalla mezzanotte della giornata, nel suo fuso. Negli spostamenti contano gli orari e
+/// i passi di [me], come nella scheda "Oggi"; quelli che non fa non compaiono.
+HomeWidgetEntry _todayEntry(Trip trip, TripDay day, int minute, DateTime now, String? me) {
   final route = '/trips/${trip.id}';
   final caption = day.title == null ? trip.name : '${trip.name}, ${day.title}';
   final plan = todayPlan(day, minute);
@@ -212,11 +215,13 @@ HomeWidgetEntry _todayEntry(Trip trip, TripDay day, int minute, DateTime now) {
   // Spostamento in corso (partito e non ancora arrivato): l'ora d'arrivo, in quella del luogo d'arrivo.
   for (final j in day.journeys) {
     final journey = trip.journey(j.journeyId);
-    final departure = journey?.departure, arrival = journey?.arrival;
+    if (journey == null || (me != null && !journey.travels(me))) continue;
+    final person = journey.personOf(me);
+    final departure = person?.departure ?? journey.departure, arrival = person?.arrival ?? journey.arrival;
     // Istanti assoluti: l'arrivo può essere in un altro fuso (Roma 18:00 → Lisbona 19:35).
-    if (journey == null || departure == null || arrival == null || now.isBefore(departure.at) || !now.isBefore(arrival.at)) continue;
-    // Il passo in corso tra quelli di tutti (volo, treno, navetta...), con l'arrivo di quel passo.
-    final step = journey.legsOf(null).where((l) => l.departure != null && l.arrival != null && !now.isBefore(l.departure!.at) && now.isBefore(l.arrival!.at)).firstOrNull;
+    if (departure == null || arrival == null || now.isBefore(departure.at) || !now.isBefore(arrival.at)) continue;
+    // Il passo in corso tra quelli della persona (auto, volo, treno, navetta...), con l'arrivo di quel passo.
+    final step = journey.legsOf(me).where((l) => l.departure != null && l.arrival != null && !now.isBefore(l.departure!.at) && now.isBefore(l.arrival!.at)).firstOrNull;
     if (step != null) {
       return HomeWidgetEntry(
         from: now,
@@ -239,22 +244,28 @@ HomeWidgetEntry _todayEntry(Trip trip, TripDay day, int minute, DateTime now) {
     );
   }
 
-  // Spostamento in partenza oggi non ancora partito: conta se viene prima della prossima tappa.
-  final departing = [
-    for (final j in day.journeys)
-      if (!j.inbound && minute < j.departureMinute && trip.journey(j.journeyId) != null) j,
-  ]..sort((a, b) => a.departureMinute.compareTo(b.departureMinute));
+  // Spostamento in partenza oggi non ancora partito: conta se viene prima della prossima tappa. Con i propri orari
+  // (chi parte da casa esce prima del ritrovo).
+  final departing = <({Journey journey, int leaveBy, int departure})>[];
+  for (final j in day.journeys) {
+    final journey = trip.journey(j.journeyId);
+    if (j.inbound || journey == null || (me != null && !journey.travels(me))) continue;
+    final person = journey.personOf(me);
+    final departure = person?.departure.minuteOf(day.date) ?? j.departureMinute;
+    if (minute < departure) departing.add((journey: journey, leaveBy: person?.leaveBy.minuteOf(day.date) ?? j.leaveByMinute, departure: departure));
+  }
+  departing.sort((a, b) => a.departure.compareTo(b.departure));
   final next = departing.firstOrNull;
   if (next != null) {
-    final journey = trip.journey(next.journeyId)!;
-    final stopFirst = plan.next != null && plan.leaveAt! <= next.leaveByMinute;
+    final journey = next.journey;
+    final stopFirst = plan.next != null && plan.leaveAt! <= next.leaveBy;
     if (!stopFirst && plan.phase != TodayPhase.atStop) {
       return HomeWidgetEntry(
         from: now,
         caption: caption,
-        title: journey.displayTitle(nameOf: trip.memberName),
-        detail: next.leaveByMinute < next.departureMinute ? l10n.transferBeThereBy(Fmt.clock(next.leaveByMinute)) : null,
-        time: Fmt.clock(next.departureMinute),
+        title: journey.displayTitle(nameOf: trip.memberName, me: me),
+        detail: next.leaveBy < next.departure ? l10n.transferBeThereBy(Fmt.clock(next.leaveBy)) : null,
+        time: Fmt.clock(next.departure),
         timeLabel: l10n.widgetTimeDeparts,
         route: route,
         accent: true,

@@ -2271,8 +2271,8 @@
   },
   "channelGroupName": "Notifiche del gruppo",
   "channelGroupDescription": "Modifiche, spese e proposte dei compagni di viaggio",
-  "channelRemindersName": "Promemoria delle tappe",
-  "channelRemindersDescription": "Prima della partenza delle giornate e delle tappe a orario fisso",
+  "channelRemindersName": "Promemoria di tappe e spostamenti",
+  "channelRemindersDescription": "Prima della partenza delle giornate, delle tappe a orario fisso e negli spostamenti",
   "deviceSection": "Notifiche sul telefono",
   "deviceGroupTitle": "Notifiche del gruppo",
   "deviceGroupBody": "Modifiche, spese e proposte dei compagni di viaggio, appena succedono, anche con l'app chiusa.",
@@ -2280,8 +2280,8 @@
   "browserGroupBody": "Modifiche, spese e proposte dei compagni di viaggio, appena succedono, anche con la scheda chiusa (finché il browser è aperto).",
   "pushUnavailable": "Non attive su questo server: le notifiche restano nell'elenco dell'app.",
   "pushRefused": "Il browser non permette a questo sito di mostrare notifiche: si consentono dalle impostazioni del sito.",
-  "deviceRemindersTitle": "Promemoria delle tappe",
-  "deviceRemindersBody": "Prima della partenza di ogni giornata e prima di mettersi in strada verso le tappe a orario fisso, nei prossimi 7 giorni.",
+  "deviceRemindersTitle": "Promemoria di tappe e spostamenti",
+  "deviceRemindersBody": "Prima della partenza di ogni giornata, prima di mettersi in strada verso le tappe a orario fisso e negli spostamenti (quando uscire, navetta, imbarco, check-in), nei prossimi 7 giorni.",
   "deviceLead": "Anticipo",
   "deviceLeadMinutes": "{minutes} min",
   "@deviceLeadMinutes": {
@@ -3456,6 +3456,7 @@
   "legDriver": "Chi guida",
   "legDriverNone": "Nessuno indicato",
   "legDriverValue": "guida {name}",
+  "legDriverYou": "guidi tu",
   "@legDriverValue": {
     "placeholders": {
       "name": {

@@ -2824,11 +2824,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Cambios, gastos y propuestas de tus compañeros de viaje';
 
   @override
-  String get channelRemindersName => 'Recordatorios de paradas';
+  String get channelRemindersName => 'Recordatorios de paradas y trayectos';
 
   @override
   String get channelRemindersDescription =>
-      'Antes de salir cada día y antes de las paradas a hora fija';
+      'Antes de salir cada día, antes de las paradas a hora fija y en los trayectos';
 
   @override
   String get deviceSection => 'Notificaciones en el teléfono';
@@ -2856,11 +2856,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'El navegador no permite a este sitio mostrar notificaciones: se permiten en la configuración del sitio.';
 
   @override
-  String get deviceRemindersTitle => 'Recordatorios de paradas';
+  String get deviceRemindersTitle => 'Recordatorios de paradas y trayectos';
 
   @override
   String get deviceRemindersBody =>
-      'Antes de salir cada día y antes de ponerse en camino hacia las paradas a hora fija, en los próximos 7 días.';
+      'Antes de salir cada día, antes de ponerse en camino hacia las paradas a hora fija y en los trayectos (cuándo salir, lanzadera, embarque, check-in), en los próximos 7 días.';
 
   @override
   String get deviceLead => 'Antelación';
@@ -4606,6 +4606,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String legDriverValue(String name) {
     return 'conduce $name';
   }
+
+  @override
+  String get legDriverYou => 'conduces tú';
 
   @override
   String get legShuttle => 'Con lanzadera';

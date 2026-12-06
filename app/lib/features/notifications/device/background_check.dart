@@ -99,5 +99,5 @@ Future<void> runBackgroundCheck({
     await notifier.syncReminders(await loadUpcomingTrips(TripsRepository(dio), clock()), userId: userId);
   }
   // Il widget rilegge il file da solo (al cambio di voce o ogni mezz'ora): da qui non si può chiedergli di ridisegnarsi.
-  if (state.widgetActive) await writeHomeWidget(TripsRepository(dio), widgetStore ?? FileHomeWidgetStore(), clock());
+  if (state.widgetActive) await writeHomeWidget(TripsRepository(dio), widgetStore ?? FileHomeWidgetStore(), clock(), me: userId);
 }

@@ -2827,11 +2827,11 @@ class AppLocalizationsIt extends AppLocalizations {
       'Modifiche, spese e proposte dei compagni di viaggio';
 
   @override
-  String get channelRemindersName => 'Promemoria delle tappe';
+  String get channelRemindersName => 'Promemoria di tappe e spostamenti';
 
   @override
   String get channelRemindersDescription =>
-      'Prima della partenza delle giornate e delle tappe a orario fisso';
+      'Prima della partenza delle giornate, delle tappe a orario fisso e negli spostamenti';
 
   @override
   String get deviceSection => 'Notifiche sul telefono';
@@ -2859,11 +2859,11 @@ class AppLocalizationsIt extends AppLocalizations {
       'Il browser non permette a questo sito di mostrare notifiche: si consentono dalle impostazioni del sito.';
 
   @override
-  String get deviceRemindersTitle => 'Promemoria delle tappe';
+  String get deviceRemindersTitle => 'Promemoria di tappe e spostamenti';
 
   @override
   String get deviceRemindersBody =>
-      'Prima della partenza di ogni giornata e prima di mettersi in strada verso le tappe a orario fisso, nei prossimi 7 giorni.';
+      'Prima della partenza di ogni giornata, prima di mettersi in strada verso le tappe a orario fisso e negli spostamenti (quando uscire, navetta, imbarco, check-in), nei prossimi 7 giorni.';
 
   @override
   String get deviceLead => 'Anticipo';
@@ -4608,6 +4608,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String legDriverValue(String name) {
     return 'guida $name';
   }
+
+  @override
+  String get legDriverYou => 'guidi tu';
 
   @override
   String get legShuttle => 'Con navetta';

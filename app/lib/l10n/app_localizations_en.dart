@@ -2824,11 +2824,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Changes, expenses and proposals from your travel companions';
 
   @override
-  String get channelRemindersName => 'Stop reminders';
+  String get channelRemindersName => 'Stop and journey reminders';
 
   @override
   String get channelRemindersDescription =>
-      'Before setting off each day and before stops at a fixed time';
+      'Before setting off each day, before stops at a fixed time and on journeys';
 
   @override
   String get deviceSection => 'Phone notifications';
@@ -2856,11 +2856,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'The browser doesn\'t allow this site to show notifications: allow them in the site settings.';
 
   @override
-  String get deviceRemindersTitle => 'Stop reminders';
+  String get deviceRemindersTitle => 'Stop and journey reminders';
 
   @override
   String get deviceRemindersBody =>
-      'Before setting off each day and before heading to stops at a fixed time, over the next 7 days.';
+      'Before setting off each day, before heading to stops at a fixed time and on journeys (when to leave, shuttle, boarding, check-in), over the next 7 days.';
 
   @override
   String get deviceLead => 'Notice';
@@ -4598,6 +4598,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String legDriverValue(String name) {
     return '$name drives';
   }
+
+  @override
+  String get legDriverYou => 'you drive';
 
   @override
   String get legShuttle => 'With shuttle';
