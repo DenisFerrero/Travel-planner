@@ -260,6 +260,21 @@ public class JourneyLeg
     /// <summary>Parcheggio o noleggio: tariffa come testo (es. "12 € al giorno"), senza calcolare il costo.</summary>
     public string? Rate { get; set; }
 
+    /// <summary>Biglietto: quante ore prima della partenza apre il check-in online (null = nessuno).</summary>
+    public int? CheckInHours { get; set; }
+
+    /// <summary>Biglietto: dove fare il check-in online.</summary>
+    public string? CheckInUrl { get; set; }
+
+    /// <summary>Biglietto: franchigia bagagli come testo (es. "1 bagaglio a mano 8 kg + 1 in stiva 23 kg").</summary>
+    public string? BaggageAllowance { get; set; }
+
+    /// <summary>
+    /// Chi ha segnato la tratta come fatta in Oggi, e quando. Personale (ognuno segna i propri passi): non cambia gli
+    /// orari né si copia.
+    /// </summary>
+    public Dictionary<Guid, DateTimeOffset> DoneBy { get; set; } = [];
+
     /// <summary>Parcheggio o noleggio: orari dello sportello come testo (es. "6–24, consegna chiavi alla cassa").</summary>
     public string? OpeningHours { get; set; }
 

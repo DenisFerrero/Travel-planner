@@ -984,6 +984,11 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("time without time zone")
                         .HasColumnName("arrival_time");
 
+                    b.Property<string>("BaggageAllowance")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("baggage_allowance");
+
                     b.Property<string>("BookingCode")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
@@ -993,6 +998,15 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("carrier");
+
+                    b.Property<int?>("CheckInHours")
+                        .HasColumnType("integer")
+                        .HasColumnName("check_in_hours");
+
+                    b.Property<string>("CheckInUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("check_in_url");
 
                     b.Property<bool>("CheckedBaggage")
                         .HasColumnType("boolean")
@@ -1009,6 +1023,11 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.Property<TimeOnly?>("DepartureTime")
                         .HasColumnType("time without time zone")
                         .HasColumnName("departure_time");
+
+                    b.Property<string>("DoneBy")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("done_by");
 
                     b.Property<Guid?>("DriverId")
                         .HasColumnType("uuid")
@@ -1884,6 +1903,11 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)")
                         .HasColumnName("display_name");
+
+                    b.Property<string>("Documents")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("documents");
 
                     b.Property<string>("Email")
                         .IsRequired()

@@ -149,6 +149,33 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
     }
 
     /// <summary>
+    /// Passo segnato come fatto (o tolto) in Oggi da chi lo fa: è suo, quindi basta poter vedere il viaggio. Aggiorna lo
+    /// spostamento per tutti (stato del ritrovo) senza la notifica "ha modificato il programma".
+    /// </summary>
+    public Task<ServiceResult<TripDto>> SetProgressAsync(Guid userId, Guid tripId, Guid journeyId, Guid legId, LegProgressInput input, CancellationToken ct = default) =>
+        trips.MutateAndLoadAsync(userId, tripId, TripRole.Viewer, m => ChangeAsync(m, trip =>
+        {
+            if (trip.Journeys.FirstOrDefault(j => j.Id == journeyId)?.Legs.FirstOrDefault(l => l.Id == legId) is not { } leg)
+                return Task.FromResult(ServiceResult<bool>.NotFound());
+            var errors = new ValidationErrors();
+            errors.Require(input.Done is not null, "done", "Indica se il passo è fatto.");
+            errors.Require(leg.PassengerIds.Count == 0 || leg.PassengerIds.Contains(userId), "legId", "Puoi segnare solo i passi che fai tu.");
+            if (errors.Any)
+                return Task.FromResult(ServiceResult<bool>.Invalid(errors.ToDictionary()));
+            var now = m.Now;
+            var at = input.At is { } chosen && chosen <= now && chosen >= now.AddDays(-2) ? chosen : now;
+            // Una nuova istanza, così il confronto del modello vede il cambiamento.
+            var doneBy = new Dictionary<Guid, DateTimeOffset>(leg.DoneBy);
+            if (input.Done == true)
+                doneBy.TryAdd(userId, at);
+            else
+                doneBy.Remove(userId);
+            leg.DoneBy = doneBy;
+            m.QuietPlan = true;
+            return Task.FromResult(ServiceResult<bool>.Ok(true));
+        }, ct), ct);
+
+    /// <summary>
     /// Bozza del ritorno di uno spostamento: tratte in ordine inverso con partenza e arrivo scambiati (la Casa di chi
     /// partiva da casa diventa la sua destinazione), biglietti senza orari, numero né prenotazione da completare, chi
     /// viaggia e i percorsi per persona conservati. Lasciare l'auto diventa riprenderla (rimandando al parcheggio
@@ -204,6 +231,9 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
                     Rate = desk ? l.Rate : null,
                     OpeningHours = desk ? l.OpeningHours : null,
                     PairedLegId = kind.PairedKind() == l.Kind ? l.Id : null,
+                    CheckInHours = l.CheckInHours,
+                    CheckInUrl = l.CheckInUrl,
+                    BaggageAllowance = l.BaggageAllowance,
                 });
             }
             DeriveDate(journey, trip, errors);
@@ -394,7 +424,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
     {
         l.Kind, l.FromName, l.ToName, l.PassengerIds, l.DriverId, l.DepartureDate, l.DepartureTime, l.ArrivalDate, l.ArrivalTime, l.Carrier, l.Number,
         l.BookingCode, l.Seats, l.Terminal, l.Notes, l.DelayMinutes, l.DurationMinutes, l.Rate, l.OpeningHours, l.ParkingLevel, l.ParkingSpot, l.ParkingTicket,
-        l.ParkingNote, l.PairedLegId,
+        l.ParkingNote, l.PairedLegId, l.CheckInHours, l.CheckInUrl, l.BaggageAllowance,
     };
 
     private ValidationErrors ApplyLeg(Trip trip, JourneyLeg leg, JourneyLegInput input, LegContext context)
@@ -429,6 +459,10 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
         errors.Require(input.ParkingSpot is not { Length: > 30 }, "parkingSpot", "Il posto può avere al massimo 30 caratteri.");
         errors.Require(input.ParkingTicket is not { Length: > 50 }, "parkingTicket", "Il numero del ticket può avere al massimo 50 caratteri.");
         errors.Require(input.ParkingNote is not { Length: > 500 }, "parkingNote", "Le indicazioni per ritrovare l'auto possono avere al massimo 500 caratteri.");
+        errors.Require(input.CheckInHours is null or (>= 1 and <= 720), "checkInHours", "Il check-in online deve aprire tra 1 e 720 ore prima.");
+        errors.Require(input.CheckInUrl is null || input.CheckInUrl.Length <= 500 && Uri.TryCreate(input.CheckInUrl.Trim(), UriKind.Absolute, out var checkIn)
+            && (checkIn.Scheme == Uri.UriSchemeHttps || checkIn.Scheme == Uri.UriSchemeHttp), "checkInUrl", "Il link del check-in deve essere un indirizzo web (https://...).");
+        errors.Require(input.BaggageAllowance is not { Length: > 200 }, "baggageAllowance", "La franchigia bagagli può avere al massimo 200 caratteri.");
         var paired = kind.PairedKind() is not null ? input.PairedLegId : null;
         if (paired is { } pairedId)
             errors.Require(pairedId != leg.Id && trip.Journeys.SelectMany(j => j.Legs).Any(l => l.Id == pairedId && l.Kind == kind.PairedKind()), "pairedLegId",
@@ -515,6 +549,9 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
         leg.ParkingTicket = parked ? Text.Clean(input.ParkingTicket) : null;
         leg.ParkingNote = parked ? Text.Clean(input.ParkingNote) : null;
         leg.PairedLegId = paired;
+        leg.CheckInHours = family == JourneyLegFamily.Ticketed ? input.CheckInHours : null;
+        leg.CheckInUrl = family == JourneyLegFamily.Ticketed ? Text.Clean(input.CheckInUrl) : null;
+        leg.BaggageAllowance = family == JourneyLegFamily.Ticketed ? Text.Clean(input.BaggageAllowance) : null;
         return errors;
     }
 

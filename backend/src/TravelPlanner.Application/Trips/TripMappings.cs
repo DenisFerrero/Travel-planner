@@ -40,7 +40,31 @@ public static class TripMappings
         diary,
         trip.PhotosByPerson,
         trip.Members.FirstOrDefault(m => m.UserId == viewerId)?.DebtReminderDays,
-        trip.JourneyDefaults ?? JourneyDefaults.Standard);
+        trip.JourneyDefaults ?? JourneyDefaults.Standard,
+        Countries(days, trip.Lodgings, journeys));
+
+    /// <summary>
+    /// Paesi del viaggio, dal fuso di spostamenti, alloggi e tappe (la Casa no), ognuno con il primo luogo trovato lì:
+    /// "per New York serve il passaporto" senza nomi di paesi da tradurre sul server.
+    /// </summary>
+    internal static List<TripCountryDto> Countries(List<TripDayDto> days, IEnumerable<Lodging> lodgings, List<JourneyDto> journeys)
+    {
+        var found = new Dictionary<string, string>();
+        void Add(string? zone, string name)
+        {
+            if (zone is not null && ZoneCountries.Of(zone) is { } code)
+                found.TryAdd(code, name);
+        }
+        foreach (var leg in journeys.SelectMany(j => j.Legs))
+            foreach (var point in new[] { leg.From, leg.To })
+                if (point.HomeUserId is null)
+                    Add(point.TimeZone, point.Name);
+        foreach (var l in lodgings.OrderBy(l => l.CheckIn))
+            Add(TimeZones.At(l.Location.Y, l.Location.X, ""), l.Name);
+        foreach (var stop in days.SelectMany(d => d.Stops.Select(s => (Stop: s, Zone: s.TimeZone ?? d.TimeZone))))
+            Add(stop.Zone, stop.Stop.Name);
+        return found.Select(e => new TripCountryDto(e.Key, e.Value)).ToList();
+    }
 
     public static LodgingDto ToDto(this Lodging l) =>
         new(l.Id, l.PlaceId, l.Name, l.Location.Y, l.Location.X, l.Address, l.CheckIn, l.Nights, l.CheckOut, l.Notes);

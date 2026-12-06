@@ -193,6 +193,17 @@ public class JourneyLegConfiguration : IEntityTypeConfiguration<JourneyLeg>
         builder.Property(l => l.ParkingSpot).HasMaxLength(30);
         builder.Property(l => l.ParkingTicket).HasMaxLength(50);
         builder.Property(l => l.ParkingNote).HasMaxLength(500);
+        builder.Property(l => l.CheckInUrl).HasMaxLength(500);
+        builder.Property(l => l.BaggageAllowance).HasMaxLength(200);
+        builder.Property(l => l.DoneBy)
+            .HasColumnType("jsonb")
+            .HasConversion(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                v => JsonSerializer.Deserialize<Dictionary<Guid, DateTimeOffset>>(v, (JsonSerializerOptions?)null) ?? new Dictionary<Guid, DateTimeOffset>(),
+                new ValueComparer<Dictionary<Guid, DateTimeOffset>>(
+                    (a, b) => a!.Count == b!.Count && !a.Except(b).Any(),
+                    v => v.Aggregate(0, (h, e) => HashCode.Combine(h, e.Key, e.Value)),
+                    v => new Dictionary<Guid, DateTimeOffset>(v)));
         builder.Ignore(l => l.Family);
         builder.Ignore(l => l.IsTicketed);
         builder.Ignore(l => l.NeedsTimes);

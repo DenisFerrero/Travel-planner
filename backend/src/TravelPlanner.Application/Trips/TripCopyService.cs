@@ -148,6 +148,9 @@ public class TripCopyService(IAppDbContext db, TripService trips, TripMutator mu
                     Rate = l.Rate,
                     OpeningHours = l.OpeningHours,
                     PairedLegId = l.PairedLegId,
+                    CheckInHours = l.CheckInHours,
+                    CheckInUrl = l.CheckInUrl,
+                    BaggageAllowance = l.BaggageAllowance,
                 });
             trip.Journeys.Add(journey);
         }

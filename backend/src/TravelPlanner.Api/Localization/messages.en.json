@@ -243,5 +243,14 @@
   "Il numero del ticket può avere al massimo 50 caratteri.": "The ticket number can be at most 50 characters.",
   "Le indicazioni per ritrovare l'auto possono avere al massimo 500 caratteri.": "The directions to find the car can be at most 500 characters.",
   "Il parcheggio dell'andata non è in questo viaggio.": "The outbound car park isn't in this trip.",
-  "Il ritiro dell'auto a noleggio non è in questo viaggio.": "The rental car pickup isn't in this trip."
+  "Il ritiro dell'auto a noleggio non è in questo viaggio.": "The rental car pickup isn't in this trip.",
+  "Indica se il passo è fatto.": "Say whether the step is done.",
+  "Puoi segnare solo i passi che fai tu.": "You can only mark the steps you take.",
+  "Il check-in online deve aprire tra 1 e 720 ore prima.": "Online check-in must open between 1 and 720 hours before.",
+  "Il link del check-in deve essere un indirizzo web (https://...).": "The check-in link must be a web address (https://...).",
+  "La franchigia bagagli può avere al massimo 200 caratteri.": "The baggage allowance can be at most 200 characters.",
+  "Puoi salvare al massimo {0} documenti.": "You can save at most {0} documents.",
+  "Scegli il tipo di documento.": "Choose the document type.",
+  "Scegli il paese del documento.": "Choose the country of the document.",
+  "Indica la scadenza del documento.": "Enter the expiry date of the document."
 }

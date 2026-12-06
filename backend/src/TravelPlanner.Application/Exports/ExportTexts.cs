@@ -59,6 +59,7 @@ public sealed class ExportTexts
         Spot = "posto",
         Ticket = "ticket",
         TimesToComplete = "orari da completare",
+        Baggage = "Bagagli",
     };
 
     public static readonly ExportTexts English = new("en", new CultureInfo("en-GB"))
@@ -107,6 +108,7 @@ public sealed class ExportTexts
         Spot = "space",
         Ticket = "ticket",
         TimesToComplete = "times to be added",
+        Baggage = "Baggage",
         LateForTransfer = m => $"arriving {m} min after the recommended time",
         Booking = "Booking",
         Seats = "Seats",
@@ -159,6 +161,7 @@ public sealed class ExportTexts
         Spot = "plaza",
         Ticket = "tique",
         TimesToComplete = "horarios por completar",
+        Baggage = "Equipaje",
         BeThereBy = c => $"estar allí antes de las {c}",
         LateForTransfer = m => $"se llega {m} min después de la hora aconsejada",
         Booking = "Reserva",
@@ -244,6 +247,7 @@ public sealed class ExportTexts
     public required string Spot { get; init; }
     public required string Ticket { get; init; }
     public required string TimesToComplete { get; init; }
+    public required string Baggage { get; init; }
 
     public string Kind(JourneyLegKind kind) => (Language, kind) switch
     {
@@ -348,6 +352,8 @@ public sealed class ExportTexts
             details.Add($"{Booking}: {code}");
         if (leg.Seats is { } seats)
             details.Add($"{Seats}: {seats}");
+        if (leg.BaggageAllowance is { } baggage)
+            details.Add($"{Baggage}: {baggage}");
         if (leg.Rate is { } rate)
             details.Add($"{Rate}: {rate}");
         if (leg.OpeningHours is { } hours)
