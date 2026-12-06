@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:travel_planner/core/dates.dart';
+import 'package:travel_planner/core/formatting.dart';
 import 'package:travel_planner/core/offline/offline_edits.dart';
 import 'package:travel_planner/features/notifications/application/notification_texts.dart';
 import 'package:travel_planner/features/home/home_place.dart';
@@ -143,6 +145,14 @@ void main() {
       expect(legs[3].notes, 'Navetta');
       // Tutto in auto: una tratta sola.
       expect(wizardLegs(const WizardChoice(main: WizardMain.car), from: _hotel, to: _lisbon).single.kind, JourneyLegKind.car);
+      // Con orari e numero il biglietto nasce completo.
+      final ticket = wizardLegs(const WizardChoice(approach: WizardApproach.none, onward: WizardOnward.none),
+              from: _fiumicino,
+              to: _lisbon,
+              times: (departureDate: DateTime(2027, 4, 10), departureTime: '07:10', arrivalDate: DateTime(2027, 4, 10), arrivalTime: '09:05'),
+              number: 'TP 841')
+          .single;
+      expect((ticket.departureTime, ticket.arrivalTime, ticket.number, ticket.needsTimes), ('07:10', '09:05', 'TP 841', false));
     });
   });
 
@@ -299,6 +309,58 @@ void main() {
 
       final last = await inFakeTime(tester, () => lastWizardChoice(offline));
       expect((last.main, last.approach, last.onward), (WizardMain.flight, WizardApproach.carParking, WizardOnward.walk));
+    });
+
+    testWidgets('procedura con gli orari del biglietto: servono tutte e due le ore, il volo nasce completo', (tester) async {
+      final trips = FakeTripsRepository();
+      await pumpApp(tester, size: desktopSize, storage: FakeTokenStorage('refresh'), trips: trips, offline: memoryOfflineStore());
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await openJourneys(tester);
+      await tester.tap(find.byKey(const Key('journey-add')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('journey-template-flightShuttle')));
+      await tester.pumpAndSettle();
+      for (final (key, place) in [('wizard-from', 'Colosseo'), ('wizard-to', 'Terrazza del Pincio')]) {
+        await tester.tap(find.byKey(Key(key)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(place).last);
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Orari del biglietto, se li sai già'), findsOneWidget);
+      // Solo l'ora di partenza: non si va avanti.
+      await tester.tap(find.byKey(const Key('wizard-departure-time')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('wizard-next')));
+      await tester.pumpAndSettle();
+      expect(find.text("Indica l'ora di partenza e di arrivo del biglietto."), findsOneWidget);
+      // Volo notturno: arrivo il giorno dopo, con il numero.
+      final arrivalDate = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('wizard-arrival-date-'));
+      await tester.tap(arrivalDate);
+      await tester.pumpAndSettle();
+      final day2 = Fmt.shortDate(DateTime(2027, 4, 11));
+      await tester.tap(find.text(day2).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('wizard-arrival-time')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('wizard-number')), 'AZ 610');
+      await tester.tap(find.byKey(const Key('wizard-next')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('wizard-approach-none')));
+      await tester.tap(find.byKey(const Key('wizard-next')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('wizard-onward-none')));
+      await tester.tap(find.byKey(const Key('wizard-next')));
+      await tester.pumpAndSettle();
+
+      final flight = trips.journeys.single.legs.single.$2;
+      expect((flight.kind, flight.departureTime, flight.arrivalTime, flight.number, flight.needsTimes), (JourneyLegKind.flight, '09:00', '09:00', 'AZ 610', false));
+      expect(daysBetween(flight.departureDate!, flight.arrivalDate!), 1);
+      expect(find.text('Orari da completare'), findsNothing);
     });
 
     testWidgets('la procedura sul telefono e con "Treno + volo" chiede la stazione, non la Casa', (tester) async {

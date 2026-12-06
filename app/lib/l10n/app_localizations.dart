@@ -7312,10 +7312,16 @@ abstract class AppLocalizations {
   /// **'Con cosa viaggi?'**
   String get wizardMainQuestion;
 
+  /// No description provided for @wizardTicketTimes.
+  ///
+  /// In it, this message translates to:
+  /// **'Orari del biglietto, se li sai già'**
+  String get wizardTicketTimes;
+
   /// No description provided for @wizardTimesLater.
   ///
   /// In it, this message translates to:
-  /// **'Orari, numero e prenotazione si aggiungono dopo, nella tratta.'**
+  /// **'Orari locali come sul biglietto. Se non li sai ancora lasciali vuoti: si completano dopo nella tratta, con prenotazione e posti.'**
   String get wizardTimesLater;
 
   /// No description provided for @wizardApproachQuestion.

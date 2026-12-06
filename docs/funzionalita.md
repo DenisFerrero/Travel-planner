@@ -191,10 +191,12 @@ il ritorno, anche diversi tra loro.
 
 **Come ci vai?** Per uno spostamento nuovo l'editor propone tre **modelli rapidi** ("Auto + parcheggio + volo",
 "Treno + volo", "Volo + navetta") e una **procedura in tre domande**: con cosa si viaggia (volo, treno, bus, traghetto
-o tutto in auto) e tra quali aeroporti o stazioni; come si arriva alla partenza (auto e parcheggio, ci accompagnano,
+o tutto in auto), tra quali aeroporti o stazioni e, se si sanno già, giorno e ora di partenza e di arrivo (orari
+locali, come sul biglietto) e numero; come si arriva alla partenza (auto e parcheggio, ci accompagnano,
 taxi, mezzi pubblici, a piedi, treno, già lì) e da dove; come si prosegue dall'arrivo (taxi, mezzi, navetta, auto a
-noleggio, a piedi, ci vengono a prendere) e fino a dove. Le tratte proposte si completano poi nell'editor: il
-biglietto resta "da completare" finché non ha orari, con una durata stimata dalla distanza. Partendo dalla propria
+noleggio, a piedi, ci vengono a prendere) e fino a dove. Le tratte proposte si completano poi nell'editor: senza
+orari il biglietto resta "da completare", con una durata stimata dalla distanza, finché non si scrivono; con gli orari
+nasce già completo e lo spostamento va nel giorno della partenza. Partendo dalla propria
 Casa le tratte prima del biglietto sono solo proprie (il ritrovo è al biglietto); con il treno la Casa non si propone,
 perché si parte da una stazione. Il telefono ricorda l'ultima scelta e la propone la volta dopo.
 

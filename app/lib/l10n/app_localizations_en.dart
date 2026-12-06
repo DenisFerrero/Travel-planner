@@ -4923,8 +4923,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wizardMainQuestion => 'How do you travel?';
 
   @override
+  String get wizardTicketTimes => 'Ticket times, if you already know them';
+
+  @override
   String get wizardTimesLater =>
-      'Times, number and booking are added later, in the leg.';
+      'Local times, as on the ticket. If you don\'t know them yet, leave them empty: you can add them later in the leg, with booking and seats.';
 
   @override
   String wizardApproachQuestion(String place) {

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/dates.dart';
+import '../../../core/formatting.dart';
 import '../../../core/l10n.dart';
 import '../../../core/offline/offline_store.dart';
 import '../../../core/theme/app_theme.dart';
@@ -12,6 +13,7 @@ import '../data/trip_models.dart';
 import 'add_stop_sheet.dart';
 import 'diary_widgets.dart';
 import 'journey_widgets.dart';
+import 'plan_dialogs.dart';
 
 /// Mezzo principale dello spostamento: un biglietto o tutto in auto.
 enum WizardMain {
@@ -134,10 +136,23 @@ Future<WizardChoice> lastWizardChoice(OfflineStore store) async {
   }
 }
 
-/// Tratte che nascono dalle risposte: avvicinamento da [origin] a [from], il biglietto (senza orari, da completare)
-/// fino a [to], il proseguimento fino a [destination]. Con l'auto per tutto il viaggio un'unica tratta da [from] a [to].
-/// Le tratte che partono dalla Casa di [me] sono solo sue: il ritrovo è al biglietto.
-List<JourneyLegDraft> wizardLegs(WizardChoice choice, {required JourneyPoint from, required JourneyPoint to, JourneyPoint? origin, JourneyPoint? destination, String? me}) {
+/// Giorni e ore del biglietto (locali di ciascun luogo), se già noti nella procedura.
+typedef WizardTimes = ({DateTime departureDate, String departureTime, DateTime arrivalDate, String arrivalTime});
+
+/// Tratte che nascono dalle risposte: avvicinamento da [origin] a [from], il biglietto fino a [to] (con [times] e
+/// [number] se noti, altrimenti senza orari, da completare), il proseguimento fino a [destination]. Con l'auto per tutto
+/// il viaggio un'unica tratta da [from] a [to]. Le tratte che partono dalla Casa di [me] sono solo sue: il ritrovo è al
+/// biglietto.
+List<JourneyLegDraft> wizardLegs(
+  WizardChoice choice, {
+  required JourneyPoint from,
+  required JourneyPoint to,
+  JourneyPoint? origin,
+  JourneyPoint? destination,
+  String? me,
+  WizardTimes? times,
+  String? number,
+}) {
   if (choice.main == WizardMain.car) return [JourneyLegDraft(kind: JourneyLegKind.car, from: from, to: to, driverId: me)];
   final personal = origin?.isHome == true && me != null ? [me] : const <String>[];
   final legs = <JourneyLegDraft>[
@@ -154,7 +169,16 @@ List<JourneyLegDraft> wizardLegs(WizardChoice choice, {required JourneyPoint fro
         WizardApproach.train => [JourneyLegDraft(kind: JourneyLegKind.train, from: origin, to: from)],
         WizardApproach.none => const <JourneyLegDraft>[],
       },
-    JourneyLegDraft(kind: choice.main.kind, from: from, to: to),
+    JourneyLegDraft(
+      kind: choice.main.kind,
+      from: from,
+      to: to,
+      departureDate: times?.departureDate,
+      departureTime: times?.departureTime,
+      arrivalDate: times?.arrivalDate,
+      arrivalTime: times?.arrivalTime,
+      number: number,
+    ),
     if (destination != null)
       ...switch (choice.onward) {
         WizardOnward.taxi => [JourneyLegDraft(kind: JourneyLegKind.taxi, from: to, to: destination)],
@@ -172,8 +196,8 @@ List<JourneyLegDraft> wizardLegs(WizardChoice choice, {required JourneyPoint fro
   return legs;
 }
 
-/// Procedura in tre domande per un nuovo spostamento (con cosa, come si arriva alla partenza, come si prosegue), che
-/// propone le tratte da completare nell'editor. [template]: risposte già date da un modello rapido. [onCreate] crea lo
+/// Procedura in tre domande per un nuovo spostamento (con cosa, con orari e numero del biglietto facoltativi; come si
+/// arriva alla partenza; come si prosegue), che propone le tratte da completare nell'editor. [template]: risposte già date da un modello rapido. [onCreate] crea lo
 /// spostamento e restituisce l'errore da mostrare (null = creato).
 Future<bool?> showJourneyWizard(
   BuildContext context, {
@@ -206,6 +230,17 @@ class _JourneyWizardState extends ConsumerState<_JourneyWizard> {
   var _originDefault = false;
   var _busy = false;
   String? _error;
+  late DateTime _departureDate = widget.date;
+  String? _departureTime;
+  late DateTime _arrivalDate = widget.date;
+  String? _arrivalTime;
+  final _number = TextEditingController();
+
+  @override
+  void dispose() {
+    _number.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -255,6 +290,7 @@ class _JourneyWizardState extends ConsumerState<_JourneyWizard> {
 
   String? _validate() {
     if (_step == 0 && (_from == null || _to == null)) return l10n.transferPlacesRequired;
+    if (_step == 0 && !_car && (_departureTime == null) != (_arrivalTime == null)) return l10n.legTimesRequired;
     if (_step == 1 && _choice.approach != WizardApproach.none && _origin == null) return l10n.wizardOriginRequired;
     if (_step == 2 && _choice.onward != WizardOnward.none && _destination == null) return l10n.wizardDestinationRequired;
     return null;
@@ -281,6 +317,10 @@ class _JourneyWizardState extends ConsumerState<_JourneyWizard> {
       origin: _choice.approach == WizardApproach.none ? null : _origin,
       destination: _choice.onward == WizardOnward.none ? null : _destination,
       me: me,
+      times: _car || _departureTime == null || _arrivalTime == null
+          ? null
+          : (departureDate: _departureDate, departureTime: _departureTime!, arrivalDate: _arrivalDate, arrivalTime: _arrivalTime!),
+      number: _car || _number.text.trim().isEmpty ? null : _number.text.trim(),
     );
     setState(() {
       _busy = true;
@@ -367,6 +407,72 @@ class _JourneyWizardState extends ConsumerState<_JourneyWizard> {
     );
   }
 
+  /// Giorno tra la vigilia del viaggio e il giorno dopo la fine, come nell'editor della tratta.
+  Widget _dateField(String key, String label, DateTime value, ValueChanged<DateTime> onChanged) {
+    final t = widget.trip;
+    final days = [for (var d = addDays(t.startDate, -1); !d.isAfter(addDays(t.endDate, 1)); d = addDays(d, 1)) d];
+    final options = days.contains(value) ? days : [value, ...days];
+    return DropdownButtonFormField<DateTime>(
+      key: Key(key),
+      initialValue: value,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: label),
+      items: [for (final d in options) DropdownMenuItem(value: d, child: Text(Fmt.shortDate(d)))],
+      onChanged: _busy ? null : (d) => setState(() => onChanged(d!)),
+    );
+  }
+
+  Widget _timeField(String key, String label, String? value, ValueChanged<String?> onChanged) => TimeField(
+        key: Key(key),
+        label: label,
+        value: value,
+        onPick: () async {
+          if (_busy) return;
+          final picked = await pickTime(context, value ?? '09:00', label);
+          if (picked != null && mounted) {
+            setState(() {
+              onChanged(formatTime(picked));
+              _error = null;
+            });
+          }
+        },
+        onClear: _busy ? null : () => setState(() => onChanged(null)),
+      );
+
+  /// Orari e numero del biglietto, facoltativi: se mancano il biglietto resta da completare.
+  List<Widget> _ticketFields(TextTheme textTheme) {
+    final narrow = MediaQuery.sizeOf(context).width < 480;
+    Widget pair(Widget a, Widget b) => narrow
+        ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [a, const SizedBox(height: 12), b])
+        : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(flex: 3, child: a), const SizedBox(width: 12), Expanded(flex: 2, child: b)]);
+    return [
+      Text(l10n.wizardTicketTimes, style: textTheme.titleSmall),
+      const SizedBox(height: 8),
+      pair(
+        _dateField('wizard-departure-date', l10n.transferDepartureDay, _departureDate, (d) {
+          _departureDate = d;
+          if (_arrivalDate.isBefore(d) || daysBetween(d, _arrivalDate) > 3) _arrivalDate = d;
+        }),
+        _timeField('wizard-departure-time', l10n.transferDepartureTime, _departureTime, (t) => _departureTime = t),
+      ),
+      const SizedBox(height: 12),
+      pair(
+        _dateField('wizard-arrival-date-${isoDate(_departureDate)}', l10n.transferArrivalDay, _arrivalDate, (d) => _arrivalDate = d),
+        _timeField('wizard-arrival-time', l10n.transferArrivalTime, _arrivalTime, (t) => _arrivalTime = t),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        key: const Key('wizard-number'),
+        controller: _number,
+        enabled: !_busy,
+        textCapitalization: TextCapitalization.characters,
+        decoration: InputDecoration(labelText: l10n.transferNumber),
+      ),
+      const SizedBox(height: 8),
+      Text(l10n.wizardTimesLater, style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+    ];
+  }
+
   Widget _chips<T>(String prefix, List<T> values, T selected, String Function(T) label, IconData Function(T) icon, String Function(T) name, ValueChanged<T> onSelected) =>
       Wrap(
         spacing: 6,
@@ -409,8 +515,8 @@ class _JourneyWizardState extends ConsumerState<_JourneyWizard> {
           const SizedBox(height: 12),
           _place('wizard-to', _mainTo(), _to, _from, (p) => _to = p, suggestions: _car ? lodgings : const []),
           if (!_car) ...[
-            const SizedBox(height: 8),
-            Text(l10n.wizardTimesLater, style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+            const SizedBox(height: 16),
+            ..._ticketFields(textTheme),
           ],
         ],
       1 => [

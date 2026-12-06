@@ -4932,8 +4932,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get wizardMainQuestion => '¿Con qué viajas?';
 
   @override
+  String get wizardTicketTimes => 'Horarios del billete, si ya los conoces';
+
+  @override
   String get wizardTimesLater =>
-      'Horarios, número y reserva se añaden después, en el trayecto.';
+      'Horas locales, como en el billete. Si aún no las conoces, déjalas vacías: se completan después en el trayecto, con la reserva y los asientos.';
 
   @override
   String wizardApproachQuestion(String place) {
