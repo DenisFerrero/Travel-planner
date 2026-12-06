@@ -102,7 +102,8 @@ public class AccountExportService(
             user.LastLoginAt,
             CalendarFeed = user.CalendarFeedEnabled,
             user.Home,
-            user.Documents,
+            Documents = await db.TravelDocuments.AsNoTracking().Where(d => d.UserId == userId).OrderBy(d => d.ExpiresOn)
+                .Select(d => new { d.Kind, d.Country, d.ExpiresOn }).ToListAsync(ct),
         });
         await WriteJson("places.json", new { places = await places.AllAsync(userId, ct), collections = await collections.ListAsync(userId, ct) });
         await WriteJson("checklist-templates.json", await templates.ListAsync(userId, ct));

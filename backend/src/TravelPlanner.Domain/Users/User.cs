@@ -50,12 +50,6 @@ public class User
     /// </summary>
     public UserHome? Home { get; set; }
 
-    /// <summary>
-    /// Documenti per viaggiare (tipo, paese, scadenza; mai numeri): li vede solo la persona, per gli avvisi di scadenza
-    /// e del passaporto nei suoi viaggi.
-    /// </summary>
-    public List<TravelDocument> Documents { get; set; } = [];
-
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset? LastLoginAt { get; set; }
@@ -81,8 +75,22 @@ public enum TravelDocumentKind
     DrivingLicence,
 }
 
-/// <summary>Documento per viaggiare: tipo, paese che lo rilascia (ISO 3166-1 alpha-2) e scadenza.</summary>
-public record TravelDocument(TravelDocumentKind Kind, string Country, DateOnly ExpiresOn);
+/// <summary>
+/// Documento per viaggiare di una persona: tipo, paese che lo rilascia (ISO 3166-1 alpha-2) e scadenza, mai numeri. Lo
+/// vede solo lei, per gli avvisi di scadenza e del passaporto nei suoi viaggi.
+/// </summary>
+public class TravelDocument
+{
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+
+    public Guid UserId { get; set; }
+
+    public TravelDocumentKind Kind { get; set; }
+
+    public string Country { get; set; } = "";
+
+    public DateOnly ExpiresOn { get; set; }
+}
 
 /// <summary>Casa di una persona: nome, posizione (WGS84), indirizzo e fuso IANA ricavato dalla posizione.</summary>
 public record UserHome(string Name, double Latitude, double Longitude, string? Address, string TimeZone);

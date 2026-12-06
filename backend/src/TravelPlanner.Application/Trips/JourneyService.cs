@@ -164,13 +164,11 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
                 return Task.FromResult(ServiceResult<bool>.Invalid(errors.ToDictionary()));
             var now = m.Now;
             var at = input.At is { } chosen && chosen <= now && chosen >= now.AddDays(-2) ? chosen : now;
-            // Una nuova istanza, così il confronto del modello vede il cambiamento.
-            var doneBy = new Dictionary<Guid, DateTimeOffset>(leg.DoneBy);
-            if (input.Done == true)
-                doneBy.TryAdd(userId, at);
-            else
-                doneBy.Remove(userId);
-            leg.DoneBy = doneBy;
+            var mine = leg.Progress.FirstOrDefault(p => p.UserId == userId);
+            if (input.Done == true && mine is null)
+                leg.Progress.Add(new JourneyLegProgress { LegId = leg.Id, UserId = userId, DoneAt = at });
+            else if (input.Done == false && mine is not null)
+                leg.Progress.Remove(mine);
             m.QuietPlan = true;
             return Task.FromResult(ServiceResult<bool>.Ok(true));
         }, ct), ct);

@@ -213,6 +213,9 @@ public class AccountDeletionService(
         await db.LoginRequests.Where(r => r.UserId == userId).ExecuteDeleteAsync(ct);
         await db.DiaryEntries.Where(e => e.UserId == userId).ExecuteDeleteAsync(ct);
         await db.StopReviews.Where(r => r.UserId == userId).ExecuteDeleteAsync(ct);
+        // Documenti per viaggiare e passi segnati in Oggi se ne vanno con l'account.
+        await db.TravelDocuments.Where(d => d.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.JourneyLegProgress.Where(p => p.UserId == userId).ExecuteDeleteAsync(ct);
         // Nelle notifiche degli altri il nome copiato sparisce: l'app scrive "Account eliminato".
         await db.Notifications.Where(n => n.ActorId == userId).ExecuteUpdateAsync(s => s.SetProperty(n => n.ActorName, ""), ct);
         await db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(s => s
@@ -229,7 +232,6 @@ public class AccountDeletionService(
             .SetProperty(u => u.LastLoginAt, (DateTimeOffset?)null)
             // La Casa se ne va: le tratte che partivano da lì restano senza posizione.
             .SetProperty(u => u.Home, (UserHome?)null)
-            .SetProperty(u => u.Documents, new List<TravelDocument>())
             .SetProperty(u => u.DeletedAt, now), ct);
         await transaction.CommitAsync(ct);
     }

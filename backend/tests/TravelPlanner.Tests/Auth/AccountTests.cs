@@ -160,6 +160,14 @@ public class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var photo = $"IMG_{Guid.NewGuid():N}.jpg";
         await Read<TripPhotosDto>(await anna.PostAsync($"/api/trips/{shared.Id}/photos", Upload(photo, Encoding.UTF8.GetBytes("foto"))));
         await Read<JsonElement>(await anna.PutAsJsonAsync("/api/me/home", new { name = "Casa di Anna", latitude = 38.71, longitude = -9.14 }));
+        await Read<JsonElement>(await anna.PutAsJsonAsync("/api/me/documents", new object[] { new { kind = "Passport", country = "IT", expiresOn = "2031-01-01" } }));
+        var withJourney = await Read<TripDto>(await anna.PostAsJsonAsync($"/api/trips/{shared.Id}/journeys", new
+        {
+            id = Guid.NewGuid(), date = shared.StartDate,
+            legs = new[] { new { kind = "Taxi", from = new { name = "Alfama", latitude = 38.711, longitude = -9.130 }, to = new { name = "Belém", latitude = 38.697, longitude = -9.206 } } },
+        }));
+        var taxi = withJourney.Journeys.Single();
+        await Read<TripDto>(await anna.PutAsJsonAsync($"/api/trips/{shared.Id}/journeys/{taxi.Id}/legs/{taxi.Legs.Single().Id}/progress", new { done = true }));
 
         var wrong = await anna.PostAsJsonAsync("/api/me/delete", new { confirmation = "Bea" });
         Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
@@ -193,6 +201,9 @@ public class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
             Assert.Null(tombstone.Home);
             Assert.False(await db.Places.AnyAsync(p => p.OwnerId == annaId));
             Assert.False(await db.RefreshTokens.AnyAsync(t => t.UserId == annaId));
+            // Documenti per viaggiare e passi fatti in Oggi.
+            Assert.False(await db.TravelDocuments.AnyAsync(d => d.UserId == annaId));
+            Assert.False(await db.JourneyLegProgress.AnyAsync(p => p.UserId == annaId));
         }
 
         // Ancora nel gruppo di lldap: un nuovo accesso crea un account nuovo e vuoto.

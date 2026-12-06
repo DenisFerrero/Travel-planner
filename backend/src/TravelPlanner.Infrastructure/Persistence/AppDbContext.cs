@@ -37,6 +37,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Journey> Journeys => Set<Journey>();
 
     public DbSet<JourneyLeg> JourneyLegs => Set<JourneyLeg>();
+    public DbSet<JourneyLegProgress> JourneyLegProgress => Set<JourneyLegProgress>();
+    public DbSet<TravelDocument> TravelDocuments => Set<TravelDocument>();
 
     public DbSet<Expense> Expenses => Set<Expense>();
 

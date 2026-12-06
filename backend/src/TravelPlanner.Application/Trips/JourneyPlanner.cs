@@ -174,7 +174,7 @@ public class JourneyPlanner(LegPlanner legs)
                 timed?.LateMinutes ?? 0, timed?.WaitMinutes ?? 0, timed?.ConnectionMinutes, timed?.ShortConnection ?? false,
                 routes.GetValueOrDefault(l.Id),
                 l.Rate, l.OpeningHours, l.ParkingLevel, l.ParkingSpot, l.ParkingTicket, l.ParkingNote, l.PairedLegId, l.NeedsTimes,
-                l.CheckInHours, l.CheckInUrl, l.BaggageAllowance, new Dictionary<Guid, DateTimeOffset>(l.DoneBy));
+                l.CheckInHours, l.CheckInUrl, l.BaggageAllowance, l.Progress.ToDictionary(p => p.UserId, p => p.DoneAt));
         }).ToList();
 
         int Index(Guid id) => ordered.FindIndex(l => l.Id == id);
