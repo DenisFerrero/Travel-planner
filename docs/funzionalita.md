@@ -155,7 +155,9 @@ tempo della tratta. L'app segnala:
 - quelle in cui si arriva **fuori dall'orario di apertura** (formato OpenStreetMap, es. `Tu-Su 09:00-19:00`).
 
 Con i **pernottamenti** la giornata parte dall'alloggio della notte prima e torna a quello della sera; si può
-scegliere un altro punto o nessuno.
+scegliere un altro punto o nessuno. Il primo giorno, senza la notte prima, parte dall'alloggio della sera, tranne se
+quel giorno uno spostamento parte da un altro posto (casa, un'altra città): allora la giornata comincia dallo
+spostamento.
 
 <div class="phones" markdown>
 <figure markdown>

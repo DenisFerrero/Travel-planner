@@ -179,6 +179,23 @@ public class JourneyTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task FirstDay_LeavingFromElsewhere_DoesNotStartAtTonightsHotel()
+    {
+        var (owner, _, _, _, trip) = await TripAsync();
+        // Solo l'hotel di Madrid, dalla prima notte: il primo giorno si parte da Barcellona in taxi e volo.
+        await Read(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/lodgings", new { name = "Hotel Prado", latitude = 40.4140, longitude = -3.6940, checkIn = "2027-04-10", nights = 2 }));
+        trip = await Read(await Create(owner, trip, Taxi, Flight(date: "2027-04-10")));
+
+        var day = trip.Days[0];
+        // La mattina non si è all'hotel di stasera: niente partenza da lì né tratta Madrid → Barcellona prima del taxi.
+        Assert.Null(day.Start);
+        Assert.Null(Assert.Single(day.Journeys!).ApproachLeg);
+        Assert.Equal("Hotel Prado", day.End!.Name);
+        // Senza spostamenti, il primo giorno comincia ancora dall'hotel di stasera.
+        Assert.Equal("Hotel Prado", trip.Days[1].Start!.Name);
+    }
+
+    [Fact]
     public async Task NightTrain_EndsOneDay_AndStartsTheNext()
     {
         var (owner, _, _, _, trip) = await TripAsync();
