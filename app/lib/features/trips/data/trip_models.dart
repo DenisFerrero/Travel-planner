@@ -7,13 +7,13 @@ import 'budget_models.dart';
 import 'checklist_models.dart';
 import 'diary_models.dart';
 import 'proposal_models.dart';
-import 'transfer_models.dart';
+import 'journey_models.dart';
 
 export 'budget_models.dart';
 export 'checklist_models.dart';
 export 'diary_models.dart';
 export 'proposal_models.dart';
-export 'transfer_models.dart';
+export 'journey_models.dart';
 
 /// Mezzo di una tratta, allineato all'enum TravelMode dell'API.
 enum TravelMode {
@@ -122,7 +122,8 @@ class Trip {
     this.checklist = const [],
     this.budget,
     this.proposals = const [],
-    this.transfers = const [],
+    this.journeys = const [],
+    this.journeyDefaults = const JourneyDefaults(),
     this.reviews = const [],
     this.diary = const [],
     this.photosByPerson = false,
@@ -156,8 +157,11 @@ class Trip {
   /// Proposte da votare, dalla più vecchia.
   final List<Proposal> proposals;
 
-  /// Voli, treni, traghetti e bus, in ordine di partenza.
-  final List<Transfer> transfers;
+  /// Spostamenti porta a porta, in ordine di partenza.
+  final List<Journey> journeys;
+
+  /// Anticipi degli spostamenti scelti per il viaggio (o predefiniti).
+  final JourneyDefaults journeyDefaults;
 
   /// Voti personali alle tappe.
   final List<StopReview> reviews;
@@ -180,10 +184,25 @@ class Trip {
   /// Diario di una giornata, dalla voce più vecchia.
   List<DiaryEntry> diaryOf(String dayId) => [for (final e in diary) if (e.dayId == dayId) e]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
 
-  Transfer? transfer(String? id) => id == null ? null : transfers.where((t) => t.id == id).firstOrNull;
+  Journey? journey(String? id) => id == null ? null : journeys.where((j) => j.id == id).firstOrNull;
+
+  /// Tratta di uno spostamento con lo spostamento a cui appartiene.
+  (Journey, JourneyLeg)? journeyLeg(String? legId) {
+    if (legId == null) return null;
+    for (final j in journeys) {
+      if (j.leg(legId) case final leg?) return (j, leg);
+    }
+    return null;
+  }
+
+  /// Nome di un partecipante, se c'è.
+  String? memberName(String userId) => members.where((m) => m.userId == userId).firstOrNull?.displayName;
 
   /// Fuso degli orari di [day]: quello del luogo in cui si è (dopo un volo per Lisbona, Lisbona), altrimenti del viaggio.
   String zoneOf(TripDay day) => day.timeZone ?? timeZone;
+
+  /// Fuso degli orari di una tappa: il suo, dopo uno spostamento a metà giornata verso un altro fuso.
+  String zoneOfStop(TripDay day, TripStop stop) => stop.timeZone ?? zoneOf(day);
 
   /// Voci di una lista, nell'ordine scelto.
   List<ChecklistItem> checklistOf(ChecklistKind kind) => [for (final i in checklist) if (i.kind == kind) i]..sort((a, b) => a.position.compareTo(b.position));
@@ -209,7 +228,8 @@ class Trip {
         checklist: [for (final i in json['checklist'] as List? ?? const []) ChecklistItem.fromJson(i as Map<String, dynamic>)],
         budget: json['budget'] == null ? null : TripBudget.fromJson(json['budget'] as Map<String, dynamic>),
         proposals: [for (final p in json['proposals'] as List? ?? const []) Proposal.fromJson(p as Map<String, dynamic>)],
-        transfers: [for (final t in json['transfers'] as List? ?? const []) Transfer.fromJson(t as Map<String, dynamic>)],
+        journeys: [for (final j in json['journeys'] as List? ?? const []) Journey.fromJson(j as Map<String, dynamic>)],
+        journeyDefaults: JourneyDefaults.fromJson(json['journeyDefaults'] as Map<String, dynamic>?),
         reviews: [for (final r in json['reviews'] as List? ?? const []) StopReview.fromJson(r as Map<String, dynamic>)],
         diary: [for (final e in json['diary'] as List? ?? const []) DiaryEntry.fromJson(e as Map<String, dynamic>)],
         photosByPerson: json['photosByPerson'] as bool? ?? false,
@@ -312,7 +332,7 @@ class AnchorSetting {
 
 /// Partenza o arrivo effettivo della giornata. [suggested] = scelto in automatico da pernottamenti e spostamenti;
 /// [minute] = ora di partenza oppure di arrivo; [leg] (solo per l'arrivo) = tratta dall'ultima tappa.
-/// [transferId]: è il luogo d'arrivo (o di partenza) di uno spostamento.
+/// [journeyId]: è il luogo d'arrivo di uno spostamento arrivato nella notte o il giorno prima.
 class DayAnchor {
   const DayAnchor({
     required this.name,
@@ -321,7 +341,7 @@ class DayAnchor {
     required this.suggested,
     required this.minute,
     this.lodgingId,
-    this.transferId,
+    this.journeyId,
     this.leg,
   });
 
@@ -329,21 +349,21 @@ class DayAnchor {
   final double latitude;
   final double longitude;
   final String? lodgingId;
-  final String? transferId;
+  final String? journeyId;
   final bool suggested;
   final int minute;
   final Leg? leg;
 
   bool get isLodging => lodgingId != null;
 
-  bool get isTransfer => transferId != null;
+  bool get isJourney => journeyId != null;
 
   factory DayAnchor.fromJson(Map<String, dynamic> json) => DayAnchor(
         name: json['name'] as String,
         latitude: (json['latitude'] as num).toDouble(),
         longitude: (json['longitude'] as num).toDouble(),
         lodgingId: json['lodgingId'] as String?,
-        transferId: json['transferId'] as String?,
+        journeyId: json['journeyId'] as String?,
         suggested: json['suggested'] as bool? ?? false,
         minute: json['minute'] as int,
         leg: json['leg'] == null ? null : Leg.fromJson(json['leg'] as Map<String, dynamic>),
@@ -386,9 +406,8 @@ class TripDay {
     this.startSetting = AnchorSetting.auto,
     this.endSetting = AnchorSetting.auto,
     this.delay,
-    this.transfers = const [],
+    this.journeys = const [],
     this.earliestStartMinute,
-    this.latestEndMinute,
     this.timeZone,
   });
 
@@ -417,14 +436,11 @@ class TripDay {
   /// Ritardo del gruppo indicato durante il viaggio: gli orari delle tappe sono già spostati.
   final DayDelay? delay;
 
-  /// Spostamenti che arrivano (in cima) o partono (in fondo) in questa giornata.
-  final List<DayTransfer> transfers;
+  /// Spostamenti che partono o arrivano in questa giornata, con la posizione tra le tappe.
+  final List<DayJourney> journeys;
 
   /// Si parte dall'arrivo di uno spostamento: gli orari non cominciano prima di questo minuto.
   final int? earliestStartMinute;
-
-  /// Si finisce alla partenza di uno spostamento: bisogna essere lì entro questo minuto.
-  final int? latestEndMinute;
 
   /// Ora d'inizio scelta, in minuti.
   int get startMinuteChosen {
@@ -438,12 +454,14 @@ class TripDay {
     return earliest != null && earliest > startMinuteChosen ? earliest.clamp(0, 23 * 60 + 59) : startMinuteChosen;
   }
 
-  /// Minuti di ritardo all'appuntamento con lo spostamento in partenza (0 = in tempo).
-  int get lateForTransfer {
-    final latest = latestEndMinute;
-    final arrival = end?.minute;
-    return latest == null || arrival == null || arrival <= latest ? 0 : arrival - latest;
-  }
+  /// Minuti di ritardo all'appuntamento con uno spostamento in partenza (0 = in tempo).
+  int get lateForJourney => journeys.fold(0, (late, j) => j.lateMinutes > late ? j.lateMinutes : late);
+
+  /// Spostamenti da mostrare prima della tappa [index] ([index] = numero di tappe: dopo l'ultima).
+  List<DayJourney> journeysAt(int index) => [for (final j in journeys) if (!j.inbound && j.position == index) j];
+
+  /// Spostamenti partiti un giorno prima, in cima alla giornata.
+  List<DayJourney> get inboundJourneys => [for (final j in journeys) if (j.inbound) j];
 
   /// Posizione della tappa da cui vale il ritardo; null senza ritardo.
   int? get delayIndex {
@@ -473,9 +491,8 @@ class TripDay {
         startSetting: startSetting,
         endSetting: endSetting,
         delay: delay,
-        transfers: transfers,
+        journeys: journeys,
         earliestStartMinute: earliestStartMinute,
-        latestEndMinute: latestEndMinute,
         timeZone: timeZone ?? this.timeZone,
       );
 
@@ -492,9 +509,8 @@ class TripDay {
         startSetting: AnchorSetting.fromJson(json['startSetting'] as Map<String, dynamic>?),
         endSetting: AnchorSetting.fromJson(json['endSetting'] as Map<String, dynamic>?),
         delay: json['delay'] == null ? null : DayDelay.fromJson(json['delay'] as Map<String, dynamic>),
-        transfers: [for (final t in json['transfers'] as List? ?? const []) DayTransfer.fromJson(t as Map<String, dynamic>)],
+        journeys: [for (final j in json['journeys'] as List? ?? const []) DayJourney.fromJson(j as Map<String, dynamic>)],
         earliestStartMinute: json['earliestStartMinute'] as int?,
-        latestEndMinute: json['latestEndMinute'] as int?,
         timeZone: json['timeZone'] as String?,
       );
 }
@@ -531,6 +547,7 @@ class TripStop {
     this.opening,
     this.visit,
     this.outdoor = false,
+    this.timeZone,
   });
 
   final String id;
@@ -564,11 +581,14 @@ class TripStop {
   /// All'aperto (la pioggia la rovina): scelto sulla tappa o ricavato dalla categoria (parchi e panorami).
   final bool outdoor;
 
+  /// Fuso della tappa se diverso da quello della giornata (dopo uno spostamento verso un altro fuso).
+  final String? timeZone;
+
   TripStop withoutLeg() => TripStop(
         id: id, dayId: dayId, placeId: placeId, name: name, latitude: latitude, longitude: longitude, address: address, category: category,
         openingHours: openingHours, durationMinutes: durationMinutes, fixedTime: fixedTime, notes: notes, arrivalMinute: arrivalMinute,
         departureMinute: departureMinute, waitMinutes: waitMinutes, lateMinutes: lateMinutes, opening: opening, visit: visit,
-        outdoor: outdoor,
+        outdoor: outdoor, timeZone: timeZone,
       );
 
   factory TripStop.fromJson(Map<String, dynamic> json) => TripStop(
@@ -592,6 +612,7 @@ class TripStop {
         opening: json['opening'] == null ? null : OpeningInfo.fromJson(json['opening'] as Map<String, dynamic>),
         visit: json['visit'] == null ? null : StopVisit.fromJson(json['visit'] as Map<String, dynamic>),
         outdoor: json['outdoor'] as bool? ?? false,
+        timeZone: json['timeZone'] as String?,
       );
 }
 

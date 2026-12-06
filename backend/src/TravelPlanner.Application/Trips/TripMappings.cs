@@ -289,7 +289,8 @@ public class TripDtoBuilder(LegPlanner legs, JourneyPlanner journeys, IAppDbCont
     }
 
     /// <summary>Spostamento nella giornata: <see cref="Planned"/> è null per quelli senza biglietti, calcolati lungo la giornata.</summary>
-    private sealed record Block(Journey Journey, PlannedJourney? Planned, bool Inbound, int Position, bool Placed);
+    /// <param name="Opens">Apre la giornata: parte prima dell'ora d'inizio o è stato messo in cima a mano.</param>
+    private sealed record Block(Journey Journey, PlannedJourney? Planned, bool Inbound, int Position, bool Placed, bool Opens = false);
 
     private async Task<TripDayDto> AssembleAsync(TripDay day, IReadOnlyList<Lodging> lodgings, Session session, string tripZone, bool callProviders,
         Dictionary<Guid, GeoPoint?>? previous, CancellationToken ct, DayTrace? trace = null)
@@ -311,7 +312,7 @@ public class TripDtoBuilder(LegPlanner legs, JourneyPlanner journeys, IAppDbCont
                     // Uno spostamento che parte e arriva oggi prima dell'ora d'inizio apre la giornata, altrimenti la chiude.
                     var early = arrives == day.Date && TimeZones.MinuteOf(plan.Departure, p.OriginZone, day.Date) < dayStart;
                     var (at, placed) = Position(journey, day, stops, early ? 0 : stops.Count);
-                    blocks.Add(new Block(journey, p, false, at, placed));
+                    blocks.Add(new Block(journey, p, false, at, placed, at == 0 && (placed || early)));
                 }
                 else if (departs < day.Date && arrives == day.Date)
                     blocks.Add(new Block(journey, p, true, 0, false));
@@ -319,7 +320,7 @@ public class TripDtoBuilder(LegPlanner legs, JourneyPlanner journeys, IAppDbCont
             else if (journey.Date == day.Date)
             {
                 var (at, placed) = Position(journey, day, stops, stops.Count);
-                blocks.Add(new Block(journey, null, false, at, placed));
+                blocks.Add(new Block(journey, null, false, at, placed, at == 0 && placed));
             }
             else if (journey.Date < day.Date && session.Planned.TryGetValue(journey.Id, out var earlier) && earlier.Plan is { } plan
                      && TimeZones.DateOf(plan.Arrival, earlier.DestinationZone) == day.Date)
@@ -358,6 +359,14 @@ public class TripDtoBuilder(LegPlanner legs, JourneyPlanner journeys, IAppDbCont
             .ThenBy(b => b.Planned?.Plan?.LeaveBy ?? DateTimeOffset.MaxValue)
             .ToList();
         var lastContinues = false;
+        // Uno spostamento prima di tutte le tappe apre la giornata (es. il treno del primo giorno): si arriva lì dall'alloggio
+        // della notte prima, se c'è, e la giornata comincia dalla sua destinazione, come dopo un arrivo della notte.
+        var opener = start?.JourneyId is null && day.StartAnchor.Kind == AnchorKind.Auto ? departing.FirstOrDefault(b => b.Opens) : null;
+        if (opener is not null)
+        {
+            var night = DayAnchors.Night(lodgings, day.Date.AddDays(-1));
+            point = night is null ? null : new GeoPoint(night.Location.Y, night.Location.X);
+        }
         var pointName = start?.Name;
         if (trace is not null)
         {
@@ -411,7 +420,7 @@ public class TripDtoBuilder(LegPlanner legs, JourneyPlanner journeys, IAppDbCont
             var continues = TimeZones.DateOf(plan.Arrival, p.DestinationZone) > day.Date;
             dayJourneys.Add(Dto(b, p, day.Date, continues) with { ApproachLeg = approach, ApproachArrivalMinute = approachArrival, LateMinutes = late });
             var ready = TimeZones.MinuteOf(plan.Ready, p.DestinationZone, day.Date);
-            if (b.Position == 0)
+            if (b.Opens)
             {
                 // Spostamento prima di tutte le tappe: l'ora d'inizio scelta resta, se è dopo l'arrivo.
                 earliest = earliest is { } e ? Math.Max(e, ready) : ready;
@@ -419,6 +428,12 @@ public class TripDtoBuilder(LegPlanner legs, JourneyPlanner journeys, IAppDbCont
                 // Senza un punto di partenza la giornata vive nel fuso d'arrivo (es. il volo del primo giorno).
                 if (start is null && stops.Count > 0 && b == departing[0])
                     dayZone = p.DestinationZone;
+                if (b == opener && !continues)
+                {
+                    start = p.Destination is { } d ? new ResolvedAnchor(p.DestinationName, d.Latitude, d.Longitude, null, true, b.Journey.Id) : null;
+                    startMinute = clock;
+                    dayZone = p.DestinationZone;
+                }
             }
             else
                 clock = ready;

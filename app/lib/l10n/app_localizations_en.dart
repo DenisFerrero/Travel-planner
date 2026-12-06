@@ -3019,26 +3019,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offlineDelayCleared => 'On time';
 
   @override
-  String get transferFlight => 'Flight';
-
-  @override
-  String get transferTrain => 'Train';
-
-  @override
-  String get transferFerry => 'Ferry';
-
-  @override
-  String get transferBus => 'Coach';
-
-  @override
-  String get transferOther => 'Other';
-
-  @override
   String get tripMenuTransfers => 'Journeys';
 
   @override
   String get transfersIntro =>
-      'Flights, trains, ferries and coaches between cities. In the itinerary the day ends where you leave and starts again where you arrive.';
+      'Door-to-door journeys: from your stay (or home) to arrival, with taxis, flights, trains, cars and car parks. In the itinerary each journey sits among the stops of its day.';
 
   @override
   String get transfersNone => 'No journeys yet';
@@ -3105,9 +3090,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transferPassengers => 'Who travels';
 
   @override
-  String get transferPassengersHint => 'Nobody selected = all participants.';
-
-  @override
   String get transferPlacesRequired =>
       'Choose where you leave from and where you arrive.';
 
@@ -3127,17 +3109,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String transferDuration(String duration) {
-    return '$duration long';
-  }
-
-  @override
   String get transferLocalTime => 'local times';
-
-  @override
-  String transferDepartsAt(String time) {
-    return 'Departs at $time';
-  }
 
   @override
   String transferArrivesAt(String time) {
@@ -3181,26 +3153,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get anchorTransfer => 'Journey stop';
+  String get anchorTransfer => 'Journey arrival';
 
   @override
   String docLinkTransfer(String name) {
-    return 'Journey: $name';
+    return 'Leg: $name';
   }
 
   @override
   String offlineEditTransfer(String from, String to) {
     return 'Journey $from – $to edited';
-  }
-
-  @override
-  String reminderTransferTitle(int minutes, String place) {
-    return 'In $minutes min you need to be at $place';
-  }
-
-  @override
-  String reminderTransferBody(String transfer, String time) {
-    return '$transfer: departs at $time';
   }
 
   @override
@@ -4307,5 +4269,409 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '$name owes you $amount',
     );
     return 'Still to settle: $_temp0';
+  }
+
+  @override
+  String get legKindFlight => 'Flight';
+
+  @override
+  String get legKindTrain => 'Train';
+
+  @override
+  String get legKindBus => 'Bus';
+
+  @override
+  String get legKindFerry => 'Ferry';
+
+  @override
+  String get legKindWalk => 'On foot';
+
+  @override
+  String get legKindCar => 'Car';
+
+  @override
+  String get legKindTaxi => 'Taxi';
+
+  @override
+  String get legKindTransit => 'Public transport';
+
+  @override
+  String get legKindBike => 'Bike';
+
+  @override
+  String get legKindLift => 'Someone drives us';
+
+  @override
+  String get legKindParkingDrop => 'Leave the car at the car park';
+
+  @override
+  String get legKindParkingPickup => 'Pick up the car';
+
+  @override
+  String get legKindRentalPickup => 'Rental car pick-up';
+
+  @override
+  String get legKindRentalReturn => 'Rental car return';
+
+  @override
+  String get legKindSecurity => 'Security check';
+
+  @override
+  String get legKindBaggageClaim => 'Baggage claim';
+
+  @override
+  String get legKindOther => 'Other stop';
+
+  @override
+  String get legFamilyTicketed => 'Ticket';
+
+  @override
+  String get legFamilyFree => 'Free';
+
+  @override
+  String get legFamilyStop => 'Stop';
+
+  @override
+  String get journeyHome => 'Home';
+
+  @override
+  String get journeyHomeMine => 'Your home';
+
+  @override
+  String journeyHomeOf(String name) {
+    return '$name\'s home';
+  }
+
+  @override
+  String get journeyUntitled => 'Journey';
+
+  @override
+  String get journeyYou => 'You';
+
+  @override
+  String journeyFromHome(String name, String time) {
+    return '$name leaves home at $time';
+  }
+
+  @override
+  String journeyYouFromHome(String time) {
+    return 'You leave home at $time';
+  }
+
+  @override
+  String journeyLeaveAt(String time) {
+    return 'Leave at $time';
+  }
+
+  @override
+  String journeyMeeting(String time) {
+    return 'Meet at $time';
+  }
+
+  @override
+  String get journeyMeetingHere => 'Meeting point';
+
+  @override
+  String get journeyMeetingTitle => 'Meeting point';
+
+  @override
+  String get journeyMeetingHint =>
+      'Before the meeting point everyone has their own legs; the meeting point is the first shared leg.';
+
+  @override
+  String get journeyMeetingTime => 'Meeting time';
+
+  @override
+  String journeyMeetingAuto(String time) {
+    return 'Empty = worked out ($time)';
+  }
+
+  @override
+  String get journeyMeetingNote => 'Meeting point directions';
+
+  @override
+  String journeyStepsShow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show the $count steps',
+      one: 'Show the step',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get journeyStepsHide => 'Hide the steps';
+
+  @override
+  String get journeyBlockMenu => 'Journey actions';
+
+  @override
+  String get journeyEdit => 'Edit the journey';
+
+  @override
+  String get journeyDefaultPosition => 'Put back in the default place';
+
+  @override
+  String journeyLegCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count legs',
+      one: '1 leg',
+      zero: 'No legs',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get journeyHasWarnings => 'Times to check';
+
+  @override
+  String get journeyTitleField => 'Title (optional)';
+
+  @override
+  String get journeyDateField => 'Day';
+
+  @override
+  String get journeyDateHint =>
+      'Needed without tickets or a fixed departure time: you leave when the stops before are over.';
+
+  @override
+  String get journeyLegsTitle => 'Legs';
+
+  @override
+  String get journeyLegsNone =>
+      'Add the first leg: a flight, a train, a taxi, the car to the car park…';
+
+  @override
+  String get journeyAddFirstLeg => 'Add the first leg';
+
+  @override
+  String get journeyAddLeg => 'Add leg';
+
+  @override
+  String get journeyAddBefore => 'Add before';
+
+  @override
+  String get journeyAddAfter => 'Add after';
+
+  @override
+  String get journeyLegMenu => 'Leg actions';
+
+  @override
+  String get journeyLegNew => 'New leg';
+
+  @override
+  String get journeyLegEdit => 'Edit leg';
+
+  @override
+  String get journeyLegDelete => 'Delete leg';
+
+  @override
+  String get journeyDelete => 'Delete journey';
+
+  @override
+  String journeyDeleteConfirm(String name) {
+    return 'Delete “$name” with all its legs? Linked documents stay, without the link.';
+  }
+
+  @override
+  String get journeyDefaults => 'Margins';
+
+  @override
+  String get journeyDefaultsTitle => 'Journey margins';
+
+  @override
+  String get journeyDefaultsIntro =>
+      'They apply to every leg of the trip without its own. A flight over 3,500 km is long-haul.';
+
+  @override
+  String get journeyDefaultsReset => 'Default values';
+
+  @override
+  String get defaultsFlightAdvance => 'At the airport before a flight';
+
+  @override
+  String get defaultsLongHaulAdvance => 'Before a long-haul flight';
+
+  @override
+  String get defaultsTrainAdvance => 'At the station before a train or bus';
+
+  @override
+  String get defaultsFerryAdvance => 'At the port before a ferry';
+
+  @override
+  String get defaultsFlightExit => 'To get out of the airport';
+
+  @override
+  String get defaultsBaggageExit => 'Extra with checked baggage';
+
+  @override
+  String get defaultsFerryExit => 'To get off the ferry';
+
+  @override
+  String get defaultsShuttle => 'Car park shuttle';
+
+  @override
+  String get defaultsFlightConnection => 'Minimum connection between flights';
+
+  @override
+  String get defaultsTrainConnection => 'Minimum connection between trains';
+
+  @override
+  String get minutesShort => 'min';
+
+  @override
+  String get legStopPlace => 'Where';
+
+  @override
+  String get legPlaceRequired => 'Choose where the stop is.';
+
+  @override
+  String get legTimesRequired =>
+      'Enter the departure and arrival times of the ticket.';
+
+  @override
+  String get legTerminal => 'Terminal';
+
+  @override
+  String legTerminalValue(String terminal) {
+    return 'Terminal $terminal';
+  }
+
+  @override
+  String get legCheckedBaggage => 'Checked baggage';
+
+  @override
+  String get legMargins => 'Margins for this leg';
+
+  @override
+  String legMarginsHint(int advance, int exit) {
+    return 'Empty = the trip ones: $advance min before, $exit min to get out';
+  }
+
+  @override
+  String get legMarginsHintNew => 'Empty = the trip ones';
+
+  @override
+  String get legAdvance => 'Before departure';
+
+  @override
+  String get legExit => 'To get out';
+
+  @override
+  String get legMinConnection => 'Minimum connection';
+
+  @override
+  String get legDelay => 'Delay';
+
+  @override
+  String get legDelayHint => 'Announced: moves departure and arrival';
+
+  @override
+  String get legDurationManual => 'Duration';
+
+  @override
+  String get legDurationManualHint => 'Empty = worked out from the route';
+
+  @override
+  String get legDurationStop => 'Duration';
+
+  @override
+  String get legDurationStopHint => 'Empty = the typical duration of the stop';
+
+  @override
+  String get legFixedDeparture => 'Leave at a fixed time';
+
+  @override
+  String get legFixedDepartureHint =>
+      'Without it, you leave as late as possible before a ticket or as soon as possible after one.';
+
+  @override
+  String get legDriver => 'Driver';
+
+  @override
+  String get legDriverNone => 'Not set';
+
+  @override
+  String legDriverValue(String name) {
+    return '$name drives';
+  }
+
+  @override
+  String get legShuttle => 'With shuttle';
+
+  @override
+  String get legShuttleMinutes => 'Shuttle';
+
+  @override
+  String legShuttleMinutesHint(int minutes) {
+    return 'Empty = $minutes min (trip margins)';
+  }
+
+  @override
+  String get legOperator => 'Operator';
+
+  @override
+  String get legPassengersHint =>
+      'Nobody selected = everyone. Before the meeting point everyone can have their own legs.';
+
+  @override
+  String get legEstimated => 'estimated duration';
+
+  @override
+  String legLate(String duration) {
+    return 'Arriving $duration after the recommended time';
+  }
+
+  @override
+  String legShortConnection(String duration) {
+    return 'Only $duration to connect';
+  }
+
+  @override
+  String get homeLabel => 'Home';
+
+  @override
+  String get homeNone => 'Not set';
+
+  @override
+  String get homeSet => 'Set';
+
+  @override
+  String get homeChange => 'Change';
+
+  @override
+  String get homeClear => 'Remove';
+
+  @override
+  String get homeHint =>
+      'Where you leave from for the first journey of a trip. Only you see where: the others see “leaves home”.';
+
+  @override
+  String get homePick => 'Where do you live?';
+
+  @override
+  String get homePickHint => 'Address or a nearby place: only you see it.';
+
+  @override
+  String reminderJourneyTitle(int minutes, String name) {
+    return 'Leaving in $minutes min: $name';
+  }
+
+  @override
+  String reminderJourneyBody(String time, String place, String leg) {
+    return 'Leave at $time from $place ($leg)';
+  }
+
+  @override
+  String reminderJourneyBodyShort(String time) {
+    return 'Leave at $time';
+  }
+
+  @override
+  String offlineEditJourney(String name) {
+    return 'Journey “$name” edited';
   }
 }
