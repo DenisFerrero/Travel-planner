@@ -128,7 +128,7 @@ class OfflineSync extends Notifier<SyncReport?> {
               upload.tripId,
               bytes: bytes!,
               fileName: upload.fileName,
-              links: AttachmentLinks(dayId: links['dayId'], stopId: links['stopId'], lodgingId: links['lodgingId'], expenseId: links['expenseId']),
+              links: AttachmentLinks(dayId: links['dayId'], stopId: links['stopId'], lodgingId: links['lodgingId'], expenseId: links['expenseId'], journeyLegId: links['journeyLegId']),
               id: upload.uploadId,
             );
           }

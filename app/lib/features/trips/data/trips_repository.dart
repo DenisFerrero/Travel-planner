@@ -165,6 +165,15 @@ class TripsRepository {
   Future<Trip> deleteJourneyLeg(String tripId, String journeyId, String legId) async =>
       _trip(await callApi(() => _dio.delete('/api/trips/$tripId/journeys/$journeyId/legs/$legId')));
 
+  /// Ritardo annunciato di una tratta con biglietto (negativo = in anticipo, 0 = in orario): il server ricalcola e avvisa
+  /// chi fa la tratta.
+  Future<Trip> setJourneyLegDelay(String tripId, String journeyId, String legId, int minutes) async =>
+      _trip(await callApi(() => _dio.put('/api/trips/$tripId/journeys/$journeyId/legs/$legId/delay', data: {'minutes': minutes})));
+
+  /// Bozza del ritorno di uno spostamento con l'id [id], nel giorno [date] (null = ultimo del viaggio).
+  Future<Trip> reverseJourney(String tripId, String journeyId, {required String id, DateTime? date}) async =>
+      _trip(await callApi(() => _dio.post('/api/trips/$tripId/journeys/$journeyId/reverse', data: {'id': id, 'date': date == null ? null : isoDate(date)})));
+
   /// Posizione del blocco nella giornata: dopo la tappa [afterStopId] (null = in cima); [dayId] null = predefinita.
   Future<Trip> placeJourney(String tripId, String journeyId, {String? dayId, String? afterStopId}) async =>
       _trip(await callApi(() => _dio.put('/api/trips/$tripId/journeys/$journeyId/placement', data: {'dayId': dayId, 'afterStopId': afterStopId})));

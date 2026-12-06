@@ -237,6 +237,9 @@ void main() {
 
       await tester.tap(find.byKey(const Key('journey-add')));
       await tester.pumpAndSettle();
+      // Sotto i modelli rapidi.
+      await tester.ensureVisible(find.byKey(const Key('journey-add-leg')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('journey-add-leg')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('leg-save')));

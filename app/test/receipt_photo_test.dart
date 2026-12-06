@@ -22,8 +22,12 @@ class FakeReceiptCamera implements ReceiptCamera {
   @override
   bool get supported => true;
 
+  /// Nomi chiesti alla fotocamera, in ordine.
+  final names = <String>[];
+
   @override
-  Future<ReceiptPhoto?> take() async {
+  Future<ReceiptPhoto?> take({String name = 'scontrino'}) async {
+    names.add(name);
     if (error case final e?) throw e;
     return photo;
   }

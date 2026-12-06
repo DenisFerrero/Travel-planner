@@ -195,6 +195,15 @@ class Trip {
     return null;
   }
 
+  /// Tratte di un tipo in tutti gli spostamenti (es. i parcheggi a cui può rimandare il ritiro dell'auto).
+  List<(Journey, JourneyLeg)> legsOfKind(JourneyLegKind kind) => [for (final j in journeys) for (final l in j.legs) if (l.kind == kind) (j, l)];
+
+  /// Spese segnate da una tratta ("Aggiungi come spesa").
+  List<Expense> expensesOfLeg(String legId) => [for (final e in expenses) if (e.journeyLegId == legId) e];
+
+  /// Allegati collegati a una tratta (biglietti, foto di dove è rimasta l'auto).
+  List<Attachment> attachmentsOfLeg(String legId) => [for (final a in attachments) if (a.journeyLegId == legId) a];
+
   /// Nome di un partecipante, se c'è.
   String? memberName(String userId) => members.where((m) => m.userId == userId).firstOrNull?.displayName;
 

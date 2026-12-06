@@ -256,7 +256,13 @@ durate delle tratte libere vengono da `LegPlanner.PlanJourneyLegAsync` (stessa c
 uscire), quelle dopo partono dalla destinazione, nel suo fuso (`StopDto.TimeZone`). Uno spostamento senza biglietti
 si calcola dentro la sua giornata, partendo quando finiscono le tappe prima. La Casa di un partecipante
 (`User.Home`) entra nei calcoli ma esce dalle risposte senza posizione, indirizzo né linea. Ogni modifica confronta
-le giornate calcolate prima e dopo e registra quelle cambiate.
+le giornate calcolate prima e dopo e registra quelle cambiate. Un biglietto senza orari (`NeedsTimes`, es. il ritorno
+di `POST .../journeys/{id}/reverse`) entra nel calcolo come tratta di durata stimata dalla distanza. Le soste di
+ritorno rimandano a quella dell'andata con `PairedLegId` (azzerato se l'andata sparisce, rimappato nella copia).
+`PUT .../legs/{id}/delay` ricalcola e, dopo `RecordChangesAsync`, scrive per chi fa la tratta una notifica
+`JourneyDelayed` (minuti nell'importo, ora d'arrivo nel dettaglio, destinazione in `Notification.Place`) con
+`Replace` (aggiorna quella non letta) e `QuietPlan` (niente `TripChanged`). `Expense.JourneyLegId` collega una spesa
+alla tratta (`SetNull` alla sua eliminazione).
 
 **Fuso della giornata.** Gli orari del programma sono quelli del luogo in cui si è. Ogni giornata ha quindi il suo
 fuso (`timeZone` nella risposta, `DayZones.For`): quello della partenza della giornata (pernottamento o arrivo di uno

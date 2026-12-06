@@ -4684,4 +4684,317 @@ class AppLocalizationsIt extends AppLocalizations {
   String offlineEditJourney(String name) {
     return 'Spostamento “$name” modificato';
   }
+
+  @override
+  String get notifJourneyOnTimeAny => 'Di nuovo in orario';
+
+  @override
+  String notifJourneyOnTime(String leg) {
+    return '$leg di nuovo in orario';
+  }
+
+  @override
+  String notifJourneyLateAny(String duration) {
+    return 'Ritardo di $duration';
+  }
+
+  @override
+  String notifJourneyLate(String leg, String duration) {
+    return '$leg in ritardo di $duration';
+  }
+
+  @override
+  String notifJourneyEarlyAny(String duration) {
+    return 'In anticipo di $duration';
+  }
+
+  @override
+  String notifJourneyEarly(String leg, String duration) {
+    return '$leg in anticipo di $duration';
+  }
+
+  @override
+  String notifJourneyArrival(String what, String time) {
+    return '$what: arrivo alle $time';
+  }
+
+  @override
+  String notifJourneyArrivalAt(String what, String place, String time) {
+    return '$what: arrivo a $place alle $time';
+  }
+
+  @override
+  String parkedLevel(String level) {
+    return 'Piano $level';
+  }
+
+  @override
+  String parkedSpot(String spot) {
+    return 'Posto $spot';
+  }
+
+  @override
+  String parkedTicket(String ticket) {
+    return 'Ticket $ticket';
+  }
+
+  @override
+  String parkedCarAt(String place) {
+    return 'Auto lasciata a $place';
+  }
+
+  @override
+  String rentalPickedUpAt(String place) {
+    return 'Auto ritirata a $place';
+  }
+
+  @override
+  String parkedCarValue(String where) {
+    return 'Auto: $where';
+  }
+
+  @override
+  String get parkedCarUnknown => 'Non è stato segnato dove è rimasta l\'auto.';
+
+  @override
+  String get parkedCarAddPhoto => 'Foto dell\'auto';
+
+  @override
+  String get parkedCarPhotoQueued => 'Foto aggiunta: parte appena c\'è rete.';
+
+  @override
+  String get parkedCarTitle => 'Dove ho lasciato l\'auto';
+
+  @override
+  String get parkedCarHint =>
+      'Da segnare quando la lasci: al ritorno lo ritrovi nella sosta per riprenderla.';
+
+  @override
+  String get parkedLevelField => 'Piano';
+
+  @override
+  String get parkedSpotField => 'Fila o posto';
+
+  @override
+  String get parkedTicketField => 'Numero del ticket';
+
+  @override
+  String get parkedNoteField => 'Indicazioni';
+
+  @override
+  String get parkedNoteHint => 'Es. vicino all\'ascensore blu';
+
+  @override
+  String get parkedCarPhotoLater =>
+      'Salvata la sosta, potrai aggiungere le foto dell\'auto.';
+
+  @override
+  String get legRate => 'Tariffa';
+
+  @override
+  String get legRateHint => 'Come testo, es. 12 € al giorno';
+
+  @override
+  String legRateValue(String rate) {
+    return 'Tariffa $rate';
+  }
+
+  @override
+  String get legOpeningHours => 'Orari';
+
+  @override
+  String get legOpeningHoursHint => 'Es. 6–24, chiavi alla cassa';
+
+  @override
+  String legOpeningHoursValue(String hours) {
+    return 'Orari: $hours';
+  }
+
+  @override
+  String get legPairedParking => 'Dove l\'hai lasciata';
+
+  @override
+  String get legPairedRental => 'Dove l\'hai ritirata';
+
+  @override
+  String get legPairedNone => 'Nessuna';
+
+  @override
+  String get legPairedNoneParking =>
+      'Nel viaggio non c\'è ancora una sosta in cui si lascia l\'auto.';
+
+  @override
+  String get legPairedNoneRental =>
+      'Nel viaggio non c\'è ancora il ritiro di un\'auto a noleggio.';
+
+  @override
+  String get legNeedsTimes => 'Orari da completare';
+
+  @override
+  String get legNeedsTimesHint =>
+      'Biglietto da completare: indica giorno e ora di partenza e di arrivo.';
+
+  @override
+  String legDelayed(String duration) {
+    return 'In ritardo di $duration';
+  }
+
+  @override
+  String legEarly(String duration) {
+    return 'In anticipo di $duration';
+  }
+
+  @override
+  String legDelayTitle(String leg) {
+    return 'Ritardo: $leg';
+  }
+
+  @override
+  String get legDelayIntro =>
+      'Il resto dello spostamento si sposta e chi fa la tratta riceve un avviso con l\'ora d\'arrivo.';
+
+  @override
+  String get legDelayOnTime => 'In orario';
+
+  @override
+  String get legDelayAction => 'Indica un ritardo';
+
+  @override
+  String get legDelaySaved =>
+      'Ritardo indicato: chi fa la tratta riceve un avviso.';
+
+  @override
+  String get legAddExpense => 'Aggiungi come spesa';
+
+  @override
+  String legExpenseValue(String amount) {
+    return 'Spesa segnata: $amount';
+  }
+
+  @override
+  String expenseFromLeg(String leg) {
+    return 'Dalla tratta: $leg';
+  }
+
+  @override
+  String get journeyReverse => 'Crea il ritorno';
+
+  @override
+  String get journeyReverseIntro =>
+      'Le tratte si rovesciano: i biglietti restano da completare con orari, numero e prenotazione.';
+
+  @override
+  String get journeyReverseCreate => 'Crea';
+
+  @override
+  String get journeyReverseCreated =>
+      'Ritorno creato: completa i biglietti con orari e numero.';
+
+  @override
+  String get journeyQuickStart => 'Come ci vai?';
+
+  @override
+  String get journeyQuickStartHint =>
+      'Un modello o tre domande preparano le tratte; poi completi orari e dettagli.';
+
+  @override
+  String get journeyWizardOpen => 'Rispondi a tre domande';
+
+  @override
+  String get journeyLegsOneByOne => 'Oppure aggiungi le tratte una per una.';
+
+  @override
+  String get templateCarParkingFlight => 'Auto + parcheggio + volo';
+
+  @override
+  String get templateTrainFlight => 'Treno + volo';
+
+  @override
+  String get templateFlightShuttle => 'Volo + navetta';
+
+  @override
+  String get wizardTitle => 'Nuovo spostamento';
+
+  @override
+  String wizardStep(int step, int total) {
+    return 'Domanda $step di $total';
+  }
+
+  @override
+  String get wizardBack => 'Indietro';
+
+  @override
+  String get wizardNext => 'Avanti';
+
+  @override
+  String get wizardCreate => 'Crea lo spostamento';
+
+  @override
+  String get wizardMainQuestion => 'Con cosa viaggi?';
+
+  @override
+  String get wizardTimesLater =>
+      'Orari, numero e prenotazione si aggiungono dopo, nella tratta.';
+
+  @override
+  String wizardApproachQuestion(String place) {
+    return 'Come arrivi a $place?';
+  }
+
+  @override
+  String wizardOnwardQuestion(String place) {
+    return 'Da $place come prosegui?';
+  }
+
+  @override
+  String get wizardOrigin => 'Da dove parti';
+
+  @override
+  String get wizardDestination => 'Dove vai';
+
+  @override
+  String get wizardAirportFrom => 'Aeroporto di partenza';
+
+  @override
+  String get wizardAirportTo => 'Aeroporto di arrivo';
+
+  @override
+  String get wizardStationFrom => 'Stazione di partenza';
+
+  @override
+  String get wizardStationTo => 'Stazione di arrivo';
+
+  @override
+  String get wizardPortFrom => 'Porto di partenza';
+
+  @override
+  String get wizardPortTo => 'Porto di arrivo';
+
+  @override
+  String get wizardCarParking => 'Auto e parcheggio';
+
+  @override
+  String get wizardAlreadyThere => 'Sono già lì';
+
+  @override
+  String get wizardShuttle => 'Navetta';
+
+  @override
+  String get wizardRental => 'Auto a noleggio';
+
+  @override
+  String get wizardPickedUp => 'Mi vengono a prendere';
+
+  @override
+  String get wizardNothingAfter => 'Niente';
+
+  @override
+  String get wizardParkingHint =>
+      'Il parcheggio si mette alla partenza, con la navetta: luogo, tariffa e posto si cambiano nella sosta.';
+
+  @override
+  String get wizardOriginRequired => 'Indica da dove parti.';
+
+  @override
+  String get wizardDestinationRequired => 'Indica dove vai.';
 }

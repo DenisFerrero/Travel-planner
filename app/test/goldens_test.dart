@@ -29,6 +29,7 @@ import 'offline_map_test.dart' show basemap, offlineMapOverrides, openOfflineMap
 import 'fakes_trips.dart';
 import 'nearby_test.dart' show openNearbyFromToday;
 import 'helpers.dart';
+import 'journey_comforts_test.dart' show tripWithParking;
 import 'receipt_photo_test.dart' show FakeReceiptCamera, receiptPhoto;
 import 'weather_test.dart' show sampleForecast;
 import 'photos_test.dart' show FakePhotosPlatform, sampleAlbum;
@@ -263,6 +264,77 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('journey-step-jl-5')));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/journey_leg_$name.png'));
+    });
+
+    Future<void> openParkingEditor(WidgetTester tester, String journeyId, {Brightness brightness = Brightness.light}) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: tripWithParking(pickup: true, photo: true), brightness: brightness);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Altre azioni'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Spostamenti').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('journey-tile-$journeyId')));
+      await tester.pumpAndSettle();
+    }
+
+    goldenTest('sosta al parcheggio - $name', (tester) async {
+      await openParkingEditor(tester, 'j-out');
+      await tester.tap(find.byKey(const ValueKey('journey-step-jl-park')));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const Key('parked-car-photo')), 200, scrollable: find.byType(Scrollable).last);
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/journey_leg_parking_$name.png'));
+    });
+
+    goldenTest('ritiro dell\'auto - $name', (tester) async {
+      await openParkingEditor(tester, 'j-back');
+      await tester.tap(find.byKey(const ValueKey('journey-step-jl-pick')));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('parked-car-jl-park')), 200, scrollable: find.byType(Scrollable).last);
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/journey_leg_pickup_$name.png'));
+    });
+
+    goldenTest('nuovo spostamento - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Altre azioni'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Spostamenti').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('journey-add')));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/journey_new_$name.png'));
+    });
+
+    Future<void> openWizard(WidgetTester tester, {Brightness brightness = Brightness.light}) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true), brightness: brightness,
+          home: FakeHomeRepository(const HomePlace(name: 'Via Garibaldi 10', latitude: 45.07, longitude: 7.68)));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Altre azioni'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Spostamenti').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('journey-add')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('journey-template-carParkingFlight')));
+      await tester.pumpAndSettle();
+      for (final (key, place) in [('wizard-from', 'Colosseo'), ('wizard-to', 'Terrazza del Pincio')]) {
+        await tester.tap(find.byKey(Key(key)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(place).last);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byKey(const Key('wizard-next')));
+      await tester.pumpAndSettle();
+    }
+
+    goldenTest('procedura del nuovo spostamento - $name', (tester) async {
+      await openWizard(tester);
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/journey_wizard_$name.png'));
     });
 
     goldenTest('anticipi degli spostamenti - $name', (tester) async {
@@ -1068,6 +1140,20 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('journey-tile-j-2')));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_journey_editor_$name.png'));
+    });
+
+    goldenTest('procedura del nuovo spostamento, scuro - $name', (tester) async {
+      await openWizard(tester, brightness: dark);
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_journey_wizard_$name.png'));
+    });
+
+    goldenTest('sosta al parcheggio, scuro - $name', (tester) async {
+      await openParkingEditor(tester, 'j-out', brightness: dark);
+      await tester.tap(find.byKey(const ValueKey('journey-step-jl-park')));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const Key('parked-car-photo')), 200, scrollable: find.byType(Scrollable).last);
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_journey_leg_parking_$name.png'));
     });
 
     goldenTest('login scuro - $name', (tester) async {

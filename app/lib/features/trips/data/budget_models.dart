@@ -114,6 +114,7 @@ class Expense {
     this.stopId,
     this.notes,
     this.createdAt,
+    this.journeyLegId,
   });
 
   final String id;
@@ -139,6 +140,9 @@ class Expense {
   final String? notes;
   final DateTime? createdAt;
 
+  /// Tratta di uno spostamento da cui è nata la spesa.
+  final String? journeyLegId;
+
   factory Expense.fromJson(Map<String, dynamic> json) => Expense(
         id: json['id'] as String,
         description: json['description'] as String,
@@ -156,6 +160,7 @@ class Expense {
         stopId: json['stopId'] as String?,
         notes: json['notes'] as String?,
         createdAt: json['createdAt'] == null ? null : DateTime.parse(json['createdAt'] as String).toLocal(),
+        journeyLegId: json['journeyLegId'] as String?,
       );
 }
 
@@ -174,6 +179,7 @@ class ExpenseDraft {
     this.dayId,
     this.stopId,
     this.notes,
+    this.journeyLegId,
   });
 
   final String description;
@@ -190,6 +196,7 @@ class ExpenseDraft {
   final String? dayId;
   final String? stopId;
   final String? notes;
+  final String? journeyLegId;
 
   Map<String, dynamic> toJson() => {
         'description': description,
@@ -204,6 +211,7 @@ class ExpenseDraft {
         'dayId': dayId,
         'stopId': stopId,
         'notes': notes,
+        'journeyLegId': journeyLegId,
       };
 }
 

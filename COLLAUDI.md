@@ -1016,6 +1016,26 @@ sono già della §51: questa sezione parte da C-530.)
   date di una settimana. Atteso: nel PDF i blocchi nelle giornate e l'elenco delle tratte con prenotazioni; nel
   calendario un evento per spostamento da quando uscire a quando si è liberi; nella copia solo le tratte di tutti,
   senza prenotazioni; con le date nuove gli spostamenti restano agli stessi orari locali.
+- [ ] **C-541 Dove ho lasciato l'auto.** All'andata, sulla sosta al parcheggio, Anna scrive tariffa, piano, posto,
+  ticket e indicazioni e fa una foto con il telefono in modalità aereo. Atteso: i dati si salvano anche senza rete,
+  la foto parte al ritorno della connessione; nella sosta per riprendere l'auto del ritorno (anche aggiunta da
+  Bruno) si leggono piano, posto, indicazioni e la foto si apre; nel calendario il parcheggio ha tariffa e posto.
+- [ ] **C-542 Noleggio.** All'arrivo a Oviedo ritiro dell'auto a noleggio con prenotazione e orari dello sportello;
+  al ritorno la riconsegna. Atteso: la riconsegna propone il ritiro e ne mostra prenotazione e orari.
+- [ ] **C-543 Crea il ritorno.** Dall'andata di Anna, *Crea il ritorno* l'ultimo giorno. Atteso: tratte rovesciate
+  fino alla Casa di Anna (solo sua), il volo "Orari da completare" con una durata stimata, il ritiro dell'auto che
+  rimanda al parcheggio dell'andata; completati orari e numero, il ritorno si mette alla fine della giornata.
+- [ ] **C-544 Procedura e modelli rapidi.** Carla crea Madrid → Oviedo con il modello "Treno + volo" e poi un nuovo
+  spostamento con la procedura (volo, auto e parcheggio da casa, navetta all'arrivo). Atteso: con il treno la Casa
+  non si propone; le tratte proposte sono quelle scelte; la volta dopo la procedura riparte dall'ultima scelta (sul
+  web e su Android separatamente).
+- [ ] **C-545 Spesa da una tratta.** Dal biglietto del volo e dal parcheggio *Aggiungi come spesa*, importo a mano,
+  anche offline. Atteso: descrizione, categoria Trasporti, giornata e chi viaggia già scritti; la spesa entra nei
+  saldi e l'editor mostra "Spesa segnata"; eliminando lo spostamento la spesa resta.
+- [ ] **C-546 Ritardo con avviso.** Il giorno del volo, dal telefono di Anna, *Indica un ritardo* di 30 minuti sul
+  volo e poi di 50. Atteso: Bruno e Carla ricevono una sola notifica push aggiornata ("… in ritardo di 50 min:
+  arrivo a … alle …", con la propria destinazione) e non "ha modificato il programma"; le tappe dopo si spostano;
+  il treno personale di Bruno in ritardo avvisa solo Bruno; *In orario* manda "di nuovo in orario".
 
 ---
 

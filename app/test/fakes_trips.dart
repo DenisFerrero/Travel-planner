@@ -570,7 +570,9 @@ class FakeTripsRepository implements TripsRepository {
 
   int _duration(JourneyLegDraft l) => l.kind.family == JourneyLegFamily.stop
       ? (l.durationMinutes ?? 15) + (l.kind.isParking && l.shuttle ? l.shuttleMinutes ?? 15 : 0)
-      : l.durationMinutes ?? 30;
+      : l.needsTimes
+          ? 90
+          : l.durationMinutes ?? 30;
 
   /// Come JourneySchedule sul server: biglietti fissi, prima all'indietro, dopo in avanti, tratte personali fino al ritrovo.
   Journey _journey(FakeJourney j) {
@@ -581,7 +583,7 @@ class FakeTripsRepository implements TripsRepository {
     DateTime? fixedDeparture(JourneyLegDraft l) =>
         l.departureTime == null || l.departureDate == null ? null : _instant(l.departureDate!, l.departureTime!, _zoneOf(l.from)).add(Duration(minutes: l.delayMinutes));
     for (final (i, (_, l)) in legs.indexed) {
-      if (l.kind.isTicketed) {
+      if (l.kind.isTicketed && !l.needsTimes) {
         start[i] = fixedDeparture(l);
         end[i] = _instant(l.arrivalDate!, l.arrivalTime!, _zoneOf(l.to)).add(Duration(minutes: l.delayMinutes));
       } else if (fixedDeparture(l) case final d?) {
@@ -604,7 +606,7 @@ class FakeTripsRepository implements TripsRepository {
       for (final person in l.passengerIds.isEmpty ? persons : <String?>{...l.passengerIds}) {
         final k = nextOf(i, person);
         if (k == null || start[k] == null) continue;
-        final margin = legs[k].$2.kind.isTicketed ? _advance(legs[k].$2) : 0;
+        final margin = legs[k].$2.kind.isTicketed && !legs[k].$2.needsTimes ? _advance(legs[k].$2) : 0;
         final candidate = start[k]!.subtract(Duration(minutes: margin));
         if (latest == null || candidate.isBefore(latest)) latest = candidate;
       }
@@ -621,7 +623,7 @@ class FakeTripsRepository implements TripsRepository {
         final other = legs[k].$2;
         final shared = l.passengerIds.isEmpty || other.passengerIds.isEmpty || other.passengerIds.any(l.passengerIds.contains);
         if (!shared || end[k] == null) continue;
-        final margin = legs[k].$2.kind.isTicketed ? _exit(legs[k].$2) : 0;
+        final margin = legs[k].$2.kind.isTicketed && !legs[k].$2.needsTimes ? _exit(legs[k].$2) : 0;
         from = end[k]!.add(Duration(minutes: margin));
         break;
       }
@@ -640,11 +642,13 @@ class FakeTripsRepository implements TripsRepository {
           departure: _time(start[i]!, _zoneOf(l.from)), arrival: _time(end[i]!, _zoneOf(l.kind.family == JourneyLegFamily.stop ? l.from : l.to)),
           scheduledMinutes: end[i]!.difference(start[i]!).inMinutes, advance: _advance(l), exit: _exit(l),
           routeSource: l.kind.family == JourneyLegFamily.free ? 'estimate' : null, routeEstimated: l.kind.family == JourneyLegFamily.free && l.durationMinutes == null,
+          rate: l.rate, openingHours: l.openingHours, parkingLevel: l.parkingLevel, parkingSpot: l.parkingSpot, parkingTicket: l.parkingTicket,
+          parkingNote: l.parkingNote, pairedLegId: l.pairedLegId, needsTimes: l.needsTimes,
         ),
     ];
     if (models.isEmpty) return Journey(id: j.id, date: j.date, legs: const [], title: j.title, notes: j.notes, meetingNote: j.meetingNote, meetingTime: j.meetingTime);
-    JourneyTime leaveBy(JourneyLeg l) => l.isTicketed ? _time(l.departure!.at.subtract(Duration(minutes: l.advance)), _zoneOf(l.from)) : l.departure!;
-    JourneyTime ready(JourneyLeg l) => l.isTicketed ? _time(l.arrival!.at.add(Duration(minutes: l.exit)), _zoneOf(l.to)) : l.arrival!;
+    JourneyTime leaveBy(JourneyLeg l) => l.isTicketed && !l.needsTimes ? _time(l.departure!.at.subtract(Duration(minutes: l.advance)), _zoneOf(l.from)) : l.departure!;
+    JourneyTime ready(JourneyLeg l) => l.isTicketed && !l.needsTimes ? _time(l.arrival!.at.add(Duration(minutes: l.exit)), _zoneOf(l.to)) : l.arrival!;
     final common = [for (final l in models) if (l.isCommon) l];
     final meeting = common.isNotEmpty && models.indexOf(common.first) > 0 ? common.first : null;
     final origin = meeting ?? models.first;
@@ -659,7 +663,7 @@ class FakeTripsRepository implements TripsRepository {
       id: j.id, date: j.date, legs: models, title: j.title, notes: j.notes, meetingNote: j.meetingNote, meetingTime: j.meetingTime,
       origin: origin.from, destination: destination.to, leaveBy: leaveBy(origin), departure: origin.departure, arrival: destination.arrival, ready: ready(destination),
       meetingLegId: meeting?.id, meetingAt: meeting == null ? null : leaveBy(meeting), people: people,
-      anchored: legs.any((x) => x.$2.kind.isTicketed || (x.$2.kind.family == JourneyLegFamily.free && x.$2.departureTime != null)),
+      anchored: legs.any((x) => (x.$2.kind.isTicketed && !x.$2.needsTimes) || (x.$2.kind.family == JourneyLegFamily.free && x.$2.departureTime != null)),
     );
   }
 
@@ -976,6 +980,48 @@ class FakeTripsRepository implements TripsRepository {
   @override
   Future<Trip> deleteJourneyLeg(String tripId, String journeyId, String legId) async {
     _fakeJourney(journeyId).legs.removeWhere((l) => l.$1 == legId);
+    return _changed();
+  }
+
+  /// Ritardi indicati: (tratta, minuti).
+  final delays = <(String, int)>[];
+
+  @override
+  Future<Trip> setJourneyLegDelay(String tripId, String journeyId, String legId, int minutes) async {
+    delays.add((legId, minutes));
+    final legs = _fakeJourney(journeyId).legs;
+    final i = legs.indexWhere((l) => l.$1 == legId);
+    final d = legs[i].$2;
+    legs[i] = (legId, JourneyLegDraft(
+      kind: d.kind, from: d.from, to: d.to, passengerIds: d.passengerIds, departureDate: d.departureDate, departureTime: d.departureTime,
+      arrivalDate: d.arrivalDate, arrivalTime: d.arrivalTime, carrier: d.carrier, number: d.number, bookingCode: d.bookingCode, delayMinutes: minutes,
+    ));
+    return _changed();
+  }
+
+  /// Come il server: tratte rovesciate, biglietti senza orari né numero, ritiro dell'auto che rimanda al parcheggio.
+  @override
+  Future<Trip> reverseJourney(String tripId, String journeyId, {required String id, DateTime? date}) async {
+    if (journeys.any((j) => j.id == id)) return _changed();
+    final source = _fakeJourney(journeyId);
+    JourneyLegKind reversed(JourneyLegKind k) => switch (k) {
+          JourneyLegKind.parkingDrop => JourneyLegKind.parkingPickup,
+          JourneyLegKind.rentalPickup => JourneyLegKind.rentalReturn,
+          JourneyLegKind.security => JourneyLegKind.baggageClaim,
+          JourneyLegKind.baggageClaim => JourneyLegKind.security,
+          _ => k,
+        };
+    journeys.add(FakeJourney(id, date: date ?? _days.last.date)
+      ..legs.addAll([
+        for (final (legId, l) in source.legs.reversed)
+          ('jl-${_legIds++}', JourneyLegDraft(
+            kind: reversed(l.kind), from: l.to, to: l.from, passengerIds: l.passengerIds, driverId: l.driverId,
+            carrier: l.kind.family == JourneyLegFamily.free ? null : l.carrier, checkedBaggage: l.checkedBaggage && l.kind.isTicketed,
+            durationMinutes: l.kind.isTicketed ? null : l.durationMinutes, shuttle: l.kind.isParking && l.shuttle,
+            rate: l.kind.hasDesk ? l.rate : null, openingHours: l.kind.hasDesk ? l.openingHours : null,
+            pairedLegId: reversed(l.kind).pairedKind == l.kind ? legId : null,
+          )),
+      ]));
     return _changed();
   }
 
@@ -1356,7 +1402,7 @@ class FakeTripsRepository implements TripsRepository {
       tripAmountCents: (d.amountCents * rate).round(), paidBy: _person(d.paidByUserId),
       splitBetween: [for (final u in d.splitBetween.isEmpty ? members.map((m) => m.userId) : d.splitBetween) _person(u)],
       splitMode: d.splitMode, splitWeights: d.splitMode == SplitMode.equal ? const [] : d.splitWeights,
-      dayId: d.dayId, stopId: d.stopId, notes: d.notes, createdAt: createdAt,
+      dayId: d.dayId, stopId: d.stopId, notes: d.notes, createdAt: createdAt, journeyLegId: d.journeyLegId,
     );
   }
 
@@ -1419,7 +1465,7 @@ class FakeTripsRepository implements TripsRepository {
     attachments.add(Attachment(
       id: id ?? 'a-new-${_nextId++}', fileName: fileName, size: bytes.length, uploadedBy: _person('u-admin'), createdAt: DateTime.now(),
       contentType: lower.endsWith('.pdf') ? 'application/pdf' : lower.endsWith('.txt') ? 'text/plain' : 'image/jpeg',
-      dayId: links.dayId, stopId: links.stopId, lodgingId: links.lodgingId, expenseId: links.expenseId,
+      dayId: links.dayId, stopId: links.stopId, lodgingId: links.lodgingId, expenseId: links.expenseId, journeyLegId: links.journeyLegId,
     ));
     return _changed();
   }
