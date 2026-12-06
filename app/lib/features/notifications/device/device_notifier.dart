@@ -48,16 +48,18 @@ class DeviceNotifier {
     await store.save(state.copyWith(shownGroupIds: const []));
   }
 
-  /// Riprogramma i promemoria dai dati dei viaggi: toglie quelli che non servono più (tappa spostata o eliminata,
-  /// promemoria spenti) e programma gli altri (lo stesso id sostituisce quello già programmato).
+  /// Riprogramma i promemoria dai dati dei viaggi: toglie quelli futuri che non servono più (tappa spostata o eliminata,
+  /// promemoria spenti) e programma gli altri (lo stesso id sostituisce quello già programmato). Quelli la cui ora è
+  /// passata restano: sono già sulla tendina o stanno per arrivare (allarmi non esatti), e toglierli li perderebbe.
   /// [userId]: chi usa il telefono, per i promemoria dei soli spostamenti in cui viaggia.
   Future<int> syncReminders(List<Trip> trips, {String? userId}) async {
     final state = await store.load();
+    final now = _clock();
     final reminders =
-        state.remindersEnabled ? computeReminders(trips, now: _clock(), leadMinutes: state.leadMinutes, userId: userId) : const <Reminder>[];
+        state.remindersEnabled ? computeReminders(trips, now: now, leadMinutes: state.leadMinutes, userId: userId) : const <Reminder>[];
     final ids = {for (final r in reminders) r.id};
-    for (final id in state.reminderIds) {
-      if (!ids.contains(id)) await notifications.cancel(id);
+    for (final MapEntry(key: id, value: at) in state.reminders.entries) {
+      if (!ids.contains(id) && at.isAfter(now)) await notifications.cancel(id);
     }
     if (reminders.isNotEmpty) {
       // Senza il permesso per gli allarmi esatti (Android 12+) si programma comunque, con qualche minuto di tolleranza.
@@ -66,7 +68,7 @@ class DeviceNotifier {
         await notifications.schedule(id: r.id, at: r.at, title: r.title, body: r.body, route: r.payload, exact: exact);
       }
     }
-    await store.save(state.copyWith(reminderIds: ids.toList()));
+    await store.save(state.copyWith(reminders: {for (final r in reminders) r.id: r.at}));
     return reminders.length;
   }
 
@@ -83,7 +85,7 @@ class DeviceNotifier {
         await notifications.cancel(id);
       }
     }
-    await store.save(state.copyWith(shownGroupIds: group ? const [] : null, reminderIds: reminders ? const [] : null));
+    await store.save(state.copyWith(shownGroupIds: group ? const [] : null, reminders: reminders ? const {} : null));
   }
 }
 

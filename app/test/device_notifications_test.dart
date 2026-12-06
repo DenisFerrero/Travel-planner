@@ -267,7 +267,7 @@ void main() {
     test('riprogrammare toglie quelli che non servono più', () async {
       final trip = await FakeTripsRepository(withHotel: true).get('t-roma');
       final local = FakeLocalNotifications(exact: false);
-      final store = MemoryDeviceNotificationsStore(const DeviceNotificationsState(remindersEnabled: true, reminderIds: [42]));
+      final store = MemoryDeviceNotificationsStore(DeviceNotificationsState(remindersEnabled: true, reminders: {42: DateTime.utc(2027, 4, 10, 7)}));
       final notifier = DeviceNotifier(notifications: local, store: store, clock: () => DateTime.utc(2027, 4, 9, 18));
 
       final count = await notifier.syncReminders([trip]);
@@ -283,6 +283,28 @@ void main() {
       await notifier.syncReminders([trip]);
       expect(local.scheduled, isEmpty);
       expect(store.state.reminderIds, isEmpty);
+    });
+
+    test('riprogrammare non toglie quelli già scattati o in arrivo', () async {
+      final trip = await FakeTripsRepository(withHotel: true).get('t-roma');
+      final local = FakeLocalNotifications(exact: false);
+      final store = MemoryDeviceNotificationsStore(const DeviceNotificationsState(remindersEnabled: true));
+      var now = DateTime.utc(2027, 4, 9, 18);
+      final notifier = DeviceNotifier(notifications: local, store: store, clock: () => now);
+      await notifier.syncReminders([trip]);
+      final first = store.state.reminders.entries.reduce((a, b) => a.value.isBefore(b.value) ? a : b);
+
+      // Cinque minuti dopo la sua ora (sulla tendina, o non ancora consegnato senza allarmi esatti): resta.
+      now = first.value.add(const Duration(minutes: 5));
+      await notifier.syncReminders([trip]);
+      expect(local.cancelled, isNot(contains(first.key)));
+      expect(store.state.reminders.containsKey(first.key), isFalse);
+      // Uno futuro che non serve più (promemoria spenti) si toglie.
+      final future = store.state.reminderIds.first;
+      store.state = store.state.copyWith(remindersEnabled: false);
+      await notifier.syncReminders([trip]);
+      expect(local.cancelled, contains(future));
+      expect(local.cancelled, isNot(contains(first.key)));
     });
   });
 
@@ -502,7 +524,7 @@ void main() {
     });
 
     testWidgets('uscendo dall’account si spegne tutto', (tester) async {
-      store.state = const DeviceNotificationsState(remindersEnabled: true, reminderIds: [7]);
+      store.state = DeviceNotificationsState(remindersEnabled: true, reminders: {7: DateTime.utc(2027, 4, 10, 7)});
       session.token = 'refresh-background';
       scheduler.registered = true;
       device.registration = const PushRegistration(kind: 'Fcm', address: 'device-0', key: 'phone-key');
