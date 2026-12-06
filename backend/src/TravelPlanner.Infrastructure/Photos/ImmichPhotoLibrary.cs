@@ -48,13 +48,18 @@ public class ImmichPhotoLibrary(HttpClient http, IOptions<PhotosOptions> options
         var wanted = emails.Select(e => e.Trim().ToLowerInvariant()).ToHashSet();
         var users = await SendAsync<List<User>>(HttpMethod.Get, "users", null, ct);
         var album = await SendAsync<Album>(HttpMethod.Get, $"albums/{albumId}?withoutAssets=true", null, ct);
-        var present = album.AlbumUsers.Select(u => u.User.Id).Append(album.OwnerId).ToHashSet();
+        // Immich 3.x mette il proprietario (l'utente di servizio) tra gli utenti dell'album con il ruolo "owner" e non
+        // ha più ownerId: non si toglie mai (Immich risponderebbe 400 e nessuna foto si caricherebbe più).
+        bool Owner(AlbumUser u) => u.Role == "owner" || u.User.Id == album.OwnerId;
+        var present = album.AlbumUsers.Select(u => u.User.Id).ToHashSet();
+        if (album.OwnerId is not null)
+            present.Add(album.OwnerId);
         var missing = users.Where(u => wanted.Contains(u.Email.ToLowerInvariant()) && !present.Contains(u.Id)).ToList();
         if (missing.Count > 0)
             await SendAsync<JsonElement>(HttpMethod.Put, $"albums/{albumId}/users",
                 new { albumUsers = missing.Select(u => new { userId = u.Id, role = "editor" }) }, ct);
         // Chi non partecipa più al viaggio (uscito, tolto, account eliminato) non vede più l'album.
-        foreach (var gone in album.AlbumUsers.Where(u => u.User.Id != album.OwnerId && !wanted.Contains(u.User.Email.ToLowerInvariant())))
+        foreach (var gone in album.AlbumUsers.Where(u => !Owner(u) && !wanted.Contains(u.User.Email.ToLowerInvariant())))
             await SendAsync<JsonElement>(HttpMethod.Delete, $"albums/{albumId}/user/{gone.User.Id}", null, ct);
     }
 
@@ -252,7 +257,7 @@ public class ImmichPhotoLibrary(HttpClient http, IOptions<PhotosOptions> options
 
     private sealed record AlbumUser(User User, string? Role);
 
-    private sealed record Album(string Id, string OwnerId, List<AlbumUser> AlbumUsers);
+    private sealed record Album(string Id, string? OwnerId, List<AlbumUser> AlbumUsers);
 
     private sealed record Upload(string Id, string? Status);
 
