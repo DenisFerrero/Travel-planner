@@ -7222,6 +7222,18 @@ abstract class AppLocalizations {
   /// **'Le tratte si rovesciano: i biglietti restano da completare con orari, numero e prenotazione.'**
   String get journeyReverseIntro;
 
+  /// No description provided for @journeyReverseIntroTicket.
+  ///
+  /// In it, this message translates to:
+  /// **'Le tratte si rovesciano. Del biglietto puoi scrivere già orari e numero; prenotazione e posti si completano dopo.'**
+  String get journeyReverseIntroTicket;
+
+  /// No description provided for @journeyReverseCreatedTimed.
+  ///
+  /// In it, this message translates to:
+  /// **'Ritorno creato con gli orari del biglietto.'**
+  String get journeyReverseCreatedTimed;
+
   /// No description provided for @journeyReverseCreate.
   ///
   /// In it, this message translates to:

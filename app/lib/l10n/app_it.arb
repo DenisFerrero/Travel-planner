@@ -3746,6 +3746,8 @@
   },
   "journeyReverse": "Crea il ritorno",
   "journeyReverseIntro": "Le tratte si rovesciano: i biglietti restano da completare con orari, numero e prenotazione.",
+  "journeyReverseIntroTicket": "Le tratte si rovesciano. Del biglietto puoi scrivere già orari e numero; prenotazione e posti si completano dopo.",
+  "journeyReverseCreatedTimed": "Ritorno creato con gli orari del biglietto.",
   "journeyReverseCreate": "Crea",
   "journeyReverseCreated": "Ritorno creato: completa i biglietti con orari e numero.",
   "journeyQuickStart": "Come ci vai?",

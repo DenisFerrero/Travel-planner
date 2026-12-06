@@ -18,6 +18,7 @@ import '../data/trips_repository.dart';
 import '../receipts/receipt_camera.dart';
 import 'documents_view.dart';
 import 'journey_widgets.dart';
+import 'ticket_times_fields.dart';
 
 /// Dove è rimasta l'auto (la sosta dell'andata [drop]), da leggere riprendendola: piano, posto, ticket, indicazioni e
 /// le foto collegate alla sosta.
@@ -225,12 +226,18 @@ class _LegDelayDialogState extends State<_LegDelayDialog> {
 }
 
 /// Giorno del ritorno da creare rovesciando uno spostamento: di base l'ultimo del viaggio.
-Future<DateTime?> showReturnDayDialog(BuildContext context, Trip trip) => showDialog<DateTime>(context: context, builder: (_) => _ReturnDayDialog(trip: trip));
+/// Giorno del ritorno e, se ha un solo biglietto, i suoi orari e numero già noti.
+typedef ReturnChoice = ({DateTime day, TicketTimes? times, String? number});
+
+/// Giorno del ritorno di [journey]; con un solo biglietto anche orari e numero, facoltativi.
+Future<ReturnChoice?> showReturnDayDialog(BuildContext context, Trip trip, Journey journey) =>
+    showDialog<ReturnChoice>(context: context, builder: (_) => _ReturnDayDialog(trip: trip, journey: journey));
 
 class _ReturnDayDialog extends StatefulWidget {
-  const _ReturnDayDialog({required this.trip});
+  const _ReturnDayDialog({required this.trip, required this.journey});
 
   final Trip trip;
+  final Journey journey;
 
   @override
   State<_ReturnDayDialog> createState() => _ReturnDayDialogState();
@@ -238,35 +245,73 @@ class _ReturnDayDialog extends StatefulWidget {
 
 class _ReturnDayDialogState extends State<_ReturnDayDialog> {
   late DateTime _day = widget.trip.endDate;
+  late final _ticket = TicketTimesController(_day)..addListener(_clearError);
+  String? _error;
+
+  /// Orari e numero si scrivono qui solo con un biglietto: con più biglietti si completano nell'editor.
+  bool get _oneTicket => widget.journey.legs.where((l) => l.isTicketed).length == 1;
+
+  void _clearError() {
+    if (_error != null) setState(() => _error = null);
+  }
+
+  @override
+  void dispose() {
+    _ticket.dispose();
+    super.dispose();
+  }
+
+  void _create() {
+    if (_oneTicket && _ticket.partial) {
+      setState(() => _error = l10n.legTimesRequired);
+      return;
+    }
+    Navigator.of(context).pop<ReturnChoice>((day: _day, times: _oneTicket ? _ticket.times : null, number: _oneTicket ? _ticket.numberText : null));
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = widget.trip;
+    final textTheme = Theme.of(context).textTheme;
     final days = [for (var d = addDays(t.startDate, -1); !d.isAfter(t.endDate); d = addDays(d, 1)) d];
     return AlertDialog(
+      key: const Key('journey-reverse-dialog'),
       title: Text(l10n.journeyReverse),
       content: SizedBox(
-        width: 400,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(l10n.journeyReverseIntro, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<DateTime>(
-              key: const Key('journey-reverse-day'),
-              initialValue: _day,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: l10n.journeyDateField),
-              items: [for (final d in days) DropdownMenuItem(value: d, child: Text(Fmt.shortDate(d)))],
-              onChanged: (d) => setState(() => _day = d!),
-            ),
-          ],
+        width: 480,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(_oneTicket ? l10n.journeyReverseIntroTicket : l10n.journeyReverseIntro, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<DateTime>(
+                key: const Key('journey-reverse-day'),
+                initialValue: _day,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: l10n.journeyDateField),
+                items: [for (final d in days) DropdownMenuItem(value: d, child: Text(Fmt.shortDate(d)))],
+                onChanged: (d) => setState(() {
+                  _day = d!;
+                  _ticket.departureDate = d;
+                }),
+              ),
+              if (_oneTicket) ...[
+                const SizedBox(height: 16),
+                TicketTimesFields(trip: t, controller: _ticket, keyPrefix: 'journey-reverse', departureDay: false),
+              ],
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(_error!, style: textTheme.bodyMedium?.copyWith(color: AppColors.error)),
+              ],
+            ],
+          ),
         ),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.commonCancel)),
-        FilledButton(key: const Key('journey-reverse-create'), onPressed: () => Navigator.of(context).pop(_day), child: Text(l10n.journeyReverseCreate)),
+        FilledButton(key: const Key('journey-reverse-create'), onPressed: _create, child: Text(l10n.journeyReverseCreate)),
       ],
     );
   }

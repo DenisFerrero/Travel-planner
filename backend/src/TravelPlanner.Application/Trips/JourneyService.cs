@@ -177,7 +177,8 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
     /// Bozza del ritorno di uno spostamento: tratte in ordine inverso con partenza e arrivo scambiati (la Casa di chi
     /// partiva da casa diventa la sua destinazione), biglietti senza orari, numero né prenotazione da completare, chi
     /// viaggia e i percorsi per persona conservati. Lasciare l'auto diventa riprenderla (rimandando al parcheggio
-    /// dell'andata), il ritiro dell'auto a noleggio la riconsegna, i controlli il ritiro bagagli e viceversa.
+    /// dell'andata), il ritiro dell'auto a noleggio la riconsegna, i controlli il ritiro bagagli e viceversa. Con un
+    /// solo biglietto se ne possono dare già orari e numero.
     /// </summary>
     public Task<ServiceResult<TripDto>> ReverseAsync(Guid userId, Guid tripId, Guid journeyId, JourneyReverseInput input, CancellationToken ct = default) =>
         trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, m => ChangeAsync(m, async trip =>
@@ -234,11 +235,47 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
                     BaggageAllowance = l.BaggageAllowance,
                 });
             }
+            if (ApplyReturnTicket(journey, input, date, trip) is { Any: true } ticketErrors)
+                return ServiceResult<bool>.Invalid(ticketErrors.ToDictionary());
             DeriveDate(journey, trip, errors);
             db.Journeys.Add(journey);
             trip.Journeys.Add(journey);
             return ServiceResult<bool>.Ok(true);
         }, ct), ct);
+
+    /// <summary>Orari e numero dati alla creazione del ritorno, sull'unico biglietto; senza, resta da completare.</summary>
+    private static ValidationErrors ApplyReturnTicket(Journey journey, JourneyReverseInput input, DateOnly date, Trip trip)
+    {
+        var errors = new ValidationErrors();
+        var timed = !string.IsNullOrWhiteSpace(input.DepartureTime) || !string.IsNullOrWhiteSpace(input.ArrivalTime) || input.ArrivalDate is not null;
+        var number = Text.Clean(input.Number);
+        if (!timed && number is null)
+            return errors;
+        var tickets = journey.Legs.Where(l => l.IsTicketed).ToList();
+        errors.Require(tickets.Count == 1, "departureTime", "Orari e numero si indicano qui solo per un ritorno con un biglietto: completali nella tratta.");
+        errors.Require(number is not { Length: > 30 }, "number", "Il numero può avere al massimo 30 caratteri.");
+        TimeOnly departureTime = default, arrivalTime = default;
+        var arrivalDate = input.ArrivalDate ?? date;
+        if (timed)
+        {
+            errors.Require(Times.TryParse(input.DepartureTime, out departureTime), "departureTime", "Indica l'ora di partenza nel formato HH:mm.");
+            errors.Require(Times.TryParse(input.ArrivalTime, out arrivalTime), "arrivalTime", "Indica l'ora di arrivo nel formato HH:mm.");
+            errors.Require(arrivalDate >= date && arrivalDate <= trip.EndDate.AddDays(1), "arrivalDate",
+                $"L'arrivo deve essere tra il giorno del ritorno e il {trip.EndDate.AddDays(1):dd/MM}.");
+        }
+        if (errors.Any)
+            return errors;
+        var ticket = tickets[0];
+        ticket.Number = number;
+        if (!timed)
+            return errors;
+        (ticket.DepartureDate, ticket.DepartureTime, ticket.ArrivalDate, ticket.ArrivalTime) = (date, departureTime, arrivalDate, arrivalTime);
+        if (ticket.FixedArrival <= ticket.FixedDeparture)
+            errors.Add("arrivalTime", "L'arrivo deve essere dopo la partenza (gli orari sono quelli locali di ciascun luogo).");
+        else if (ticket.FixedArrival - ticket.FixedDeparture > TimeSpan.FromHours(JourneyLeg.MaxHours))
+            errors.Add("arrivalDate", $"Uno spostamento può durare al massimo {JourneyLeg.MaxHours} ore.");
+        return errors;
+    }
 
     public Task<ServiceResult<TripDto>> MoveLegAsync(Guid userId, Guid tripId, Guid journeyId, Guid legId, JourneyLegMoveInput input, CancellationToken ct = default) =>
         trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, m => ChangeAsync(m, trip =>

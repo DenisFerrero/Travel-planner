@@ -298,6 +298,15 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/journey_leg_pickup_$name.png'));
     });
 
+    goldenTest('crea il ritorno - $name', (tester) async {
+      await openParkingEditor(tester, 'j-out');
+      await tester.ensureVisible(find.byKey(const Key('journey-reverse')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('journey-reverse')));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/journey_reverse_$name.png'));
+    });
+
     goldenTest('nuovo spostamento - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true));
       await tester.tap(find.text('Roma in primavera'));

@@ -160,6 +160,8 @@
   "Uno spostamento può durare al massimo {0} ore.": "Un desplazamiento puede durar como máximo {0} horas.",
   "La partenza deve essere tra il {0} e il {1}.": "La salida debe estar entre el {0} y el {1}.",
   "L'arrivo deve essere entro il {0}.": "La llegada debe ser como tarde el {0}.",
+  "Orari e numero si indicano qui solo per un ritorno con un biglietto: completali nella tratta.": "Los horarios y el número se indican aquí solo para una vuelta con un billete: complétalos en el trayecto.",
+  "L'arrivo deve essere tra il giorno del ritorno e il {0}.": "La llegada debe ser entre el día de la vuelta y el {0}.",
   "questo spostamento": "este desplazamiento",
   "Esiste già uno spostamento con questo identificativo.": "Ya existe un desplazamiento con este identificador.",
   "Un viaggio può avere al massimo {0} spostamenti.": "Un viaje puede tener como máximo {0} desplazamientos.",

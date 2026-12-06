@@ -218,6 +218,38 @@ void main() {
       expect(find.byKey(ValueKey('leg-card-${back.legs[0].$1}')), findsOneWidget);
     });
 
+    testWidgets('"Crea il ritorno" con gli orari del biglietto: il volo nasce completo', (tester) async {
+      final trips = tripWithParking();
+      await openEditor(tester, trips, 'j-out');
+
+      await tester.ensureVisible(find.byKey(const Key('journey-reverse')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('journey-reverse')));
+      await tester.pumpAndSettle();
+      // Un solo biglietto: orari e numero si possono scrivere già qui; con una sola ora si chiede l'altra.
+      expect(find.text('Orari del biglietto, se li sai già'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('journey-reverse-departure-time')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('journey-reverse-create')));
+      await tester.pumpAndSettle();
+      expect(find.text("Indica l'ora di partenza e di arrivo del biglietto."), findsOneWidget);
+      await tester.tap(find.byKey(const Key('journey-reverse-arrival-time')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('journey-reverse-number')), 'TP 842');
+      await tester.tap(find.byKey(const Key('journey-reverse-create')));
+      await tester.pumpAndSettle();
+
+      final flight = trips.journeys.last.legs.first.$2;
+      expect((flight.kind, flight.departureDate, flight.departureTime, flight.arrivalTime, flight.number, flight.needsTimes),
+          (JourneyLegKind.flight, DateTime(2027, 4, 12), '09:00', '09:00', 'TP 842', false));
+      expect(find.text('Ritorno creato con gli orari del biglietto.'), findsOneWidget);
+      expect(find.text('Orari da completare'), findsNothing);
+    });
+
     testWidgets('ritardo di una tratta: si indica dal menu e si vede sulla tratta', (tester) async {
       final trips = tripWithParking();
       await openEditor(tester, trips, 'j-out');

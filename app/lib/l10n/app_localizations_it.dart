@@ -4884,6 +4884,14 @@ class AppLocalizationsIt extends AppLocalizations {
       'Le tratte si rovesciano: i biglietti restano da completare con orari, numero e prenotazione.';
 
   @override
+  String get journeyReverseIntroTicket =>
+      'Le tratte si rovesciano. Del biglietto puoi scrivere già orari e numero; prenotazione e posti si completano dopo.';
+
+  @override
+  String get journeyReverseCreatedTimed =>
+      'Ritorno creato con gli orari del biglietto.';
+
+  @override
   String get journeyReverseCreate => 'Crea';
 
   @override

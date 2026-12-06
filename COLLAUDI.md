@@ -1024,7 +1024,9 @@ sono già della §51: questa sezione parte da C-530.)
   al ritorno la riconsegna. Atteso: la riconsegna propone il ritiro e ne mostra prenotazione e orari.
 - [ ] **C-543 Crea il ritorno.** Dall'andata di Anna, *Crea il ritorno* l'ultimo giorno. Atteso: tratte rovesciate
   fino alla Casa di Anna (solo sua), il volo "Orari da completare" con una durata stimata, il ritiro dell'auto che
-  rimanda al parcheggio dell'andata; completati orari e numero, il ritorno si mette alla fine della giornata.
+  rimanda al parcheggio dell'andata; completati orari e numero, il ritorno si mette alla fine della giornata. Poi un
+  secondo ritorno scrivendo già ore e numero del volo nel dialogo: il volo nasce completo; con una sola ora il dialogo
+  chiede l'altra; con treno e volo i campi non compaiono.
 - [ ] **C-544 Procedura e modelli rapidi.** Carla crea Madrid → Oviedo con il modello "Treno + volo" e poi un nuovo
   spostamento con la procedura (volo, auto e parcheggio da casa, navetta all'arrivo), scrivendo già giorno, ore e
   numero del volo (arrivo il giorno dopo). Atteso: con il treno la Casa non si propone; con una sola ora la procedura
