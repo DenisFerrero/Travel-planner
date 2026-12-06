@@ -567,7 +567,8 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
                 ("POST", "assets") => """{"id":"n1","status":"duplicate"}""",
                 ("PUT", "tags") => """[{"id":"t1","value":"Travel Planner/3 - Roma"}]""",
                 ("GET", "users") => """[{"id":"u-anna","email":"anna@example.com"},{"id":"u-bruno","email":"bruno@example.com"},{"id":"u-servizio","email":"servizio@example.com"}]""",
-                ("GET", "albums/album-1") => """{"id":"album-1","ownerId":"u-servizio","albumUsers":[{"user":{"id":"u-anna","email":"anna@example.com"},"role":"editor"},{"user":{"id":"u-carla","email":"carla@example.com"},"role":"editor"}]}""",
+                // Come Immich 3.4: niente ownerId, il proprietario (utente di servizio) tra gli utenti con il ruolo "owner".
+                ("GET", "albums/album-1") => """{"id":"album-1","albumUsers":[{"user":{"id":"u-servizio","email":"viaggi@example.com"},"role":"owner"},{"user":{"id":"u-anna","email":"anna@example.com"},"role":"editor"},{"user":{"id":"u-carla","email":"carla@example.com"},"role":"editor"}]}""",
                 _ => "{}",
             };
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
