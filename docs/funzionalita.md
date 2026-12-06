@@ -172,51 +172,108 @@ scegliere un altro punto o nessuno.
 </figure>
 </div>
 
-## Spostamenti tra città
+## Spostamenti porta a porta
 
-Voli, treni, traghetti e bus da una città all'altra si aggiungono dal menu del viaggio, **Spostamenti**: tipo,
-luogo di partenza e di arrivo (dai luoghi salvati o cercandoli), giorno e ora di partenza e di arrivo, e se
-servono compagnia, numero, codice di prenotazione, posti, chi viaggia (nessuno indicato = tutti) e note. I
-documenti (biglietti, carte d'imbarco) si collegano allo spostamento dalla scheda Documenti.
+Uno **spostamento** porta il gruppo da una porta all'altra: dall'alloggio (o da casa) fino all'alloggio della
+destinazione, con tutte le tratte in mezzo. Si aggiungono dal menu del viaggio, **Spostamenti**, o con **Aggiungi
+spostamento** in fondo a una giornata. Un viaggio può averne quanti ne servono: l'andata, i trasferimenti tra città,
+il ritorno, anche diversi tra loro.
 
-**Orari locali.** Gli orari sono quelli del biglietto, ciascuno nell'ora del suo luogo: il server ricava il fuso
-dalla posizione. Un volo Roma 18:00 → Lisbona 19:35 dura quindi 2 h 35 min, e l'app segnala "orari locali"
-quando i fusi sono diversi. L'arrivo può essere il giorno dopo (treno notte), fino a 72 ore dalla partenza.
+**Tratte.** Ogni spostamento è un elenco di tratte, in ordine, di tre tipi:
 
-Nel programma lo spostamento è un blocco a orario fisso:
+- **con biglietto**: volo, treno, bus, traghetto. Si indicano luoghi, giorno e ora di partenza e di arrivo come sul
+  biglietto e, se servono, compagnia, numero, terminal, prenotazione, posti e bagaglio da stiva;
+- **libere**: a piedi, in auto, in taxi, con i mezzi pubblici, in bici, "ci accompagnano". La durata si calcola dal
+  percorso (o si scrive a mano); in auto si può dire chi guida. Si può fissare un'ora di partenza;
+- **soste**: lasciare o riprendere l'auto al parcheggio (con la navetta per il terminal), ritirare o riconsegnare
+  l'auto a noleggio, controlli di sicurezza, ritiro bagagli, altro. Hanno una durata.
 
-- **il giorno della partenza** finisce al luogo di partenza: l'app indica entro che ora esserci (2 ore prima
-  per un volo, 45 minuti per un traghetto, 10 per treno e bus) e avvisa se le tappe finiscono troppo tardi;
-- **il giorno dell'arrivo** comincia dal luogo d'arrivo, non prima dell'arrivo (più 30 minuti per uscire
-  dall'aeroporto, 20 dal porto): l'ora d'inizio scelta per la giornata resta, ma se è troppo presto gli orari
-  partono dopo l'arrivo.
+Nell'editor dello spostamento le tratte si aggiungono **prima** o **dopo** una tratta, si riordinano trascinandole
+e si cambia il tipo. Una tratta nuova propone come luoghi l'arrivo della tratta prima, la partenza di quella dopo,
+l'alloggio della notte prima e quello della sera e, per il primo spostamento del viaggio, la propria
+[Casa](#casa). I documenti (biglietti, carte d'imbarco) si collegano a una tratta dalla scheda Documenti.
 
-Questo vale quando partenza e arrivo della giornata sono automatici; se si è scelto un altro punto, comanda la
-scelta. Uno spostamento che parte e arriva lo stesso giorno prima dell'ora d'inizio apre la giornata, altrimenti
-la chiude.
+**Orari.** Gli orari dei biglietti sono quelli locali di ciascun luogo: il server ricava il fuso dalla posizione, e un
+volo Roma 18:00 → Lisbona 19:35 dura 2 h 35 min (l'app dice "orari locali" quando i fusi cambiano). Il resto si
+calcola dai biglietti:
 
-Gli spostamenti compaiono anche in **Oggi** (con l'ora in cui essere alla partenza, la prenotazione e le
-indicazioni per arrivarci), nei **promemoria** sul telefono (per essere alla partenza in tempo, solo a chi
-viaggia), nel **PDF** e nel **calendario**. Cambiando le date del viaggio si spostano con lui; uno che
-finirebbe dopo la fine del viaggio viene tolto. Senza rete si cambiano solo i dettagli (compagnia, numero,
-prenotazione, posti, chi viaggia, note); luoghi, orari, aggiunte ed eliminazioni richiedono la connessione.
+- prima di un biglietto si va **all'indietro**: si deve essere alla partenza con l'**anticipo** (2 ore per un volo,
+  3 per un volo intercontinentale oltre 3500 km, 45 minuti per un traghetto, 10 per treno e bus) e le tratte
+  libere partono il più tardi possibile per arrivarci. Con OpenTripPlanner i mezzi pubblici si cercano con "arrivo
+  entro"; senza servizi di percorso la durata è stimata;
+- dopo un biglietto si va **in avanti**: arrivo più il tempo per **uscire** (30 minuti dall'aeroporto, 15 in più con
+  il bagaglio da stiva, 20 dal porto), poi le tratte libere;
+- tra due biglietti conta la **coincidenza minima** (60 minuti tra voli, 10 tra treni): sotto, l'app avvisa. Avvisa
+  anche se dalla tratta prima non si arriva in tempo;
+- controlli di sicurezza e ritiro bagagli stanno dentro l'anticipo o l'uscita del biglietto accanto;
+- senza biglietti (un viaggio in auto) si parte all'ora fissata o, se manca, quando finiscono le tappe prima nella
+  giornata dello spostamento;
+- un **ritardo** annunciato su una tratta con biglietto sposta partenza e arrivo, e con loro le tratte collegate.
+
+Gli anticipi del viaggio si cambiano da **Spostamenti** → **Anticipi** (chi può modificare il viaggio; gli altri li
+vedono) e, tratta per tratta, nella tratta stessa.
+
+**Percorsi diversi fino al ritrovo.** Ogni tratta ha chi la fa (nessuno indicato = tutti). Prima del **ritrovo**
+ognuno ha le sue tratte: Anna in auto da casa, Bruno in treno; il ritrovo è la prima tratta di tutti, con l'ora
+calcolata (o scelta a mano) e le indicazioni ("al banco della compagnia"). Dopo il ritrovo si può anche tornare a
+dividersi. Ognuno vede i propri orari: "Uscire alle 15:15".
+
+**Nel programma** lo spostamento è un blocco nella giornata in cui si parte: chiuso mostra percorso e biglietti
+("Roma Fiumicino – Lisbona · Volo TP 841 18:00–19:35"), quando uscire, il ritrovo e l'arrivo; aperto mostra tutti i
+passi, quelli di chi usa l'app in evidenza. Di base:
+
+- il giorno della partenza il blocco sta **dopo l'ultima tappa**: le tappe finiscono all'origine dello spostamento
+  e l'app avvisa se ci si arriva dopo l'ora in cui uscire;
+- uno spostamento che parte e arriva lo stesso giorno **prima dell'ora d'inizio** apre la giornata, che comincia
+  dalla sua destinazione dopo l'arrivo (l'ora d'inizio scelta resta, se viene dopo);
+- uno spostamento che arriva il **giorno dopo** (treno notte) chiude una giornata e apre la successiva.
+
+Il blocco si **trascina** tra le tappe: le tappe prima finiscono all'origine, quelle dopo partono dalla destinazione
+dopo l'arrivo, anche in un altro fuso (gli orari delle tappe dopo sono quelli del luogo d'arrivo). Dal menu del
+blocco **Rimetti al posto predefinito**. Se partenza e arrivo della giornata sono scelti a mano comanda la scelta.
+Con uno spostamento tra le tappe l'ordine non si ottimizza: prima va messo all'inizio o alla fine.
+
+### Casa
+
+In **Account** → **Casa** ognuno indica da dove parte (un luogo salvato o una ricerca). La posizione la vedono
+solo la persona e il server: negli spostamenti gli altri leggono "Casa di Anna" e "Anna parte da casa alle 13:35",
+senza indirizzo né linea sulla mappa. La Casa si può scegliere solo come propria; chi modifica una tratta di un altro
+la lascia com'è. Togliendo la Casa le tratte restano, con la durata scritta a mano o 30 minuti.
+
+Gli spostamenti compaiono anche in **Oggi** (i propri passi con quando uscire, prenotazioni e indicazioni per il
+primo passo), nei **promemoria** sul telefono (per uscire in tempo, solo a chi fa lo spostamento), nel **widget**,
+nel **PDF** (nella giornata e, tratta per tratta, in un elenco con prenotazioni e posti) e nel **calendario** (un
+evento porta a porta, da quando uscire a quando si è liberi a destinazione, con le tratte nella descrizione; nel
+calendario in abbonamento con il proprio percorso). Cambiando le date del viaggio si spostano con lui; uno che
+partirebbe dopo la fine del viaggio viene tolto. Copiando il viaggio restano le tratte di tutti, senza
+prenotazioni, posti, guidatore né Case. Senza rete si cambiano i dettagli delle tratte (compagnia, numero,
+prenotazione, posti, terminal, note) e titolo, note e indicazioni del ritrovo; tipi, luoghi, orari, durate, anticipi,
+chi viaggia, aggiunte ed eliminazioni richiedono la connessione.
 
 <div class="phones" markdown>
 <figure markdown>
-![Arrivo in treno](screens/trip_day_transfer_arrival_mobile.png){ .screen }
-<figcaption>La giornata comincia alla stazione</figcaption>
+![Arrivo in treno](screens/trip_day_journey_arrival_mobile.png){ .screen }
+<figcaption>Il treno apre la giornata, che comincia dall'hotel</figcaption>
 </figure>
 <figure markdown>
-![Partenza in aereo](screens/trip_day_transfer_departure_mobile.png){ .screen }
-<figcaption>Il volo chiude la giornata</figcaption>
+![Partenza in aereo](screens/trip_day_journey_departure_mobile.png){ .screen }
+<figcaption>Il volo dopo le tappe, con l'avviso se finiscono tardi</figcaption>
 </figure>
 <figure markdown>
-![Spostamenti](screens/transfers_mobile.png){ .screen }
+![Spostamenti](screens/journeys_mobile.png){ .screen }
 <figcaption>Spostamenti del viaggio</figcaption>
 </figure>
 <figure markdown>
-![Oggi con un volo](screens/today_transfer_mobile.png){ .screen }
-<figcaption>Il volo di oggi</figcaption>
+![Editor dello spostamento](screens/journey_editor_mobile.png){ .screen }
+<figcaption>Tratte e ritrovo</figcaption>
+</figure>
+<figure markdown>
+![Tratta](screens/journey_leg_mobile.png){ .screen }
+<figcaption>Una tratta con biglietto</figcaption>
+</figure>
+<figure markdown>
+![Oggi con un volo](screens/today_journey_mobile.png){ .screen }
+<figcaption>Lo spostamento di oggi</figcaption>
 </figure>
 </div>
 
@@ -285,7 +342,7 @@ dal server, quindi da offline non funziona: il foglio lo dice chiaramente.
 
 Su Android il widget **Travel Planner** mostra la stessa cosa della scheda Oggi senza aprire l'app: durante il
 viaggio la prossima tappa con l'ora in cui partire e la tratta (o la tappa in cui siete e la successiva), gli
-spostamenti del giorno con l'ora in cui essere alla partenza e, in volo o in treno, l'ora d'arrivo; fuori dalle
+spostamenti del giorno con l'ora in cui essere alla partenza e, durante lo spostamento, l'ora d'arrivo; fuori dalle
 date del viaggio il prossimo viaggio con i giorni che mancano. Il ritardo del gruppo sposta anche gli orari del
 widget. Toccandolo si apre il viaggio. Se due viaggi si sovrappongono conta quello con qualcosa in programma oggi.
 
@@ -371,7 +428,7 @@ all'album.
 ## Viaggi e giornate come modello
 
 Dal menu del viaggio, **Duplica** crea un nuovo viaggio con le stesse giornate, tappe, tratte scelte,
-pernottamenti e spostamenti (senza prenotazioni, posti e chi viaggia, che sono di quel viaggio), a partire da
+pernottamenti e spostamenti (le tratte di tutti, senza prenotazioni, posti, guidatore e Case, che sono di quel viaggio), a partire da
 un'altra data: serve per rifare un viaggio riuscito o per prepararne uno simile.
 La copia è tua e ha solo te come partecipante; spese, documenti e proposte non vengono copiati. Chiunque partecipi al
 viaggio, anche in sola lettura, può duplicarlo.
@@ -507,8 +564,9 @@ In **Account → Notifiche sul telefono** (nell'app per Android) si possono acce
   spariscono dalla tendina e restano nella voce Notifiche. Servono i servizi Google del telefono e un server
   configurato ([Notifiche push](notifiche-push.md)); altrimenti l'interruttore resta spento.
 - **Promemoria delle tappe**: un avviso prima della partenza di ogni giornata con tappe e prima di partire per
-  ogni tappa a orario fisso (contando la tratta), e prima dell'ora in cui essere alla partenza di uno
-  [spostamento](#spostamenti-tra-citta) in cui si viaggia, con 15, 30 o 60 minuti di anticipo. Gli orari sono quelli
+  ogni tappa a orario fisso (contando la tratta), e prima dell'ora in cui uscire per uno
+  [spostamento](#spostamenti-porta-a-porta) con biglietti o un'ora fissa che si fa (il primo passo del proprio percorso),
+  con 15, 30 o 60 minuti di anticipo. Gli orari sono quelli
   del luogo in cui si è quel giorno (dopo un volo per Lisbona, l'ora di Lisbona), anche se il telefono è ancora
   sull'ora di casa e nei giorni del cambio dell'ora. Si preparano per i 7 giorni successivi e si aggiornano quando
   il programma cambia (anche per il ritardo indicato prima della partenza), a ogni apertura dell'app e dopo il
@@ -534,7 +592,7 @@ chi le trasporta non vede né il viaggio né il testo ([Notifiche push](notifich
 L'app conserva sul dispositivo i viaggi aperti e quelli in programma. Senza rete:
 
 - viaggi, luoghi e tratte già calcolate restano consultabili;
-- i dettagli di tappe, giornate e spostamenti, il ritardo del gruppo, spese e budget si modificano e partono al
+- i dettagli di tappe, giornate, spostamenti e tratte, il ritardo del gruppo, spese e budget si modificano e partono al
   ritorno della rete; i conflitti con le modifiche degli altri vengono elencati;
 - liste (anche da una [lista modello](#liste-modello) già aperta una volta), proposte e voti, "ci siamo stati",
   voti alle tappe e voci del diario si aggiungono e si cambiano anche offline;
@@ -747,7 +805,7 @@ Dal menu del viaggio, **Esporta** prepara tre file con il viaggio com'è in quel
   previsto confrontato con le spese fin qui; da stampare o tenere sul telefono. Le tappe segnate riportano
   "Ci siamo stati" e la media dei voti (senza nomi né frasi).
 - **Calendario (.ics)**: un evento per tappa, dall'arrivo alla partenza, uno per ogni pernottamento e uno per
-  ogni spostamento; si importa in Google Calendar, Outlook o Apple Calendar. Gli orari delle tappe sono quelli del
+  ogni spostamento (porta a porta, con le tratte nella descrizione); si importa in Google Calendar, Outlook o Apple Calendar. Gli orari delle tappe sono quelli del
   luogo in cui si è quel giorno, come nell'app (dopo un volo per Lisbona, l'ora di Lisbona), quelli degli
   spostamenti l'ora esatta di partenza e arrivo; il calendario li mostra nel fuso del dispositivo.
 - **Tracce GPX**: tappe e pernottamenti come punti, una traccia per giornata con i percorsi delle tratte; si apre in

@@ -93,6 +93,12 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   disco (volume `uploads`, video fino a `PHOTOS_MAX_VIDEO_MB`, 300 MB), backup degli allegati 600/700, `deploy.sh` con dump
   di homelab-edge prima delle migrazioni; `VALHALLA_THREADS` (4, ~200 MB per thread). Collaudi C-370/C-371 in
   sviluppo.
+- M51 "Spostamenti porta a porta" (ramo `feature/m51-spostamenti-porta-a-porta`), fase M51a: `Journey`/`JourneyLeg`
+  (biglietto, libere, soste) al posto di `Transfer`, calcolo `JourneySchedule` (grafo per passeggero: àncore sui
+  biglietti, all'indietro prima con `arriveBy` di OTP, in avanti dopo, coincidenze, ritardo), giornata a tratti con
+  il blocco tra le tappe (`Journey.Placement` = dopo la tappa X), ritrovo, chi guida, Casa personale (`User.Home`,
+  mai posizione nelle risposte), anticipi del viaggio (`Trip.JourneyDefaults`). API `/journeys`, `/legs`,
+  `/placement`, `/journey-defaults`, `/api/me/home`. Collaudi §52 (C-530 e seguenti). Restano M51b e M51c.
 - Icona e pulizia (unite in `main` il 2026-12-03): icona da `app/tool/app_icon.py`; nessuno ha ancora installato,
   quindi documentazione e codice senza guide di aggiornamento né compatibilità con versioni vecchie.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
