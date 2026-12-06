@@ -4874,6 +4874,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'The legs are reversed: tickets still need times, number and booking.';
 
   @override
+  String get journeyReverseIntroTicket =>
+      'The legs are reversed. You can already enter the ticket\'s times and number; booking and seats are added later.';
+
+  @override
+  String get journeyReverseCreatedTimed =>
+      'Return created with the ticket times.';
+
+  @override
   String get journeyReverseCreate => 'Create';
 
   @override

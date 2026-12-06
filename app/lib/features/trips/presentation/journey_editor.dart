@@ -142,16 +142,16 @@ class _JourneyEditorState extends ConsumerState<JourneyEditor> {
 
   /// "Crea il ritorno": bozza rovesciata nel giorno scelto, che si apre qui da completare.
   Future<void> _reverse(Trip trip, Journey journey) async {
-    final day = await showReturnDayDialog(context, trip);
-    if (day == null || !mounted) return;
+    final choice = await showReturnDayDialog(context, trip, journey);
+    if (choice == null || !mounted) return;
     final id = newId();
-    final error = await _run((r) => r.reverseJourney(trip.id, journey.id, id: id, date: day));
+    final error = await _run((r) => r.reverseJourney(trip.id, journey.id, id: id, date: choice.day, times: choice.times, number: choice.number));
     if (error != null || !mounted) return;
     setState(() {
       _id = id;
       _loaded = false;
     });
-    showMessage(context, l10n.journeyReverseCreated);
+    showMessage(context, choice.times == null ? l10n.journeyReverseCreated : l10n.journeyReverseCreatedTimed);
   }
 
   /// Spesa nuova dalla tratta: descrizione, categoria, giornata e chi la fa già scritti; l'importo a mano.

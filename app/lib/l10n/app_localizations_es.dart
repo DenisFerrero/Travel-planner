@@ -4883,6 +4883,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Los trayectos se invierten: los billetes quedan por completar con horarios, número y reserva.';
 
   @override
+  String get journeyReverseIntroTicket =>
+      'Los trayectos se invierten. Del billete ya puedes escribir horarios y número; la reserva y los asientos se completan después.';
+
+  @override
+  String get journeyReverseCreatedTimed =>
+      'Vuelta creada con los horarios del billete.';
+
+  @override
   String get journeyReverseCreate => 'Crear';
 
   @override

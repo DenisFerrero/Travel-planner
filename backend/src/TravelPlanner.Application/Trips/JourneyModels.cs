@@ -203,7 +203,12 @@ public record JourneyPlacementInput(Guid? DayId, Guid? AfterStopId);
 /// <summary>
 /// Bozza del ritorno: id scelto dall'app, giorno (null = ultimo del viaggio) e titolo (null = "Partenza → Arrivo").
 /// </summary>
-public record JourneyReverseInput(Guid? Id, DateOnly? Date = null, string? Title = null);
+/// <summary>
+/// Ritorno da creare nel giorno <see cref="Date"/>. Se il ritorno ha un solo biglietto se ne possono dare già gli orari
+/// (locali di ciascun luogo, partenza nel giorno del ritorno) e il numero, facoltativi.
+/// </summary>
+public record JourneyReverseInput(Guid? Id, DateOnly? Date = null, string? Title = null, string? DepartureTime = null, DateOnly? ArrivalDate = null,
+    string? ArrivalTime = null, string? Number = null);
 
 /// <summary>Ritardo annunciato di una tratta con biglietto, in minuti (negativo = in anticipo, 0 = in orario).</summary>
 public record LegDelayInput(int? Minutes);

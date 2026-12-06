@@ -257,7 +257,7 @@ uscire), quelle dopo partono dalla destinazione, nel suo fuso (`StopDto.TimeZone
 si calcola dentro la sua giornata, partendo quando finiscono le tappe prima. La Casa di un partecipante
 (`User.Home`) entra nei calcoli ma esce dalle risposte senza posizione, indirizzo né linea. Ogni modifica confronta
 le giornate calcolate prima e dopo e registra quelle cambiate. Un biglietto senza orari (`NeedsTimes`, es. il ritorno
-di `POST .../journeys/{id}/reverse`) entra nel calcolo come tratta di durata stimata dalla distanza. Le soste di
+di `POST .../journeys/{id}/reverse` senza orari, che si possono dare solo se c'è un biglietto) entra nel calcolo come tratta di durata stimata dalla distanza. Le soste di
 ritorno rimandano a quella dell'andata con `PairedLegId` (azzerato se l'andata sparisce, rimappato nella copia).
 `PUT .../legs/{id}/delay` ricalcola e, dopo `RecordChangesAsync`, scrive per chi fa la tratta una notifica
 `JourneyDelayed` (minuti nell'importo, ora d'arrivo nel dettaglio, destinazione in `Notification.Place`) con

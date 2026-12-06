@@ -237,8 +237,9 @@ il noleggio.
 
 **Crea il ritorno.** Nell'editor, **Crea il ritorno** chiede il giorno (di base l'ultimo del viaggio) e crea uno
 spostamento con le tratte rovesciate: partenza e arrivo scambiati, la Casa diventa la destinazione, lasciare l'auto
-diventa riprenderla, i controlli diventano il ritiro bagagli. I biglietti restano da completare con orari, numero e
-prenotazione; chi viaggia e chi guida restano.
+diventa riprenderla, i controlli diventano il ritiro bagagli. Se il ritorno ha un solo biglietto, nello stesso
+passo se ne possono scrivere già orari (partenza nel giorno scelto) e numero; altrimenti i biglietti restano da
+completare con orari, numero e prenotazione. Chi viaggia e chi guida restano.
 
 **Spesa da una tratta.** Dal menu di un biglietto, un parcheggio, un noleggio o un taxi, **Aggiungi come spesa**
 apre una spesa nuova già compilata (descrizione, categoria Trasporti, giornata, chi fa la tratta) e collegata alla

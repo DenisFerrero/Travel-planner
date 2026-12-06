@@ -1187,6 +1187,8 @@
   "expenseFromLeg": "Del trayecto: {leg}",
   "journeyReverse": "Crear la vuelta",
   "journeyReverseIntro": "Los trayectos se invierten: los billetes quedan por completar con horarios, número y reserva.",
+  "journeyReverseIntroTicket": "Los trayectos se invierten. Del billete ya puedes escribir horarios y número; la reserva y los asientos se completan después.",
+  "journeyReverseCreatedTimed": "Vuelta creada con los horarios del billete.",
   "journeyReverseCreate": "Crear",
   "journeyReverseCreated": "Vuelta creada: completa los billetes con horarios y número.",
   "journeyQuickStart": "¿Cómo vas?",
