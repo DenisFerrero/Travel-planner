@@ -199,8 +199,8 @@ taxi, mezzi pubblici, a piedi, treno, già lì) e da dove; come si prosegue dall
 noleggio, a piedi, ci vengono a prendere) e fino a dove. Le tratte proposte si completano poi nell'editor: senza
 orari il biglietto resta "da completare", con una durata stimata dalla distanza, finché non si scrivono; con gli orari
 nasce già completo e lo spostamento va nel giorno della partenza. Partendo dalla propria
-Casa le tratte prima del biglietto sono solo proprie (il ritrovo è al biglietto); con il treno la Casa non si propone,
-perché si parte da una stazione. Il telefono ricorda l'ultima scelta e la propone la volta dopo.
+Casa le tratte prima del biglietto sono solo proprie (il ritrovo è al biglietto); con il treno né la Casa né l'alloggio si
+propongono, perché si parte da una stazione da scegliere. Il telefono ricorda l'ultima scelta e la propone la volta dopo.
 
 Nell'editor dello spostamento le tratte si aggiungono **prima** o **dopo** una tratta, si riordinano trascinandole
 e si cambia il tipo. Una tratta nuova propone come luoghi l'arrivo della tratta prima, la partenza di quella dopo,
