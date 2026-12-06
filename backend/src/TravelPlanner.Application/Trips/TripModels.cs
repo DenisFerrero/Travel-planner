@@ -45,7 +45,8 @@ public record TripDto(
     List<DiaryEntryDto>? Diary = null,
     bool PhotosByPerson = false,
     int? DebtReminderDays = null,
-    JourneyDefaults? JourneyDefaults = null);
+    JourneyDefaults? JourneyDefaults = null,
+    List<TripCountryDto>? Countries = null);
 
 /// <summary>Voto di un partecipante a una tappa (1–5) con la frase facoltativa.</summary>
 public record StopReviewDto(Guid StopId, PersonDto User, int Rating, string? Comment, DateTimeOffset UpdatedAt);

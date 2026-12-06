@@ -243,5 +243,14 @@
   "Il numero del ticket può avere al massimo 50 caratteri.": "El número del tique puede tener como máximo 50 caracteres.",
   "Le indicazioni per ritrovare l'auto possono avere al massimo 500 caratteri.": "Las indicaciones para encontrar el coche pueden tener como máximo 500 caracteres.",
   "Il parcheggio dell'andata non è in questo viaggio.": "El aparcamiento de la ida no está en este viaje.",
-  "Il ritiro dell'auto a noleggio non è in questo viaggio.": "La recogida del coche de alquiler no está en este viaje."
+  "Il ritiro dell'auto a noleggio non è in questo viaggio.": "La recogida del coche de alquiler no está en este viaje.",
+  "Indica se il passo è fatto.": "Indica si el paso está hecho.",
+  "Puoi segnare solo i passi che fai tu.": "Solo puedes marcar los pasos que haces tú.",
+  "Il check-in online deve aprire tra 1 e 720 ore prima.": "El check-in online debe abrir entre 1 y 720 horas antes.",
+  "Il link del check-in deve essere un indirizzo web (https://...).": "El enlace del check-in debe ser una dirección web (https://...).",
+  "La franchigia bagagli può avere al massimo 200 caratteri.": "La franquicia de equipaje puede tener como máximo 200 caracteres.",
+  "Puoi salvare al massimo {0} documenti.": "Puedes guardar como máximo {0} documentos.",
+  "Scegli il tipo di documento.": "Elige el tipo de documento.",
+  "Scegli il paese del documento.": "Elige el país del documento.",
+  "Indica la scadenza del documento.": "Indica la fecha de caducidad del documento."
 }

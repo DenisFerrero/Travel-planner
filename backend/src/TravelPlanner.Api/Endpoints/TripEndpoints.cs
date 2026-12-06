@@ -75,6 +75,10 @@ public static class TripEndpoints
         trips.MapPut("/{id:guid}/journeys/{journeyId:guid}/legs/{legId:guid}/delay", async (Guid id, Guid journeyId, Guid legId, LegDelayInput body,
                 ClaimsPrincipal user, JourneyService service, CancellationToken ct) =>
             (await service.SetDelayAsync(user.GetUserId(), id, journeyId, legId, body, ct)).ToHttpResult());
+        // Passo fatto in Oggi: personale, anche per chi può solo vedere.
+        trips.MapPut("/{id:guid}/journeys/{journeyId:guid}/legs/{legId:guid}/progress", async (Guid id, Guid journeyId, Guid legId, LegProgressInput body,
+                ClaimsPrincipal user, JourneyService service, CancellationToken ct) =>
+            (await service.SetProgressAsync(user.GetUserId(), id, journeyId, legId, body, ct)).ToHttpResult());
         // Bozza del ritorno, da completare nell'editor.
         trips.MapPost("/{id:guid}/journeys/{journeyId:guid}/reverse", async (Guid id, Guid journeyId, JourneyReverseInput body, ClaimsPrincipal user,
                 JourneyService service, CancellationToken ct) =>

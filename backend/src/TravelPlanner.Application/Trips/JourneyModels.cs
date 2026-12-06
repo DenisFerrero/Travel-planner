@@ -68,7 +68,11 @@ public record JourneyLegDto(
     string? ParkingTicket = null,
     string? ParkingNote = null,
     Guid? PairedLegId = null,
-    bool NeedsTimes = false);
+    bool NeedsTimes = false,
+    int? CheckInHours = null,
+    string? CheckInUrl = null,
+    string? BaggageAllowance = null,
+    Dictionary<Guid, DateTimeOffset>? DoneBy = null);
 
 /// <summary>
 /// Spostamento di una persona (<see cref="UserId"/> null = chi fa solo le tratte di tutti): da quando uscire
@@ -174,7 +178,10 @@ public record JourneyLegInput(
     string? ParkingSpot = null,
     string? ParkingTicket = null,
     string? ParkingNote = null,
-    Guid? PairedLegId = null);
+    Guid? PairedLegId = null,
+    int? CheckInHours = null,
+    string? CheckInUrl = null,
+    string? BaggageAllowance = null);
 
 /// <summary>
 /// Spostamento da creare (con le prime tratte) o i suoi dati generali da modificare. <see cref="Date"/> serve solo
@@ -200,6 +207,18 @@ public record JourneyReverseInput(Guid? Id, DateOnly? Date = null, string? Title
 
 /// <summary>Ritardo annunciato di una tratta con biglietto, in minuti (negativo = in anticipo, 0 = in orario).</summary>
 public record LegDelayInput(int? Minutes);
+
+/// <summary>
+/// Passo fatto (o non più) da chi chiama. <see cref="At"/>: quando, se segnato senza rete (non prima di due giorni fa né
+/// dopo adesso); assente = adesso.
+/// </summary>
+public record LegProgressInput(bool? Done, DateTimeOffset? At = null);
+
+/// <summary>Paese toccato dal viaggio (ISO 3166-1 alpha-2) con un luogo del viaggio lì, per gli avvisi sui documenti.</summary>
+public record TripCountryDto(string Code, string Place);
+
+/// <summary>Documento per viaggiare da salvare: tipo, paese che lo rilascia (ISO 3166-1 alpha-2), scadenza.</summary>
+public record TravelDocumentInput(TravelPlanner.Domain.Users.TravelDocumentKind? Kind, string? Country, DateOnly? ExpiresOn);
 
 /// <summary>Nuova posizione della tratta nello spostamento, da 0.</summary>
 public record JourneyLegMoveInput(int? Position);

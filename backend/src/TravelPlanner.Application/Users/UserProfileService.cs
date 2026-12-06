@@ -61,6 +61,34 @@ public class UserProfileService(IAppDbContext db)
         return user.ToDto();
     }
 
+    /// <summary>Massimo dei documenti per viaggiare di una persona.</summary>
+    public const int MaxDocuments = 20;
+
+    /// <summary>
+    /// Sostituisce i documenti per viaggiare: tipo, paese che li rilascia e scadenza, senza numeri. Servono solo agli
+    /// avvisi nell'app (scadenza prima della fine del viaggio, passaporto dove la carta d'identità non basta).
+    /// </summary>
+    public async Task<(UserDto? User, Dictionary<string, string[]>? Errors)> SetDocumentsAsync(Guid userId, List<TravelDocumentInput>? input, CancellationToken ct = default)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.DeletedAt == null, ct);
+        if (user is null)
+            return (null, null);
+        var errors = new ValidationErrors();
+        var list = input ?? [];
+        errors.Require(list.Count <= MaxDocuments, "documents", $"Puoi salvare al massimo {MaxDocuments} documenti.");
+        foreach (var (d, i) in list.Select((d, i) => (d, i)))
+        {
+            errors.Require(d.Kind is not null && Enum.IsDefined(d.Kind.Value), $"documents[{i}].kind", "Scegli il tipo di documento.");
+            errors.Require(d.Country is { Length: 2 } c && c.All(char.IsAsciiLetter), $"documents[{i}].country", "Scegli il paese del documento.");
+            errors.Require(d.ExpiresOn is { Year: >= 2000 and <= 2100 }, $"documents[{i}].expiresOn", "Indica la scadenza del documento.");
+        }
+        if (errors.Any)
+            return (null, errors.ToDictionary());
+        user.Documents = list.Select(d => new TravelDocument(d.Kind!.Value, d.Country!.ToUpperInvariant(), d.ExpiresOn!.Value)).ToList();
+        await db.SaveChangesAsync(ct);
+        return (user.ToDto(), null);
+    }
+
     /// <returns>Il profilo aggiornato, oppure gli errori di validazione per campo.</returns>
     public async Task<(UserDto? User, Dictionary<string, string[]>? Errors)> UpdateAsync(
         Guid userId, UpdateProfileRequest request, CancellationToken ct = default)

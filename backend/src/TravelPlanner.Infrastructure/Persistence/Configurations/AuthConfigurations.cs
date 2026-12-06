@@ -25,6 +25,12 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
                 v => JsonSerializer.Serialize(v, HomeJson),
                 v => JsonSerializer.Deserialize<UserHome>(v, HomeJson),
                 new ValueComparer<UserHome?>((a, b) => a == b, v => v == null ? 0 : v.GetHashCode(), v => v));
+        builder.Property(u => u.Documents)
+            .HasColumnType("jsonb")
+            .HasConversion(
+                v => JsonSerializer.Serialize(v, HomeJson),
+                v => JsonSerializer.Deserialize<List<TravelDocument>>(v, HomeJson) ?? new List<TravelDocument>(),
+                new ValueComparer<List<TravelDocument>>((a, b) => a!.SequenceEqual(b!), v => v.Aggregate(0, (h, d) => HashCode.Combine(h, d)), v => v.ToList()));
     }
 
     private static readonly JsonSerializerOptions HomeJson = new(JsonSerializerDefaults.Web);

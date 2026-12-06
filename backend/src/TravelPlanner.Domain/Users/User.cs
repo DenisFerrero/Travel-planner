@@ -50,6 +50,12 @@ public class User
     /// </summary>
     public UserHome? Home { get; set; }
 
+    /// <summary>
+    /// Documenti per viaggiare (tipo, paese, scadenza; mai numeri): li vede solo la persona, per gli avvisi di scadenza
+    /// e del passaporto nei suoi viaggi.
+    /// </summary>
+    public List<TravelDocument> Documents { get; set; } = [];
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset? LastLoginAt { get; set; }
@@ -63,6 +69,20 @@ public class User
     /// <summary>Nome salvato al posto di quello vero; l'app mostra il suo testo tradotto.</summary>
     public const string DeletedName = "Account eliminato";
 }
+
+public enum TravelDocumentKind
+{
+    IdCard,
+    Passport,
+    Visa,
+
+    /// <summary>Autorizzazione al viaggio (ESTA, eTA, ETIAS...).</summary>
+    TravelAuthorization,
+    DrivingLicence,
+}
+
+/// <summary>Documento per viaggiare: tipo, paese che lo rilascia (ISO 3166-1 alpha-2) e scadenza.</summary>
+public record TravelDocument(TravelDocumentKind Kind, string Country, DateOnly ExpiresOn);
 
 /// <summary>Casa di una persona: nome, posizione (WGS84), indirizzo e fuso IANA ricavato dalla posizione.</summary>
 public record UserHome(string Name, double Latitude, double Longitude, string? Address, string TimeZone);

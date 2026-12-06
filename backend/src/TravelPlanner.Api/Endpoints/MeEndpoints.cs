@@ -36,6 +36,15 @@ public static class MeEndpoints
         group.MapDelete("/home", async (ClaimsPrincipal principal, UserProfileService profiles, CancellationToken ct) =>
             await profiles.ClearHomeAsync(principal.GetUserId(), ct) is { } user ? Results.Ok(user) : Results.NotFound());
 
+        // Documenti per viaggiare (tipo, paese, scadenza): l'elenco intero ogni volta.
+        group.MapPut("/documents", async (List<TravelDocumentInput> body, ClaimsPrincipal principal, UserProfileService profiles, CancellationToken ct) =>
+        {
+            var (user, errors) = await profiles.SetDocumentsAsync(principal.GetUserId(), body, ct);
+            if (errors is not null)
+                return Results.ValidationProblem(errors);
+            return user is not null ? Results.Ok(user) : Results.NotFound();
+        });
+
         // Esporta i miei dati: un link firmato e breve, che si apre nel browser (archivio ZIP scritto mentre si scarica).
         group.MapPost("/export/link", async (ClaimsPrincipal principal, AccountExportService export, CancellationToken ct) =>
             await export.CreateLinkAsync(principal.GetUserId(), ct) is { } link ? Results.Ok(link) : Results.NotFound());

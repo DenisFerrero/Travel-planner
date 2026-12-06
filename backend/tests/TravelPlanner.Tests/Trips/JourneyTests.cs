@@ -646,4 +646,87 @@ public class JourneyTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var expense = Assert.Single(trip.Expenses);
         Assert.Equal((36m, (Guid?)null), (expense.Amount, expense.JourneyLegId));
     }
+
+    [Fact]
+    public async Task Progress_EachMarksTheirOwnSteps_WithoutTheTripChange()
+    {
+        var (anna, annaUser, bruno, brunoUser, trip) = await TripAsync("Viewer");
+        trip = await Read(await Create(anna, trip, new { kind = "Taxi", from = HotelBarcelona, to = ElPrat, passengerIds = new[] { annaUser.Id } }, Flight()));
+        var journey = trip.Journeys[0];
+        var (taxi, flight) = (journey.Legs[0], journey.Legs[1]);
+        await bruno.PostAsJsonAsync("/api/notifications/read", new { tripId = trip.Id });
+        var url = $"/api/trips/{trip.Id}/journeys/{journey.Id}/legs";
+
+        trip = await Read(await anna.PutAsJsonAsync($"{url}/{taxi.Id}/progress", new { done = true }));
+        // Bruno può solo vedere, ma il volo lo fa anche lui; segnato senza rete un'ora fa.
+        var earlier = DateTimeOffset.UtcNow.AddHours(-1);
+        trip = await Read(await bruno.PutAsJsonAsync($"{url}/{flight.Id}/progress", new { done = true, at = earlier }));
+        var legs = trip.Journeys[0].Legs;
+        Assert.Equal([annaUser.Id], legs[0].DoneBy!.Keys);
+        Assert.Equal(earlier.ToUnixTimeSeconds(), legs[1].DoneBy![brunoUser.Id].ToUnixTimeSeconds());
+        // Il taxi è solo di Anna: Bruno non lo segna. Un orario nel futuro vale adesso.
+        Assert.Equal(HttpStatusCode.BadRequest, (await bruno.PutAsJsonAsync($"{url}/{taxi.Id}/progress", new { done = true })).StatusCode);
+        trip = await Read(await anna.PutAsJsonAsync($"{url}/{flight.Id}/progress", new { done = true, at = DateTimeOffset.UtcNow.AddDays(1) }));
+        Assert.True(trip.Journeys[0].Legs[1].DoneBy![annaUser.Id] <= DateTimeOffset.UtcNow);
+
+        // Tolto il segno, resta quello degli altri; nessuna notifica di modifica del programma.
+        trip = await Read(await bruno.PutAsJsonAsync($"{url}/{flight.Id}/progress", new { done = false }));
+        Assert.Equal([annaUser.Id], trip.Journeys[0].Legs[1].DoneBy!.Keys);
+        var page = (await bruno.GetFromJsonAsync<NotificationsPageDto>("/api/notifications", ApiJson.Options))!;
+        Assert.DoesNotContain(page.Items, n => n.TripId == trip.Id && !n.Read);
+        // Si vede in tempo reale come modifica dello spostamento, e non si copia.
+        var changes = await Read<TripChangesDto>(await anna.GetAsync($"/api/trips/{trip.Id}/changes"));
+        Assert.Contains(changes.Changes, c => c.Entity == "journey" && c.EntityId == journey.Id);
+        var copy = await Read(await anna.PostAsJsonAsync($"/api/trips/{trip.Id}/copy", new { name = "Di nuovo", startDate = "2028-04-10" }));
+        Assert.Empty(copy.Journeys.Single().Legs.Single().DoneBy!);
+    }
+
+    [Fact]
+    public async Task CheckInAndBaggage_OnTickets_AndCountriesForTheDocuments()
+    {
+        var (owner, ownerUser, _, _, trip) = await TripAsync();
+        await Read<UserDto>(await owner.PutAsJsonAsync("/api/me/home", new { name = "Casa", latitude = 45.07, longitude = 7.68 }));
+        var heathrow = new { name = "London Heathrow", latitude = 51.4700, longitude = -0.4543 };
+        trip = await Read(await Create(owner, trip,
+            new { kind = "Car", from = new { homeUserId = ownerUser.Id }, to = ElPrat, passengerIds = new[] { ownerUser.Id } },
+            new
+            {
+                kind = "Flight", from = ElPrat, to = heathrow, departureDate = "2027-04-11", departureTime = "15:00", arrivalDate = "2027-04-11", arrivalTime = "16:20",
+                checkInHours = 24, checkInUrl = "https://www.iberia.com/checkin", baggageAllowance = "1 bagaglio a mano 10 kg",
+            },
+            new { kind = "Taxi", from = heathrow, to = new { name = "Hotel Strand", latitude = 51.5101, longitude = -0.1200 }, checkInHours = 3, baggageAllowance = "no" }));
+        var legs = trip.Journeys[0].Legs;
+        Assert.Equal((24, "https://www.iberia.com/checkin", "1 bagaglio a mano 10 kg"), (legs[1].CheckInHours, legs[1].CheckInUrl, legs[1].BaggageAllowance));
+        Assert.Equal(((int?)null, (string?)null), (legs[2].CheckInHours, legs[2].BaggageAllowance));
+        // Paesi del viaggio con un luogo per ciascuno; la Casa non conta.
+        Assert.Equal([("ES", "Barcellona El Prat"), ("GB", "London Heathrow")], trip.Countries!.Select(c => (c.Code, c.Place)));
+
+        var url = $"/api/trips/{trip.Id}/journeys/{trip.Journeys[0].Id}/legs/{legs[1].Id}";
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PutAsJsonAsync(url, new { kind = "Flight", from = ElPrat, to = heathrow, departureDate = "2027-04-11",
+            departureTime = "15:00", arrivalDate = "2027-04-11", arrivalTime = "16:20", checkInUrl = "javascript:alert(1)" })).StatusCode);
+        // Il ritorno tiene check-in e franchigia della compagnia.
+        trip = await Read(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/journeys/{trip.Journeys[0].Id}/reverse", new { id = Guid.NewGuid() }));
+        var back = trip.Journeys.Single(j => j.Legs.Any(l => l.NeedsTimes)).Legs.Single(l => l.Kind == JourneyLegKind.Flight);
+        Assert.Equal((24, "1 bagaglio a mano 10 kg"), (back.CheckInHours, back.BaggageAllowance));
+    }
+
+    [Fact]
+    public async Task TravelDocuments_ArePersonal_WithoutNumbers()
+    {
+        var (anna, _, bruno, _, _) = await TripAsync();
+        var me = await Read<UserDto>(await anna.PutAsJsonAsync("/api/me/documents", new object[]
+        {
+            new { kind = "Passport", country = "it", expiresOn = "2031-05-20" },
+            new { kind = "IdCard", country = "IT", expiresOn = "2027-04-11" },
+        }));
+        // In ordine di scadenza, con il paese in maiuscolo.
+        Assert.Equal([(TravelPlanner.Domain.Users.TravelDocumentKind.IdCard, "IT", new DateOnly(2027, 4, 11)), (TravelPlanner.Domain.Users.TravelDocumentKind.Passport, "IT", new DateOnly(2031, 5, 20))],
+            me.Documents!.Select(d => (d.Kind, d.Country, d.ExpiresOn)));
+        Assert.Empty((await Read<UserDto>(await bruno.GetAsync("/api/me"))).Documents!);
+        Assert.Equal(2, (await Read<UserDto>(await anna.GetAsync("/api/me"))).Documents!.Count);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await anna.PutAsJsonAsync("/api/me/documents", new object[] { new { kind = "Passport", country = "Italia", expiresOn = "2031-05-20" } })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await anna.PutAsJsonAsync("/api/me/documents", new object[] { new { kind = "Passport", country = "IT" } })).StatusCode);
+        Assert.Empty((await Read<UserDto>(await anna.PutAsJsonAsync("/api/me/documents", Array.Empty<object>()))).Documents!);
+    }
 }
