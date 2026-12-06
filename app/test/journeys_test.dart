@@ -215,6 +215,43 @@ void main() {
       expect(find.text('Casa di Anna Verdi – Roma Fiumicino'), findsOneWidget);
     });
 
+    testWidgets('trascinando il blocco lo si mette tra le tappe, e di nuovo in fondo', (tester) async {
+      final trips = FakeTripsRepository(withHotel: true, withJourneys: true);
+      final first = (await trips.addStopFromPlace('t-roma', 'd-3', 'p-vaticani')).days.last.stops.single;
+      final second = (await trips.addStopFromPlace('t-roma', 'd-3', 'p-pincio')).days.last.stops.last;
+      await openRomeTrip(tester, trips: trips);
+      await tester.tap(find.text('lun 12 apr'));
+      await tester.pumpAndSettle();
+
+      Future<void> drag(double dy) async {
+        final handle = find.byKey(const ValueKey('journey-drag-j-2'));
+        await tester.ensureVisible(handle);
+        await tester.pumpAndSettle();
+        final gesture = await tester.startGesture(tester.getCenter(handle));
+        await tester.pump(const Duration(milliseconds: 100));
+        for (var moved = 0.0; moved.abs() < dy.abs(); moved += dy.sign * 10) {
+          await gesture.moveBy(Offset(0, dy.sign * 10));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await gesture.up();
+        await tester.pumpAndSettle();
+      }
+
+      double top(String key) => tester.getTopLeft(find.byKey(ValueKey(key))).dy;
+
+      // Il volo chiude la giornata; trascinato sopra il Pincio va dopo i Musei Vaticani, ed è una scelta.
+      expect(top('item-journey-j-2'), greaterThan(top(second.id)));
+      await drag(-(top('item-journey-j-2') - top(second.id)) - 20);
+      expect(trips.placements, [('j-2', 'd-3', first.id)]);
+      expect(top('item-journey-j-2'), lessThan(top(second.id)));
+      expect(top('item-journey-j-2'), greaterThan(top(first.id)));
+
+      // Riportato in fondo resta scelto, dopo l'ultima tappa.
+      await drag(top(second.id) - top('item-journey-j-2') + 40);
+      expect(trips.placements.last, ('j-2', 'd-3', second.id));
+      expect(top('item-journey-j-2'), greaterThan(top(second.id)));
+    });
+
     testWidgets('rimette lo spostamento al posto predefinito', (tester) async {
       final trips = FakeTripsRepository(withHotel: true, withJourneys: true);
       await trips.placeJourney('t-roma', 'j-1', dayId: 'd-1', afterStopId: 's-1');
