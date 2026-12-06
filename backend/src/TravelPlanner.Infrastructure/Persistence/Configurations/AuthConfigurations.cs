@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TravelPlanner.Domain.Auth;
@@ -17,7 +19,15 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasIndex(u => u.ExternalSubject).IsUnique();
         builder.Property(u => u.ExternalUsername).HasMaxLength(255);
         builder.HasIndex(u => u.ExternalUsername).IsUnique();
+        builder.Property(u => u.Home)
+            .HasColumnType("jsonb")
+            .HasConversion(
+                v => JsonSerializer.Serialize(v, HomeJson),
+                v => JsonSerializer.Deserialize<UserHome>(v, HomeJson),
+                new ValueComparer<UserHome?>((a, b) => a == b, v => v == null ? 0 : v.GetHashCode(), v => v));
     }
+
+    private static readonly JsonSerializerOptions HomeJson = new(JsonSerializerDefaults.Web);
 }
 
 public class LoginRequestConfiguration : IEntityTypeConfiguration<LoginRequest>

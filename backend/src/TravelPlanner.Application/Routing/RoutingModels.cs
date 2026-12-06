@@ -53,8 +53,10 @@ public interface IStreetRoutingProvider
 public interface ITransitRoutingProvider
 {
     /// <param name="day">Giornata della tappa, riferimento per i minuti restituiti.</param>
-    /// <param name="departure">Ora locale di partenza (data e ora nel fuso del viaggio).</param>
-    Task<IReadOnlyList<RouteOption>> PlanAsync(GeoPoint from, GeoPoint to, DateOnly day, DateTime departure, string timeZone, CancellationToken ct = default);
+    /// <param name="departure">Ora locale di partenza (data e ora nel fuso del viaggio); con <paramref name="arriveBy"/> l'ora entro cui arrivare.</param>
+    /// <param name="arriveBy">Cerca gli itinerari che arrivano entro <paramref name="departure"/> (es. in stazione prima del treno).</param>
+    Task<IReadOnlyList<RouteOption>> PlanAsync(GeoPoint from, GeoPoint to, DateOnly day, DateTime departure, string timeZone, CancellationToken ct = default,
+        bool arriveBy = false);
 
     Task<bool> ProbeAsync(CancellationToken ct = default);
 }

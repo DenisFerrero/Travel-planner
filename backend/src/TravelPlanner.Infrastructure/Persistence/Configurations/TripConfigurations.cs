@@ -41,7 +41,13 @@ public class TripConfiguration : IEntityTypeConfiguration<Trip>
         builder.HasMany(t => t.Members).WithOne().HasForeignKey(m => m.TripId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(t => t.Days).WithOne().HasForeignKey(d => d.TripId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(t => t.Lodgings).WithOne().HasForeignKey(l => l.TripId).OnDelete(DeleteBehavior.Cascade);
-        builder.HasMany(t => t.Transfers).WithOne().HasForeignKey(l => l.TripId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(t => t.Journeys).WithOne().HasForeignKey(j => j.TripId).OnDelete(DeleteBehavior.Cascade);
+        builder.Property(t => t.JourneyDefaults)
+            .HasColumnType("jsonb")
+            .HasConversion(
+                v => JsonSerializer.Serialize(v, BudgetJson),
+                v => JsonSerializer.Deserialize<JourneyDefaults>(v, BudgetJson),
+                new ValueComparer<JourneyDefaults?>((a, b) => a == b, v => v == null ? 0 : v.GetHashCode(), v => v));
     }
 }
 
@@ -144,28 +150,47 @@ public class LodgingConfiguration : IEntityTypeConfiguration<Lodging>
     }
 }
 
-public class TransferConfiguration : IEntityTypeConfiguration<Transfer>
+public class JourneyConfiguration : IEntityTypeConfiguration<Journey>
 {
-    public void Configure(EntityTypeBuilder<Transfer> builder)
+    public void Configure(EntityTypeBuilder<Journey> builder)
     {
-        builder.HasIndex(t => new { t.TripId, t.DepartureDate });
-        builder.Property(t => t.Kind).HasConversion<string>().HasMaxLength(10);
-        builder.Property(t => t.FromName).HasMaxLength(200);
-        builder.Property(t => t.FromLocation).HasColumnType("geography (point, 4326)");
-        builder.Property(t => t.FromAddress).HasMaxLength(300);
-        builder.Property(t => t.ToName).HasMaxLength(200);
-        builder.Property(t => t.ToLocation).HasColumnType("geography (point, 4326)");
-        builder.Property(t => t.ToAddress).HasMaxLength(300);
-        builder.Property(t => t.DepartureTimeZone).HasMaxLength(64);
-        builder.Property(t => t.ArrivalTimeZone).HasMaxLength(64);
-        builder.Property(t => t.Carrier).HasMaxLength(100);
-        builder.Property(t => t.Number).HasMaxLength(30);
-        builder.Property(t => t.BookingCode).HasMaxLength(50);
-        builder.Property(t => t.Seats).HasMaxLength(100);
-        builder.Property(t => t.Notes).HasMaxLength(4000);
-        builder.Ignore(t => t.DepartureAt);
-        builder.Ignore(t => t.ArrivalAt);
-        builder.Ignore(t => t.DurationMinutes);
+        builder.HasIndex(j => new { j.TripId, j.Date });
+        builder.Property(j => j.Title).HasMaxLength(120);
+        builder.Property(j => j.Notes).HasMaxLength(4000);
+        builder.Property(j => j.MeetingNote).HasMaxLength(300);
+        builder.OwnsOne(j => j.Placement, p =>
+        {
+            p.Property(x => x.DayId).HasColumnName("placement_day_id");
+            p.Property(x => x.AfterStopId).HasColumnName("placement_after_stop_id");
+        });
+        builder.HasMany(j => j.Legs).WithOne().HasForeignKey(l => l.JourneyId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class JourneyLegConfiguration : IEntityTypeConfiguration<JourneyLeg>
+{
+    public void Configure(EntityTypeBuilder<JourneyLeg> builder)
+    {
+        builder.HasIndex(l => new { l.JourneyId, l.SortOrder });
+        builder.Property(l => l.Kind).HasConversion<string>().HasMaxLength(20);
+        builder.Property(l => l.FromName).HasMaxLength(200);
+        builder.Property(l => l.FromLocation).HasColumnType("geography (point, 4326)");
+        builder.Property(l => l.FromAddress).HasMaxLength(300);
+        builder.Property(l => l.FromTimeZone).HasMaxLength(64);
+        builder.Property(l => l.ToName).HasMaxLength(200);
+        builder.Property(l => l.ToLocation).HasColumnType("geography (point, 4326)");
+        builder.Property(l => l.ToAddress).HasMaxLength(300);
+        builder.Property(l => l.ToTimeZone).HasMaxLength(64);
+        builder.Property(l => l.Carrier).HasMaxLength(100);
+        builder.Property(l => l.Number).HasMaxLength(30);
+        builder.Property(l => l.BookingCode).HasMaxLength(50);
+        builder.Property(l => l.Seats).HasMaxLength(100);
+        builder.Property(l => l.Terminal).HasMaxLength(50);
+        builder.Property(l => l.Notes).HasMaxLength(4000);
+        builder.Ignore(l => l.Family);
+        builder.Ignore(l => l.IsTicketed);
+        builder.Ignore(l => l.FixedDeparture);
+        builder.Ignore(l => l.FixedArrival);
     }
 }
 
@@ -249,7 +274,7 @@ public class AttachmentConfiguration : IEntityTypeConfiguration<Attachment>
         builder.HasOne<TripDay>().WithMany().HasForeignKey(a => a.DayId).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne<Stop>().WithMany().HasForeignKey(a => a.StopId).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne<Lodging>().WithMany().HasForeignKey(a => a.LodgingId).OnDelete(DeleteBehavior.SetNull);
-        builder.HasOne<Transfer>().WithMany().HasForeignKey(a => a.TransferId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<JourneyLeg>().WithMany().HasForeignKey(a => a.JourneyLegId).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne<Expense>().WithMany().HasForeignKey(a => a.ExpenseId).OnDelete(DeleteBehavior.SetNull);
     }
 }

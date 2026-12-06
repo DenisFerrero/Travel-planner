@@ -101,6 +101,7 @@ public class AccountExportService(
             user.CreatedAt,
             user.LastLoginAt,
             CalendarFeed = user.CalendarFeedEnabled,
+            user.Home,
         });
         await WriteJson("places.json", new { places = await places.AllAsync(userId, ct), collections = await collections.ListAsync(userId, ct) });
         await WriteJson("checklist-templates.json", await templates.ListAsync(userId, ct));
@@ -178,7 +179,7 @@ internal sealed record ArchiveTexts(string ReadmeName, string Intro, string Cont
             checklist-templates.json   template lists
             notifications.json         notifications
             <number> - <trip>/         a trip you take part in:
-              trip.json                days, stops, stays, transfers, expenses, lists, proposals, diary
+              trip.json                days, stops, stays, journeys, expenses, lists, proposals, diary
               Receipt/                 receipts you uploaded
               Documents/               other documents you uploaded
 
@@ -195,7 +196,7 @@ internal sealed record ArchiveTexts(string ReadmeName, string Intro, string Cont
             checklist-templates.json   listas modelo
             notifications.json         notificaciones
             <número> - <viaje>/        un viaje en el que participas:
-              trip.json                días, paradas, alojamientos, traslados, gastos, listas, propuestas, diario
+              trip.json                días, paradas, alojamientos, desplazamientos, gastos, listas, propuestas, diario
               Receipt/                 tickets que subiste
               Documents/               otros documentos que subiste
 

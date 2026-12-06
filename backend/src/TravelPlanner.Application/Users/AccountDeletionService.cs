@@ -227,6 +227,8 @@ public class AccountDeletionService(
             .SetProperty(u => u.CalendarFeedVersion, u => u.CalendarFeedVersion + 1)
             .SetProperty(u => u.IdentityCheckedAt, (DateTimeOffset?)null)
             .SetProperty(u => u.LastLoginAt, (DateTimeOffset?)null)
+            // La Casa se ne va: le tratte che partivano da lì restano senza posizione.
+            .SetProperty(u => u.Home, (UserHome?)null)
             .SetProperty(u => u.DeletedAt, now), ct);
         await transaction.CommitAsync(ct);
     }

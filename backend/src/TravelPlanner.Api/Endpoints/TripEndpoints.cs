@@ -50,12 +50,30 @@ public static class TripEndpoints
         trips.MapDelete("/{id:guid}/members/{userId:guid}", async (Guid id, Guid userId, ClaimsPrincipal user, TripMemberService service, CancellationToken ct) =>
             (await service.RemoveAsync(user.GetUserId(), id, userId, ct)).ToHttpResult(_ => Results.NoContent()));
 
-        trips.MapPost("/{id:guid}/transfers", async (Guid id, TransferInput body, ClaimsPrincipal user, TransferService service, CancellationToken ct) =>
+        // Spostamenti porta a porta: spostamento, tratte, posizione nella giornata e anticipi del viaggio.
+        trips.MapPost("/{id:guid}/journeys", async (Guid id, JourneyInput body, ClaimsPrincipal user, JourneyService service, CancellationToken ct) =>
             (await service.CreateAsync(user.GetUserId(), id, body, ct)).ToHttpResult());
-        trips.MapPut("/{id:guid}/transfers/{transferId:guid}", async (Guid id, Guid transferId, TransferInput body, ClaimsPrincipal user, TransferService service, CancellationToken ct) =>
-            (await service.UpdateAsync(user.GetUserId(), id, transferId, body, ct)).ToHttpResult());
-        trips.MapDelete("/{id:guid}/transfers/{transferId:guid}", async (Guid id, Guid transferId, ClaimsPrincipal user, TransferService service, CancellationToken ct) =>
-            (await service.DeleteAsync(user.GetUserId(), id, transferId, ct)).ToHttpResult());
+        trips.MapPut("/{id:guid}/journeys/{journeyId:guid}", async (Guid id, Guid journeyId, JourneyInput body, ClaimsPrincipal user, JourneyService service, CancellationToken ct) =>
+            (await service.UpdateAsync(user.GetUserId(), id, journeyId, body, ct)).ToHttpResult());
+        trips.MapDelete("/{id:guid}/journeys/{journeyId:guid}", async (Guid id, Guid journeyId, ClaimsPrincipal user, JourneyService service, CancellationToken ct) =>
+            (await service.DeleteAsync(user.GetUserId(), id, journeyId, ct)).ToHttpResult());
+        trips.MapPut("/{id:guid}/journeys/{journeyId:guid}/placement", async (Guid id, Guid journeyId, JourneyPlacementInput body, ClaimsPrincipal user,
+                JourneyService service, CancellationToken ct) =>
+            (await service.PlaceAsync(user.GetUserId(), id, journeyId, body, ct)).ToHttpResult());
+        trips.MapPost("/{id:guid}/journeys/{journeyId:guid}/legs", async (Guid id, Guid journeyId, JourneyLegInput body, ClaimsPrincipal user, JourneyService service,
+                CancellationToken ct) =>
+            (await service.AddLegAsync(user.GetUserId(), id, journeyId, body, ct)).ToHttpResult());
+        trips.MapPut("/{id:guid}/journeys/{journeyId:guid}/legs/{legId:guid}", async (Guid id, Guid journeyId, Guid legId, JourneyLegInput body, ClaimsPrincipal user,
+                JourneyService service, CancellationToken ct) =>
+            (await service.UpdateLegAsync(user.GetUserId(), id, journeyId, legId, body, ct)).ToHttpResult());
+        trips.MapPost("/{id:guid}/journeys/{journeyId:guid}/legs/{legId:guid}/move", async (Guid id, Guid journeyId, Guid legId, JourneyLegMoveInput body,
+                ClaimsPrincipal user, JourneyService service, CancellationToken ct) =>
+            (await service.MoveLegAsync(user.GetUserId(), id, journeyId, legId, body, ct)).ToHttpResult());
+        trips.MapDelete("/{id:guid}/journeys/{journeyId:guid}/legs/{legId:guid}", async (Guid id, Guid journeyId, Guid legId, ClaimsPrincipal user,
+                JourneyService service, CancellationToken ct) =>
+            (await service.DeleteLegAsync(user.GetUserId(), id, journeyId, legId, ct)).ToHttpResult());
+        trips.MapPut("/{id:guid}/journey-defaults", async (Guid id, JourneyDefaultsInput body, ClaimsPrincipal user, JourneyService service, CancellationToken ct) =>
+            (await service.SetDefaultsAsync(user.GetUserId(), id, body, ct)).ToHttpResult());
 
         trips.MapPost("/{id:guid}/lodgings", async (Guid id, LodgingInput body, ClaimsPrincipal user, LodgingService service, CancellationToken ct) =>
             (await service.CreateAsync(user.GetUserId(), id, body, ct)).ToHttpResult());

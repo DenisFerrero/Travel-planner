@@ -14,7 +14,8 @@ public record DayCopyInput(Guid? TargetTripId, Guid? TargetDayId);
 
 /// <summary>
 /// Copie di viaggi e giornate da usare come modello. Si copia il programma (giornate, tappe, tratte scelte,
-/// pernottamenti) e le voci delle liste ancora da fare, senza incaricati né spunte; partecipanti, spese e documenti no. Il legame con un luogo salvato resta solo se il luogo è di chi
+/// pernottamenti, spostamenti con le tratte di tutti e gli anticipi) e le voci delle liste ancora da fare, senza
+/// incaricati né spunte; partecipanti, spese e documenti no. Il legame con un luogo salvato resta solo se il luogo è di chi
 /// copia: i luoghi sono personali.
 /// </summary>
 public class TripCopyService(IAppDbContext db, TripService trips, TripMutator mutator, TripDtoBuilder dtos, TimeProvider clock)
@@ -27,7 +28,7 @@ public class TripCopyService(IAppDbContext db, TripService trips, TripMutator mu
         var source = await db.Trips.AsNoTracking()
             .Include(t => t.Days).ThenInclude(d => d.Stops)
             .Include(t => t.Lodgings)
-            .Include(t => t.Transfers)
+            .Include(t => t.Journeys).ThenInclude(j => j.Legs)
             .Include(t => t.Checklist)
             .FirstAsync(t => t.Id == tripId, ct);
 
@@ -50,12 +51,15 @@ public class TripCopyService(IAppDbContext db, TripService trips, TripMutator mu
             TimeZone = source.TimeZone,
             Currency = source.Currency,
             Budget = source.Budget is { } budget ? budget with { Categories = [.. budget.Categories] } : null,
+            JourneyDefaults = source.JourneyDefaults,
             CreatedAt = now,
             UpdatedAt = now,
         };
         trip.Members.Add(new TripMember { UserId = userId, Role = TripRole.Owner, AddedAt = now });
 
         var lodgings = new Dictionary<Guid, Guid>();
+        var days = new Dictionary<Guid, Guid>();
+        var stops = new Dictionary<Guid, Guid>();
         foreach (var l in source.Lodgings.OrderBy(l => l.CheckIn))
         {
             var copy = new Lodging
@@ -72,28 +76,6 @@ public class TripCopyService(IAppDbContext db, TripService trips, TripMutator mu
             trip.Lodgings.Add(copy);
         }
 
-        // Gli spostamenti restano agli stessi orari locali; codice di prenotazione, posti e passeggeri sono di quel viaggio.
-        foreach (var t in source.Transfers.OrderBy(t => t.DepartureAt))
-            trip.Transfers.Add(new Transfer
-            {
-                Kind = t.Kind,
-                FromName = t.FromName,
-                FromLocation = (Point)t.FromLocation.Copy(),
-                FromAddress = t.FromAddress,
-                ToName = t.ToName,
-                ToLocation = (Point)t.ToLocation.Copy(),
-                ToAddress = t.ToAddress,
-                DepartureDate = t.DepartureDate.AddDays(offset),
-                DepartureTime = t.DepartureTime,
-                DepartureTimeZone = t.DepartureTimeZone,
-                ArrivalDate = t.ArrivalDate.AddDays(offset),
-                ArrivalTime = t.ArrivalTime,
-                ArrivalTimeZone = t.ArrivalTimeZone,
-                Carrier = t.Carrier,
-                Number = t.Number,
-                Notes = t.Notes,
-            });
-
         foreach (var d in source.Days.OrderBy(d => d.Date))
         {
             var day = new TripDay
@@ -106,8 +88,63 @@ public class TripCopyService(IAppDbContext db, TripService trips, TripMutator mu
                 StartAnchor = Anchor(d.StartAnchor, lodgings),
                 EndAnchor = Anchor(d.EndAnchor, lodgings),
             };
-            day.Stops.AddRange(d.Stops.OrderBy(s => s.SortOrder).Select(s => CopyStop(s, ownPlaces)));
+            foreach (var s in d.Stops.OrderBy(s => s.SortOrder))
+            {
+                var stop = CopyStop(s, ownPlaces);
+                stops[s.Id] = stop.Id;
+                day.Stops.Add(stop);
+            }
+            days[d.Id] = day.Id;
             trip.Days.Add(day);
+        }
+
+        // Gli spostamenti restano agli stessi orari locali, con le sole tratte di tutti: quelle personali, le Case,
+        // prenotazioni, posti, guidatore e ritardi sono di quel viaggio e di quei partecipanti.
+        foreach (var j in source.Journeys.OrderBy(j => j.Date))
+        {
+            var legs = j.Legs.Where(l => l.PassengerIds.Count == 0 && l.FromHomeUserId is null && l.ToHomeUserId is null).OrderBy(l => l.SortOrder).ToList();
+            if (legs.Count == 0)
+                continue;
+            var journey = new Journey
+            {
+                Title = j.Title,
+                Notes = j.Notes,
+                Date = j.Date.AddDays(offset),
+                Placement = j.Placement is { } placement && days.TryGetValue(placement.DayId, out var placedDay)
+                    && (placement.AfterStopId is null || stops.ContainsKey(placement.AfterStopId.Value))
+                        ? new JourneyPlacement(placedDay, placement.AfterStopId is { } after ? stops[after] : null)
+                        : null,
+            };
+            foreach (var (l, i) in legs.Select((l, i) => (l, i)))
+                journey.Legs.Add(new JourneyLeg
+                {
+                    SortOrder = i,
+                    Kind = l.Kind,
+                    FromName = l.FromName,
+                    FromLocation = (Point?)l.FromLocation?.Copy(),
+                    FromAddress = l.FromAddress,
+                    FromTimeZone = l.FromTimeZone,
+                    ToName = l.ToName,
+                    ToLocation = (Point?)l.ToLocation?.Copy(),
+                    ToAddress = l.ToAddress,
+                    ToTimeZone = l.ToTimeZone,
+                    DepartureDate = l.DepartureDate?.AddDays(offset),
+                    DepartureTime = l.DepartureTime,
+                    ArrivalDate = l.ArrivalDate?.AddDays(offset),
+                    ArrivalTime = l.ArrivalTime,
+                    Carrier = l.Carrier,
+                    Number = l.Number,
+                    Terminal = l.Terminal,
+                    Notes = l.Notes,
+                    AdvanceMinutes = l.AdvanceMinutes,
+                    ExitMinutes = l.ExitMinutes,
+                    MinConnectionMinutes = l.MinConnectionMinutes,
+                    CheckedBaggage = l.CheckedBaggage,
+                    DurationMinutes = l.DurationMinutes,
+                    Shuttle = l.Shuttle,
+                    ShuttleMinutes = l.ShuttleMinutes,
+                });
+            trip.Journeys.Add(journey);
         }
 
         // Le voci del gruppo già fatte non servono più; quelle "per ognuno" ripartono senza spunte.
@@ -182,8 +219,7 @@ public class TripCopyService(IAppDbContext db, TripService trips, TripMutator mu
             TripPlanService.Renumber(ordered, before);
 
             var lodgings = await db.Lodgings.AsNoTracking().Where(l => l.TripId == targetTripId).ToListAsync(ct);
-            var transfers = await db.Transfers.AsNoTracking().Where(t => t.TripId == targetTripId).ToListAsync(ct);
-            m.Upsert("day", target.Id, await dtos.DayAsync(target, lodgings, transfers, m.TimeZone, callProviders: false, ct));
+            m.Upsert("day", target.Id, await dtos.DayAsync(target, lodgings, await JourneyContext.LoadAsync(db, targetTripId, ct), m.TimeZone, callProviders: false, ct));
             return ServiceResult<bool>.Ok(true);
         }, ct);
     }

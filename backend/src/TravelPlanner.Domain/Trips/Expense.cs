@@ -91,7 +91,7 @@ public class Expense
     public decimal AmountInTripCurrency => Math.Round(Amount * ExchangeRate, 2, MidpointRounding.AwayFromZero);
 }
 
-/// <summary>Documento del viaggio (biglietto, prenotazione, foto) collegabile a giornata, tappa, pernottamento o spesa.</summary>
+/// <summary>Documento del viaggio (biglietto, prenotazione, foto) collegabile a giornata, tappa, pernottamento, tratta di uno spostamento o spesa.</summary>
 public class Attachment
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
@@ -113,8 +113,8 @@ public class Attachment
 
     public Guid? LodgingId { get; set; }
 
-    /// <summary>Spostamento a cui appartiene (es. la carta d'imbarco).</summary>
-    public Guid? TransferId { get; set; }
+    /// <summary>Tratta di uno spostamento a cui appartiene (es. la carta d'imbarco del volo).</summary>
+    public Guid? JourneyLegId { get; set; }
 
     public Guid? ExpenseId { get; set; }
 

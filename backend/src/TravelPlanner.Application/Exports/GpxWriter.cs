@@ -33,7 +33,7 @@ public static class GpxWriter
 
             foreach (var day in trip.Days)
                 foreach (var stop in day.Stops)
-                    Waypoint(xml, stop.Latitude, stop.Longitude, stop.Name, Time(IcsWriter.Local(day.Date, stop.ArrivalMinute, IcsWriter.DayZone(trip, day))),
+                    Waypoint(xml, stop.Latitude, stop.Longitude, stop.Name, Time(IcsWriter.Local(day.Date, stop.ArrivalMinute, IcsWriter.StopZone(trip, day, stop))),
                         stop.Notes, $"{texts.ShortDate(day.Date)} {ExportTexts.Clock(stop.ArrivalMinute)}");
             foreach (var lodging in trip.Lodgings)
                 Waypoint(xml, lodging.Latitude, lodging.Longitude, lodging.Name, null, lodging.Notes, texts.Stay);

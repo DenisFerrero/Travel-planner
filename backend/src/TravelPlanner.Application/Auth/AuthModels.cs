@@ -1,6 +1,7 @@
 namespace TravelPlanner.Application.Auth;
 
-public record UserDto(Guid Id, string Email, string DisplayName, string Locale, string Role);
+/// <summary>Profilo dell'utente. <see cref="Home"/>: la sua Casa, che vede solo lui.</summary>
+public record UserDto(Guid Id, string Email, string DisplayName, string Locale, string Role, TravelPlanner.Application.Trips.HomeDto? Home = null);
 
 public record AuthTokens(
     string AccessToken,
