@@ -295,7 +295,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineNeedsConnection.
   ///
   /// In it, this message translates to:
-  /// **'Sei offline: questa modifica richiede la connessione. Da offline puoi cambiare i dettagli delle tappe e delle giornate.'**
+  /// **'Sei offline: questa modifica richiede la connessione. Da offline puoi cambiare i dettagli di tappe, giornate e spostamenti, non gli orari dei biglietti.'**
   String get offlineNeedsConnection;
 
   /// No description provided for @offlineEditStop.
@@ -7507,7 +7507,7 @@ abstract class AppLocalizations {
   /// No description provided for @docExpired.
   ///
   /// In it, this message translates to:
-  /// **'{kind} ({country}) è scaduto il {date}.'**
+  /// **'{kind} ({country}) ha superato la scadenza del {date}.'**
   String docExpired(String kind, String country, String date);
 
   /// No description provided for @docExpiresDuring.

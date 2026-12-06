@@ -142,7 +142,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineNeedsConnection =>
-      'You\'re offline: this change needs a connection. While offline you can edit the details of stops and days.';
+      'You\'re offline: this change needs a connection. While offline you can edit the details of stops, days and journeys, not ticket times.';
 
   @override
   String offlineEditStop(String name) {

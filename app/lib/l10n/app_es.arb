@@ -32,7 +32,7 @@
   "errorNoServer": "No se puede contactar con el servidor. Comprueba la conexión y vuelve a intentarlo.",
   "errorGeneric": "Se ha producido un error (código {code}). Vuelve a intentarlo.",
   "offlineNotSaved": "Estás sin conexión y estos datos no están guardados en el dispositivo. Vuelve a intentarlo cuando vuelva la conexión.",
-  "offlineNeedsConnection": "Estás sin conexión: este cambio requiere conexión. Sin conexión puedes cambiar los detalles de las paradas y los días.",
+  "offlineNeedsConnection": "Estás sin conexión: este cambio requiere conexión. Sin conexión puedes cambiar los detalles de paradas, días y trayectos, no los horarios de los billetes.",
   "offlineEditStop": "Modificación de la parada “{name}”",
   "offlineDeleteStop": "Eliminación de la parada “{name}”",
   "offlineEditDay": "Modificación de {day}",
