@@ -17,10 +17,13 @@ public record OidcUser(string Subject, string? Email, string? Name, params strin
     /// <summary>Claim "email_verified" (l'Authelia di homelab-edge, con lldap, lo manda sempre vero).</summary>
     public bool EmailVerified { get; init; } = true;
 
+    /// <summary>Nome utente in lldap (claim "preferred_username").</summary>
+    public string? Username { get; init; }
+
     public static OidcUser New(params string[] groups)
     {
         var id = Guid.NewGuid().ToString("N");
-        return new OidcUser(id, $"utente-{id}@example.com", "Utente di prova", groups);
+        return new OidcUser(id, $"utente-{id}@example.com", "Utente di prova", groups) { Username = $"utente-{id}" };
     }
 }
 
@@ -132,6 +135,8 @@ public class FakeOidcProvider : HttpMessageHandler
             claims["email"] = grant.User.Email;
         if (grant.User.Name is not null)
             claims["name"] = grant.User.Name;
+        if (grant.User.Username is not null)
+            claims["preferred_username"] = grant.User.Username;
         if (!GroupsOnlyInUserInfo)
             claims["groups"] = grant.User.Groups;
 
@@ -155,7 +160,7 @@ public class FakeOidcProvider : HttpMessageHandler
     {
         if (request.Headers.Authorization is not { Scheme: "Bearer", Parameter: { } token } || !_accessTokens.TryGetValue(token, out var user))
             return new HttpResponseMessage(HttpStatusCode.Unauthorized);
-        return Json(new { sub = user.Subject, email = user.Email, email_verified = user.EmailVerified, name = user.Name, groups = user.Groups });
+        return Json(new { sub = user.Subject, email = user.Email, email_verified = user.EmailVerified, name = user.Name, preferred_username = user.Username, groups = user.Groups });
     }
 
     private static object PublicJwk(RsaSecurityKey key)

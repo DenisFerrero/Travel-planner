@@ -73,17 +73,22 @@ public class OidcLoginTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal("failed", LoginError(await factory.OidcLoginAsync(intruder)));
         Assert.Equal(account.User.Id, (await factory.OidcSignInAsync(victim)).User.Id);
 
-        // Database di Authelia perso: identificativi nuovi per tutti. L'amministratore accende il ricollegamento.
-        var options = factory.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<OidcOptions>>().Value;
-        options.RelinkByEmail = true;
-        try
-        {
-            Assert.Equal(account.User.Id, (await factory.OidcSignInAsync(victim with { Subject = "sub-" + Guid.NewGuid() })).User.Id);
-        }
-        finally
-        {
-            options.RelinkByEmail = false;
-        }
+        // Nemmeno con un nome utente diverso e l'email della vittima.
+        Assert.Equal("failed", LoginError(await factory.OidcLoginAsync(intruder with { Username = "intruso" })));
+    }
+
+    [Fact]
+    public async Task AutheliaLosesItsIdentifiers_AccountsComeBackByUsername()
+    {
+        var user = OidcUser.New(Access);
+        var account = await factory.OidcSignInAsync(user);
+
+        // Database di Authelia perso o rifatto: identificativo nuovo, stesso utente di lldap. Niente da accendere.
+        var again = await factory.OidcSignInAsync(user with { Subject = "sub-" + Guid.NewGuid() });
+        Assert.Equal(account.User.Id, again.User.Id);
+        // Anche se nel frattempo in lldap è cambiata l'email.
+        var moved = await factory.OidcSignInAsync(user with { Subject = "sub-" + Guid.NewGuid(), Email = $"nuova-{Guid.NewGuid():N}@example.com" });
+        Assert.Equal(account.User.Id, moved.User.Id);
     }
 
     [Fact]

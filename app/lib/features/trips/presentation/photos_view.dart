@@ -134,6 +134,8 @@ class _PhotosViewState extends ConsumerState<PhotosView> {
             error = e.message;
             break;
           }
+          // Oltre il limite di caricamenti al minuto la coda riparte da sola, senza "Invia ora".
+          if (e.statusCode == 429) ref.read(offlineSyncProvider.notifier).retryAfter(e.retryAfter);
           later = true;
         }
       }

@@ -63,13 +63,6 @@ public class OidcOptions
     /// <summary>Pagina di gestione di utenti e gruppi (lldap), mostrata agli amministratori.</summary>
     public string? UsersAdminUrl { get; set; }
 
-    /// <summary>
-    /// Ricollega per email anche gli account già legati a un altro utente di Authelia. Spento: altrimenti chi riesce
-    /// a mettersi in lldap l'email di un altro entrerebbe nel suo account. Si accende solo per il tempo del primo
-    /// accesso di tutti dopo aver perso il database di Authelia (identificativi "sub" nuovi), poi si rispegne.
-    /// </summary>
-    public bool RelinkByEmail { get; set; }
-
     public string? ResolveClientSecret()
     {
         if (!string.IsNullOrWhiteSpace(ClientSecret))

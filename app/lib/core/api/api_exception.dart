@@ -5,11 +5,14 @@ import '../offline/offline_interceptor.dart';
 
 /// Errore restituito dall'API (ProblemDetails) o di rete, con un messaggio già pronto per l'utente.
 class ApiException implements Exception {
-  ApiException(this.message, {this.statusCode, this.fieldErrors = const {}});
+  ApiException(this.message, {this.statusCode, this.fieldErrors = const {}, this.retryAfter});
 
   final String message;
   final int? statusCode;
   final Map<String, List<String>> fieldErrors;
+
+  /// Quando riprovare, dall'intestazione `Retry-After` (in secondi) di un 429.
+  final Duration? retryAfter;
 
   factory ApiException.fromDio(DioException error) {
     final response = error.response;
@@ -31,7 +34,9 @@ class ApiException implements Exception {
         message = data['title'] as String;
       }
     }
-    return ApiException(message, statusCode: response.statusCode, fieldErrors: fieldErrors);
+    final retryAfter = int.tryParse(response.headers.value('retry-after') ?? '');
+    return ApiException(message, statusCode: response.statusCode, fieldErrors: fieldErrors,
+        retryAfter: retryAfter == null ? null : Duration(seconds: retryAfter));
   }
 
   @override

@@ -1752,6 +1752,11 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("external_subject");
 
+                    b.Property<string>("ExternalUsername")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("external_username");
+
                     b.Property<DateTimeOffset?>("IdentityCheckedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("identity_checked_at");
@@ -1784,6 +1789,10 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.HasIndex("ExternalSubject")
                         .IsUnique()
                         .HasDatabaseName("ix_users_external_subject");
+
+                    b.HasIndex("ExternalUsername")
+                        .IsUnique()
+                        .HasDatabaseName("ix_users_external_username");
 
                     b.ToTable("users", (string)null);
                 });

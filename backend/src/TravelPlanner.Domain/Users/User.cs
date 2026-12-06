@@ -27,6 +27,12 @@ public class User
     /// <summary>Identificativo dell'utente in Authelia (claim "sub"); nullo per gli account mai entrati con Authelia.</summary>
     public string? ExternalSubject { get; set; }
 
+    /// <summary>
+    /// Nome utente in lldap (claim "preferred_username"), che non cambia: se Authelia perde i suoi identificativi
+    /// (database perso o rifatto) l'account si ricollega con questo.
+    /// </summary>
+    public string? ExternalUsername { get; set; }
+
     /// <summary>Ultimo accesso con Authelia, cioè l'ultima volta che gruppi ed email sono stati verificati.</summary>
     public DateTimeOffset? IdentityCheckedAt { get; set; }
 

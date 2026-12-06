@@ -177,7 +177,7 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Videos_HaveTheirOwnLimit()
     {
-        using var limited = factory.WithWebHostBuilder(b => b.UseSetting("Photos:MaxBytes", "10").UseSetting("Photos:MaxVideoBytes", "100"));
+        using var limited = factory.WithWebHostBuilder(b => b.UseSetting("Photos:MaxBytes", "10").UseSetting("Photos:MaxVideoMegabytes", "1"));
         var token = (await factory.LoginAsync(limited.CreateClient(), await factory.RegisterUserAsync())).AccessToken;
         var client = limited.CreateClient();
         client.DefaultRequestHeaders.Authorization = new("Bearer", token);
@@ -194,8 +194,8 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.BadRequest, photo.StatusCode);
         Assert.Contains("La foto può pesare", await photo.Content.ReadAsStringAsync());
         var album = await Read<TripPhotosDto>(await client.PostAsync(url, Sized("VID_2.mp4", 50)));
-        Assert.Equal((10L, 100L), (album.MaxBytes, album.MaxVideoBytes));
-        var video = await client.PostAsync(url, Sized("VID_3.mov", 150));
+        Assert.Equal((10L, 1024L * 1024), (album.MaxBytes, album.MaxVideoBytes));
+        var video = await client.PostAsync(url, Sized("VID_3.mov", 1024 * 1024 + 1));
         Assert.Equal(HttpStatusCode.BadRequest, video.StatusCode);
         Assert.Contains("Il video può pesare", await video.Content.ReadAsStringAsync());
     }

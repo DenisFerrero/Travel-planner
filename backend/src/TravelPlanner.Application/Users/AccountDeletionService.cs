@@ -220,6 +220,7 @@ public class AccountDeletionService(
             .SetProperty(u => u.DisplayName, User.DeletedName)
             // Se era bloccato resta legato all'utente di Authelia, così il blocco vale anche dopo (vedi AuthService).
             .SetProperty(u => u.ExternalSubject, u => u.IsActive ? null : u.ExternalSubject)
+            .SetProperty(u => u.ExternalUsername, u => u.IsActive ? null : u.ExternalUsername)
             .SetProperty(u => u.IsActive, false)
             .SetProperty(u => u.Role, UserRole.User)
             .SetProperty(u => u.CalendarFeedEnabled, false)

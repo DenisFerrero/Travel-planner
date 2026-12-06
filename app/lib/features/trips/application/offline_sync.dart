@@ -34,14 +34,27 @@ bool isTemporaryError(int? statusCode) =>
 class OfflineSync extends Notifier<SyncReport?> {
   Future<void>? _running;
 
+  Timer? _retry;
+
   @override
   SyncReport? build() {
     // Al ritorno della rete si invia la coda; all'avvio anche quella rimasta dalla volta precedente.
     ref.listen(connectivityProvider, (previous, next) {
       if (previous == NetworkStatus.offline && next == NetworkStatus.online) unawaited(flush());
     });
+    ref.onDispose(() => _retry?.cancel());
     Future.microtask(flush);
     return null;
+  }
+
+  /// Troppe richieste (429): la coda riparte da sola quando il server dice di riprovare (un minuto se non lo dice),
+  /// anche con la rete sempre presente.
+  void retryAfter(Duration? wait) {
+    _retry?.cancel();
+    _retry = Timer(wait ?? const Duration(minutes: 1), () {
+      _retry = null;
+      unawaited(flush());
+    });
   }
 
   var _again = false;
@@ -120,6 +133,7 @@ class OfflineSync extends Notifier<SyncReport?> {
             );
           }
         } on ApiException catch (e) {
+          if (e.statusCode == 429) retryAfter(e.retryAfter);
           if (e.statusCode == null || isTemporaryError(e.statusCode)) return;
           rejected.add((photo ? l10n.photoUploadLabel(upload.fileName) : l10n.receiptUploadLabel(upload.fileName), e.message));
         }
