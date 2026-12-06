@@ -370,6 +370,14 @@ public class TripDtoBuilder(LegPlanner legs, JourneyPlanner journeys, IAppDbCont
 
         var dayJourneys = new List<DayJourneyDto>();
         var start = DayAnchors.Start(day, lodgings);
+        // Senza la notte prima la partenza consigliata è l'alloggio di stasera; ma se oggi si parte da un altro posto (casa,
+        // un'altra città) la mattina non si è lì: la giornata comincia dallo spostamento, senza una tratta verso la sua partenza.
+        if (start is { Suggested: true } && day.StartAnchor.Kind == AnchorKind.Auto && DayAnchors.Night(lodgings, day.Date.AddDays(-1)) is null)
+        {
+            var hotel = new GeoPoint(start.Latitude, start.Longitude);
+            if (blocks.Any(b => !b.Inbound && (b.Planned is { } p ? p.Origin : StaticOrigin(b.Journey)) is var origin && (origin is null || !Near(origin, hotel))))
+                start = null;
+        }
         var clock = dayStart;
         int? earliest = null;
         string? inboundZone = null;
