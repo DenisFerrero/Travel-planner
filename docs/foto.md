@@ -14,7 +14,9 @@ Le foto sono facoltative: finché non si configurano, la scheda **Foto** non com
   l'account la condivisione si toglie allo stesso modo (le foto che ha caricato restano nell'album).
 - Dall'app si caricano foto (fino a 25 MB l'una, `Photos:MaxBytes`) e video (fino a 300 MB, circa due minuti in
   Full HD, `PHOTOS_MAX_VIDEO_MB`). Su Android l'app copia il file scelto nella sua cache e lo invia leggendolo da
-  lì, senza tenerlo in memoria; senza rete la copia passa nella coda. Mentre arriva il file sta su disco nel volume
+  lì, senza tenerlo in memoria; senza rete la copia passa nella coda. Il selettore di foto di Android non dice il
+  nome del file (solo un numero, per riservatezza): l'app gli dà un nome come quelli della fotocamera, dalla data
+  dello scatto (`VID_20270305_111500.mp4`, `IMG_...jpg`). Mentre arriva il file sta su disco nel volume
   `uploads` dell'API (`ASPNETCORE_TEMP`), non in memoria, e da lì va a Immich: ogni chiamata a Immich ha
   `Photos:Timeout` (30 secondi), un caricamento in più il tempo del file a 1 MB/s (5 minuti per 300 MB), così
   funziona anche con Immich su un altro computer della rete di casa. Chi usa l'app Immich può anche aggiungere le foto

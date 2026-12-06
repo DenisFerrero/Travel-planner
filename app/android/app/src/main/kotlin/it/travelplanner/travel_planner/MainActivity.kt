@@ -126,11 +126,16 @@ class MainActivity : FlutterActivity() {
     private fun read(uri: Uri, index: Int): Map<String, Any?> {
         var name = "media-$index"
         var modified: Long? = null
+        var taken: Long? = null
         contentResolver.query(uri, null, null, null, null)?.use { c ->
             if (c.moveToFirst()) {
                 c.getColumnIndex(OpenableColumns.DISPLAY_NAME).takeIf { it >= 0 }?.let { c.getString(it) }?.let { name = it }
                 c.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED).takeIf { it >= 0 && !c.isNull(it) }
                     ?.let { modified = c.getLong(it) }
+                // Il selettore di foto di Android dà come nome solo l'identificativo (es. 1000000021.mp4), non quello
+                // del file: Dart ne ricava uno come quelli della fotocamera dalla data dello scatto.
+                c.getColumnIndex(MediaStore.MediaColumns.DATE_TAKEN).takeIf { it >= 0 && !c.isNull(it) }
+                    ?.let { taken = c.getLong(it) }
             }
         }
         // Copiato su disco e non letto in memoria: un video può pesare centinaia di MB. Dart lo invia da qui.
@@ -141,7 +146,7 @@ class MainActivity : FlutterActivity() {
             copy.delete()
             throw e
         }
-        return mapOf("name" to name, "modifiedAt" to modified, "path" to copy.absolutePath, "size" to copy.length())
+        return mapOf("name" to name, "modifiedAt" to modified, "takenAt" to taken, "path" to copy.absolutePath, "size" to copy.length())
     }
 
     private fun pickedDir() = File(cacheDir, "picked")
