@@ -19,8 +19,8 @@ public class OtpTransitProvider(HttpClient http, TimeProvider clock) : ITransitR
     public const double WalkOnlyPlausibleMeters = 1000;
 
     private const string PlanQuery = """
-        query Plan($from: InputCoordinates!, $to: InputCoordinates!, $date: String!, $time: String!, $n: Int!) {
-          plan(from: $from, to: $to, date: $date, time: $time, numItineraries: $n,
+        query Plan($from: InputCoordinates!, $to: InputCoordinates!, $date: String!, $time: String!, $n: Int!, $arriveBy: Boolean) {
+          plan(from: $from, to: $to, date: $date, time: $time, numItineraries: $n, arriveBy: $arriveBy,
                transportModes: [{ mode: WALK }, { mode: TRANSIT }]) {
             itineraries {
               duration
@@ -35,11 +35,12 @@ public class OtpTransitProvider(HttpClient http, TimeProvider clock) : ITransitR
         }
         """;
 
-    public async Task<IReadOnlyList<RouteOption>> PlanAsync(GeoPoint from, GeoPoint to, DateOnly day, DateTime departure, string timeZone, CancellationToken ct = default)
+    public async Task<IReadOnlyList<RouteOption>> PlanAsync(GeoPoint from, GeoPoint to, DateOnly day, DateTime departure, string timeZone, CancellationToken ct = default,
+        bool arriveBy = false)
     {
         var zone = TimeZoneInfo.FindSystemTimeZoneById(timeZone);
         var queryDate = DateOnly.FromDateTime(departure);
-        var options = await QueryAsync(from, to, day, queryDate, queryDate, departure.TimeOfDay, zone, indicative: false, ct);
+        var options = await QueryAsync(from, to, day, queryDate, queryDate, departure.TimeOfDay, zone, indicative: false, arriveBy, ct);
         if (options.Any(HasTransit) || GeoMath.DistanceMeters(from.Latitude, from.Longitude, to.Latitude, to.Longitude) < WalkOnlyPlausibleMeters)
             return options;
 
@@ -47,7 +48,7 @@ public class OtpTransitProvider(HttpClient http, TimeProvider clock) : ITransitR
         var representative = RepresentativeDate(queryDate, today);
         if (representative == queryDate)
             return options;
-        var fallback = await QueryAsync(from, to, day, queryDate, representative, departure.TimeOfDay, zone, indicative: true, ct);
+        var fallback = await QueryAsync(from, to, day, queryDate, representative, departure.TimeOfDay, zone, indicative: true, arriveBy, ct);
         return fallback.Any(HasTransit) ? fallback : options;
     }
 
@@ -73,7 +74,7 @@ public class OtpTransitProvider(HttpClient http, TimeProvider clock) : ITransitR
 
     private static bool HasTransit(RouteOption option) => option.Steps?.Any(s => s.Line is not null) == true;
 
-    private async Task<List<RouteOption>> QueryAsync(GeoPoint from, GeoPoint to, DateOnly day, DateOnly departureDate, DateOnly queryDate, TimeSpan time, TimeZoneInfo zone, bool indicative, CancellationToken ct)
+    private async Task<List<RouteOption>> QueryAsync(GeoPoint from, GeoPoint to, DateOnly day, DateOnly departureDate, DateOnly queryDate, TimeSpan time, TimeZoneInfo zone, bool indicative, bool arriveBy, CancellationToken ct)
     {
         var request = new
         {
@@ -85,6 +86,7 @@ public class OtpTransitProvider(HttpClient http, TimeProvider clock) : ITransitR
                 date = queryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 time = $"{(int)time.TotalHours % 24:00}:{time.Minutes:00}",
                 n = Itineraries,
+                arriveBy,
             },
         };
 

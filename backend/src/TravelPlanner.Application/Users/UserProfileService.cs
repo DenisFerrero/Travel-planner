@@ -1,6 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Auth;
+using TravelPlanner.Application.Common;
+using TravelPlanner.Application.Places;
+using TravelPlanner.Application.Trips;
+using TravelPlanner.Domain.Users;
 
 namespace TravelPlanner.Application.Users;
 
@@ -11,10 +15,51 @@ public class UserProfileService(IAppDbContext db)
     private static readonly string[] SupportedLocales = ["it", "en", "es"];
 
     public async Task<UserDto?> GetAsync(Guid userId, CancellationToken ct = default) =>
-        await db.Users
-            .Where(u => u.Id == userId && u.DeletedAt == null)
-            .Select(u => new UserDto(u.Id, u.Email, u.DisplayName, u.Locale, u.Role.ToString()))
-            .FirstOrDefaultAsync(ct);
+        (await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId && u.DeletedAt == null, ct))?.ToDto();
+
+    /// <summary>
+    /// Imposta la Casa da un luogo salvato o da nome e coordinate; il fuso si ricava dalla posizione. La posizione resta
+    /// alla persona e al server: negli spostamenti gli altri partecipanti vedono solo "Casa".
+    /// </summary>
+    public async Task<(UserDto? User, Dictionary<string, string[]>? Errors)> SetHomeAsync(Guid userId, HomeInput input, CancellationToken ct = default)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.DeletedAt == null, ct);
+        if (user is null)
+            return (null, null);
+        string? name;
+        double? latitude, longitude;
+        string? address;
+        if (input.PlaceId is { } placeId)
+        {
+            var place = await db.Places.AsNoTracking().FirstOrDefaultAsync(p => p.Id == placeId && p.OwnerId == userId, ct);
+            if (place is null)
+                return (null, new() { ["placeId"] = ["Luogo non trovato tra i tuoi luoghi salvati."] });
+            (name, latitude, longitude, address) = (place.Name, place.Location.Y, place.Location.X, place.Address);
+        }
+        else
+            (name, latitude, longitude, address) = (input.Name?.Trim(), input.Latitude, input.Longitude, input.Address);
+        var errors = new ValidationErrors();
+        errors.Require(!string.IsNullOrEmpty(name) && name.Length <= 200, "name", "Indica nome e posizione della Casa.");
+        errors.Require(latitude is >= -90 and <= 90 && longitude is >= -180 and <= 180, "latitude", "Indica nome e posizione della Casa.");
+        errors.Require(address is not { Length: > 300 }, "address", "L'indirizzo può avere al massimo 300 caratteri.");
+        if (errors.Any)
+            return (null, errors.ToDictionary());
+        var (lat, lon) = (Math.Round(latitude!.Value, 6), Math.Round(longitude!.Value, 6));
+        user.Home = new UserHome(name!, lat, lon, Text.Clean(address), TimeZones.At(lat, lon, "Europe/Rome"));
+        await db.SaveChangesAsync(ct);
+        return (user.ToDto(), null);
+    }
+
+    /// <summary>Toglie la Casa: le tratte che partivano da lì restano, con la durata scritta a mano o stimata.</summary>
+    public async Task<UserDto?> ClearHomeAsync(Guid userId, CancellationToken ct = default)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.DeletedAt == null, ct);
+        if (user is null)
+            return null;
+        user.Home = null;
+        await db.SaveChangesAsync(ct);
+        return user.ToDto();
+    }
 
     /// <returns>Il profilo aggiornato, oppure gli errori di validazione per campo.</returns>
     public async Task<(UserDto? User, Dictionary<string, string[]>? Errors)> UpdateAsync(

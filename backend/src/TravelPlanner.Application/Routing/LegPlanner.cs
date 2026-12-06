@@ -109,9 +109,10 @@ public class LegPlanner(
     }
 
     /// <param name="callProviders">False dentro le modifiche al viaggio: niente chiamate esterne mentre la riga è bloccata.</param>
-    /// <param name="start">Punto di partenza della giornata (es. l'hotel), se c'è.</param>
-    /// <param name="end">Punto di arrivo della giornata, se c'è.</param>
-    /// <param name="startTime">Ora da cui partono gli orari, se diversa da quella della giornata (es. dopo l'arrivo di un volo).</param>
+    /// <param name="start">Punto di partenza del tratto di giornata (es. l'hotel o l'arrivo di uno spostamento), se c'è.</param>
+    /// <param name="end">Punto di arrivo del tratto (es. l'hotel della sera o la partenza di uno spostamento), se c'è.</param>
+    /// <param name="startMinute">Minuto da cui partono gli orari (dalla mezzanotte della giornata, anche oltre 1440).</param>
+    /// <param name="delay">Ritardo del gruppo, con l'indice della tappa in <paramref name="stops"/>.</param>
     public async Task<DayLegs> PlanDayAsync(
         TripDay day,
         IReadOnlyList<Stop> stops,
@@ -120,61 +121,77 @@ public class LegPlanner(
         string timeZone,
         bool callProviders,
         CancellationToken ct = default,
-        TimeOnly? startTime = null)
+        int? startMinute = null,
+        (int Index, int Minutes)? delay = null)
     {
         var legs = new LegDto?[stops.Count];
         var travel = new List<int>();
-        var dayStart = startTime ?? day.StartTime;
-        var startMinute = dayStart.Hour * 60 + dayStart.Minute;
+        var clock = startMinute ?? day.StartTime.Hour * 60 + day.StartTime.Minute;
         var startTravel = 0;
-        // Con il ritardo del gruppo le tratte successive partono più tardi (conta per gli orari dei mezzi pubblici).
-        var delay = day.DelayFor(stops);
         if (start is { } origin && stops.Count > 0)
         {
             var first = stops[0];
-            legs[0] = await PlanLegAsync(day, origin, Point(first), first.ArrivalMode, first.RouteOption, first.Via, startMinute, timeZone, callProviders, ct);
+            legs[0] = await PlanStopLegAsync(day, origin, Point(first), first, clock, timeZone, callProviders, ct);
             startTravel = legs[0]!.DurationMinutes;
         }
         for (var i = 1; i < stops.Count; i++)
         {
-            var schedule = DaySchedule.Compute(dayStart, stops.Take(i).Select(s => (s.DurationMinutes, s.FixedTime)).ToList(), travel, startTravel, delay);
+            // Con il ritardo del gruppo le tratte successive partono più tardi (conta per gli orari dei mezzi pubblici).
+            var schedule = DaySchedule.Compute(clock, stops.Take(i).Select(s => (s.DurationMinutes, s.FixedTime)).ToList(), travel, startTravel, delay);
             var departure = schedule[i - 1].DepartureMinute;
             var to = stops[i];
-            var leg = await PlanLegAsync(day, Point(stops[i - 1]), Point(to), to.ArrivalMode, to.RouteOption, to.Via, departure, timeZone, callProviders, ct);
+            var leg = await PlanStopLegAsync(day, Point(stops[i - 1]), Point(to), to, departure, timeZone, callProviders, ct);
             legs[i] = leg;
             travel.Add(leg.DurationMinutes);
         }
 
         var lastDeparture = stops.Count == 0
-            ? startMinute
-            : DaySchedule.Compute(dayStart, stops.Select(s => (s.DurationMinutes, s.FixedTime)).ToList(), travel, startTravel, delay)[^1].DepartureMinute;
+            ? clock
+            : DaySchedule.Compute(clock, stops.Select(s => (s.DurationMinutes, s.FixedTime)).ToList(), travel, startTravel, delay)[^1].DepartureMinute;
         GeoPoint? from = stops.Count > 0 ? Point(stops[^1]) : start;
         if (end is not { } destination || from is null)
             return new DayLegs(legs, null, lastDeparture);
-        var endLeg = await PlanLegAsync(day, from, destination, null, 0, [], lastDeparture, timeZone, callProviders, ct);
+        var endLeg = await PlanLegAsync(day.DefaultMode, true, day.Date, from, destination, 0, [], lastDeparture, false, timeZone, callProviders, ct);
         return new DayLegs(legs, endLeg, lastDeparture + endLeg.DurationMinutes);
     }
 
     private static GeoPoint Point(Stop stop) => new(stop.Location.Y, stop.Location.X);
 
+    private Task<LegDto> PlanStopLegAsync(TripDay day, GeoPoint a, GeoPoint b, Stop to, int departureMinute, string timeZone, bool callProviders, CancellationToken ct) =>
+        PlanLegAsync(to.ArrivalMode ?? day.DefaultMode, to.ArrivalMode is null, day.Date, a, b, to.RouteOption, to.Via, departureMinute, false, timeZone, callProviders, ct);
+
+    /// <summary>
+    /// Tratta libera di uno spostamento: partendo a <paramref name="at"/>, oppure arrivando entro <paramref name="at"/>
+    /// con <paramref name="arriveBy"/> (prima di un treno o di un volo). I minuti si contano dalla mezzanotte della data
+    /// locale di <paramref name="at"/> nel fuso <paramref name="timeZone"/>.
+    /// </summary>
+    public Task<LegDto> PlanJourneyLegAsync(TravelMode mode, GeoPoint from, GeoPoint to, DateTimeOffset at, bool arriveBy, string timeZone, bool callProviders,
+        CancellationToken ct = default)
+    {
+        var local = JourneyLeg.ToZone(at, timeZone);
+        var date = DateOnly.FromDateTime(local.DateTime);
+        return PlanLegAsync(mode, false, date, from, to, 0, [], local.Hour * 60 + local.Minute, arriveBy, timeZone, callProviders, ct);
+    }
+
     private async Task<LegDto> PlanLegAsync(
-        TripDay day,
+        TravelMode mode,
+        bool isDefaultMode,
+        DateOnly date,
         GeoPoint a,
         GeoPoint b,
-        TravelMode? arrivalMode,
         int routeOption,
         List<Waypoint> waypoints,
-        int departureMinute,
+        int minute,
+        bool arriveBy,
         string timeZone,
         bool callProviders,
         CancellationToken ct)
     {
-        var mode = arrivalMode ?? day.DefaultMode;
         var service = mode == TravelMode.Transit ? RoutingService.Transit : RoutingService.Valhalla;
         // OpenTripPlanner non usa i punti di passaggio: restano salvati ma valgono solo per piedi, bici e auto.
         var via = mode == TravelMode.Transit ? [] : waypoints.Select(w => new GeoPoint(w.Latitude, w.Longitude)).ToList();
         List<GeoPoint> locations = [a, .. via, b];
-        var key = CacheKey(mode, locations, mode == TravelMode.Transit ? (day.Date, departureMinute) : null);
+        var key = CacheKey(mode, locations, mode == TravelMode.Transit ? (date, minute) : null, arriveBy && mode == TravelMode.Transit);
 
         string source;
         string? reason = null;
@@ -201,7 +218,7 @@ public class LegPlanner(
             try
             {
                 options = service == RoutingService.Transit
-                    ? await transit.PlanAsync(a, b, day.Date, day.Date.ToDateTime(TimeOnly.MinValue).AddMinutes(departureMinute), timeZone, ct)
+                    ? await transit.PlanAsync(a, b, date, date.ToDateTime(TimeOnly.MinValue).AddMinutes(minute), timeZone, ct, arriveBy)
                     : await street.RouteAsync(mode, locations, ct);
                 availability.ReportSuccess(service);
                 var entry = new RouteCacheEntry
@@ -238,12 +255,17 @@ public class LegPlanner(
             options = [RouteEstimator.Estimate(mode, locations)];
         }
 
+        // Arrivando entro un'ora: l'itinerario che parte più tardi e arriva in tempo, se nessuno ne ha scelto un altro.
+        if (arriveBy && routeOption == 0 && options.Select((o, i) => (Option: o, Index: i))
+                .Where(x => x.Option.EndMinute is { } e && e <= minute && x.Option.StartMinute is not null)
+                .OrderByDescending(x => x.Option.StartMinute).Select(x => (int?)x.Index).FirstOrDefault() is { } latest)
+            routeOption = latest;
         var index = Math.Clamp(routeOption, 0, options.Count - 1);
-        var dtos = options.Select(o => ToOptionDto(o, departureMinute)).ToList();
+        var dtos = options.Select(o => ToOptionDto(o, minute, arriveBy)).ToList();
         var chosen = options[index];
         return new LegDto(
             mode,
-            arrivalMode is null,
+            isDefaultMode,
             source,
             reason,
             dtos[index].DurationMinutes,
@@ -256,21 +278,25 @@ public class LegPlanner(
             via.Select(p => new[] { p.Latitude, p.Longitude }).ToArray());
     }
 
-    private static RouteOptionDto ToOptionDto(RouteOption option, int departureMinute)
+    private static RouteOptionDto ToOptionDto(RouteOption option, int minute, bool arriveBy = false)
     {
-        // Mezzi pubblici: dalla partenza dalla tappa all'arrivo, attesa compresa.
-        var minutes = option.EndMinute is { } end
-            ? Math.Max(0, end - departureMinute)
-            : (int)Math.Ceiling(option.DurationSeconds / 60.0);
+        // Mezzi pubblici: dalla partenza dalla tappa all'arrivo, attesa compresa (arrivando entro un'ora: dalla
+        // partenza del mezzo fino a quell'ora).
+        var minutes = arriveBy
+            ? option.StartMinute is { } begin ? Math.Max(0, minute - begin) : (int)Math.Ceiling(option.DurationSeconds / 60.0)
+            : option.EndMinute is { } end
+                ? Math.Max(0, end - minute)
+                : (int)Math.Ceiling(option.DurationSeconds / 60.0);
         var transfers = Math.Max(0, (option.Steps?.Count(s => s.Line is not null) ?? 0) - 1);
         return new RouteOptionDto(minutes, option.DistanceMeters, option.Summary, option.StartMinute, option.EndMinute, transfers);
     }
 
-    internal static string CacheKey(TravelMode mode, IReadOnlyList<GeoPoint> locations, (DateOnly Date, int Minute)? departure)
+    internal static string CacheKey(TravelMode mode, IReadOnlyList<GeoPoint> locations, (DateOnly Date, int Minute)? departure, bool arriveBy = false)
     {
         static string P(GeoPoint p) => string.Create(CultureInfo.InvariantCulture, $"{p.Latitude:F5},{p.Longitude:F5}");
         var key = $"{mode}|{string.Join('|', locations.Select(P))}";
-        return departure is { } d ? key + string.Create(CultureInfo.InvariantCulture, $"|{d.Date:yyyy-MM-dd}|{d.Minute}") : key;
+        key = departure is { } d ? key + string.Create(CultureInfo.InvariantCulture, $"|{d.Date:yyyy-MM-dd}|{d.Minute}") : key;
+        return arriveBy ? key + "|arrive" : key;
     }
 }
 

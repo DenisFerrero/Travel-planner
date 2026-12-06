@@ -116,7 +116,7 @@ public class WeatherService(
         {
             if (day.Stops.OrderBy(s => s.SortOrder).FirstOrDefault() is { } first)
                 wanted.Add((day, first.Name, first.Location.Y, first.Location.X));
-            else if (DayAnchors.Start(day, trip.Lodgings, DayTransfers.For(day, trip.Transfers)) is { } anchor)
+            else if (DayAnchors.Start(day, trip.Lodgings) is { } anchor)
                 wanted.Add((day, anchor.Name, anchor.Latitude, anchor.Longitude));
             else if (fallback is not null)
                 wanted.Add((day, fallback.Name, fallback.Location.Y, fallback.Location.X));
@@ -142,7 +142,7 @@ public class WeatherService(
         db.Trips.AsNoTracking()
             .Include(t => t.Days).ThenInclude(d => d.Stops)
             .Include(t => t.Lodgings)
-            .Include(t => t.Transfers)
+            .Include(t => t.Journeys).ThenInclude(j => j.Legs)
             .FirstAsync(t => t.Id == tripId, ct);
 
     /// <summary>Oggi nel fuso della destinazione.</summary>
@@ -173,16 +173,17 @@ public class WeatherService(
         var from = outdoorDays.Min(d => d.Day.Date);
         var to = outdoorDays.Max(d => d.Day.Date).AddDays(1);
         var areas = new Dictionary<(double, double, string), Dictionary<DateTime, HourlyWeather>?>();
+        var journeys = await JourneyContext.ForTripAsync(db, trip, ct);
         foreach (var (day, outdoor) in outdoorDays)
         {
-            var dto = await dtos.DayAsync(day, trip.Lodgings, trip.Transfers, trip.TimeZone, callProviders: true, ct);
+            var dto = await dtos.DayAsync(day, trip.Lodgings, journeys, trip.TimeZone, callProviders: true, ct);
             var times = dto.Stops.ToDictionary(s => s.Id);
-            // Ore della previsione nello stesso fuso degli orari della giornata (quello del luogo in cui si è).
-            var zone = dto.TimeZone ?? trip.TimeZone;
             var rainy = new List<StopRainDto>();
             var available = true;
             foreach (var stop in outdoor.OrderBy(s => s.SortOrder))
             {
+                // Ore della previsione nello stesso fuso degli orari della tappa (quello del luogo in cui si è).
+                var zone = times[stop.Id].TimeZone ?? dto.TimeZone ?? trip.TimeZone;
                 var key = (Math.Round(stop.Location.Y, 1), Math.Round(stop.Location.X, 1), zone);
                 if (!areas.TryGetValue(key, out var hours))
                     areas[key] = hours = (await HourlyAsync(key.Item1, key.Item2, from, to, zone, ct))?.ToDictionary(h => h.Time);

@@ -44,6 +44,12 @@ public class User
 
     public bool CalendarFeedEnabled { get; set; }
 
+    /// <summary>
+    /// Casa: da dove si parte per il primo spostamento di un viaggio e dove si torna. La posizione la vedono solo la
+    /// persona e il server; agli altri partecipanti si mostra solo "parte da casa".
+    /// </summary>
+    public UserHome? Home { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset? LastLoginAt { get; set; }
@@ -57,3 +63,6 @@ public class User
     /// <summary>Nome salvato al posto di quello vero; l'app mostra il suo testo tradotto.</summary>
     public const string DeletedName = "Account eliminato";
 }
+
+/// <summary>Casa di una persona: nome, posizione (WGS84), indirizzo e fuso IANA ricavato dalla posizione.</summary>
+public record UserHome(string Name, double Latitude, double Longitude, string? Address, string TimeZone);

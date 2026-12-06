@@ -47,6 +47,11 @@ public sealed class ExportTexts
         Seats = "Posti",
         Passengers = "Viaggiano",
         Trip = "Viaggio",
+        Home = "Casa",
+        Driver = n => $"guida {n}",
+        Meeting = c => $"ritrovo alle {c}",
+        ShortConnection = m => $"coincidenza di soli {m} min",
+        Terminal = "Terminal",
     };
 
     public static readonly ExportTexts English = new("en", new CultureInfo("en-GB"))
@@ -83,6 +88,11 @@ public sealed class ExportTexts
         Rating = (avg, n) => $"{avg} out of 5 ({(n == 1 ? "1 vote" : $"{n} votes")})",
         Transfers = "Journeys",
         BeThereBy = c => $"be there by {c}",
+        Home = "Home",
+        Driver = n => $"{n} drives",
+        Meeting = c => $"meet at {c}",
+        ShortConnection = m => $"only {m} min to connect",
+        Terminal = "Terminal",
         LateForTransfer = m => $"arriving {m} min after the recommended time",
         Booking = "Booking",
         Seats = "Seats",
@@ -123,6 +133,11 @@ public sealed class ExportTexts
         Visited = "Estuvimos aquí",
         Rating = (avg, n) => $"{avg} de 5 ({(n == 1 ? "1 voto" : $"{n} votos")})",
         Transfers = "Desplazamientos",
+        Home = "Casa",
+        Driver = n => $"conduce {n}",
+        Meeting = c => $"encuentro a las {c}",
+        ShortConnection = m => $"conexión de solo {m} min",
+        Terminal = "Terminal",
         BeThereBy = c => $"estar allí antes de las {c}",
         LateForTransfer = m => $"se llega {m} min después de la hora aconsejada",
         Booking = "Reserva",
@@ -196,41 +211,120 @@ public sealed class ExportTexts
     public required string Passengers { get; init; }
 
     public required string Trip { get; init; }
+    public required string Home { get; init; }
+    public required Func<string, string> Driver { get; init; }
+    public required Func<string, string> Meeting { get; init; }
+    public required Func<int, string> ShortConnection { get; init; }
+    public required string Terminal { get; init; }
 
-    public string Kind(TransferKind kind) => (Language, kind) switch
+    public string Kind(JourneyLegKind kind) => (Language, kind) switch
     {
-        ("en", TransferKind.Flight) => "Flight",
-        ("en", TransferKind.Train) => "Train",
-        ("en", TransferKind.Ferry) => "Ferry",
-        ("en", TransferKind.Bus) => "Bus",
-        ("en", _) => "Journey",
-        ("es", TransferKind.Flight) => "Vuelo",
-        ("es", TransferKind.Train) => "Tren",
-        ("es", TransferKind.Ferry) => "Ferry",
-        ("es", TransferKind.Bus) => "Autobús",
-        ("es", _) => "Desplazamiento",
-        (_, TransferKind.Flight) => "Volo",
-        (_, TransferKind.Train) => "Treno",
-        (_, TransferKind.Ferry) => "Traghetto",
-        (_, TransferKind.Bus) => "Bus",
-        _ => "Spostamento",
+        ("en", JourneyLegKind.Flight) => "Flight",
+        ("en", JourneyLegKind.Train) => "Train",
+        ("en", JourneyLegKind.Ferry) => "Ferry",
+        ("en", JourneyLegKind.Bus) => "Bus",
+        ("en", JourneyLegKind.Walk) => "On foot",
+        ("en", JourneyLegKind.Car) => "Car",
+        ("en", JourneyLegKind.Taxi) => "Taxi",
+        ("en", JourneyLegKind.Transit) => "Public transport",
+        ("en", JourneyLegKind.Bike) => "Bike",
+        ("en", JourneyLegKind.Lift) => "Lift",
+        ("en", JourneyLegKind.ParkingDrop) => "Park the car",
+        ("en", JourneyLegKind.ParkingPickup) => "Pick up the car",
+        ("en", JourneyLegKind.RentalPickup) => "Rental pick-up",
+        ("en", JourneyLegKind.RentalReturn) => "Rental return",
+        ("en", JourneyLegKind.Security) => "Security",
+        ("en", JourneyLegKind.BaggageClaim) => "Baggage claim",
+        ("en", _) => "Stop",
+        ("es", JourneyLegKind.Flight) => "Vuelo",
+        ("es", JourneyLegKind.Train) => "Tren",
+        ("es", JourneyLegKind.Ferry) => "Ferry",
+        ("es", JourneyLegKind.Bus) => "Autobús",
+        ("es", JourneyLegKind.Walk) => "A pie",
+        ("es", JourneyLegKind.Car) => "Coche",
+        ("es", JourneyLegKind.Taxi) => "Taxi",
+        ("es", JourneyLegKind.Transit) => "Transporte público",
+        ("es", JourneyLegKind.Bike) => "Bici",
+        ("es", JourneyLegKind.Lift) => "Nos llevan",
+        ("es", JourneyLegKind.ParkingDrop) => "Dejar el coche",
+        ("es", JourneyLegKind.ParkingPickup) => "Recoger el coche",
+        ("es", JourneyLegKind.RentalPickup) => "Recogida del alquiler",
+        ("es", JourneyLegKind.RentalReturn) => "Devolución del alquiler",
+        ("es", JourneyLegKind.Security) => "Controles",
+        ("es", JourneyLegKind.BaggageClaim) => "Recogida de equipaje",
+        ("es", _) => "Parada",
+        (_, JourneyLegKind.Flight) => "Volo",
+        (_, JourneyLegKind.Train) => "Treno",
+        (_, JourneyLegKind.Ferry) => "Traghetto",
+        (_, JourneyLegKind.Bus) => "Bus",
+        (_, JourneyLegKind.Walk) => "A piedi",
+        (_, JourneyLegKind.Car) => "Auto",
+        (_, JourneyLegKind.Taxi) => "Taxi",
+        (_, JourneyLegKind.Transit) => "Mezzi pubblici",
+        (_, JourneyLegKind.Bike) => "Bici",
+        (_, JourneyLegKind.Lift) => "Ci accompagnano",
+        (_, JourneyLegKind.ParkingDrop) => "Lascia l'auto",
+        (_, JourneyLegKind.ParkingPickup) => "Riprendi l'auto",
+        (_, JourneyLegKind.RentalPickup) => "Ritiro del noleggio",
+        (_, JourneyLegKind.RentalReturn) => "Riconsegna del noleggio",
+        (_, JourneyLegKind.Security) => "Controlli",
+        (_, JourneyLegKind.BaggageClaim) => "Ritiro bagagli",
+        _ => "Sosta",
     };
 
-    /// <summary>Spostamento in una riga, es. "Volo AZ 1234 · Roma Fiumicino → Lisbona".</summary>
-    public string Route(TransferDto transfer) =>
-        $"{Kind(transfer.Kind)}{(transfer.Number is { } n ? " " + n : "")} · {transfer.From.Name} → {transfer.To.Name}";
+    /// <summary>Nome di un luogo, "Casa" per la Casa di qualcuno.</summary>
+    public string Place(JourneyPointDto point) => point.HomeUserId is null ? point.Name : Home;
+
+    /// <summary>Spostamento in breve: il titolo, oppure "Barcellona → Madrid".</summary>
+    public string Title(JourneyDto journey) =>
+        journey.Title ?? (journey.Origin is { } o && journey.Destination is { } d ? $"{Place(o)} → {Place(d)}" : Transfers);
+
+    /// <summary>Spostamento in una riga, con il biglietto se ce n'è uno solo: "Volo IB 1234 · Barcellona → Madrid".</summary>
+    public string Route(JourneyDto journey)
+    {
+        var tickets = journey.Legs.Where(l => l.Family == JourneyLegFamily.Ticketed).ToList();
+        return tickets.Count == 1 && journey.Title is null ? Route(tickets[0]) : Title(journey);
+    }
+
+    /// <summary>Tratta in una riga, es. "Volo AZ 1234 · Roma Fiumicino → Lisbona" o "Lascia l'auto · Parcheggio P1".</summary>
+    public string Route(JourneyLegDto leg) => leg.Family == JourneyLegFamily.Stop
+        ? $"{Kind(leg.Kind)} · {Place(leg.From)}"
+        : $"{Kind(leg.Kind)}{(leg.Number is { } n ? " " + n : "")} · {Place(leg.From)} → {Place(leg.To)}";
 
     /// <summary>
-    /// Orari locali, es. "18:00 → 19:35 (+1)"; con fusi diversi anche la differenza dall'UTC di ciascun luogo:
-    /// "18:00 (UTC+1) → 19:35 (UTC+0)".
+    /// Orari locali della tratta, es. "18:00 → 19:35 (+1)"; con fusi diversi anche la differenza dall'UTC di ciascun
+    /// luogo: "18:00 (UTC+1) → 19:35 (UTC+0)".
     /// </summary>
-    public string Schedule(TransferDto transfer)
+    public string Schedule(JourneyLegDto leg)
     {
-        var days = transfer.ArrivalDate.DayNumber - transfer.DepartureDate.DayNumber;
-        var arrival = days > 0 ? $"{transfer.ArrivalTime} (+{days})" : transfer.ArrivalTime;
-        if (transfer.DepartureAt.Offset == transfer.ArrivalAt.Offset)
-            return $"{transfer.DepartureTime} → {arrival}";
-        return $"{transfer.DepartureTime} ({Offset(transfer.DepartureAt.Offset)}) → {arrival} ({Offset(transfer.ArrivalAt.Offset)})";
+        if (leg.Departure is not { } departure || leg.Arrival is not { } arrival)
+            return "";
+        var days = arrival.Date.DayNumber - departure.Date.DayNumber;
+        var end = days > 0 ? $"{arrival.Time} (+{days})" : arrival.Time;
+        if (departure.At.Offset == arrival.At.Offset)
+            return $"{departure.Time} → {end}";
+        return $"{departure.Time} ({Offset(departure.At.Offset)}) → {end} ({Offset(arrival.At.Offset)})";
+    }
+
+    /// <summary>Dettagli di una tratta: compagnia, terminal, prenotazione, posti, chi guida, chi la fa.</summary>
+    public List<string> Details(JourneyLegDto leg, IReadOnlyDictionary<Guid, string> members)
+    {
+        var details = new List<string>();
+        if (leg.Carrier is { } carrier)
+            details.Add(carrier);
+        if (leg.Terminal is { } terminal)
+            details.Add($"{Terminal} {terminal}");
+        if (leg.BookingCode is { } code)
+            details.Add($"{Booking}: {code}");
+        if (leg.Seats is { } seats)
+            details.Add($"{Seats}: {seats}");
+        if (leg.DriverId is { } driver && members.TryGetValue(driver, out var name))
+            details.Add(Driver(name));
+        if (leg.PassengerIds.Count > 0)
+            details.Add($"{Passengers}: {string.Join(", ", leg.PassengerIds.Select(id => members.GetValueOrDefault(id)).OfType<string>())}");
+        if (leg.ShortConnection && leg.ConnectionMinutes is { } connection)
+            details.Add(ShortConnection(connection));
+        return details;
     }
 
     private static string Offset(TimeSpan offset) =>

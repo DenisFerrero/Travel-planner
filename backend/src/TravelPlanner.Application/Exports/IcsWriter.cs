@@ -1,13 +1,15 @@
 using System.Globalization;
 using System.Text;
 using TravelPlanner.Application.Trips;
+using TravelPlanner.Domain.Trips;
 
 namespace TravelPlanner.Application.Exports;
 
 /// <summary>
 /// Calendario iCalendar (RFC 5545): un evento per tappa, dall'arrivo alla partenza, un evento di più giorni per
-/// pernottamento e uno per spostamento. Gli orari sono in UTC, così ogni calendario li mostra giusti senza definire i
-/// fusi: quelli delle tappe sono nell'ora del luogo in cui si è quel giorno (il fuso della giornata, lo stesso con cui
+/// pernottamento e uno per spostamento, porta a porta (da quando uscire a quando si è liberi a destinazione, con le
+/// tratte nella descrizione). Gli orari sono in UTC, così ogni calendario li mostra giusti senza definire i fusi:
+/// quelli delle tappe sono nell'ora del luogo in cui si è (il fuso della giornata o della tappa, lo stesso con cui
 /// l'app li mostra e programma i promemoria), quelli degli spostamenti nei fusi dei luoghi di partenza e di arrivo.
 /// </summary>
 public static class IcsWriter
@@ -25,14 +27,16 @@ public static class IcsWriter
     /// hanno gli stessi UID dell'esportazione e come DTSTAMP l'ultima modifica del viaggio, così il file cambia solo
     /// quando cambia il programma. Nella descrizione c'è il nome del viaggio.
     /// </summary>
-    public static byte[] WriteFeed(string name, IEnumerable<(TripDto Trip, DateTimeOffset UpdatedAt)> trips, ExportTexts texts, TimeSpan refresh)
+    /// <param name="person">Di chi è il calendario: gli spostamenti seguono il suo percorso (es. da casa sua).</param>
+    public static byte[] WriteFeed(string name, IEnumerable<(TripDto Trip, DateTimeOffset UpdatedAt)> trips, ExportTexts texts, TimeSpan refresh,
+        Guid? person = null)
     {
         var lines = Header(name, texts);
         var duration = "PT" + (int)refresh.TotalMinutes + "M";
         lines.Add("REFRESH-INTERVAL;VALUE=DURATION:" + duration);
         lines.Add("X-PUBLISHED-TTL:" + duration);
         foreach (var (trip, updatedAt) in trips)
-            AddEvents(lines, trip, texts, Utc(updatedAt), feedTrip: trip.Name);
+            AddEvents(lines, trip, texts, Utc(updatedAt), feedTrip: trip.Name, person);
         return Finish(lines);
     }
 
@@ -56,17 +60,17 @@ public static class IcsWriter
     }
 
     /// <param name="feedTrip">Nome del viaggio da scrivere nella descrizione (solo nel calendario con più viaggi).</param>
-    private static void AddEvents(List<string> lines, TripDto trip, ExportTexts texts, string stamp, string? feedTrip)
+    private static void AddEvents(List<string> lines, TripDto trip, ExportTexts texts, string stamp, string? feedTrip, Guid? person = null)
     {
         string WithTrip(string description) =>
             feedTrip is null ? description : string.Join("\\n", new[] { Escape($"{texts.Trip}: {feedTrip}"), description }.Where(p => p.Length > 0));
 
         foreach (var day in trip.Days)
         {
-            // Dopo un volo Roma–Lisbona la tappa delle 10:00 è alle 10:00 di Lisbona, non di Roma.
-            var zone = DayZone(trip, day);
             foreach (var stop in day.Stops)
             {
+                // Dopo un volo Roma–Lisbona la tappa delle 10:00 è alle 10:00 di Lisbona, non di Roma.
+                var zone = StopZone(trip, day, stop);
                 lines.Add("BEGIN:VEVENT");
                 lines.Add($"UID:{stop.Id:N}@travel-planner");
                 lines.Add("DTSTAMP:" + stamp);
@@ -98,17 +102,26 @@ public static class IcsWriter
             lines.Add("END:VEVENT");
         }
 
-        foreach (var transfer in trip.Transfers)
+        var members = trip.Members.ToDictionary(m => m.UserId, m => m.DisplayName);
+        foreach (var journey in trip.Journeys)
         {
+            if (journey.LeaveBy is null || journey.Origin is not { } origin)
+                continue;
+            var own = journey.People.FirstOrDefault(p => p.UserId == person) ?? journey.People.FirstOrDefault(p => p.UserId is null);
+            var legs = own is null
+                ? journey.Legs
+                : journey.Legs.Where(l => l.PassengerIds.Count == 0 || person is { } id && l.PassengerIds.Contains(id)).ToList();
+            var first = own is null ? origin : legs.FirstOrDefault()?.From ?? origin;
             lines.Add("BEGIN:VEVENT");
-            lines.Add($"UID:{transfer.Id:N}@travel-planner");
+            lines.Add($"UID:{journey.Id:N}@travel-planner");
             lines.Add("DTSTAMP:" + stamp);
-            lines.Add("DTSTART:" + Utc(transfer.DepartureAt));
-            lines.Add("DTEND:" + Utc(transfer.ArrivalAt));
-            lines.Add("SUMMARY:" + Escape(texts.Route(transfer)));
-            lines.Add("LOCATION:" + Escape(transfer.From.Address ?? transfer.From.Name));
-            lines.Add(FormattableString.Invariant($"GEO:{transfer.From.Latitude:0.######};{transfer.From.Longitude:0.######}"));
-            if (WithTrip(Escape(Description(transfer, texts))) is { Length: > 0 } description)
+            lines.Add("DTSTART:" + Utc((own?.LeaveBy ?? journey.LeaveBy).At));
+            lines.Add("DTEND:" + Utc((own?.Ready ?? journey.Ready!).At));
+            lines.Add("SUMMARY:" + Escape(texts.Route(journey)));
+            lines.Add("LOCATION:" + Escape(first.HomeUserId is null ? first.Address ?? first.Name : texts.Home));
+            if (first is { HomeUserId: null, Latitude: { } lat, Longitude: { } lon })
+                lines.Add(FormattableString.Invariant($"GEO:{lat:0.######};{lon:0.######}"));
+            if (WithTrip(Escape(Description(journey, legs, members, texts))) is { Length: > 0 } description)
                 lines.Add("DESCRIPTION:" + description);
             lines.Add("END:VEVENT");
         }
@@ -124,17 +137,20 @@ public static class IcsWriter
         return string.Join("\n", parts);
     }
 
-    private static string Description(TransferDto transfer, ExportTexts texts)
+    /// <summary>Una riga per tratta: "13:40 → 15:05 Volo IB 1234 · Barcellona → Madrid · Prenotazione: X7K2PQ".</summary>
+    private static string Description(JourneyDto journey, IReadOnlyList<JourneyLegDto> legs, IReadOnlyDictionary<Guid, string> members, ExportTexts texts)
     {
-        var parts = new List<string> { texts.Schedule(transfer) };
-        if (transfer.Carrier is { } carrier)
-            parts.Add(carrier);
-        if (transfer.BookingCode is { } code)
-            parts.Add($"{texts.Booking}: {code}");
-        if (transfer.Seats is { } seats)
-            parts.Add($"{texts.Seats}: {seats}");
-        if (!string.IsNullOrWhiteSpace(transfer.Notes))
-            parts.Add(transfer.Notes.Trim());
+        var parts = new List<string>();
+        if (journey.MeetingAt is { } meeting)
+            parts.Add(texts.Meeting(meeting.Time) + (journey.MeetingNote is { } note ? $" · {note}" : ""));
+        foreach (var leg in legs)
+        {
+            var line = new List<string> { $"{texts.Schedule(leg)} {texts.Route(leg)}".Trim() };
+            line.AddRange(texts.Details(leg, members).Where(d => !d.StartsWith(texts.Passengers, StringComparison.Ordinal)));
+            parts.Add(string.Join(" · ", line));
+        }
+        if (!string.IsNullOrWhiteSpace(journey.Notes))
+            parts.Add(journey.Notes.Trim());
         return string.Join("\n", parts);
     }
 
@@ -144,6 +160,10 @@ public static class IcsWriter
     /// <summary>Fuso della giornata (del luogo in cui si è), quello del viaggio se manca.</summary>
     internal static TimeZoneInfo DayZone(TripDto trip, TripDayDto day) =>
         day.TimeZone is { } id && TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone) ? zone : TripZone(trip.TimeZone);
+
+    /// <summary>Fuso di una tappa: il suo, dopo uno spostamento verso un altro fuso, altrimenti quello della giornata.</summary>
+    internal static TimeZoneInfo StopZone(TripDto trip, TripDayDto day, StopDto stop) =>
+        stop.TimeZone is { } id && TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone) ? zone : DayZone(trip, day);
 
     /// <summary>
     /// Minuti dalla mezzanotte della giornata, nell'ora locale di <paramref name="zone"/>, convertiti in UTC. Sono

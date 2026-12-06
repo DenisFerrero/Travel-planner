@@ -79,7 +79,7 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             if (errors.Any)
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
 
-            var trip = await db.Trips.Include(t => t.Lodgings).Include(t => t.Transfers).Include(t => t.Days).ThenInclude(d => d.Stops)
+            var trip = await db.Trips.Include(t => t.Lodgings).Include(t => t.Journeys).ThenInclude(j => j.Legs).Include(t => t.Days).ThenInclude(d => d.Stops)
                 .FirstAsync(t => t.Id == tripId, ct);
             // Spese (con il loro cambio) e budget sono nella valuta del viaggio: cambiarla senza riconvertirli
             // sbaglierebbe tutti i conti. Si cambia solo finché non ci sono.
@@ -108,7 +108,7 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
                 var content = diary.Count > 0 || linkedExpenses.Count > 0
                     || outside.Any(x => x.Day.Title is not null || x.Day.Notes is not null)
                     || trip.Lodgings.Any(l => l.CheckIn.AddDays(offset) > endDate)
-                    || trip.Transfers.Any(t => t.DepartureDate.AddDays(offset) > endDate)
+                    || trip.Journeys.Any(j => j.Date.AddDays(offset) > endDate)
                     || await db.Attachments.AnyAsync(a => a.DayId != null && removedIds.Contains(a.DayId.Value), ct)
                     || await db.Proposals.AnyAsync(p => p.DayId != null && removedIds.Contains(p.DayId.Value), ct)
                     || await db.TripPhotos.AnyAsync(p => p.DayId != null && removedIds.Contains(p.DayId.Value), ct);
@@ -179,24 +179,31 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             }
 
             // Anche gli spostamenti seguono le giornate (stessi orari locali); quelli che partirebbero oltre la fine si tolgono.
-            foreach (var transfer in trip.Transfers.ToList())
+            foreach (var journey in trip.Journeys.ToList())
             {
-                transfer.DepartureDate = transfer.DepartureDate.AddDays(offset);
-                transfer.ArrivalDate = transfer.ArrivalDate.AddDays(offset);
-                if (transfer.DepartureDate > endDate)
+                journey.Date = journey.Date.AddDays(offset);
+                if (journey.Date > endDate)
                 {
-                    db.Transfers.Remove(transfer);
-                    trip.Transfers.Remove(transfer);
-                    m.Delete("transfer", transfer.Id);
+                    db.Journeys.Remove(journey);
+                    trip.Journeys.Remove(journey);
+                    m.Delete("journey", journey.Id);
+                    continue;
                 }
-                else if (offset != 0)
-                    m.Upsert("transfer", transfer.Id, transfer.ToDto());
+                foreach (var leg in journey.Legs)
+                {
+                    leg.DepartureDate = leg.DepartureDate?.AddDays(offset);
+                    leg.ArrivalDate = leg.ArrivalDate?.AddDays(offset);
+                }
             }
 
             m.Upsert("trip", trip.Id, new { trip.Name, trip.Description, trip.StartDate, trip.EndDate, trip.TimeZone, trip.Currency });
-            foreach (var day in await dtos.DaysAsync(trip.Days.Where(d => d.Date >= startDate && d.Date <= endDate), trip.Lodgings, trip.Transfers, trip.TimeZone,
-                         callProviders: false, ct))
+            var plan = await dtos.PlanAsync(trip.Days.Where(d => d.Date >= startDate && d.Date <= endDate), trip.Lodgings,
+                await JourneyContext.ForTripAsync(db, trip, ct), trip.TimeZone, callProviders: false, ct);
+            foreach (var day in plan.Days)
                 m.Upsert("day", day.Id, day);
+            if (offset != 0)
+                foreach (var journey in plan.Journeys)
+                    m.Upsert("journey", journey.Id, journey);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -283,7 +290,7 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             .Include(t => t.Members).ThenInclude(m => m.User)
             .Include(t => t.Days).ThenInclude(d => d.Stops)
             .Include(t => t.Lodgings)
-            .Include(t => t.Transfers)
+            .Include(t => t.Journeys).ThenInclude(j => j.Legs)
             .Include(t => t.Expenses)
             .Include(t => t.Attachments)
             .Include(t => t.Checklist)

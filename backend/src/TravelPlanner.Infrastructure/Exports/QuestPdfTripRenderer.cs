@@ -63,12 +63,12 @@ public class QuestPdfTripRenderer : ITripPdfRenderer
             {
                 content.Spacing(16);
                 var number = 0;
-                var transfers = trip.Transfers.ToDictionary(t => t.Id);
+                var journeys = trip.Journeys.ToDictionary(j => j.Id);
                 var ratings = (trip.Reviews ?? []).ToLookup(r => r.StopId, r => r.Rating);
                 foreach (var day in trip.Days)
-                    content.Item().Element(c => Day(c, day, ++number, transfers, ratings, texts));
-                if (trip.Transfers.Count > 0)
-                    content.Item().Element(c => Transfers(c, trip, texts));
+                    content.Item().Element(c => Day(c, day, ++number, journeys, ratings, texts));
+                if (trip.Journeys.Any(j => j.Legs.Count > 0))
+                    content.Item().Element(c => Journeys(c, trip, texts));
                 if (trip.Lodgings.Count > 0)
                     content.Item().Element(c => Lodgings(c, trip, texts));
                 foreach (var (kind, title) in new[] { (ChecklistKind.Todo, texts.Todo), (ChecklistKind.Packing, texts.Packing) })
@@ -92,7 +92,7 @@ public class QuestPdfTripRenderer : ITripPdfRenderer
             });
         })).GeneratePdf();
 
-    private static void Day(IContainer container, TripDayDto day, int number, Dictionary<Guid, TransferDto> transfers, ILookup<Guid, int> ratings,
+    private static void Day(IContainer container, TripDayDto day, int number, Dictionary<Guid, JourneyDto> journeys, ILookup<Guid, int> ratings,
         ExportTexts texts) => container.Column(column =>
     {
         column.Item().Background(Paper).Padding(6).Text(text =>
@@ -113,19 +113,20 @@ public class QuestPdfTripRenderer : ITripPdfRenderer
                 columns.RelativeColumn();
             });
 
-            var dayTransfers = (day.Transfers ?? []).Where(t => transfers.ContainsKey(t.TransferId)).ToList();
-            foreach (var t in dayTransfers.Where(t => t.Arrival))
-                Transfer(table, ExportTexts.Clock(t.ArrivalMinute), texts.Route(transfers[t.TransferId]), null);
-            if (day.Stops.Count == 0)
-            {
-                table.Cell().ColumnSpan(2).PaddingVertical(4).Text(texts.NoStops).FontColor(Muted);
-                DepartingTransfers(table, day, dayTransfers, transfers, texts);
-                return;
-            }
+            var blocks = (day.Journeys ?? []).Where(j => journeys.ContainsKey(j.JourneyId)).ToList();
+            foreach (var j in blocks.Where(j => j.Inbound))
+                JourneyRow(table, ExportTexts.Clock(j.ArrivalMinute), texts.Route(journeys[j.JourneyId]), null);
             if (day.Start is { } start)
                 Anchor(table, ExportTexts.Clock(start.Minute), $"{texts.Start}{Dot}{start.Name}");
-            foreach (var stop in day.Stops)
+            if (day.Stops.Count == 0 && blocks.All(j => j.Inbound))
+                table.Cell().ColumnSpan(2).PaddingVertical(4).Text(texts.NoStops).FontColor(Muted);
+            for (var i = 0; i <= day.Stops.Count; i++)
             {
+                foreach (var j in blocks.Where(j => !j.Inbound && j.Position == i))
+                    Departing(table, j, journeys[j.JourneyId], texts);
+                if (i == day.Stops.Count)
+                    break;
+                var stop = day.Stops[i];
                 if (stop.Leg is { } leg)
                     Leg(table, Spaced(texts.Leg(leg)));
                 table.Cell().BorderTop(0.5f).BorderColor(Contour).PaddingVertical(4)
@@ -156,32 +157,19 @@ public class QuestPdfTripRenderer : ITripPdfRenderer
                     Leg(table, Spaced(texts.Leg(leg)));
                 Anchor(table, ExportTexts.ClockWithDays(end.Minute), $"{texts.End}{Dot}{end.Name}");
             }
-            DepartingTransfers(table, day, dayTransfers, transfers, texts);
         });
     });
 
-    /// <summary>Spostamenti in partenza: il primo dice entro quando essere lì e avvisa se il programma finisce troppo tardi.</summary>
-    private static void DepartingTransfers(TableDescriptor table, TripDayDto day, List<DayTransferDto> dayTransfers, Dictionary<Guid, TransferDto> transfers,
-        ExportTexts texts)
+    /// <summary>Spostamento in partenza: la tratta per arrivarci, entro quando essere lì e l'avviso se le tappe finiscono tardi.</summary>
+    private static void Departing(TableDescriptor table, DayJourneyDto block, JourneyDto journey, ExportTexts texts)
     {
-        var first = true;
-        foreach (var t in dayTransfers.Where(t => !t.Arrival))
-        {
-            var notes = new List<string>();
-            string? warning = null;
-            if (first && day.LatestEndMinute is { } latest)
-            {
-                notes.Add(texts.BeThereBy(ExportTexts.Clock(latest)));
-                if (day.End is { } end && end.Minute > latest)
-                    warning = texts.LateForTransfer(end.Minute - latest);
-            }
-            first = false;
-            var label = notes.Count > 0 ? $"{texts.Route(transfers[t.TransferId])}{Dot}{string.Join(Dot, notes)}" : texts.Route(transfers[t.TransferId]);
-            Transfer(table, ExportTexts.Clock(t.DepartureMinute), label, warning);
-        }
+        if (block.ApproachLeg is { } approach)
+            Leg(table, Spaced(texts.Leg(approach)));
+        var label = $"{texts.Route(journey)}{Dot}{texts.BeThereBy(ExportTexts.Clock(block.LeaveByMinute))}";
+        JourneyRow(table, ExportTexts.Clock(block.DepartureMinute), label, block.LateMinutes > 0 ? texts.LateForTransfer(block.LateMinutes) : null);
     }
 
-    private static void Transfer(TableDescriptor table, string time, string label, string? warning)
+    private static void JourneyRow(TableDescriptor table, string time, string label, string? warning)
     {
         table.Cell().BorderTop(0.5f).BorderColor(Contour).PaddingVertical(4).Text(time).SemiBold();
         table.Cell().BorderTop(0.5f).BorderColor(Contour).PaddingVertical(4).Column(cell =>
@@ -192,33 +180,37 @@ public class QuestPdfTripRenderer : ITripPdfRenderer
         });
     }
 
-    /// <summary>Tutti gli spostamenti con i dettagli della prenotazione, da avere a portata di mano.</summary>
-    private static void Transfers(IContainer container, TripDto trip, ExportTexts texts) => container.Column(column =>
+    /// <summary>Tutti gli spostamenti, tratta per tratta, con i dettagli della prenotazione da avere a portata di mano.</summary>
+    private static void Journeys(IContainer container, TripDto trip, ExportTexts texts) => container.Column(column =>
     {
         column.Item().Background(Paper).Padding(6).Text(texts.Transfers).ExtraBold();
         var members = trip.Members.ToDictionary(m => m.UserId, m => m.DisplayName);
-        foreach (var transfer in trip.Transfers)
+        foreach (var journey in trip.Journeys.Where(j => j.Legs.Count > 0))
         {
             column.Item().BorderBottom(0.5f).BorderColor(Contour).PaddingVertical(4).Column(cell =>
             {
                 cell.Item().Text(text =>
                 {
-                    text.Span(Spaced(texts.Route(transfer))).SemiBold();
-                    text.Span(Spaced($"  {texts.ShortDate(transfer.DepartureDate)}{Dot}{texts.Schedule(transfer)}{Dot}{texts.Duration(transfer.DurationMinutes)}")).FontColor(Muted);
+                    text.Span(Spaced(texts.Title(journey))).SemiBold();
+                    if (journey.Departure is { } departure && journey.Arrival is { } arrival)
+                        text.Span(Spaced($"  {texts.ShortDate(departure.Date)}{Dot}{departure.Time} → {arrival.Time}")).FontColor(Muted);
                 });
-                var details = new List<string>();
-                if (transfer.Carrier is { } carrier)
-                    details.Add(carrier);
-                if (transfer.BookingCode is { } code)
-                    details.Add($"{texts.Booking}: {code}");
-                if (transfer.Seats is { } seats)
-                    details.Add($"{texts.Seats}: {seats}");
-                if (transfer.PassengerIds.Count > 0)
-                    details.Add($"{texts.Passengers}: {string.Join(", ", transfer.PassengerIds.Select(id => members.GetValueOrDefault(id)).OfType<string>())}");
-                if (details.Count > 0)
-                    cell.Item().Text(string.Join(Dot, details)).FontSize(9);
-                if (!string.IsNullOrWhiteSpace(transfer.Notes))
-                    cell.Item().Text(transfer.Notes.Trim()).FontSize(9);
+                if (journey.MeetingAt is { } meeting)
+                    cell.Item().Text(texts.Meeting(meeting.Time) + (journey.MeetingNote is { } note ? $"{Dot}{note}" : "")).FontSize(9);
+                foreach (var leg in journey.Legs)
+                {
+                    var details = texts.Details(leg, members);
+                    cell.Item().PaddingLeft(8).Text(text =>
+                    {
+                        text.Span(Spaced($"{texts.Schedule(leg)}  {texts.Route(leg)}")).FontSize(9);
+                        if (details.Count > 0)
+                            text.Span(Spaced($"{Dot}{string.Join(Dot, details)}")).FontSize(9).FontColor(Muted);
+                    });
+                    if (!string.IsNullOrWhiteSpace(leg.Notes))
+                        cell.Item().PaddingLeft(8).Text(leg.Notes.Trim()).FontSize(9);
+                }
+                if (!string.IsNullOrWhiteSpace(journey.Notes))
+                    cell.Item().Text(journey.Notes.Trim()).FontSize(9);
             });
         }
     });

@@ -1,0 +1,398 @@
+using Microsoft.EntityFrameworkCore;
+using NetTopologySuite.Geometries;
+using TravelPlanner.Application.Abstractions;
+using TravelPlanner.Application.Common;
+using TravelPlanner.Application.Places;
+using TravelPlanner.Application.Routing;
+using TravelPlanner.Domain.Trips;
+using TravelPlanner.Domain.Users;
+
+namespace TravelPlanner.Application.Trips;
+
+/// <summary>
+/// Spostamenti porta a porta: spostamenti, tratte, posizione nella giornata e anticipi del viaggio. Uno spostamento
+/// cambia le giornate in cui parte e arriva (partenza, arrivo, orari, avvisi): ogni modifica registra le giornate
+/// cambiate e azzera i percorsi scelti delle tratte che ora partono da un altro punto.
+/// </summary>
+public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder dtos, TripMutator mutator)
+{
+    private static readonly GeometryFactory Geometry = new(new PrecisionModel(), 4326);
+
+    public Task<ServiceResult<TripDto>> CreateAsync(Guid userId, Guid tripId, JourneyInput input, CancellationToken ct = default) =>
+        trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, m => ChangeAsync(m, async trip =>
+        {
+            if (input.Id is { } id && await db.Journeys.AsNoTracking().FirstOrDefaultAsync(j => j.Id == id, ct) is { } existing)
+            {
+                // Stesso spostamento inviato di nuovo (es. richiesta ripetuta): nessuna modifica.
+                return existing.TripId == tripId ? ServiceResult<bool>.Ok(true) : ServiceResult<bool>.Conflict("Esiste già uno spostamento con questo identificativo.");
+            }
+            if (trip.Journeys.Count >= Journey.MaxPerTrip)
+                return ServiceResult<bool>.Invalid(new() { ["id"] = [$"Un viaggio può avere al massimo {Journey.MaxPerTrip} spostamenti."] });
+            if (input.Legs is { Count: > Journey.MaxLegs })
+                return ServiceResult<bool>.Invalid(new() { ["legs"] = [$"Uno spostamento può avere al massimo {Journey.MaxLegs} tratte."] });
+
+            var journey = new Journey { Id = input.Id ?? Guid.CreateVersion7(), TripId = tripId };
+            var context = await LegContextAsync(m, trip, ct);
+            var errors = ApplyJourney(trip, journey, input, creating: true);
+            foreach (var (legInput, i) in (input.Legs ?? []).Select((l, i) => (l, i)))
+            {
+                var leg = NewLeg(journey, legInput.Id);
+                var legErrors = ApplyLeg(trip, leg, legInput, context);
+                foreach (var (field, messages) in legErrors.ToDictionary())
+                    foreach (var message in messages)
+                        errors.Add($"legs[{i}].{field}", message);
+                leg.SortOrder = i;
+                journey.Legs.Add(leg);
+            }
+            if (!errors.Any)
+                DeriveDate(journey, trip, errors);
+            if (errors.Any)
+                return ServiceResult<bool>.Invalid(errors.ToDictionary());
+            db.Journeys.Add(journey);
+            trip.Journeys.Add(journey);
+            return ServiceResult<bool>.Ok(true);
+        }, ct), ct);
+
+    public Task<ServiceResult<TripDto>> UpdateAsync(Guid userId, Guid tripId, Guid journeyId, JourneyInput input, CancellationToken ct = default) =>
+        trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, m => ChangeAsync(m, async trip =>
+        {
+            if (trip.Journeys.FirstOrDefault(j => j.Id == journeyId) is not { } journey)
+                return ServiceResult<bool>.NotFound();
+            if (await mutator.ConflictAsync(m, input.BaseVersion, "journey", journeyId, "questo spostamento", ct) is { } conflict)
+                return ServiceResult<bool>.Conflict(conflict);
+            var errors = ApplyJourney(trip, journey, input, creating: false);
+            if (!errors.Any)
+                DeriveDate(journey, trip, errors);
+            return errors.Any ? ServiceResult<bool>.Invalid(errors.ToDictionary()) : ServiceResult<bool>.Ok(true);
+        }, ct, details: journeyId), ct);
+
+    public Task<ServiceResult<TripDto>> DeleteAsync(Guid userId, Guid tripId, Guid journeyId, CancellationToken ct = default) =>
+        trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, m => ChangeAsync(m, trip =>
+        {
+            if (trip.Journeys.FirstOrDefault(j => j.Id == journeyId) is not { } journey)
+                return Task.FromResult(ServiceResult<bool>.NotFound());
+            trip.Journeys.Remove(journey);
+            db.Journeys.Remove(journey);
+            m.Delete("journey", journeyId);
+            return Task.FromResult(ServiceResult<bool>.Ok(true));
+        }, ct), ct);
+
+    public Task<ServiceResult<TripDto>> AddLegAsync(Guid userId, Guid tripId, Guid journeyId, JourneyLegInput input, CancellationToken ct = default) =>
+        trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, m => ChangeAsync(m, async trip =>
+        {
+            if (trip.Journeys.FirstOrDefault(j => j.Id == journeyId) is not { } journey)
+                return ServiceResult<bool>.NotFound();
+            if (input.Id is { } id && await db.JourneyLegs.AsNoTracking().FirstOrDefaultAsync(l => l.Id == id, ct) is { } existing)
+                return existing.JourneyId == journeyId ? ServiceResult<bool>.Ok(true) : ServiceResult<bool>.Conflict("Esiste già una tratta con questo identificativo.");
+            if (journey.Legs.Count >= Journey.MaxLegs)
+                return ServiceResult<bool>.Invalid(new() { ["legs"] = [$"Uno spostamento può avere al massimo {Journey.MaxLegs} tratte."] });
+            var leg = NewLeg(journey, input.Id);
+            var errors = ApplyLeg(trip, leg, input, await LegContextAsync(m, trip, ct));
+            if (errors.Any)
+                return ServiceResult<bool>.Invalid(errors.ToDictionary());
+            var ordered = journey.Legs.OrderBy(l => l.SortOrder).ToList();
+            ordered.Insert(Math.Clamp(input.Position ?? ordered.Count, 0, ordered.Count), leg);
+            Renumber(ordered);
+            db.JourneyLegs.Add(leg);
+            journey.Legs.Add(leg);
+            DeriveDate(journey, trip, errors);
+            return ServiceResult<bool>.Ok(true);
+        }, ct), ct);
+
+    public Task<ServiceResult<TripDto>> UpdateLegAsync(Guid userId, Guid tripId, Guid journeyId, Guid legId, JourneyLegInput input, CancellationToken ct = default) =>
+        trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, m => ChangeAsync(m, async trip =>
+        {
+            if (trip.Journeys.FirstOrDefault(j => j.Id == journeyId)?.Legs.FirstOrDefault(l => l.Id == legId) is not { } leg)
+                return ServiceResult<bool>.NotFound();
+            if (await mutator.ConflictAsync(m, input.BaseVersion, "journeyleg", legId, "questa tratta", ct) is { } conflict)
+                return ServiceResult<bool>.Conflict(conflict);
+            var errors = ApplyLeg(trip, leg, input, await LegContextAsync(m, trip, ct));
+            if (errors.Any)
+                return ServiceResult<bool>.Invalid(errors.ToDictionary());
+            DeriveDate(trip.Journeys.First(j => j.Id == journeyId), trip, errors);
+            m.Upsert("journeyleg", legId, LegRecord(leg));
+            return ServiceResult<bool>.Ok(true);
+        }, ct), ct);
+
+    public Task<ServiceResult<TripDto>> MoveLegAsync(Guid userId, Guid tripId, Guid journeyId, Guid legId, JourneyLegMoveInput input, CancellationToken ct = default) =>
+        trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, m => ChangeAsync(m, trip =>
+        {
+            if (trip.Journeys.FirstOrDefault(j => j.Id == journeyId) is not { } journey || journey.Legs.FirstOrDefault(l => l.Id == legId) is not { } leg)
+                return Task.FromResult(ServiceResult<bool>.NotFound());
+            var ordered = journey.Legs.OrderBy(l => l.SortOrder).Where(l => l != leg).ToList();
+            ordered.Insert(Math.Clamp(input.Position ?? ordered.Count, 0, ordered.Count), leg);
+            Renumber(ordered);
+            return Task.FromResult(ServiceResult<bool>.Ok(true));
+        }, ct), ct);
+
+    public Task<ServiceResult<TripDto>> DeleteLegAsync(Guid userId, Guid tripId, Guid journeyId, Guid legId, CancellationToken ct = default) =>
+        trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, m => ChangeAsync(m, trip =>
+        {
+            if (trip.Journeys.FirstOrDefault(j => j.Id == journeyId) is not { } journey || journey.Legs.FirstOrDefault(l => l.Id == legId) is not { } leg)
+                return Task.FromResult(ServiceResult<bool>.NotFound());
+            journey.Legs.Remove(leg);
+            db.JourneyLegs.Remove(leg);
+            Renumber(journey.Legs.OrderBy(l => l.SortOrder).ToList());
+            m.Delete("journeyleg", legId);
+            return Task.FromResult(ServiceResult<bool>.Ok(true));
+        }, ct), ct);
+
+    /// <summary>
+    /// Posizione del blocco nella giornata in cui parte: dopo una tappa o prima di tutte. Senza giornata torna alla
+    /// posizione predefinita.
+    /// </summary>
+    public Task<ServiceResult<TripDto>> PlaceAsync(Guid userId, Guid tripId, Guid journeyId, JourneyPlacementInput input, CancellationToken ct = default) =>
+        trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, m => ChangeAsync(m, async trip =>
+        {
+            if (trip.Journeys.FirstOrDefault(j => j.Id == journeyId) is not { } journey)
+                return ServiceResult<bool>.NotFound();
+            if (input.DayId is not { } dayId)
+            {
+                journey.Placement = null;
+                return ServiceResult<bool>.Ok(true);
+            }
+            if (trip.Days.FirstOrDefault(d => d.Id == dayId) is not { } day)
+                return ServiceResult<bool>.Invalid(new() { ["dayId"] = ["La giornata non appartiene a questo viaggio."] });
+            if (input.AfterStopId is { } after && day.Stops.All(s => s.Id != after))
+                return ServiceResult<bool>.Invalid(new() { ["afterStopId"] = ["La tappa non è in questa giornata."] });
+            var before = await dtos.SnapshotAsync(trip, ct);
+            if (before.Plan.Days.FirstOrDefault(d => d.Id == dayId)?.Journeys?.Any(j => j.JourneyId == journeyId && !j.Inbound) != true)
+                return ServiceResult<bool>.Invalid(new() { ["dayId"] = ["Lo spostamento si può mettere tra le tappe solo nella giornata in cui parte."] });
+            journey.Placement = new JourneyPlacement(dayId, input.AfterStopId);
+            return ServiceResult<bool>.Ok(true);
+        }, ct, details: journeyId), ct);
+
+    /// <summary>Anticipi degli spostamenti del viaggio (valori assenti = predefiniti).</summary>
+    public Task<ServiceResult<TripDto>> SetDefaultsAsync(Guid userId, Guid tripId, JourneyDefaultsInput input, CancellationToken ct = default) =>
+        trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, m => ChangeAsync(m, trip =>
+        {
+            var defaults = input.ToDefaults();
+            if (!defaults.IsValid())
+                return Task.FromResult(ServiceResult<bool>.Invalid(new() { ["defaults"] = [$"Gli anticipi devono essere tra 0 e {JourneyDefaults.MaxMinutes} minuti."] }));
+            trip.JourneyDefaults = defaults == JourneyDefaults.Standard ? null : defaults;
+            m.Upsert("journeydefaults", tripId, defaults);
+            return Task.FromResult(ServiceResult<bool>.Ok(true));
+        }, ct), ct);
+
+    /// <summary>
+    /// Esegue la modifica e registra le giornate cambiate e gli spostamenti (con gli orari ricalcolati). Dove una tappa
+    /// ora arriva da un altro punto, il percorso scelto per la sua tratta non vale più.
+    /// </summary>
+    /// <param name="details">Spostamento di cui si sono cambiati i dati generali (per riconoscere i conflitti).</param>
+    private async Task<ServiceResult<bool>> ChangeAsync(TripMutation m, Func<Trip, Task<ServiceResult<bool>>> change, CancellationToken ct, Guid? details = null)
+    {
+        var trip = await db.Trips
+            .Include(t => t.Lodgings)
+            .Include(t => t.Journeys).ThenInclude(j => j.Legs)
+            .Include(t => t.Days).ThenInclude(d => d.Stops)
+            .FirstAsync(t => t.Id == m.TripId, ct);
+        var before = await dtos.SnapshotAsync(trip, ct);
+
+        var result = await change(trip);
+        if (result.Error is not null)
+            return result;
+
+        await dtos.RecordChangesAsync(m, trip, before, ct, details);
+        return result;
+    }
+
+    /// <summary>Chi modifica e i partecipanti, per i controlli su Case, passeggeri e guidatore.</summary>
+    private sealed record LegContext(Guid UserId, UserHome? Home, List<Guid> Members);
+
+    private async Task<LegContext> LegContextAsync(TripMutation m, Trip trip, CancellationToken ct)
+    {
+        var home = await db.Users.AsNoTracking().Where(u => u.Id == m.UserId).Select(u => u.Home).FirstOrDefaultAsync(ct);
+        var members = await db.TripMembers.Where(tm => tm.TripId == trip.Id).Select(tm => tm.UserId).ToListAsync(ct);
+        return new LegContext(m.UserId, home, members);
+    }
+
+    private static JourneyLeg NewLeg(Journey journey, Guid? id) => new()
+    {
+        Id = id ?? Guid.CreateVersion7(),
+        JourneyId = journey.Id,
+        FromName = "",
+        ToName = "",
+    };
+
+    private static void Renumber(List<JourneyLeg> ordered)
+    {
+        for (var i = 0; i < ordered.Count; i++)
+            ordered[i].SortOrder = i;
+    }
+
+    private static ValidationErrors ApplyJourney(Trip trip, Journey journey, JourneyInput input, bool creating)
+    {
+        var errors = new ValidationErrors();
+        errors.Require(input.Title is not { Length: > 120 }, "title", "Il titolo può avere al massimo 120 caratteri.");
+        errors.Require(input.Notes is not { Length: > 4000 }, "notes", "Le note possono avere al massimo 4000 caratteri.");
+        errors.Require(input.MeetingNote is not { Length: > 300 }, "meetingNote", "Le indicazioni per il ritrovo possono avere al massimo 300 caratteri.");
+        TimeOnly meeting = default;
+        errors.Require(string.IsNullOrWhiteSpace(input.MeetingTime) || Times.TryParse(input.MeetingTime, out meeting), "meetingTime",
+            "Indica l'ora del ritrovo nel formato HH:mm.");
+        if (input.Date is { } date)
+            errors.Require(date >= trip.StartDate.AddDays(-1) && date <= trip.EndDate, "date",
+                $"Il giorno dello spostamento deve essere tra il {trip.StartDate.AddDays(-1):dd/MM} e il {trip.EndDate:dd/MM}.");
+        if (errors.Any)
+            return errors;
+        journey.Title = Text.Clean(input.Title);
+        journey.Notes = Text.Clean(input.Notes);
+        journey.MeetingNote = Text.Clean(input.MeetingNote);
+        journey.MeetingTime = string.IsNullOrWhiteSpace(input.MeetingTime) ? null : meeting;
+        if (input.Date is { } chosen)
+            journey.Date = chosen;
+        else if (creating)
+            journey.Date = default;
+        return errors;
+    }
+
+    /// <summary>
+    /// Giorno dello spostamento: con biglietti o partenze fisse quello della prima, altrimenti quello scelto (che serve).
+    /// </summary>
+    private static void DeriveDate(Journey journey, Trip trip, ValidationErrors errors)
+    {
+        var first = journey.Legs.Where(l => l.FixedDeparture is not null).MinBy(l => l.FixedDeparture);
+        if (first is not null)
+            journey.Date = first.DepartureDate!.Value;
+        else if (journey.Date == default)
+            errors.Add("date", "Senza biglietti né un'ora di partenza indica il giorno dello spostamento.");
+    }
+
+    /// <summary>Campi della tratta che riconoscono le modifiche concorrenti.</summary>
+    private static object LegRecord(JourneyLeg l) => new
+    {
+        l.Kind, l.FromName, l.ToName, l.PassengerIds, l.DriverId, l.DepartureDate, l.DepartureTime, l.ArrivalDate, l.ArrivalTime, l.Carrier, l.Number,
+        l.BookingCode, l.Seats, l.Terminal, l.Notes, l.DelayMinutes, l.DurationMinutes,
+    };
+
+    private ValidationErrors ApplyLeg(Trip trip, JourneyLeg leg, JourneyLegInput input, LegContext context)
+    {
+        var errors = new ValidationErrors();
+        errors.Require(input.Kind is not null, "kind", "Scegli il tipo di tratta.");
+        if (errors.Any)
+            return errors;
+        var kind = input.Kind!.Value;
+        var family = kind.Family();
+        var from = Point("from", input.From, leg.FromHomeUserId, family, context, errors, "Indica da dove si parte.");
+        var to = family == JourneyLegFamily.Stop ? from : Point("to", input.To, leg.ToHomeUserId, family, context, errors, "Indica dove si arriva.");
+
+        errors.Require(input.Carrier is not { Length: > 100 }, "carrier", "La compagnia può avere al massimo 100 caratteri.");
+        errors.Require(input.Number is not { Length: > 30 }, "number", "Il numero può avere al massimo 30 caratteri.");
+        errors.Require(input.BookingCode is not { Length: > 50 }, "bookingCode", "Il codice di prenotazione può avere al massimo 50 caratteri.");
+        errors.Require(input.Seats is not { Length: > 100 }, "seats", "I posti possono avere al massimo 100 caratteri.");
+        errors.Require(input.Terminal is not { Length: > 50 }, "terminal", "Il terminal può avere al massimo 50 caratteri.");
+        errors.Require(input.Notes is not { Length: > 4000 }, "notes", "Le note possono avere al massimo 4000 caratteri.");
+        errors.Require(input.AdvanceMinutes is null or (>= 0 and <= JourneyDefaults.MaxMinutes), "advanceMinutes",
+            $"L'anticipo deve essere tra 0 e {JourneyDefaults.MaxMinutes} minuti.");
+        errors.Require(input.ExitMinutes is null or (>= 0 and <= JourneyDefaults.MaxMinutes), "exitMinutes",
+            $"Il tempo per uscire deve essere tra 0 e {JourneyDefaults.MaxMinutes} minuti.");
+        errors.Require(input.MinConnectionMinutes is null or (>= 0 and <= JourneyDefaults.MaxMinutes), "minConnectionMinutes",
+            $"La coincidenza minima deve essere tra 0 e {JourneyDefaults.MaxMinutes} minuti.");
+        errors.Require(input.DelayMinutes is null or (>= -120 and <= 1440), "delayMinutes", "Il ritardo deve essere tra -120 e 1440 minuti.");
+        errors.Require(input.DurationMinutes is null or (>= 0 and <= 1440), "durationMinutes", "La durata deve essere tra 0 e 1440 minuti.");
+        errors.Require(input.ShuttleMinutes is null or (>= 0 and <= 180), "shuttleMinutes", "La navetta deve durare tra 0 e 180 minuti.");
+
+        var passengers = (input.PassengerIds ?? []).Distinct().ToList();
+        errors.Require(passengers.All(context.Members.Contains), "passengerIds", "Chi viaggia deve partecipare al viaggio.");
+        var driver = kind == JourneyLegKind.Car ? input.DriverId : null;
+        errors.Require(driver is null || context.Members.Contains(driver.Value), "driverId", "Chi guida deve partecipare al viaggio.");
+
+        TimeOnly departureTime = default, arrivalTime = default;
+        DateOnly? departureDate = null, arrivalDate = null;
+        var firstDay = trip.StartDate.AddDays(-1);
+        if (family == JourneyLegFamily.Ticketed)
+        {
+            errors.Require(input.DepartureDate is not null, "departureDate", "Indica il giorno di partenza.");
+            errors.Require(input.ArrivalDate is not null, "arrivalDate", "Indica il giorno di arrivo.");
+            errors.Require(Times.TryParse(input.DepartureTime, out departureTime), "departureTime", "Indica l'ora di partenza nel formato HH:mm.");
+            errors.Require(Times.TryParse(input.ArrivalTime, out arrivalTime), "arrivalTime", "Indica l'ora di arrivo nel formato HH:mm.");
+            (departureDate, arrivalDate) = (input.DepartureDate, input.ArrivalDate);
+        }
+        else if (family == JourneyLegFamily.Free && (input.DepartureDate is not null || !string.IsNullOrWhiteSpace(input.DepartureTime)))
+        {
+            errors.Require(input.DepartureDate is not null, "departureDate", "Indica il giorno della partenza fissa.");
+            errors.Require(Times.TryParse(input.DepartureTime, out departureTime), "departureTime", "Indica l'ora di partenza nel formato HH:mm.");
+            departureDate = input.DepartureDate;
+        }
+        if (departureDate is { } dd && (dd < firstDay || dd > trip.EndDate))
+            errors.Add("departureDate", $"La partenza deve essere tra il {firstDay:dd/MM} e il {trip.EndDate:dd/MM}.");
+        if (arrivalDate is { } ad && ad > trip.EndDate.AddDays(1))
+            errors.Add("arrivalDate", $"L'arrivo deve essere entro il {trip.EndDate.AddDays(1):dd/MM}.");
+        if (errors.Any)
+            return errors;
+
+        var fromZone = from!.Value.HomeUserId is { } fromHome ? HomeZone(fromHome, context, trip) : TimeZones.At(from.Value.Latitude, from.Value.Longitude, trip.TimeZone);
+        var toZone = to!.Value.HomeUserId is { } toHome ? HomeZone(toHome, context, trip) : TimeZones.At(to.Value.Latitude, to.Value.Longitude, trip.TimeZone);
+        if (family == JourneyLegFamily.Ticketed)
+        {
+            var departure = JourneyLeg.Zoned(departureDate!.Value, departureTime, fromZone);
+            var arrival = JourneyLeg.Zoned(arrivalDate!.Value, arrivalTime, toZone);
+            if (arrival <= departure)
+                errors.Add("arrivalTime", "L'arrivo deve essere dopo la partenza (gli orari sono quelli locali di ciascun luogo).");
+            else if (arrival - departure > TimeSpan.FromHours(JourneyLeg.MaxHours))
+                errors.Add("arrivalDate", $"Uno spostamento può durare al massimo {JourneyLeg.MaxHours} ore.");
+            if (errors.Any)
+                return errors;
+        }
+
+        leg.Kind = kind;
+        (leg.FromName, leg.FromLocation, leg.FromAddress, leg.FromHomeUserId) = Store(from.Value);
+        leg.FromTimeZone = fromZone;
+        (leg.ToName, leg.ToLocation, leg.ToAddress, leg.ToHomeUserId) = Store(to.Value);
+        leg.ToTimeZone = toZone;
+        // Tutti i partecipanti = nessuno indicato: chi si aggiunge dopo viaggia anche lui.
+        leg.PassengerIds = context.Members.All(passengers.Contains) ? [] : passengers;
+        leg.DriverId = driver;
+        leg.DepartureDate = departureDate;
+        leg.DepartureTime = departureDate is null ? null : departureTime;
+        leg.ArrivalDate = arrivalDate;
+        leg.ArrivalTime = arrivalDate is null ? null : arrivalTime;
+        leg.Carrier = Text.Clean(input.Carrier);
+        leg.Number = family == JourneyLegFamily.Ticketed ? Text.Clean(input.Number) : null;
+        leg.BookingCode = Text.Clean(input.BookingCode);
+        leg.Seats = family == JourneyLegFamily.Ticketed ? Text.Clean(input.Seats) : null;
+        leg.Terminal = family == JourneyLegFamily.Ticketed ? Text.Clean(input.Terminal) : null;
+        leg.Notes = Text.Clean(input.Notes);
+        leg.AdvanceMinutes = family == JourneyLegFamily.Ticketed ? input.AdvanceMinutes : null;
+        leg.ExitMinutes = family == JourneyLegFamily.Ticketed ? input.ExitMinutes : null;
+        leg.MinConnectionMinutes = family == JourneyLegFamily.Ticketed ? input.MinConnectionMinutes : null;
+        leg.CheckedBaggage = family == JourneyLegFamily.Ticketed && input.CheckedBaggage == true;
+        leg.DelayMinutes = family == JourneyLegFamily.Ticketed ? input.DelayMinutes ?? 0 : 0;
+        leg.DurationMinutes = family == JourneyLegFamily.Ticketed ? null : input.DurationMinutes;
+        leg.Shuttle = kind.IsParking() && input.Shuttle == true;
+        leg.ShuttleMinutes = leg.Shuttle ? input.ShuttleMinutes : null;
+        return errors;
+    }
+
+    private readonly record struct PointValue(string Name, double Latitude, double Longitude, string? Address, Guid? HomeUserId);
+
+    /// <summary>
+    /// Luogo della tratta. La Casa si può scegliere solo come la propria (e se è impostata); quella di un altro resta solo
+    /// se c'era già.
+    /// </summary>
+    private static PointValue? Point(string field, JourneyPointInput? point, Guid? current, JourneyLegFamily family, LegContext context, ValidationErrors errors,
+        string missing)
+    {
+        if (point?.HomeUserId is { } home)
+        {
+            if (family == JourneyLegFamily.Ticketed)
+                errors.Add(field, "Una tratta con biglietto parte e arriva in una stazione, un porto o un aeroporto, non da casa.");
+            else if (home == context.UserId && context.Home is null)
+                errors.Add(field, "Imposta prima la tua Casa nell'account.");
+            else if (home != context.UserId && home != current)
+                errors.Add(field, "Puoi scegliere solo la tua Casa.");
+            return errors.Any ? null : new PointValue(JourneyLeg.HomeName, 0, 0, null, home);
+        }
+        var name = point?.Name?.Trim();
+        errors.Require(!string.IsNullOrEmpty(name) && name.Length <= 200, $"{field}.name", missing);
+        errors.Require(point?.Latitude is >= -90 and <= 90 && point.Longitude is >= -180 and <= 180, $"{field}.latitude", missing);
+        errors.Require(point?.Address is not { Length: > 300 }, $"{field}.address", "L'indirizzo può avere al massimo 300 caratteri.");
+        return errors.Any ? null : new PointValue(name!, Math.Round(point!.Latitude!.Value, 6), Math.Round(point.Longitude!.Value, 6), Text.Clean(point.Address), null);
+    }
+
+    private static (string, Point?, string?, Guid?) Store(PointValue p) => p.HomeUserId is { } home
+        ? (JourneyLeg.HomeName, null, null, home)
+        : (p.Name, Geometry.CreatePoint(new Coordinate(p.Longitude, p.Latitude)), p.Address, null);
+
+    private static string HomeZone(Guid userId, LegContext context, Trip trip) =>
+        userId == context.UserId && context.Home is { } home ? home.TimeZone : trip.TimeZone;
+}
