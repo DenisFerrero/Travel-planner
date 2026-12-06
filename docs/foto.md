@@ -13,7 +13,7 @@ Le foto sono facoltative: finché non si configurano, la scheda **Foto** non com
   aggiunto al viaggio dopo riceve l'album entro pochi minuti; a chi esce dal viaggio, viene tolto o elimina
   l'account la condivisione si toglie allo stesso modo (le foto che ha caricato restano nell'album).
 - Dall'app si caricano foto (fino a 25 MB l'una, `Photos:MaxBytes`) e video (fino a 300 MB, circa due minuti in
-  Full HD, `Photos:MaxVideoBytes`). Su Android l'app copia il file scelto nella sua cache e lo invia leggendolo da
+  Full HD, `PHOTOS_MAX_VIDEO_MB`). Su Android l'app copia il file scelto nella sua cache e lo invia leggendolo da
   lì, senza tenerlo in memoria; senza rete la copia passa nella coda. Mentre arriva il file sta su disco nel volume
   `uploads` dell'API (`ASPNETCORE_TEMP`), non in memoria, e da lì va a Immich: ogni chiamata a Immich ha
   `Photos:Timeout` (30 secondi), un caricamento in più il tempo del file a 1 MB/s (5 minuti per 300 MB), così
@@ -112,6 +112,7 @@ Immich lascia nella libreria la cartella vecchia vuota.
     PHOTOS_ENABLED=true
     PHOTOS_URL=http://immich_server:2283      # come l'API raggiunge Immich
     PHOTOS_PUBLIC_URL=https://foto.example.com  # link "Apri in Immich"; vuoto = PHOTOS_URL
+    PHOTOS_MAX_VIDEO_MB=300                   # peso massimo di un video caricato dall'app
     ```
 
     e la chiave API nel suo file, mai nel `.env` ([Segreti](produzione.md#segreti)):

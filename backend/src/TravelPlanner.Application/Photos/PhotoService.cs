@@ -36,10 +36,13 @@ public class PhotosOptions
     public long MaxBytes { get; set; } = 25 * 1024 * 1024;
 
     /// <summary>
-    /// Peso massimo di un video: circa due minuti in Full HD dal telefono. Il file arriva su disco (cartella
-    /// temporanea di ASP.NET, <c>ASPNETCORE_TEMP</c>), non in memoria, e da lì va a Immich.
+    /// Peso massimo di un video in MB (<c>PHOTOS_MAX_VIDEO_MB</c> in produzione): 300 sono circa due minuti in Full HD
+    /// dal telefono. Il file arriva su disco (cartella temporanea di ASP.NET, <c>ASPNETCORE_TEMP</c>), non in memoria,
+    /// e da lì va a Immich.
     /// </summary>
-    public long MaxVideoBytes { get; set; } = 300 * 1024 * 1024;
+    public int MaxVideoMegabytes { get; set; } = 300;
+
+    public long MaxVideoBytes => MaxVideoMegabytes * 1024L * 1024;
 
     /// <summary>Il più grande dei due limiti: quello della richiesta di caricamento.</summary>
     public long MaxUploadBytes => Math.Max(MaxBytes, MaxVideoBytes);

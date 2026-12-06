@@ -261,14 +261,24 @@ public class AuthService(
     }
 
     /// <summary>
-    /// Stesso utente di Authelia (claim "sub"), oppure, la prima volta, l'account con la stessa email (solo se
-    /// Authelia la dà per verificata). Un account già legato a un altro utente di Authelia non si ricollega per email,
-    /// tranne con <see cref="OidcOptions.RelinkByEmail"/> (database di Authelia perso e identificativi cambiati): chi
-    /// si mette in lldap l'email di un altro non entra nel suo account.
+    /// Stesso utente di Authelia (claim "sub"); se Authelia ha perso i suoi identificativi, lo stesso nome utente di
+    /// lldap (che non cambia); la prima volta, l'account con la stessa email (solo se Authelia la dà per verificata e
+    /// l'account non è ancora legato a nessuno). Un account già legato a un altro utente non passa per email: chi si
+    /// mette in lldap l'email di un altro non entra nel suo account.
     /// </summary>
     private async Task<User?> FindOrCreateUserAsync(OidcIdentity identity, string email, DateTimeOffset now, CancellationToken ct)
     {
+        var username = identity.Username;
         var bySubject = await db.Users.FirstOrDefaultAsync(u => u.ExternalSubject == identity.Subject, ct);
+        if (bySubject is null && username is not null
+            && await db.Users.FirstOrDefaultAsync(u => u.ExternalUsername == username, ct) is { } byUsername)
+        {
+            // Database di Authelia perso o rifatto: identificativo nuovo, stesso utente di lldap. Un account eliminato
+            // (e bloccato) resta com'è più sotto.
+            logger.LogWarning("Account {Username} ricollegato al nuovo identificativo di Authelia {Subject}", username, identity.Subject);
+            byUsername.ExternalSubject = identity.Subject;
+            bySubject = byUsername;
+        }
         var byEmail = bySubject?.Email == email ? bySubject : await db.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
 
         if (bySubject is not null)
@@ -283,6 +293,9 @@ public class AuthService(
             }
             // Email cambiata in lldap: si aggiorna anche qui.
             bySubject.Email = email;
+            if (username is not null && bySubject.ExternalUsername != username
+                && !await db.Users.AnyAsync(u => u.ExternalUsername == username && u.Id != bySubject.Id, ct))
+                bySubject.ExternalUsername = username;
             return bySubject;
         }
 
@@ -295,16 +308,12 @@ public class AuthService(
             }
             if (byEmail.ExternalSubject is not null)
             {
-                if (!_oidc.RelinkByEmail)
-                {
-                    logger.LogWarning(
-                        "L'email {Email} di {Subject} è di un account legato a un altro utente di Authelia: accesso rifiutato (Oidc:RelinkByEmail per ricollegarlo)",
-                        email, identity.Subject);
-                    return null;
-                }
-                logger.LogWarning("Account {Email} ricollegato a un nuovo utente di Authelia ({Subject})", email, identity.Subject);
+                logger.LogWarning("L'email {Email} di {Subject} è di un account legato a un altro utente di Authelia: accesso rifiutato",
+                    email, identity.Subject);
+                return null;
             }
             byEmail.ExternalSubject = identity.Subject;
+            byEmail.ExternalUsername = username;
             return byEmail;
         }
 
@@ -314,6 +323,7 @@ public class AuthService(
             Email = email,
             DisplayName = string.IsNullOrEmpty(name) ? email.Split('@')[0] : name.Length > 80 ? name[..80] : name,
             ExternalSubject = identity.Subject,
+            ExternalUsername = username,
             CreatedAt = now,
         };
         db.Users.Add(user);

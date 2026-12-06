@@ -102,12 +102,13 @@ public sealed class OidcClient : IOidcClient
             throw new OidcException("id_token senza \"sub\".");
 
         var email = identity.FindFirst("email")?.Value;
-        var name = identity.FindFirst("name")?.Value ?? identity.FindFirst("preferred_username")?.Value;
+        var username = identity.FindFirst("preferred_username")?.Value;
+        var name = identity.FindFirst("name")?.Value ?? username;
         var emailVerified = identity.FindFirst("email_verified")?.Value is "true" or "True";
         var groups = identity.FindAll("groups").Select(c => c.Value).ToList();
 
-        // Gruppi o email mancanti nell'id_token (policy dei claim non configurata): si chiedono a userinfo.
-        if ((!identity.HasClaim(c => c.Type == "groups") || email is null)
+        // Gruppi, email o nome utente mancanti nell'id_token (policy dei claim non configurata): si chiedono a userinfo.
+        if ((!identity.HasClaim(c => c.Type == "groups") || email is null || username is null)
             && tokens.TryGetProperty("access_token", out var accessToken) && accessToken.GetString() is { Length: > 0 } access
             && !string.IsNullOrEmpty(config.UserInfoEndpoint))
         {
@@ -121,11 +122,13 @@ public sealed class OidcClient : IOidcClient
                 email = infoEmail.GetString();
                 emailVerified = info.TryGetProperty("email_verified", out var infoVerified) && infoVerified.ValueKind == JsonValueKind.True;
             }
+            if (username is null && info.TryGetProperty("preferred_username", out var infoUsername))
+                username = infoUsername.GetString();
             if (name is null && info.TryGetProperty("name", out var infoName))
-                name = infoName.GetString();
+                name = infoName.GetString() ?? username;
         }
 
-        return new OidcIdentity(subject, email, emailVerified, name, groups);
+        return new OidcIdentity(subject, email, emailVerified, name, groups, string.IsNullOrWhiteSpace(username) ? null : username);
     }
 
     private async Task<ClaimsIdentity> ValidateIdTokenAsync(string idToken, OpenIdConnectConfiguration config, CancellationToken ct)

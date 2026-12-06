@@ -27,7 +27,8 @@ public static class RateLimitPolicies
         {
             [Optimize] = configuration.GetValue("RateLimiting:OptimizePerMinute", 20),
             [Geocoding] = configuration.GetValue("RateLimiting:GeocodingPerMinute", 60),
-            [Upload] = configuration.GetValue("RateLimiting:UploadsPerMinute", 60),
+            // Un album intero scelto in una volta; oltre, l'app mette in coda e riparte dopo Retry-After.
+            [Upload] = configuration.GetValue("RateLimiting:UploadsPerMinute", 120),
         };
 
         return services.AddRateLimiter(options =>

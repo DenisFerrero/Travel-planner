@@ -117,7 +117,6 @@ services:
       Oidc__AdminGroup: ${OIDC_ADMIN_GROUP:-travel-planner-admin}
       Oidc__UsersAdminUrl: https://${USERS_HOST:-utenti.${BASE_DOMAIN:-${DOMAIN}}}
       # Solo dopo aver perso il database di Authelia (docs/accesso.md#legame-con-lutente-di-authelia).
-      Oidc__RelinkByEmail: ${OIDC_RELINK_BY_EMAIL:-false}
       # Dietro Traefik e Caddy: IP reale del client (limiti sulle richieste di accesso) e schema https.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       # File caricati sopra i 64 KB mentre arrivano: nel volume "uploads" su disco, non in /tmp (in memoria).
@@ -147,6 +146,7 @@ services:
       Photos__Enabled: ${PHOTOS_ENABLED:-false}
       Photos__BaseUrl: ${PHOTOS_URL:-}
       Photos__PublicUrl: ${PHOTOS_PUBLIC_URL:-}
+      Photos__MaxVideoMegabytes: ${PHOTOS_MAX_VIDEO_MB:-300}
       Photos__ApiKeyFile: /run/secrets/photos_api_key
       # Notifiche push sull'app Android (docs/notifiche-push.md): chiave dell'account di servizio e google-services.json
       # del progetto Firebase, creati vuoti da deploy.sh (= notifiche solo nel browser e nell'app aperta).

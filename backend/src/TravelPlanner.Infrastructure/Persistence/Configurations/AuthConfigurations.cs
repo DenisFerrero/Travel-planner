@@ -15,6 +15,8 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.Locale).HasMaxLength(10);
         builder.Property(u => u.ExternalSubject).HasMaxLength(255);
         builder.HasIndex(u => u.ExternalSubject).IsUnique();
+        builder.Property(u => u.ExternalUsername).HasMaxLength(255);
+        builder.HasIndex(u => u.ExternalUsername).IsUnique();
     }
 }
 

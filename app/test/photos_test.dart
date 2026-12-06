@@ -227,13 +227,22 @@ void main() {
       PickedPhoto(name: 'IMG_2.jpg', bytes: List.filled(6, 1), modifiedAt: null),
     ]);
     final trips = await openPhotos(tester, album: const TripPhotos(available: true), platform: platform);
-    trips.photoUploadError = ApiException('Troppe richieste: riprova tra poco.', statusCode: 429);
+    trips.photoUploadError = ApiException('Troppe richieste: riprova tra poco.', statusCode: 429, retryAfter: const Duration(seconds: 30));
 
     await tester.tap(find.byKey(const Key('upload-photos')));
     await tester.pumpAndSettle();
 
     expect(find.text('2 foto in attesa di invio'), findsOneWidget);
     expect(find.textContaining('Troppe richieste'), findsNothing);
+
+    // Passato il tempo detto dal server la coda parte da sola, con la rete sempre presente.
+    trips.photoUploadError = null;
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(seconds: 5));
+    }
+    await tester.pumpAndSettle();
+    expect(trips.photoUploads.map((u) => u.$2), ['IMG_1.jpg', 'IMG_2.jpg']);
+    expect(find.byKey(const Key('pending-photos')), findsNothing);
   });
 
   testWidgets('M22: una foto rifiutata dal server non blocca la coda', (tester) async {

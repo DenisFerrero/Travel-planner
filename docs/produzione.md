@@ -299,7 +299,6 @@ indirizzi mostrati non ci sono mai credenziali, query o chiavi.
 | `HOMELAB_EDGE_DIR` | cartella di homelab-edge, relativa a `infra/` (predefinita `../../homelab-edge`) |
 | `AUTH_HOST`, `USERS_HOST` | pagina di accesso e gestione utenti, gli stessi di homelab-edge ([Accesso](accesso.md)) |
 | `OIDC_ACCESS_GROUP`, `OIDC_ADMIN_GROUP` | gruppi di chi entra e degli amministratori (gli stessi di `infra/edge/service.toml`) |
-| `OIDC_RELINK_BY_EMAIL` | `false`; `true` solo dopo aver perso il database di Authelia, finché tutti sono rientrati ([Accesso](accesso.md#legame-con-lutente-di-authelia)) |
 | `OIDC_CLIENT_SECRET_FILE`, `ACCESS_BACKUP_DIR` | segreto del client e backup dell'accesso, se non sono in `HOMELAB_EDGE_DIR` |
 | `POSTGRES_DB`, `POSTGRES_USER` | database e account dedicato dell'API ([Database](#database)) |
 | `POSTGRES_PASSWORD_FILE`, `DATABASE_BACKUP_DIR` | password dell'account e backup del database, se non sono in `HOMELAB_EDGE_DIR` |
@@ -316,7 +315,7 @@ indirizzi mostrati non ci sono mai credenziali, query o chiavi.
 | `ANDROID_PACKAGE` | pacchetto dell'app Android in `google-services.json`, se diverso da `it.travelplanner.travel_planner` ([Notifiche push](notifiche-push.md)) |
 | `WEATHER_ENABLED`, `WEATHER_URL`, `WEATHER_RAIN_ALERTS` | meteo delle giornate e avvisi di pioggia ([Mappe e percorsi](mappe-e-percorsi.md#meteo)) |
 | `EXCHANGE_RATES_ENABLED`, `EXCHANGE_RATES_URL` | cambio proposto nelle spese in altra valuta, dai cambi di riferimento BCE ([Funzionalità](funzionalita.md#spese-e-documenti)); `false` = cambio sempre a mano |
-| `PHOTOS_ENABLED`, `PHOTOS_URL`, `PHOTOS_PUBLIC_URL` | foto ([Foto con Immich](foto.md)); la chiave API è nel file `photos_api_key` |
+| `PHOTOS_ENABLED`, `PHOTOS_URL`, `PHOTOS_PUBLIC_URL`, `PHOTOS_MAX_VIDEO_MB` | foto ([Foto con Immich](foto.md)); la chiave API è nel file `photos_api_key`; video fino a 300 MB di base |
 | `BACKUP_TIME`, `BACKUP_KEEP_DAYS`, `BACKUP_KEEP_WEEKLY`, `BACKUP_KEEP_MONTHLY`, `BACKUP_DIR`, `TZ` | backup degli allegati ([Backup e ripristino](backup.md#allegati)) |
 
 Dominio del cookie, SMTP, primo amministratore, base di lldap e gruppo che gestisce gli utenti sono nel `.env` di
@@ -330,8 +329,9 @@ sulle richieste di accesso valgono per chi le fa, non per Traefik.
 Limiti sulle richieste (oltre: 429 con `Retry-After`; l'app mette in coda e riprova): accesso 20 al minuto per
 indirizzo IP (`RateLimiting:AuthPermitPerMinute`); per utente, al minuto, 20 ottimizzazioni dell'ordine
 (`RateLimiting:OptimizePerMinute`, ognuna può usare due secondi di CPU), 60 ricerche di luoghi, indirizzi e "cosa
-c'è qui vicino" (`RateLimiting:GeocodingPerMinute`: l'istanza pubblica di Photon blocca chi esagera) e 60 caricamenti
-di foto, documenti e file da importare (`RateLimiting:UploadsPerMinute`).
+c'è qui vicino" (`RateLimiting:GeocodingPerMinute`: l'istanza pubblica di Photon blocca chi esagera) e 120 caricamenti
+di foto, documenti e file da importare (`RateLimiting:UploadsPerMinute`; oltre, l'app li mette in coda e riparte da
+sola quando il server dice di riprovare).
 Il [calendario in abbonamento](funzionalita.md#calendario-in-abbonamento) sta sotto `/api/calendar/` e si apre
 senza accesso: va lasciato raggiungibile da Internet (Google e Outlook lo scaricano dai loro server). La sua mappa
 usa i tile raster di `MAP_TILE_URL` o, se c'è solo il basemap PMTiles, quelli di OpenStreetMap.
