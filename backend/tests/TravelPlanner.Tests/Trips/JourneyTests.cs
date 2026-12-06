@@ -4,7 +4,9 @@ using System.Net.Http.Json;
 using System.Text;
 using TravelPlanner.Application.Auth;
 using TravelPlanner.Application.Exports;
+using TravelPlanner.Application.Notifications;
 using TravelPlanner.Application.Trips;
+using TravelPlanner.Domain.Notifications;
 using TravelPlanner.Domain.Trips;
 using TravelPlanner.Tests.Infrastructure;
 
@@ -435,5 +437,213 @@ public class JourneyTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         trip = await Read(await owner.DeleteAsync($"/api/trips/{trip.Id}/journeys/{trip.Journeys[0].Id}"));
         Assert.Null(Assert.Single(trip.Attachments).JourneyLegId);
+    }
+
+    private static readonly object ParkingDrop = new
+    {
+        kind = "ParkingDrop", from = new { name = "Parcheggio P3", latitude = 41.3000, longitude = 2.0800 }, shuttle = true, shuttleMinutes = 10,
+        bookingCode = "PK-889", rate = "12 € al giorno", openingHours = "24 ore", parkingLevel = "-2", parkingSpot = "B14", parkingTicket = "0042",
+        parkingNote = "Vicino all'ascensore blu",
+    };
+
+    [Fact]
+    public async Task ParkingAndRental_KeepTheDetails_AndThePickupPointsToWhereTheCarWasLeft()
+    {
+        var (owner, _, _, _, trip) = await TripAsync();
+        trip = await Read(await Create(owner, trip, new { kind = "Car", from = HotelBarcelona, to = new { name = "Parcheggio P3", latitude = 41.3000, longitude = 2.0800 } },
+            ParkingDrop, Flight(), new { kind = "RentalPickup", from = Barajas, rate = "35 € al giorno", openingHours = "7–23", bookingCode = "AV-1" }));
+        var outbound = trip.Journeys[0];
+        var (drop, rental) = (outbound.Legs[1], outbound.Legs[3]);
+        Assert.Equal(("12 € al giorno", "24 ore", "-2", "B14", "0042", "Vicino all'ascensore blu"),
+            (drop.Rate, drop.OpeningHours, drop.ParkingLevel, drop.ParkingSpot, drop.ParkingTicket, drop.ParkingNote));
+        Assert.Equal(("35 € al giorno", "7–23", (string?)null), (rental.Rate, rental.OpeningHours, rental.ParkingLevel));
+        // Tariffa e "dove ho lasciato l'auto" valgono solo dove servono: su un volo non restano.
+        Assert.Null(outbound.Legs[2].Rate);
+
+        // Al ritorno si riprende l'auto e si riconsegna quella a noleggio, rimandando alle soste dell'andata.
+        var back = await Read(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/journeys", new
+        {
+            id = Guid.NewGuid(),
+            date = "2027-04-12",
+            legs = new object[]
+            {
+                new { kind = "RentalReturn", from = Barajas, pairedLegId = rental.Id },
+                new { kind = "ParkingPickup", from = new { name = "Parcheggio P3", latitude = 41.3000, longitude = 2.0800 }, pairedLegId = drop.Id, parkingLevel = "-1" },
+            },
+        }));
+        var inbound = back.Journeys.Single(j => j.Id != outbound.Id);
+        Assert.Equal((rental.Id, drop.Id), (inbound.Legs[0].PairedLegId, inbound.Legs[1].PairedLegId));
+        Assert.Null(inbound.Legs[1].ParkingLevel);
+
+        // Una sosta di ritorno rimanda solo a una sosta del tipo giusto dello stesso viaggio.
+        var url = $"/api/trips/{trip.Id}/journeys/{inbound.Id}/legs";
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(url, new { kind = "ParkingPickup", from = Barajas, pairedLegId = rental.Id })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(url, new { kind = "ParkingPickup", from = Barajas, pairedLegId = Guid.NewGuid() })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(url, new { kind = "ParkingDrop", from = Barajas, rate = new string('x', 201) })).StatusCode);
+
+        // Nella copia del viaggio il ritiro rimanda alla copia del parcheggio.
+        var copy = await Read(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/copy", new { name = "Ancora Spagna", startDate = "2028-04-10" }));
+        var copiedDrop = copy.Journeys.SelectMany(j => j.Legs).Single(l => l.Kind == JourneyLegKind.ParkingDrop);
+        Assert.Equal(copiedDrop.Id, copy.Journeys.SelectMany(j => j.Legs).Single(l => l.Kind == JourneyLegKind.ParkingPickup).PairedLegId);
+        Assert.Equal(("12 € al giorno", (string?)null), (copiedDrop.Rate, copiedDrop.ParkingSpot));
+
+        // Nel calendario il parcheggio ha tariffa e posto dell'auto.
+        var link = await owner.PostAsync($"/api/trips/{trip.Id}/export/ics/link", null);
+        var ics = (await factory.CreateClient().GetStringAsync((await link.Content.ReadFromJsonAsync<ExportLinkDto>(ApiJson.Options))!.Url)).Replace("\r\n ", "");
+        Assert.Contains("Tariffa: 12 € al giorno", ics);
+        Assert.Contains("Auto: piano -2\\, posto B14\\, ticket 0042", ics);
+
+        // Eliminato l'andata, le soste del ritorno non rimandano più a niente.
+        trip = await Read(await owner.DeleteAsync($"/api/trips/{trip.Id}/journeys/{outbound.Id}"));
+        Assert.All(Assert.Single(trip.Journeys).Legs, l => Assert.Null(l.PairedLegId));
+    }
+
+    [Fact]
+    public async Task Reverse_CreatesTheReturnDraft_ToCompleteInTheEditor()
+    {
+        var (owner, ownerUser, _, otherUser, trip) = await TripAsync();
+        await Read<UserDto>(await owner.PutAsJsonAsync("/api/me/home", new { name = "Casa", latitude = 41.39, longitude = 2.15 }));
+        trip = await Read(await Create(owner, trip,
+            new { kind = "Car", from = new { homeUserId = ownerUser.Id }, to = new { name = "Parcheggio P3", latitude = 41.3000, longitude = 2.0800 }, passengerIds = new[] { ownerUser.Id }, driverId = ownerUser.Id },
+            new { kind = "Taxi", from = HotelBarcelona, to = ElPrat, passengerIds = new[] { otherUser.Id } },
+            ParkingDrop,
+            new { kind = "Security", from = ElPrat, durationMinutes = 20 },
+            Flight(),
+            new { kind = "BaggageClaim", from = Barajas },
+            Transit));
+        var outbound = trip.Journeys[0];
+
+        var id = Guid.NewGuid();
+        var url = $"/api/trips/{trip.Id}/journeys/{outbound.Id}/reverse";
+        trip = await Read(await owner.PostAsJsonAsync(url, new { id }));
+        // Ripetere la richiesta non crea un secondo ritorno.
+        trip = await Read(await owner.PostAsJsonAsync(url, new { id }));
+        Assert.Equal(2, trip.Journeys.Count);
+        var back = trip.Journeys.Single(j => j.Id == id);
+        Assert.Equal(new DateOnly(2027, 4, 12), back.Date);
+        Assert.Equal(
+            [JourneyLegKind.Transit, JourneyLegKind.Security, JourneyLegKind.Flight, JourneyLegKind.BaggageClaim, JourneyLegKind.ParkingPickup, JourneyLegKind.Taxi, JourneyLegKind.Car],
+            back.Legs.Select(l => l.Kind));
+        var (transit, flight, pickup, taxi, car) = (back.Legs[0], back.Legs[2], back.Legs[4], back.Legs[5], back.Legs[6]);
+        Assert.Equal(("Hotel Prado", "Madrid Barajas"), (transit.From.Name, transit.To.Name));
+        // Il volo resta da completare: niente orari, numero né prenotazione, durata stimata dalla distanza.
+        Assert.Equal((true, "Madrid Barajas", "Barcellona El Prat", "Iberia"), (flight.NeedsTimes, flight.From.Name, flight.To.Name, flight.Carrier));
+        Assert.Equal(((string?)null, (string?)null, (string?)null, (DateOnly?)null), (flight.Number, flight.BookingCode, flight.Seats, flight.DepartureDate));
+        Assert.InRange(flight.ScheduledMinutes, 60, 120);
+        Assert.False(back.Anchored);
+        // Si riprende l'auto dove la si era lasciata; la Casa dell'andata diventa la destinazione, chi viaggia resta.
+        Assert.Equal((outbound.Legs[2].Id, "12 € al giorno", true, (string?)null), (pickup.PairedLegId, pickup.Rate, pickup.Shuttle, pickup.ParkingSpot));
+        Assert.Equal((ownerUser.Id, (Guid?)ownerUser.Id), (car.To.HomeUserId, car.DriverId));
+        Assert.Equal([ownerUser.Id], car.PassengerIds);
+        Assert.Equal(("Barcellona El Prat", "Hotel Gòtic"), (taxi.From.Name, taxi.To.Name));
+        Assert.Equal([otherUser.Id], taxi.PassengerIds);
+
+        // Il ritardo si indica solo su un biglietto con gli orari.
+        var legUrl = $"/api/trips/{trip.Id}/journeys/{id}/legs/{flight.Id}";
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PutAsJsonAsync($"{legUrl}/delay", new { minutes = 20 })).StatusCode);
+
+        // Completato il volo, il ritorno ha i suoi orari.
+        trip = await Read(await owner.PutAsJsonAsync(legUrl, new { kind = "Flight", from = Barajas, to = ElPrat, departureDate = "2027-04-12", departureTime = "19:00",
+            arrivalDate = "2027-04-12", arrivalTime = "20:20", carrier = "Iberia", number = "IB 1235" }));
+        back = trip.Journeys.Single(j => j.Id == id);
+        Assert.Equal((false, true, "19:00"), (back.Legs[2].NeedsTimes, back.Anchored, back.Legs[2].Departure!.Time));
+
+        // Un viaggio con un altro spostamento non rovesciabile: richiesta senza tratte, data fuori dal viaggio, sola lettura.
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(url, new { id = Guid.NewGuid(), date = "2027-05-01" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/journeys/{Guid.NewGuid()}/reverse", new { id = Guid.NewGuid() })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Delay_NotifiesWhoTakesTheLeg_WithTheirArrival_InsteadOfTheTripChange()
+    {
+        var (anna, annaUser, bruno, brunoUser, trip) = await TripAsync();
+        var (carlo, carloUser) = await factory.CreateUserAsync();
+        await Read(await anna.PostAsJsonAsync($"/api/trips/{trip.Id}/members", new { email = carloUser.Email, role = "Viewer" }));
+        var sants = new { name = "Barcelona Sants", latitude = 41.3793, longitude = 2.1404 };
+        trip = await Read(await Create(anna, trip,
+            new { kind = "Train", from = sants, to = ElPrat, departureDate = "2027-04-11", departureTime = "11:00", arrivalDate = "2027-04-11", arrivalTime = "11:30",
+                number = "R2 Nord", passengerIds = new[] { brunoUser.Id } },
+            Flight(), Transit));
+        var journey = trip.Journeys[0];
+        var (train, flight) = (journey.Legs[0], journey.Legs[1]);
+        async Task<List<NotificationDto>> Delays(HttpClient client) =>
+            (await client.GetFromJsonAsync<NotificationsPageDto>("/api/notifications", ApiJson.Options))!.Items
+                .Where(n => n.TripId == trip.Id && !n.Read && n.Kind is NotificationKind.JourneyDelayed or NotificationKind.TripChanged).ToList();
+        Task ReadAll(HttpClient client) => client.PostAsJsonAsync("/api/notifications/read", new { tripId = trip.Id });
+        await ReadAll(bruno);
+        await ReadAll(carlo);
+
+        var url = $"/api/trips/{trip.Id}/journeys/{journey.Id}/legs";
+        trip = await Read(await anna.PutAsJsonAsync($"{url}/{flight.Id}/delay", new { minutes = 50 }));
+        var delayed = trip.Journeys[0];
+        Assert.Equal(("15:50", 50), (delayed.Legs[1].Departure!.Time, delayed.Legs[1].DelayMinutes));
+        Assert.Equal(delayed.Arrival!.Time, delayed.Legs[2].Arrival!.Time);
+
+        // Tutti fanno il volo: ognuno ha l'ora d'arrivo all'hotel, senza "ha modificato il programma".
+        var forCarlo = Assert.Single(await Delays(carlo));
+        Assert.Equal((NotificationKind.JourneyDelayed, "IB 1234", 50m, delayed.Arrival.Time, "Hotel Prado"),
+            (forCarlo.Kind, forCarlo.Subject, forCarlo.Amount, forCarlo.Detail, forCarlo.Place));
+        Assert.Single(await Delays(bruno));
+        Assert.Empty(await Delays(anna));
+
+        // Un nuovo ritardo sostituisce l'avviso non ancora letto.
+        await Read(await anna.PutAsJsonAsync($"{url}/{flight.Id}/delay", new { minutes = 70 }));
+        Assert.Equal(70m, Assert.Single(await Delays(carlo)).Amount);
+
+        // Il treno lo fa solo Bruno: l'avviso arriva solo a lui.
+        await ReadAll(bruno);
+        await ReadAll(carlo);
+        await Read(await anna.PutAsJsonAsync($"{url}/{train.Id}/delay", new { minutes = 15 }));
+        var forBruno = Assert.Single(await Delays(bruno));
+        Assert.Equal(("R2 Nord", 15m), (forBruno.Subject, forBruno.Amount));
+        Assert.Empty(await Delays(carlo));
+
+        // Solo chi può modificare; niente ritardi sulle tratte libere né fuori misura.
+        Assert.Equal(HttpStatusCode.Forbidden, (await carlo.PutAsJsonAsync($"{url}/{flight.Id}/delay", new { minutes = 10 })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await anna.PutAsJsonAsync($"{url}/{journey.Legs[2].Id}/delay", new { minutes = 10 })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await anna.PutAsJsonAsync($"{url}/{flight.Id}/delay", new { minutes = 2000 })).StatusCode);
+
+        // Di nuovo in orario.
+        trip = await Read(await anna.PutAsJsonAsync($"{url}/{flight.Id}/delay", new { minutes = 0 }));
+        Assert.Equal("15:00", trip.Journeys[0].Legs[1].Departure!.Time);
+        Assert.Equal(0m, Assert.Single(await Delays(carlo)).Amount);
+
+        Assert.Equal("IB 1234 in ritardo di 1 h 10: arrivo a Hotel Prado alle 18:05", PushTexts.Body(new Notification
+        {
+            Kind = NotificationKind.JourneyDelayed, TripId = trip.Id, TripName = "Spagna", ActorName = "Anna", Subject = "IB 1234", Amount = 70, Detail = "18:05",
+            Place = "Hotel Prado",
+        }, "it"));
+        Assert.Equal("Back on time: arriving at 16:55", PushTexts.Body(new Notification
+        {
+            Kind = NotificationKind.JourneyDelayed, TripId = trip.Id, TripName = "Spagna", ActorName = "Anna", Amount = 0, Detail = "16:55",
+        }, "en"));
+    }
+
+    [Fact]
+    public async Task Expense_FromALeg_StaysWhenTheJourneyGoes()
+    {
+        var (owner, ownerUser, other, otherUser, trip) = await TripAsync();
+        trip = await Read(await Create(owner, trip, ParkingDrop, Flight()));
+        var parking = trip.Journeys[0].Legs[0];
+
+        trip = await Read(await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/expenses", new
+        {
+            id = Guid.NewGuid(), description = "Parcheggio P3", category = "Transport", amount = 36m, paidByUserId = ownerUser.Id,
+            splitBetween = new[] { ownerUser.Id, otherUser.Id }, date = "2027-04-11", journeyLegId = parking.Id,
+        }));
+        Assert.Equal(parking.Id, Assert.Single(trip.Expenses).JourneyLegId);
+
+        // Una tratta di un altro viaggio non si collega.
+        var elsewhere = await Read(await other.PostAsJsonAsync("/api/trips", new { name = "Altro", startDate = "2027-04-10", endDate = "2027-04-12", timeZone = "Europe/Madrid" }));
+        elsewhere = await Read(await Create(other, elsewhere, Flight()));
+        var wrong = await owner.PostAsJsonAsync($"/api/trips/{trip.Id}/expenses", new
+        {
+            description = "Volo", category = "Transport", amount = 80m, paidByUserId = ownerUser.Id, journeyLegId = elsewhere.Journeys[0].Legs[0].Id,
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
+
+        trip = await Read(await owner.DeleteAsync($"/api/trips/{trip.Id}/journeys/{trip.Journeys[0].Id}"));
+        var expense = Assert.Single(trip.Expenses);
+        Assert.Equal((36m, (Guid?)null), (expense.Amount, expense.JourneyLegId));
     }
 }
