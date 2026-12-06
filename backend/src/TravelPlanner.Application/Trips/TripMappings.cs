@@ -200,9 +200,9 @@ public class TripDtoBuilder(LegPlanner legs, JourneyPlanner journeys, IAppDbCont
         bool callProviders, CancellationToken ct = default) =>
         (await PlanAsync(days, lodgings, ctx, timeZone, callProviders, ct)).Days;
 
-    public Task<TripDayDto> DayAsync(TripDay day, IReadOnlyList<Lodging> lodgings, JourneyContext ctx, string timeZone, bool callProviders,
+    public async Task<TripDayDto> DayAsync(TripDay day, IReadOnlyList<Lodging> lodgings, JourneyContext ctx, string timeZone, bool callProviders,
         CancellationToken ct = default) =>
-        AssembleAsync(day, lodgings, new Session(ctx), timeZone, callProviders, null, ct);
+        await AssembleAsync(day, lodgings, await SessionForAsync(day, lodgings, ctx, timeZone, ct), timeZone, callProviders, null, ct);
 
     /// <summary>
     /// Da dove arriva ogni tappa della giornata (la tappa prima, la partenza o la destinazione di uno spostamento): se
@@ -212,7 +212,7 @@ public class TripDtoBuilder(LegPlanner legs, JourneyPlanner journeys, IAppDbCont
         CancellationToken ct = default)
     {
         var previous = new Dictionary<Guid, GeoPoint?>();
-        await AssembleAsync(day, lodgings, new Session(ctx), timeZone, callProviders: false, previous, ct);
+        await AssembleAsync(day, lodgings, await SessionForAsync(day, lodgings, ctx, timeZone, ct), timeZone, callProviders: false, previous, ct);
         return previous;
     }
 
@@ -274,8 +274,24 @@ public class TripDtoBuilder(LegPlanner legs, JourneyPlanner journeys, IAppDbCont
     internal async Task<DayTrace> TraceAsync(TripDay day, IReadOnlyList<Lodging> lodgings, JourneyContext ctx, string timeZone, CancellationToken ct = default)
     {
         var trace = new DayTrace();
-        await AssembleAsync(day, lodgings, new Session(ctx), timeZone, callProviders: false, null, ct, trace);
+        await AssembleAsync(day, lodgings, await SessionForAsync(day, lodgings, ctx, timeZone, ct), timeZone, callProviders: false, null, ct, trace);
         return trace;
+    }
+
+    /// <summary>
+    /// Per calcolare una giornata da sola: gli spostamenti senza biglietti dei giorni prima (che possono arrivare oggi)
+    /// partono quando lo dice la loro giornata, quindi quelle giornate si calcolano prima, come nel viaggio intero.
+    /// </summary>
+    private async Task<Session> SessionForAsync(TripDay day, IReadOnlyList<Lodging> lodgings, JourneyContext ctx, string timeZone, CancellationToken ct)
+    {
+        var session = new Session(ctx);
+        var dates = ctx.Journeys.Where(j => j.Legs.Count > 0 && j.Date < day.Date && !PlannedJourney.IsAnchored(j)).Select(j => j.Date).Distinct().ToList();
+        if (dates.Count == 0)
+            return session;
+        var earlier = await db.TripDays.Include(d => d.Stops).Where(d => d.TripId == day.TripId && dates.Contains(d.Date)).OrderBy(d => d.Date).ToListAsync(ct);
+        foreach (var d in earlier)
+            await AssembleAsync(d, lodgings, session, timeZone, callProviders: false, null, ct);
+        return session;
     }
 
     /// <summary>Spostamenti calcolati durante una richiesta: quelli senza biglietti li calcola la loro giornata.</summary>
