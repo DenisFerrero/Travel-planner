@@ -121,7 +121,7 @@ class _RainSheet extends ConsumerWidget {
               contentPadding: EdgeInsets.zero,
               leading: Icon(stop.category.icon, color: AppColors.muted),
               title: Text(stop.name),
-              // Il "·" di Overpass si attacca alla parola che segue: orari e pioggia su due righe.
+              // Orari e pioggia su due righe.
               subtitle: Text(switch (weather.rainFor(stop.id)) {
                 final rain? => '${Fmt.clock(stop.arrivalMinute)}–${Fmt.clock(stop.departureMinute)}\n${l10n.stopRain(rain.probability, Fmt.clock(rain.fromMinute))}',
                 null => '${Fmt.clock(stop.arrivalMinute)}–${Fmt.clock(stop.departureMinute)}',
