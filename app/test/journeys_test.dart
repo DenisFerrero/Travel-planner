@@ -283,9 +283,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Scegli da dove si parte e dove si arriva.'), findsOneWidget);
 
+      // L'errore si è portato in vista in fondo: si torna ai campi.
+      await tester.ensureVisible(find.byKey(const Key('leg-from')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('leg-from')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Colosseo').last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('leg-to')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('leg-to')));
       await tester.pumpAndSettle();
@@ -295,6 +300,8 @@ void main() {
       await tester.tap(find.byKey(const Key('leg-save')));
       await tester.pumpAndSettle();
       expect(find.text("Indica l'ora di partenza e di arrivo del biglietto."), findsOneWidget);
+      await tester.ensureVisible(find.text('Libera'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Libera'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('leg-kind-Taxi')));
