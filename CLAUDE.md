@@ -86,11 +86,11 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   `restore.sh --dump`; azioni della CI fissate per SHA.
 - Correzioni di gravità bassa (unite in `main` il 2026-12-05): link delle foto con l'utente dentro la firma e
   partecipazione ricontrollata (`Photos:MemberCheck`), `RevokedUsersLoader` all'avvio, rotazione del refresh atomica
-  (409 entro `RotationGrace`), ricollegamento per email solo senza `ExternalSubject` (`Oidc:RelinkByEmail` per il
-  ripristino di Authelia), push di un altro account solo con la sua chiave, limiti per utente (`RateLimiting:*`), CSP
+  (409 entro `RotationGrace`), per email si collega solo un account senza `ExternalSubject`, e con Authelia che perde gli
+  identificativi si ricollega per nome utente di lldap (`ExternalUsername`), push di un altro account solo con la sua chiave, limiti per utente (`RateLimiting:*`, 429 con coda che riparte da sola), CSP
   sulle pagine web, SignalR chiuso al blocco; cambi a 10 cifre significative, scontrini offline con `attachmentId`,
   saldi con `Int128`/`BigInt`, valuta bloccata con spese o budget, `trips.changes_pruned_version`; caricamenti su
-  disco (volume `uploads`, video fino a `Photos:MaxVideoBytes`, 300 MB), backup degli allegati 600/700, `deploy.sh` con dump
+  disco (volume `uploads`, video fino a `PHOTOS_MAX_VIDEO_MB`, 300 MB), backup degli allegati 600/700, `deploy.sh` con dump
   di homelab-edge prima delle migrazioni; `VALHALLA_THREADS` (4, ~200 MB per thread). Collaudi C-370/C-371 in
   sviluppo.
 - Icona e pulizia (unite in `main` il 2026-12-03): icona da `app/tool/app_icon.py`; nessuno ha ancora installato,
