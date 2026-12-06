@@ -284,6 +284,9 @@ void main() {
       expect(find.byKey(const Key('expense-leg')), findsOneWidget);
       expect(tester.widget<TextField>(find.byKey(const Key('expense-description'))).controller!.text, 'Lascia l\'auto al parcheggio · Parcheggio Lunga Sosta');
       expect(tester.widget<TextField>(find.byKey(const Key('expense-amount'))).controller!.text, isEmpty);
+      // C-545: il cursore è sull'importo, l'unico campo da scrivere.
+      expect(tester.widget<EditableText>(find.descendant(of: find.byKey(const Key('expense-amount')), matching: find.byType(EditableText))).focusNode.hasFocus, isTrue);
+      expect(tester.widget<EditableText>(find.descendant(of: find.byKey(const Key('expense-description')), matching: find.byType(EditableText))).focusNode.hasFocus, isFalse);
       await tester.enterText(find.byKey(const Key('expense-amount')), '36');
       await tester.tap(find.byKey(const Key('save-expense')));
       await tester.pumpAndSettle();
