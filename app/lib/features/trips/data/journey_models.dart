@@ -186,6 +186,10 @@ class JourneyLeg {
     this.parkingNote,
     this.pairedLegId,
     this.needsTimes = false,
+    this.checkInHours,
+    this.checkInUrl,
+    this.baggageAllowance,
+    this.doneBy = const {},
   });
 
   final String id;
@@ -248,6 +252,21 @@ class JourneyLeg {
 
   /// Biglietto ancora senza orari (es. il ritorno appena creato): durata stimata.
   final bool needsTimes;
+
+  /// Biglietto: quante ore prima della partenza apre il check-in online, e dove farlo.
+  final int? checkInHours;
+  final String? checkInUrl;
+
+  /// Biglietto: franchigia bagagli come testo.
+  final String? baggageAllowance;
+
+  /// Chi ha segnato il passo come fatto in Oggi, e quando.
+  final Map<String, DateTime> doneBy;
+
+  bool isDoneBy(String? userId) => userId != null && doneBy.containsKey(userId);
+
+  /// Quando apre il check-in online (null senza ore indicate o senza orari).
+  DateTime? get checkInOpens => checkInHours == null || departure == null ? null : departure!.at.subtract(Duration(hours: checkInHours!));
 
   JourneyLegFamily get family => kind.family;
 
@@ -315,6 +334,12 @@ class JourneyLeg {
       parkingNote: json['parkingNote'] as String?,
       pairedLegId: json['pairedLegId'] as String?,
       needsTimes: json['needsTimes'] as bool? ?? false,
+      checkInHours: json['checkInHours'] as int?,
+      checkInUrl: json['checkInUrl'] as String?,
+      baggageAllowance: json['baggageAllowance'] as String?,
+      doneBy: {
+        for (final e in (json['doneBy'] as Map<String, dynamic>? ?? const {}).entries) e.key: DateTime.parse(e.value as String).toUtc(),
+      },
     );
   }
 
@@ -350,6 +375,9 @@ class JourneyLeg {
         parkingTicket: parkingTicket,
         parkingNote: parkingNote,
         pairedLegId: pairedLegId,
+        checkInHours: checkInHours,
+        checkInUrl: checkInUrl,
+        baggageAllowance: baggageAllowance,
       );
 }
 
@@ -470,6 +498,16 @@ class Journey {
       );
 }
 
+/// Paese toccato dal viaggio (ISO 3166-1 alpha-2) con un luogo del viaggio lì.
+class TripCountry {
+  const TripCountry({required this.code, required this.place});
+
+  final String code;
+  final String place;
+
+  factory TripCountry.fromJson(Map<String, dynamic> json) => TripCountry(code: json['code'] as String, place: json['place'] as String);
+}
+
 /// Spostamento visto da una giornata: minuti dalla mezzanotte della giornata nell'ora locale di ciascun luogo.
 /// [position]: quante tappe vengono prima; [inbound]: partito un giorno prima; [continues]: arriva un giorno dopo.
 class DayJourney {
@@ -552,6 +590,9 @@ class JourneyLegDraft {
     this.parkingTicket,
     this.parkingNote,
     this.pairedLegId,
+    this.checkInHours,
+    this.checkInUrl,
+    this.baggageAllowance,
   });
 
   final JourneyLegKind kind;
@@ -584,6 +625,9 @@ class JourneyLegDraft {
   final String? parkingTicket;
   final String? parkingNote;
   final String? pairedLegId;
+  final int? checkInHours;
+  final String? checkInUrl;
+  final String? baggageAllowance;
 
   /// Biglietto ancora senza orari: si salva così, da completare.
   bool get needsTimes => kind.isTicketed && departureTime == null;
@@ -619,6 +663,9 @@ class JourneyLegDraft {
         'parkingTicket': parkingTicket,
         'parkingNote': parkingNote,
         'pairedLegId': pairedLegId,
+        'checkInHours': checkInHours,
+        'checkInUrl': checkInUrl,
+        'baggageAllowance': baggageAllowance,
       };
 }
 

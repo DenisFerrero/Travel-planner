@@ -595,6 +595,9 @@ class _LegDialogState extends ConsumerState<_LegDialog> {
   late final _parkingSpot = TextEditingController(text: widget.leg?.parkingSpot);
   late final _parkingTicket = TextEditingController(text: widget.leg?.parkingTicket);
   late final _parkingNote = TextEditingController(text: widget.leg?.parkingNote);
+  late final _baggageAllowance = TextEditingController(text: widget.leg?.baggageAllowance);
+  late final _checkInHours = TextEditingController(text: widget.leg?.checkInHours?.toString());
+  late final _checkInUrl = TextEditingController(text: widget.leg?.checkInUrl);
 
   /// Sosta dell'andata a cui rimanda riprendere l'auto o riconsegnare il noleggio. Di base quella già scelta o, se nel
   /// viaggio ce n'è una sola, quella.
@@ -612,7 +615,7 @@ class _LegDialogState extends ConsumerState<_LegDialog> {
   @override
   void dispose() {
     for (final c in [_carrier, _number, _booking, _seats, _terminal, _notes, _duration, _advance, _exit, _connection, _delay, _shuttleMinutes, _rate, _openingHours,
-      _parkingLevel, _parkingSpot, _parkingTicket, _parkingNote]) {
+      _parkingLevel, _parkingSpot, _parkingTicket, _parkingNote, _baggageAllowance, _checkInHours, _checkInUrl]) {
       c.dispose();
     }
     super.dispose();
@@ -748,6 +751,9 @@ class _LegDialogState extends ConsumerState<_LegDialog> {
       parkingTicket: parked ? _text(_parkingTicket) : null,
       parkingNote: parked ? _text(_parkingNote) : null,
       pairedLegId: _kind.pairedKind == null ? null : _pairedLeg,
+      baggageAllowance: ticketed ? _text(_baggageAllowance) : null,
+      checkInHours: ticketed ? _int(_checkInHours) : null,
+      checkInUrl: ticketed ? _text(_checkInUrl) : null,
     );
     setState(() => _busy = true);
     final error = await widget.onSave(draft);
@@ -825,13 +831,13 @@ class _LegDialogState extends ConsumerState<_LegDialog> {
     );
   }
 
-  Widget _numberField(TextEditingController c, String label, {String? key, String? helper}) => TextField(
+  Widget _numberField(TextEditingController c, String label, {String? key, String? helper, String? suffix}) => TextField(
         key: key == null ? null : Key(key),
         controller: c,
         enabled: !_busy,
         keyboardType: const TextInputType.numberWithOptions(signed: true),
         inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^-?\d*'))],
-        decoration: InputDecoration(labelText: label, helperText: helper, helperMaxLines: 2, suffixText: l10n.minutesShort),
+        decoration: InputDecoration(labelText: label, helperText: helper, helperMaxLines: 2, suffixText: suffix ?? l10n.minutesShort),
       );
 
   Widget _dateField(String key, String label, DateTime value, ValueChanged<DateTime> onChanged) {
@@ -953,6 +959,26 @@ class _LegDialogState extends ConsumerState<_LegDialog> {
                 ),
                 const SizedBox(height: 12),
                 TextField(controller: _terminal, enabled: !_busy, decoration: InputDecoration(labelText: l10n.legTerminal)),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const Key('leg-baggage'),
+                  controller: _baggageAllowance,
+                  enabled: !_busy,
+                  decoration: InputDecoration(labelText: l10n.legBaggageAllowance, hintText: l10n.legBaggageAllowanceHint),
+                ),
+                const SizedBox(height: 12),
+                pair(
+                  _numberField(_checkInHours, l10n.legCheckInHours, key: 'leg-checkin-hours', helper: l10n.legCheckInHoursHint, suffix: l10n.hoursShort),
+                  TextField(
+                    key: const Key('leg-checkin-url'),
+                    controller: _checkInUrl,
+                    enabled: !_busy,
+                    keyboardType: TextInputType.url,
+                    decoration: InputDecoration(labelText: l10n.legCheckInUrl, hintText: 'https://'),
+                  ),
+                  flexA: 2,
+                  flexB: 3,
+                ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(l10n.legCheckedBaggage),

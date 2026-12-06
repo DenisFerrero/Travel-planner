@@ -124,6 +124,7 @@ class Trip {
     this.proposals = const [],
     this.journeys = const [],
     this.journeyDefaults = const JourneyDefaults(),
+    this.countries = const [],
     this.reviews = const [],
     this.diary = const [],
     this.photosByPerson = false,
@@ -162,6 +163,9 @@ class Trip {
 
   /// Anticipi degli spostamenti scelti per il viaggio (o predefiniti).
   final JourneyDefaults journeyDefaults;
+
+  /// Paesi del viaggio (dai fusi di spostamenti, alloggi e tappe), per gli avvisi sui documenti.
+  final List<TripCountry> countries;
 
   /// Voti personali alle tappe.
   final List<StopReview> reviews;
@@ -239,6 +243,7 @@ class Trip {
         proposals: [for (final p in json['proposals'] as List? ?? const []) Proposal.fromJson(p as Map<String, dynamic>)],
         journeys: [for (final j in json['journeys'] as List? ?? const []) Journey.fromJson(j as Map<String, dynamic>)],
         journeyDefaults: JourneyDefaults.fromJson(json['journeyDefaults'] as Map<String, dynamic>?),
+        countries: [for (final c in json['countries'] as List? ?? const []) TripCountry.fromJson(c as Map<String, dynamic>)],
         reviews: [for (final r in json['reviews'] as List? ?? const []) StopReview.fromJson(r as Map<String, dynamic>)],
         diary: [for (final e in json['diary'] as List? ?? const []) DiaryEntry.fromJson(e as Map<String, dynamic>)],
         photosByPerson: json['photosByPerson'] as bool? ?? false,

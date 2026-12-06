@@ -156,6 +156,8 @@ void main() {
       await pumpApp(tester, size: desktopSize, storage: FakeTokenStorage('refresh'), templates: templates);
       await tester.tap(find.text('Account'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('account-templates')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('account-templates')));
       await tester.pumpAndSettle();
       expect(find.text('Montagna'), findsOneWidget);

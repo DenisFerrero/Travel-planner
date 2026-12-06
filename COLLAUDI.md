@@ -1036,6 +1036,24 @@ sono già della §51: questa sezione parte da C-530.)
   volo e poi di 50. Atteso: Bruno e Carla ricevono una sola notifica push aggiornata ("… in ritardo di 50 min:
   arrivo a … alle …", con la propria destinazione) e non "ha modificato il programma"; le tappe dopo si spostano;
   il treno personale di Bruno in ritardo avvisa solo Bruno; *In orario* manda "di nuovo in orario".
+- [ ] **C-547 Passo per passo.** Il giorno del volo, su Android, Anna e Bruno seguono *Oggi*: spuntano i propri passi
+  (Anna anche in modalità aereo). Atteso: il passo attuale ha *Naviga* verso il posto giusto (parcheggio, aeroporto);
+  lo stato del ritrovo dice "Anna: al ritrovo dalle …" sul telefono di Bruno in tempo reale; nessuna notifica "ha
+  modificato il programma"; la spunta fatta offline arriva al ritorno della rete con l'ora vera.
+- [ ] **C-548 Check-in, imbarco e navetta.** Volo con check-in online 24 ore prima e link; parcheggio con navetta.
+  Atteso: promemoria all'apertura del check-in, prima della navetta e prima dell'imbarco (nell'ora del luogo); in
+  *Oggi* il pulsante del check-in compare solo quando è aperto e apre il sito della compagnia.
+- [ ] **C-549 Bagagli.** Franchigia "1 bagaglio a mano 8 kg" sul volo. Atteso: si legge nella lista Bagagli e in
+  *Oggi*; con un volo la proposta dei liquidi in busta, che sparisce una volta aggiunta.
+- [ ] **C-550 Documenti.** In Account Carla segna una carta d'identità che scade a metà viaggio; si aggiunge una tappa
+  a Londra. Atteso: negli Spostamenti e nei Bagagli gli avvisi della scadenza e del passaporto per Londra (solo a
+  Carla); aggiunto un passaporto valido resta solo la carta; nessun numero richiesto; "Esporta i miei dati" contiene
+  i documenti; eliminando l'account spariscono.
+- [ ] **C-551 Fuso e jet lag.** Viaggio con una giornata a Lisbona e una a New York. Atteso: "Fuso orario: −1 h" a
+  Lisbona, "−5 h" più il consiglio per il jet lag a New York, nel programma e in *Oggi*; la prima giornata rispetto
+  alla Casa.
+- [ ] **C-552 Widget passo per passo.** Durante il volo il widget mostra "Volo …" con l'arrivo nell'ora del luogo,
+  poi il passo dopo (mezzi fino all'hotel).
 
 ---
 

@@ -60,7 +60,7 @@ I controlli partono tutti insieme e ognuno aspetta al più 5 secondi; il risulta
 Nella pagina **Account**, sotto **I tuoi dati**:
 
 - **Esporta i miei dati** scarica un archivio ZIP, utile anche come copia personale: profilo, luoghi salvati e
-  raccolte, liste modello, notifiche e, per ogni viaggio a cui partecipi, un file `trip.json` con giornate, tappe,
+  raccolte, liste modello, notifiche, Casa e documenti per viaggiare e, per ogni viaggio a cui partecipi, un file `trip.json` con giornate, tappe,
   pernottamenti, spostamenti, spese, liste, proposte e diario, in JSON leggibile. Ci sono anche i file che hai
   caricato tu: scontrini e documenti (cartelle `Receipt/` e `Documents/` del viaggio, come nel [backup](backup.md)).
   Le foto no: restano negli album di [Immich](foto.md), da cui si scaricano. `LEGGIMI.txt` spiega il contenuto,
@@ -182,7 +182,8 @@ il ritorno, anche diversi tra loro.
 **Tratte.** Ogni spostamento è un elenco di tratte, in ordine, di tre tipi:
 
 - **con biglietto**: volo, treno, bus, traghetto. Si indicano luoghi, giorno e ora di partenza e di arrivo come sul
-  biglietto e, se servono, compagnia, numero, terminal, prenotazione, posti e bagaglio da stiva;
+  biglietto e, se servono, compagnia, numero, terminal, prenotazione, posti, bagaglio da stiva, **franchigia
+  bagagli** (come testo) e **check-in online** (quante ore prima apre e il link);
 - **libere**: a piedi, in auto, in taxi, con i mezzi pubblici, in bici, "ci accompagnano". La durata si calcola dal
   percorso (o si scrive a mano); in auto si può dire chi guida. Si può fissare un'ora di partenza;
 - **soste**: lasciare o riprendere l'auto al parcheggio (con la navetta per il terminal), ritirare o riconsegnare
@@ -272,8 +273,51 @@ solo la persona e il server: negli spostamenti gli altri leggono "Casa di Anna" 
 senza indirizzo né linea sulla mappa. La Casa si può scegliere solo come propria; chi modifica una tratta di un altro
 la lascia com'è. Togliendo la Casa le tratte restano, con la durata scritta a mano o 30 minuti.
 
-Gli spostamenti compaiono anche in **Oggi** (i propri passi con quando uscire, prenotazioni e indicazioni per il
-primo passo), nei **promemoria** sul telefono (per uscire in tempo, solo a chi fa lo spostamento), nel **widget**,
+### Documenti per viaggiare
+
+In **Account** → **Documenti** ognuno segna i propri documenti: tipo (carta d'identità, passaporto, visto,
+autorizzazione come ESTA o eTA, patente), paese e scadenza. Il numero non serve e non si salva, e nessun altro li vede.
+Nei viaggi (elenco degli Spostamenti e lista Bagagli) l'app avvisa:
+
+- se il viaggio passa da un paese dove la carta d'identità non basta (fuori da Unione europea, SEE, Svizzera,
+  microstati e dai paesi dei Balcani che la accettano) e non c'è un passaporto valido fino alla fine del viaggio:
+  "Per London Heathrow (Regno Unito) serve il passaporto". I paesi si ricavano dal fuso dei luoghi di spostamenti,
+  alloggi e tappe, senza servizi esterni;
+- se un documento scade prima della fine del viaggio (o è già scaduto): la patente solo se ci sono tratte in auto o
+  un noleggio, visti e autorizzazioni solo per i paesi del viaggio.
+
+Le regole sono indicative: per un viaggio fuori dall'Europa conviene controllare sul sito del ministero.
+
+### In viaggio, passo per passo
+
+In **Oggi** lo spostamento si segue **passo per passo**: ognuno vede i propri passi e li spunta come **fatti** (anche
+senza rete). Il primo non fatto è il passo attuale, con **Naviga** (verso la destinazione di una tratta libera, verso
+la partenza di biglietti e soste) e, per un biglietto, **Indica un ritardo** (chi può modificare). Prima di
+cominciare resta l'indicazione per il punto di partenza. Il **check-in online** compare quando è aperto, con il link;
+sotto il biglietto c'è la franchigia bagagli. Lo **stato del ritrovo** dice chi è già arrivato ("Anna: al ritrovo
+dalle 15:40") e chi è in arrivo, dai passi spuntati.
+
+Nella giornata in cui l'ora cambia, programma e Oggi mostrano il **fuso orario** rispetto al giorno prima (la prima
+giornata rispetto alla Casa): "Fuso orario: −1 h"; da 3 ore in su anche un consiglio per il **jet lag**.
+
+Nella lista **Bagagli** compaiono le franchigie dei biglietti e, con un volo, la proposta "Liquidi in busta
+trasparente (max 100 ml ciascuno)" da aggiungere con un tocco.
+
+<div class="phones" markdown>
+<figure markdown>
+![Passo per passo](screens/today_steps_mobile.png){ .screen }
+<figcaption>Oggi: passi fatti, check-in e ritrovo</figcaption>
+</figure>
+<figure markdown>
+![Documenti](screens/travel_document_mobile.png){ .screen }
+<figcaption>Un documento per viaggiare</figcaption>
+</figure>
+</div>
+
+Gli spostamenti compaiono anche in **Oggi** (i propri passi con quando uscire, prenotazioni e indicazioni), nei
+**promemoria** sul telefono (per uscire in tempo, solo a chi fa lo spostamento; sui propri passi anche per la navetta
+dal parcheggio, l'imbarco del volo 40 minuti prima della partenza e l'apertura del check-in online), nel **widget**
+(durante lo spostamento il passo in corso con il suo arrivo),
 nel **PDF** (nella giornata e, tratta per tratta, in un elenco con prenotazioni e posti) e nel **calendario** (un
 evento porta a porta, da quando uscire a quando si è liberi a destinazione, con le tratte nella descrizione; nel
 calendario in abbonamento con il proprio percorso). Cambiando le date del viaggio si spostano con lui; uno che

@@ -15,6 +15,7 @@ import '../trips/presentation/checklist_templates_view.dart';
 import 'account_deletion_dialog.dart';
 import 'calendar_feed_dialog.dart';
 import 'home_place.dart';
+import 'travel_documents.dart';
 
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
@@ -90,6 +91,8 @@ class AccountScreen extends ConsumerWidget {
                 row(l10n.fieldRole, user.isAdmin ? l10n.roleAdmin : l10n.roleUser),
                 const Divider(),
                 const HomePlaceSection(),
+                const Divider(),
+                const TravelDocumentsSection(),
                 const Divider(),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 14),

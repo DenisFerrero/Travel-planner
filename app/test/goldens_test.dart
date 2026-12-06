@@ -30,6 +30,8 @@ import 'fakes_trips.dart';
 import 'nearby_test.dart' show openNearbyFromToday;
 import 'helpers.dart';
 import 'journey_comforts_test.dart' show tripWithParking;
+import 'journey_day_test.dart' show tripDayOfTravel;
+import 'package:travel_planner/features/home/travel_documents.dart';
 import 'receipt_photo_test.dart' show FakeReceiptCamera, receiptPhoto;
 import 'weather_test.dart' show sampleForecast;
 import 'photos_test.dart' show FakePhotosPlatform, sampleAlbum;
@@ -550,6 +552,8 @@ void main() {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), templates: FakeChecklistTemplatesRepository(sample: true));
       await tester.tap(find.text('Account'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('account-templates')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('account-templates')));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/templates_$name.png'));
@@ -558,6 +562,8 @@ void main() {
     goldenTest('modifica lista modello - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), templates: FakeChecklistTemplatesRepository(sample: true));
       await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('account-templates')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('account-templates')));
       await tester.pumpAndSettle();
@@ -935,6 +941,54 @@ void main() {
       await unmountApp(tester);
     });
 
+    Future<void> openDayOfTravel(WidgetTester tester, {Brightness brightness = Brightness.light}) async {
+      // Le 15:40 dell'ultimo giorno: Giulia ha lasciato l'auto (fatto) ed è al parcheggio, Marco in taxi.
+      final trips = tripDayOfTravel()..legsDone['jl-car'] = {'u-admin': DateTime.utc(2027, 4, 12, 13, 35)};
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: trips, brightness: brightness,
+          overrides: [tripClockProvider.overrideWithValue(() => DateTime.utc(2027, 4, 12, 13, 40))]);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('today-journey-j-day')), 200, scrollable: find.byType(Scrollable).last);
+      await tester.pumpAndSettle();
+    }
+
+    goldenTest('oggi passo per passo - $name', (tester) async {
+      await openDayOfTravel(tester);
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/today_steps_$name.png'));
+      await unmountApp(tester);
+    });
+
+    goldenTest('oggi passo per passo, scuro - $name', (tester) async {
+      await openDayOfTravel(tester, brightness: Brightness.dark);
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_today_steps_$name.png'));
+      await unmountApp(tester);
+    });
+
+    goldenTest('documento per viaggiare - $name', (tester) async {
+      final home = FakeHomeRepository()..documents = [TravelDocument(kind: TravelDocumentKind.idCard, country: 'IT', expiresOn: DateTime(2027, 4, 11))];
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), home: home);
+      await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('travel-document-add')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('travel-document-add')));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/travel_document_$name.png'));
+    });
+
+    goldenTest('spostamenti con l\'avviso dei documenti - $name', (tester) async {
+      final home = FakeHomeRepository()..documents = [TravelDocument(kind: TravelDocumentKind.idCard, country: 'IT', expiresOn: DateTime(2027, 4, 11))];
+      final trips = tripDayOfTravel()..countries = const [TripCountry(code: 'IT', place: 'Hotel Monti'), TripCountry(code: 'GB', place: 'London Heathrow')];
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: trips, home: home);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Altre azioni'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Spostamenti').last);
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/journeys_documents_$name.png'));
+    });
+
     goldenTest('partecipanti - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'));
       await tester.tap(find.text('Roma in primavera'));
@@ -1293,6 +1347,8 @@ void main() {
     goldenTest('modifica lista modello scuro - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), templates: FakeChecklistTemplatesRepository(sample: true), brightness: dark);
       await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('account-templates')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('account-templates')));
       await tester.pumpAndSettle();

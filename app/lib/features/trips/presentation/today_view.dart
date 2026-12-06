@@ -15,6 +15,9 @@ import '../application/trip_today.dart';
 import '../data/trip_models.dart';
 import 'diary_widgets.dart';
 import 'leg_widgets.dart';
+import '../../home/home_place.dart';
+import 'documents_view.dart';
+import 'journey_comforts.dart';
 import 'journey_widgets.dart';
 
 /// Apre le indicazioni verso una tappa con l'app di navigazione, avvisando se non ce n'è una.
@@ -101,6 +104,28 @@ class _TodayViewState extends ConsumerState<TodayView> {
     if (!opened && mounted) showMessage(context, l10n.navigateFailed);
   }
 
+  /// Passo dello spostamento fatto (anche senza rete: parte con la coda).
+  Future<void> _setDone(Journey journey, JourneyLeg leg, bool done) async {
+    final me = currentUserId(ref);
+    if (me == null) return;
+    final error = await ref.read(tripControllerProvider(widget.trip.id).notifier).mutate((r) => r.setJourneyLegDone(widget.trip.id, journey.id, leg.id, userId: me, done: done));
+    if (error != null && mounted) showMessage(context, error);
+  }
+
+  /// Ritardo di un biglietto: si spostano il resto dello spostamento e le tappe dopo, e chi lo fa riceve l'avviso.
+  Future<void> _legDelay(Journey journey, JourneyLeg leg) async {
+    final minutes = await showLegDelayDialog(context, leg);
+    if (minutes == null || minutes == leg.delayMinutes || !mounted) return;
+    final error = await ref.read(tripControllerProvider(widget.trip.id).notifier).mutate((r) => r.setJourneyLegDelay(widget.trip.id, journey.id, leg.id, minutes));
+    if (mounted) showMessage(context, error ?? l10n.legDelaySaved);
+  }
+
+  Future<void> _checkIn(String url) async {
+    final uri = Uri.tryParse(url);
+    final opened = uri != null && await ref.read(documentsPlatformProvider).open(uri).catchError((Object _) => false);
+    if (!opened && mounted) showMessage(context, l10n.todayCheckInFailed);
+  }
+
   Future<void> _askDelay(TripDay day, int index) async {
     final minutes = await showDialog<int>(context: context, builder: (_) => const _DelayDialog());
     if (minutes != null && minutes > 0) await _setDelay(day, index, delayAdding(day, index, minutes));
@@ -155,6 +180,10 @@ class _TodayViewState extends ConsumerState<TodayView> {
             Text(l10n.todayHeading(Fmt.longDate(day.date)), style: textTheme.labelLarge?.copyWith(color: AppColors.water)),
             const SizedBox(height: 2),
             Text(day.title ?? trip.name, style: compact ? textTheme.headlineSmall : textTheme.headlineMedium),
+            if (zoneShiftMinutes(trip, day, homeZone: ref.watch(homePlaceProvider).value?.timeZone) case final shift?) ...[
+              const SizedBox(height: 8),
+              TimeZoneShift(minutes: shift),
+            ],
             if (delay != null) ...[
               const SizedBox(height: 12),
               _DelayBanner(
@@ -196,7 +225,11 @@ class _TodayViewState extends ConsumerState<TodayView> {
                     dayJourney: j,
                     day: day,
                     me: currentUserId(ref),
-                    onNavigate: j.inbound ? null : _navigateToJourney,
+                    now: clock,
+                    onNavigate: _navigateToJourney,
+                    onDone: (leg, done) => _setDone(trip.journey(j.journeyId)!, leg, done),
+                    onDelay: canEdit ? (leg) => _legDelay(trip.journey(j.journeyId)!, leg) : null,
+                    onCheckIn: _checkIn,
                   ),
                 ),
             ],

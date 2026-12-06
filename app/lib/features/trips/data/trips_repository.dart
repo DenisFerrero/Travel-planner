@@ -170,6 +170,11 @@ class TripsRepository {
   Future<Trip> setJourneyLegDelay(String tripId, String journeyId, String legId, int minutes) async =>
       _trip(await callApi(() => _dio.put('/api/trips/$tripId/journeys/$journeyId/legs/$legId/delay', data: {'minutes': minutes})));
 
+  /// Passo fatto (o non più) da [userId] in Oggi; con l'ora di adesso, che conta anche se parte più tardi dalla coda.
+  Future<Trip> setJourneyLegDone(String tripId, String journeyId, String legId, {required String userId, required bool done}) async =>
+      _trip(await callApi(() => _dio.put('/api/trips/$tripId/journeys/$journeyId/legs/$legId/progress',
+          data: {'done': done, 'at': DateTime.now().toUtc().toIso8601String(), 'userId': userId})));
+
   /// Bozza del ritorno di uno spostamento con l'id [id], nel giorno [date] (null = ultimo del viaggio).
   Future<Trip> reverseJourney(String tripId, String journeyId, {required String id, DateTime? date}) async =>
       _trip(await callApi(() => _dio.post('/api/trips/$tripId/journeys/$journeyId/reverse', data: {'id': id, 'date': date == null ? null : isoDate(date)})));

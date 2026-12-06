@@ -46,6 +46,17 @@ int minuteOfDay(String timeZone, DateTime date, DateTime now) {
 /// Minuto attuale nella giornata [day] del viaggio, nell'ora del luogo in cui si è quel giorno.
 int tripDayMinute(Trip trip, TripDay day, DateTime now) => minuteOfDay(trip.zoneOf(day), day.date, now);
 
+/// Di quanto cambia l'ora nella giornata rispetto a quella prima (la prima rispetto a [homeZone], il fuso della Casa),
+/// in minuti a mezzogiorno: positivo verso est. Null se è uguale o non si sa.
+int? zoneShiftMinutes(Trip trip, TripDay day, {String? homeZone}) {
+  final index = trip.days.indexOf(day);
+  final before = index > 0 ? trip.zoneOf(trip.days[index - 1]) : homeZone;
+  if (before == null || before == trip.zoneOf(day)) return null;
+  final noon = tz.TZDateTime(zoneLocation(trip.zoneOf(day)), day.date.year, day.date.month, day.date.day, 12);
+  final shift = noon.timeZoneOffset.inMinutes - tz.TZDateTime.from(noon, zoneLocation(before)).timeZoneOffset.inMinutes;
+  return shift == 0 ? null : shift;
+}
+
 /// Il viaggio è in corso: oggi (nel suo fuso) è tra la prima e l'ultima giornata.
 bool isTripInProgress(Trip trip, DateTime now) => todayOf(trip, now) != null;
 
