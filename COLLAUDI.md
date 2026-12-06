@@ -1026,9 +1026,11 @@ sono già della §51: questa sezione parte da C-530.)
   fino alla Casa di Anna (solo sua), il volo "Orari da completare" con una durata stimata, il ritiro dell'auto che
   rimanda al parcheggio dell'andata; completati orari e numero, il ritorno si mette alla fine della giornata.
 - [ ] **C-544 Procedura e modelli rapidi.** Carla crea Madrid → Oviedo con il modello "Treno + volo" e poi un nuovo
-  spostamento con la procedura (volo, auto e parcheggio da casa, navetta all'arrivo). Atteso: con il treno la Casa
-  non si propone; le tratte proposte sono quelle scelte; la volta dopo la procedura riparte dall'ultima scelta (sul
-  web e su Android separatamente).
+  spostamento con la procedura (volo, auto e parcheggio da casa, navetta all'arrivo), scrivendo già giorno, ore e
+  numero del volo (arrivo il giorno dopo). Atteso: con il treno la Casa non si propone; con una sola ora la procedura
+  chiede anche l'altra; le tratte proposte sono quelle scelte e il volo non è "da completare", con gli orari in ora
+  locale e lo spostamento nel giorno della partenza; senza orari il volo resta da completare; la volta dopo la
+  procedura riparte dall'ultima scelta (sul web e su Android separatamente).
 - [ ] **C-545 Spesa da una tratta.** Dal biglietto del volo e dal parcheggio *Aggiungi come spesa*, importo a mano,
   anche offline. Atteso: descrizione, categoria Trasporti, giornata e chi viaggia già scritti; la spesa entra nei
   saldi e l'editor mostra "Spesa segnata"; eliminando lo spostamento la spesa resta.

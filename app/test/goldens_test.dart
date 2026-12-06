@@ -311,7 +311,7 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/journey_new_$name.png'));
     });
 
-    Future<void> openWizard(WidgetTester tester, {Brightness brightness = Brightness.light}) async {
+    Future<void> openWizard(WidgetTester tester, {Brightness brightness = Brightness.light, bool next = true}) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true), brightness: brightness,
           home: FakeHomeRepository(const HomePlace(name: 'Via Garibaldi 10', latitude: 45.07, longitude: 7.68)));
       await tester.tap(find.text('Roma in primavera'));
@@ -330,6 +330,7 @@ void main() {
         await tester.tap(find.text(place).last);
         await tester.pumpAndSettle();
       }
+      if (!next) return;
       await tester.tap(find.byKey(const Key('wizard-next')));
       await tester.pumpAndSettle();
     }
@@ -337,6 +338,17 @@ void main() {
     goldenTest('procedura del nuovo spostamento - $name', (tester) async {
       await openWizard(tester);
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/journey_wizard_$name.png'));
+    });
+
+    goldenTest('procedura del nuovo spostamento, orari del biglietto - $name', (tester) async {
+      await openWizard(tester, next: false);
+      await tester.tap(find.byKey(const Key('wizard-departure-time')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('wizard-number')), 'AZ 610');
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/journey_wizard_times_$name.png'));
     });
 
     goldenTest('anticipi degli spostamenti - $name', (tester) async {

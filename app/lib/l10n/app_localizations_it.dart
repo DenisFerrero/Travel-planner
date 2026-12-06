@@ -4933,8 +4933,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get wizardMainQuestion => 'Con cosa viaggi?';
 
   @override
+  String get wizardTicketTimes => 'Orari del biglietto, se li sai già';
+
+  @override
   String get wizardTimesLater =>
-      'Orari, numero e prenotazione si aggiungono dopo, nella tratta.';
+      'Orari locali come sul biglietto. Se non li sai ancora lasciali vuoti: si completano dopo nella tratta, con prenotazione e posti.';
 
   @override
   String wizardApproachQuestion(String place) {

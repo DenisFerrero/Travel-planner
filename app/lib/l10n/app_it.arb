@@ -3771,7 +3771,8 @@
   "wizardNext": "Avanti",
   "wizardCreate": "Crea lo spostamento",
   "wizardMainQuestion": "Con cosa viaggi?",
-  "wizardTimesLater": "Orari, numero e prenotazione si aggiungono dopo, nella tratta.",
+  "wizardTicketTimes": "Orari del biglietto, se li sai già",
+  "wizardTimesLater": "Orari locali come sul biglietto. Se non li sai ancora lasciali vuoti: si completano dopo nella tratta, con prenotazione e posti.",
   "wizardApproachQuestion": "Come arrivi a {place}?",
   "@wizardApproachQuestion": {
     "placeholders": {
