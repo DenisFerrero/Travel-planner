@@ -195,20 +195,25 @@ public class JourneyLegConfiguration : IEntityTypeConfiguration<JourneyLeg>
         builder.Property(l => l.ParkingNote).HasMaxLength(500);
         builder.Property(l => l.CheckInUrl).HasMaxLength(500);
         builder.Property(l => l.BaggageAllowance).HasMaxLength(200);
-        builder.Property(l => l.DoneBy)
-            .HasColumnType("jsonb")
-            .HasConversion(
-                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
-                v => JsonSerializer.Deserialize<Dictionary<Guid, DateTimeOffset>>(v, (JsonSerializerOptions?)null) ?? new Dictionary<Guid, DateTimeOffset>(),
-                new ValueComparer<Dictionary<Guid, DateTimeOffset>>(
-                    (a, b) => a!.Count == b!.Count && !a.Except(b).Any(),
-                    v => v.Aggregate(0, (h, e) => HashCode.Combine(h, e.Key, e.Value)),
-                    v => new Dictionary<Guid, DateTimeOffset>(v)));
+        builder.HasMany(l => l.Progress).WithOne().HasForeignKey(p => p.LegId).OnDelete(DeleteBehavior.Cascade);
+        // I passi fatti servono ovunque si mostra lo spostamento (programma, Oggi, export): sempre con la tratta.
+        builder.Navigation(l => l.Progress).AutoInclude();
         builder.Ignore(l => l.Family);
         builder.Ignore(l => l.IsTicketed);
         builder.Ignore(l => l.NeedsTimes);
         builder.Ignore(l => l.FixedDeparture);
         builder.Ignore(l => l.FixedArrival);
+    }
+}
+
+public class JourneyLegProgressConfiguration : IEntityTypeConfiguration<JourneyLegProgress>
+{
+    public void Configure(EntityTypeBuilder<JourneyLegProgress> builder)
+    {
+        builder.ToTable("journey_leg_progress");
+        builder.HasKey(p => new { p.LegId, p.UserId });
+        builder.HasOne<User>().WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(p => p.UserId);
     }
 }
 

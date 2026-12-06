@@ -15,7 +15,12 @@ public class UserProfileService(IAppDbContext db)
     private static readonly string[] SupportedLocales = ["it", "en", "es"];
 
     public async Task<UserDto?> GetAsync(Guid userId, CancellationToken ct = default) =>
-        (await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId && u.DeletedAt == null, ct))?.ToDto();
+        await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId && u.DeletedAt == null, ct) is { } user
+            ? user.ToDto(await DocumentsAsync(userId, ct))
+            : null;
+
+    private Task<List<TravelDocument>> DocumentsAsync(Guid userId, CancellationToken ct) =>
+        db.TravelDocuments.AsNoTracking().Where(d => d.UserId == userId).ToListAsync(ct);
 
     /// <summary>
     /// Imposta la Casa da un luogo salvato o da nome e coordinate; il fuso si ricava dalla posizione. La posizione resta
@@ -47,7 +52,7 @@ public class UserProfileService(IAppDbContext db)
         var (lat, lon) = (Math.Round(latitude!.Value, 6), Math.Round(longitude!.Value, 6));
         user.Home = new UserHome(name!, lat, lon, Text.Clean(address), TimeZones.At(lat, lon, "Europe/Rome"));
         await db.SaveChangesAsync(ct);
-        return (user.ToDto(), null);
+        return (user.ToDto(await DocumentsAsync(userId, ct)), null);
     }
 
     /// <summary>Toglie la Casa: le tratte che partivano da lì restano, con la durata scritta a mano o stimata.</summary>
@@ -58,7 +63,7 @@ public class UserProfileService(IAppDbContext db)
             return null;
         user.Home = null;
         await db.SaveChangesAsync(ct);
-        return user.ToDto();
+        return user.ToDto(await DocumentsAsync(userId, ct));
     }
 
     /// <summary>Massimo dei documenti per viaggiare di una persona.</summary>
@@ -84,9 +89,12 @@ public class UserProfileService(IAppDbContext db)
         }
         if (errors.Any)
             return (null, errors.ToDictionary());
-        user.Documents = list.Select(d => new TravelDocument(d.Kind!.Value, d.Country!.ToUpperInvariant(), d.ExpiresOn!.Value)).ToList();
+        var saved = list.Select(d => new TravelDocument { UserId = userId, Kind = d.Kind!.Value, Country = d.Country!.ToUpperInvariant(), ExpiresOn = d.ExpiresOn!.Value })
+            .ToList();
+        db.TravelDocuments.RemoveRange(await db.TravelDocuments.Where(d => d.UserId == userId).ToListAsync(ct));
+        db.TravelDocuments.AddRange(saved);
         await db.SaveChangesAsync(ct);
-        return (user.ToDto(), null);
+        return (user.ToDto(saved), null);
     }
 
     /// <returns>Il profilo aggiornato, oppure gli errori di validazione per campo.</returns>
@@ -112,6 +120,6 @@ public class UserProfileService(IAppDbContext db)
             user.Locale = request.Locale;
 
         await db.SaveChangesAsync(ct);
-        return (user.ToDto(), null);
+        return (user.ToDto(await DocumentsAsync(userId, ct)), null);
     }
 }

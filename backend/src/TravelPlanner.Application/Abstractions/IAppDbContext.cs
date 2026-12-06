@@ -39,6 +39,10 @@ public interface IAppDbContext
 
     DbSet<JourneyLeg> JourneyLegs { get; }
 
+    DbSet<JourneyLegProgress> JourneyLegProgress { get; }
+
+    DbSet<TravelDocument> TravelDocuments { get; }
+
     DbSet<Expense> Expenses { get; }
 
     DbSet<Attachment> Attachments { get; }

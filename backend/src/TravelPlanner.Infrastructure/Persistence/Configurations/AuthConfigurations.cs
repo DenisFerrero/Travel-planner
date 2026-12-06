@@ -25,15 +25,21 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
                 v => JsonSerializer.Serialize(v, HomeJson),
                 v => JsonSerializer.Deserialize<UserHome>(v, HomeJson),
                 new ValueComparer<UserHome?>((a, b) => a == b, v => v == null ? 0 : v.GetHashCode(), v => v));
-        builder.Property(u => u.Documents)
-            .HasColumnType("jsonb")
-            .HasConversion(
-                v => JsonSerializer.Serialize(v, HomeJson),
-                v => JsonSerializer.Deserialize<List<TravelDocument>>(v, HomeJson) ?? new List<TravelDocument>(),
-                new ValueComparer<List<TravelDocument>>((a, b) => a!.SequenceEqual(b!), v => v.Aggregate(0, (h, d) => HashCode.Combine(h, d)), v => v.ToList()));
     }
 
     private static readonly JsonSerializerOptions HomeJson = new(JsonSerializerDefaults.Web);
+}
+
+public class TravelDocumentConfiguration : IEntityTypeConfiguration<TravelDocument>
+{
+    public void Configure(EntityTypeBuilder<TravelDocument> builder)
+    {
+        builder.ToTable("travel_documents");
+        builder.Property(d => d.Kind).HasConversion<string>().HasMaxLength(30);
+        builder.Property(d => d.Country).HasMaxLength(2);
+        builder.HasOne<User>().WithMany().HasForeignKey(d => d.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(d => new { d.UserId, d.ExpiresOn });
+    }
 }
 
 public class LoginRequestConfiguration : IEntityTypeConfiguration<LoginRequest>

@@ -1024,11 +1024,6 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("time without time zone")
                         .HasColumnName("departure_time");
 
-                    b.Property<string>("DoneBy")
-                        .IsRequired()
-                        .HasColumnType("jsonb")
-                        .HasColumnName("done_by");
-
                     b.Property<Guid?>("DriverId")
                         .HasColumnType("uuid")
                         .HasColumnName("driver_id");
@@ -1183,6 +1178,29 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_journey_legs_journey_id_sort_order");
 
                     b.ToTable("journey_legs", (string)null);
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.JourneyLegProgress", b =>
+                {
+                    b.Property<Guid>("LegId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("leg_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("DoneAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("done_at");
+
+                    b.HasKey("LegId", "UserId")
+                        .HasName("pk_journey_leg_progress");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_journey_leg_progress_user_id");
+
+                    b.ToTable("journey_leg_progress", (string)null);
                 });
 
             modelBuilder.Entity("TravelPlanner.Domain.Trips.Lodging", b =>
@@ -1875,6 +1893,42 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.ToTable("trip_photos", (string)null);
                 });
 
+            modelBuilder.Entity("TravelPlanner.Domain.Users.TravelDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Country")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("country");
+
+                    b.Property<DateOnly>("ExpiresOn")
+                        .HasColumnType("date")
+                        .HasColumnName("expires_on");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_travel_documents");
+
+                    b.HasIndex("UserId", "ExpiresOn")
+                        .HasDatabaseName("ix_travel_documents_user_id_expires_on");
+
+                    b.ToTable("travel_documents", (string)null);
+                });
+
             modelBuilder.Entity("TravelPlanner.Domain.Users.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1903,11 +1957,6 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)")
                         .HasColumnName("display_name");
-
-                    b.Property<string>("Documents")
-                        .IsRequired()
-                        .HasColumnType("jsonb")
-                        .HasColumnName("documents");
 
                     b.Property<string>("Email")
                         .IsRequired()
@@ -2287,6 +2336,23 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_journey_legs_journeys_journey_id");
                 });
 
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.JourneyLegProgress", b =>
+                {
+                    b.HasOne("TravelPlanner.Domain.Trips.JourneyLeg", null)
+                        .WithMany("Progress")
+                        .HasForeignKey("LegId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_journey_leg_progress_journey_legs_leg_id");
+
+                    b.HasOne("TravelPlanner.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_journey_leg_progress_users_user_id");
+                });
+
             modelBuilder.Entity("TravelPlanner.Domain.Trips.Lodging", b =>
                 {
                     b.HasOne("TravelPlanner.Domain.Places.Place", null)
@@ -2485,6 +2551,16 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_trip_photos_users_uploaded_by_user_id");
                 });
 
+            modelBuilder.Entity("TravelPlanner.Domain.Users.TravelDocument", b =>
+                {
+                    b.HasOne("TravelPlanner.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_travel_documents_users_user_id");
+                });
+
             modelBuilder.Entity("collection_places", b =>
                 {
                     b.HasOne("TravelPlanner.Domain.Places.Collection", null)
@@ -2522,6 +2598,11 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("TravelPlanner.Domain.Trips.Journey", b =>
                 {
                     b.Navigation("Legs");
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.JourneyLeg", b =>
+                {
+                    b.Navigation("Progress");
                 });
 
             modelBuilder.Entity("TravelPlanner.Domain.Trips.Proposal", b =>

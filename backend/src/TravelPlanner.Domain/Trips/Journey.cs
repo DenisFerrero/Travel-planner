@@ -271,9 +271,9 @@ public class JourneyLeg
 
     /// <summary>
     /// Chi ha segnato la tratta come fatta in Oggi, e quando. Personale (ognuno segna i propri passi): non cambia gli
-    /// orari né si copia.
+    /// orari né si copia. Si carica sempre con la tratta.
     /// </summary>
-    public Dictionary<Guid, DateTimeOffset> DoneBy { get; set; } = [];
+    public List<JourneyLegProgress> Progress { get; set; } = [];
 
     /// <summary>Parcheggio o noleggio: orari dello sportello come testo (es. "6–24, consegna chiavi alla cassa").</summary>
     public string? OpeningHours { get; set; }
@@ -371,4 +371,14 @@ public record JourneyDefaults(
     /// <summary>Tutti i valori tra 0 e <see cref="MaxMinutes"/>.</summary>
     public bool IsValid() => new[] { FlightAdvance, LongHaulAdvance, TrainAdvance, FerryAdvance, FlightExit, BaggageExit, FerryExit, Shuttle, FlightConnection, TrainConnection }
         .All(v => v is >= 0 and <= MaxMinutes);
+}
+
+/// <summary>Passo di uno spostamento segnato come fatto da una persona in Oggi.</summary>
+public class JourneyLegProgress
+{
+    public Guid LegId { get; set; }
+
+    public Guid UserId { get; set; }
+
+    public DateTimeOffset DoneAt { get; set; }
 }

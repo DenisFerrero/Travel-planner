@@ -262,11 +262,13 @@ ritorno rimandano a quella dell'andata con `PairedLegId` (azzerato se l'andata s
 `PUT .../legs/{id}/delay` ricalcola e, dopo `RecordChangesAsync`, scrive per chi fa la tratta una notifica
 `JourneyDelayed` (minuti nell'importo, ora d'arrivo nel dettaglio, destinazione in `Notification.Place`) con
 `Replace` (aggiorna quella non letta) e `QuietPlan` (niente `TripChanged`). `Expense.JourneyLegId` collega una spesa
-alla tratta (`SetNull` alla sua eliminazione). I passi fatti in Oggi stanno sulla tratta (`JourneyLeg.DoneBy`, jsonb
-utente → ora, `PUT .../legs/{id}/progress` con ruolo Viewer, solo per i propri passi, senza `TripChanged`). I paesi
+alla tratta (`SetNull` alla sua eliminazione). I passi fatti in Oggi sono la tabella `journey_leg_progress`
+(tratta, utente, ora; caricata sempre con la tratta, `DoneBy` nella risposta; `PUT .../legs/{id}/progress` con ruolo
+Viewer, solo per i propri passi, senza `TripChanged`). I paesi
 del viaggio (`TripDto.Countries`) vengono dal fuso dei luoghi con `ZoneCountries`, generato da `zone.tab` con
 `app/tool/countries.py` (che scrive anche i nomi dei paesi per l'app, da CLDR). I documenti per viaggiare sono
-`User.Documents` (jsonb: tipo, paese, scadenza), solo nel proprio profilo; gli avvisi li calcola l'app.
+la tabella `travel_documents` (tipo, paese, scadenza), solo in `/api/me`; gli avvisi li calcola l'app. Entrambe se ne
+vanno con l'account eliminato.
 
 **Fuso della giornata.** Gli orari del programma sono quelli del luogo in cui si è. Ogni giornata ha quindi il suo
 fuso (`timeZone` nella risposta, `DayZones.For`): quello della partenza della giornata (pernottamento o arrivo di uno
