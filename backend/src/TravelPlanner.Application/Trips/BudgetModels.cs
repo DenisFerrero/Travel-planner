@@ -23,7 +23,8 @@ public record ExpenseDto(
     string? Notes,
     DateTimeOffset CreatedAt,
     SplitMode SplitMode,
-    List<decimal> SplitWeights);
+    List<decimal> SplitWeights,
+    Guid? JourneyLegId = null);
 
 public record AttachmentDto(
     Guid Id,
@@ -36,13 +37,14 @@ public record AttachmentDto(
     Guid? ExpenseId,
     PersonDto UploadedBy,
     DateTimeOffset CreatedAt,
-    Guid? TransferId = null);
+    Guid? JourneyLegId = null);
 
 /// <summary>
 /// Nuova spesa o modifica. <see cref="Id"/>: facoltativo, lo genera il client per le spese create offline
 /// (un secondo invio con lo stesso id non la duplica). <see cref="ExchangeRate"/>: obbligatorio se la valuta
 /// è diversa da quella del viaggio. <see cref="SplitBetween"/> vuoto o assente = tutti i partecipanti, in parti uguali.
 /// Con <see cref="SplitMode"/> Shares o Amounts, <see cref="SplitWeights"/> dà quote o importi nello stesso ordine.
+/// <see cref="JourneyLegId"/>: tratta da cui nasce la spesa ("Aggiungi come spesa" su biglietto, parcheggio, noleggio, taxi).
 /// </summary>
 public record ExpenseInput(
     Guid? Id,
@@ -59,10 +61,11 @@ public record ExpenseInput(
     string? Notes,
     long? BaseVersion = null,
     SplitMode? SplitMode = null,
-    List<decimal>? SplitWeights = null);
+    List<decimal>? SplitWeights = null,
+    Guid? JourneyLegId = null);
 
 /// <summary>Collegamenti di un allegato (tutti facoltativi).</summary>
-public record AttachmentLinks(Guid? DayId, Guid? StopId, Guid? LodgingId, Guid? ExpenseId, Guid? TransferId = null);
+public record AttachmentLinks(Guid? DayId, Guid? StopId, Guid? LodgingId, Guid? ExpenseId, Guid? JourneyLegId = null);
 
 /// <summary>Indirizzo temporaneo per aprire o scaricare un allegato senza intestazioni di autenticazione.</summary>
 public record AttachmentLinkDto(string Url, DateTimeOffset ExpiresAt);

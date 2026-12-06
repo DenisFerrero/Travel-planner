@@ -25,7 +25,8 @@ import 'documents_view.dart';
 import 'coverage_notice.dart';
 import 'live_widgets.dart';
 import 'lodgings_sheet.dart';
-import 'transfers_sheet.dart';
+import 'diary_widgets.dart';
+import 'journeys_sheet.dart';
 import 'members_dialog.dart';
 import '../../notifications/application/unread_notifications.dart';
 import 'copy_dialogs.dart';
@@ -385,7 +386,7 @@ class _TripHeader extends ConsumerWidget {
         'edit' => onEdit(),
         'members' => onMembers(),
         'lodgings' => onLodgings(),
-        'transfers' => showTransfersSheet(context, trip.id),
+        'transfers' => showJourneysSheet(context, trip.id),
         'delete' => onDelete(),
         'offline-map' => showOfflineMapDialog(context, trip),
         'export' => showExportDialog(context, trip),
@@ -457,7 +458,7 @@ class _TripHeader extends ConsumerWidget {
 }
 
 /// Elenco verticale delle giornate (tablet e desktop), con l'alloggio di ogni notte e i pernottamenti in fondo.
-class _DayList extends StatelessWidget {
+class _DayList extends ConsumerWidget {
   const _DayList({required this.trip, required this.viewers, required this.selected, required this.onSelect, required this.onLodgings});
 
   final Trip trip;
@@ -467,8 +468,9 @@ class _DayList extends StatelessWidget {
   final VoidCallback onLodgings;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
+    final me = currentUserId(ref);
     return ListView.builder(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
       itemCount: trip.days.length + 1,
@@ -491,11 +493,11 @@ class _DayList extends StatelessWidget {
                   label: Text(trip.role.canEdit ? (trip.lodgings.isEmpty ? l10n.tripLodgingsSet : l10n.tripLodgingsManage) : l10n.tripLodgingsSeeAll),
                 ),
                 // Gli spostamenti compaiono qui solo se ci sono; si aggiungono dal menu del viaggio.
-                if (trip.transfers.isNotEmpty) ...[
+                if (trip.journeys.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Text(l10n.tripMenuTransfers, style: textTheme.titleSmall),
                   const SizedBox(height: 4),
-                  for (final t in trip.transfers) TransferTile(transfer: t, trip: trip, dense: true, onTap: () => showTransfersSheet(context, trip.id)),
+                  for (final j in trip.journeys) JourneyTile(journey: j, trip: trip, me: me, dense: true, onTap: () => showJourneysSheet(context, trip.id)),
                 ],
               ],
             ),

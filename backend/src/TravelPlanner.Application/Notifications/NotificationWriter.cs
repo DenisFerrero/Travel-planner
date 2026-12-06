@@ -7,7 +7,8 @@ using TravelPlanner.Domain.Trips;
 namespace TravelPlanner.Application.Notifications;
 
 /// <summary>Notifica chiesta da un servizio durante una modifica (vedi <see cref="TripMutation.Notify"/>).</summary>
-public record PendingNotification(Guid Recipient, NotificationKind Kind, string? Subject, decimal? Amount, string? Currency, TripRole? Role, string? Detail = null);
+public record PendingNotification(Guid Recipient, NotificationKind Kind, string? Subject, decimal? Amount, string? Currency, TripRole? Role, string? Detail = null,
+    string? Place = null, bool Replace = false);
 
 /// <summary>
 /// Scrive le notifiche di una modifica nella stessa transazione, così non si perdono né si duplicano.
@@ -17,14 +18,14 @@ public record PendingNotification(Guid Recipient, NotificationKind Kind, string?
 public class NotificationWriter(IAppDbContext db)
 {
     /// <summary>Entità del programma: cambiarle avvisa tutti gli altri partecipanti.</summary>
-    private static readonly HashSet<string> PlanEntities = ["trip", "day", "daysettings", "stop", "lodging", "transfer"];
+    private static readonly HashSet<string> PlanEntities = ["trip", "day", "daysettings", "stop", "lodging", "journey", "journeyleg", "journeydefaults"];
 
     /// <summary>Aggiunge le notifiche (senza salvare) e restituisce chi le riceve.</summary>
     public async Task<List<Guid>> WriteAsync(TripMutation m, CancellationToken ct)
     {
         var explicitOnes = m.Notifications.Where(n => n.Recipient != m.UserId).ToList();
         var grouped = m.GroupedNotifications.ToList();
-        if (m.Changes.Any(c => PlanEntities.Contains(c.Entity)))
+        if (!m.QuietPlan && m.Changes.Any(c => PlanEntities.Contains(c.Entity)))
             grouped.Add(NotificationKind.TripChanged);
         if (explicitOnes.Count == 0 && grouped.Count == 0)
             return [];
@@ -37,6 +38,17 @@ public class NotificationWriter(IAppDbContext db)
         var recipients = new HashSet<Guid>();
         foreach (var n in explicitOnes)
         {
+            var subject = Trim(n.Subject);
+            if (n.Replace && await db.Notifications.FirstOrDefaultAsync(x => x.UserId == n.Recipient && x.TripId == m.TripId && x.Kind == n.Kind
+                    && x.Subject == subject && x.ReadAt == null, ct) is { } previous)
+            {
+                // Stessa notifica non ancora letta: si aggiorna (e, con la data nuova, si manda di nuovo sul telefono).
+                (previous.ActorId, previous.ActorName, previous.TripName) = (m.UserId, actorName, tripName);
+                (previous.Detail, previous.Place, previous.Amount, previous.Currency) = (Trim(n.Detail), Trim(n.Place), n.Amount, n.Currency);
+                previous.CreatedAt = m.Now;
+                recipients.Add(n.Recipient);
+                continue;
+            }
             db.Notifications.Add(new Notification
             {
                 UserId = n.Recipient,
@@ -45,8 +57,9 @@ public class NotificationWriter(IAppDbContext db)
                 Kind = n.Kind,
                 ActorId = m.UserId,
                 ActorName = actorName,
-                Subject = Trim(n.Subject),
+                Subject = subject,
                 Detail = Trim(n.Detail),
+                Place = Trim(n.Place),
                 Amount = n.Amount,
                 Currency = n.Currency,
                 Role = n.Role,

@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
 import '../application/trip_controller.dart';
 import '../data/trip_models.dart';
+import '../../home/travel_documents.dart';
 import 'checklist_templates_view.dart';
 
 /// Liste condivise del viaggio: cose da fare e bagagli. Su schermi larghi una accanto all'altra.
@@ -92,6 +93,56 @@ class _ChecklistViewState extends State<ChecklistView> {
   }
 }
 
+/// Sopra i bagagli: la franchigia di ogni biglietto che la indica e, con un volo, la proposta dei liquidi in busta
+/// (finché non c'è una voce che li nomina).
+class _PackingHints extends StatelessWidget {
+  const _PackingHints({required this.trip, required this.items, required this.enabled, required this.onAdd});
+
+  final Trip trip;
+  final List<ChecklistItem> items;
+  final bool enabled;
+  final ValueChanged<String> onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final tickets = [for (final j in trip.journeys) for (final l in j.legs) if (l.isTicketed) l];
+    final allowances = [for (final l in tickets) if (l.baggageAllowance != null) l];
+    final liquid = l10n.packingLiquidsWord.toLowerCase();
+    final suggestLiquids = tickets.any((l) => l.kind == JourneyLegKind.flight) && !items.any((i) => i.text.toLowerCase().contains(liquid));
+    if (allowances.isEmpty && !suggestLiquids) return const SizedBox.shrink();
+    return Container(
+      key: const Key('packing-hints'),
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(8)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (allowances.isNotEmpty) ...[
+            Text(l10n.packingAllowances, style: textTheme.titleSmall),
+            const SizedBox(height: 4),
+            for (final l in allowances)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: InfoChip(icon: l.kind.icon, label: '${l.title}: ${l.baggageAllowance}', wrap: true),
+              ),
+          ],
+          if (suggestLiquids) ...[
+            if (allowances.isNotEmpty) const SizedBox(height: 8),
+            ActionChip(
+              key: const Key('packing-liquids'),
+              avatar: const Icon(Icons.water_drop_outlined, size: 18),
+              label: Text(l10n.packingLiquidsAdd),
+              onPressed: enabled ? () => onAdd(l10n.packingLiquids) : null,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// Una lista: avanzamento, campo per aggiungere e voci riordinabili.
 class _ChecklistColumn extends ConsumerStatefulWidget {
   const _ChecklistColumn({super.key, required this.trip, required this.me, required this.kind, required this.showTitle, this.trailing});
@@ -134,6 +185,15 @@ class _ChecklistColumnState extends ConsumerState<_ChecklistColumn> {
     } else {
       showMessage(context, error);
     }
+  }
+
+  /// Voce proposta (es. i liquidi in busta con un volo), aggiunta così com'è.
+  Future<void> _addSuggested(String text) async {
+    setState(() => _busy = true);
+    final error = await _controller.mutate((r) => r.createChecklistItem(trip.id, ChecklistDraft(kind: ChecklistKind.packing, text: text)));
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (error != null) showMessage(context, error);
   }
 
   Future<void> _toggle(ChecklistItem item) async {
@@ -196,6 +256,10 @@ class _ChecklistColumnState extends ConsumerState<_ChecklistColumn> {
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(value: done / items.length, minHeight: 6, color: AppColors.water, backgroundColor: AppColors.contour.withValues(alpha: 0.5)),
             ),
+          ],
+          if (widget.kind == ChecklistKind.packing) ...[
+            DocumentWarnings(trip: trip, margin: const EdgeInsets.only(top: 12)),
+            _PackingHints(trip: trip, items: items, enabled: canEdit && !_busy, onAdd: _addSuggested),
           ],
           if (canEdit) ...[
             const SizedBox(height: 16),

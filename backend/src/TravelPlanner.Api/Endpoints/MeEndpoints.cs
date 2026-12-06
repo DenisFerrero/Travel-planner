@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.Features;
 using TravelPlanner.Api.Auth;
+using TravelPlanner.Application.Trips;
 using TravelPlanner.Application.Users;
 
 namespace TravelPlanner.Api.Endpoints;
@@ -19,6 +20,26 @@ public static class MeEndpoints
         group.MapPatch("/", async (UpdateProfileRequest body, ClaimsPrincipal principal, UserProfileService profiles, CancellationToken ct) =>
         {
             var (user, errors) = await profiles.UpdateAsync(principal.GetUserId(), body, ct);
+            if (errors is not null)
+                return Results.ValidationProblem(errors);
+            return user is not null ? Results.Ok(user) : Results.NotFound();
+        });
+
+        // Casa: da dove si parte per il primo spostamento di un viaggio; la posizione resta alla persona.
+        group.MapPut("/home", async (HomeInput body, ClaimsPrincipal principal, UserProfileService profiles, CancellationToken ct) =>
+        {
+            var (user, errors) = await profiles.SetHomeAsync(principal.GetUserId(), body, ct);
+            if (errors is not null)
+                return Results.ValidationProblem(errors);
+            return user is not null ? Results.Ok(user) : Results.NotFound();
+        });
+        group.MapDelete("/home", async (ClaimsPrincipal principal, UserProfileService profiles, CancellationToken ct) =>
+            await profiles.ClearHomeAsync(principal.GetUserId(), ct) is { } user ? Results.Ok(user) : Results.NotFound());
+
+        // Documenti per viaggiare (tipo, paese, scadenza): l'elenco intero ogni volta.
+        group.MapPut("/documents", async (List<TravelDocumentInput> body, ClaimsPrincipal principal, UserProfileService profiles, CancellationToken ct) =>
+        {
+            var (user, errors) = await profiles.SetDocumentsAsync(principal.GetUserId(), body, ct);
             if (errors is not null)
                 return Results.ValidationProblem(errors);
             return user is not null ? Results.Ok(user) : Results.NotFound();

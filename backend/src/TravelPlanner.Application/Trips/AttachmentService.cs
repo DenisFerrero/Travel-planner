@@ -101,8 +101,8 @@ public class AttachmentService(
             var linkErrors = await ValidateLinksAsync(tripId, links, ct);
             if (linkErrors.Any)
                 return ServiceResult<bool>.Invalid(linkErrors.ToDictionary());
-            (attachment.DayId, attachment.StopId, attachment.LodgingId, attachment.ExpenseId, attachment.TransferId) =
-                (links.DayId, links.StopId, links.LodgingId, links.ExpenseId, links.TransferId);
+            (attachment.DayId, attachment.StopId, attachment.LodgingId, attachment.ExpenseId, attachment.JourneyLegId) =
+                (links.DayId, links.StopId, links.LodgingId, links.ExpenseId, links.JourneyLegId);
             attachment.CreatedAt = m.Now;
             db.Attachments.Add(attachment);
             Record(m, attachment);
@@ -128,8 +128,8 @@ public class AttachmentService(
             var errors = await ValidateLinksAsync(tripId, links, ct);
             if (errors.Any)
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
-            (attachment.DayId, attachment.StopId, attachment.LodgingId, attachment.ExpenseId, attachment.TransferId) =
-                (links.DayId, links.StopId, links.LodgingId, links.ExpenseId, links.TransferId);
+            (attachment.DayId, attachment.StopId, attachment.LodgingId, attachment.ExpenseId, attachment.JourneyLegId) =
+                (links.DayId, links.StopId, links.LodgingId, links.ExpenseId, links.JourneyLegId);
             Record(m, attachment);
             return ServiceResult<bool>.Ok(true);
         }, ct);
@@ -194,7 +194,7 @@ public class AttachmentService(
     }
 
     private static void Record(TripMutation m, Attachment a) =>
-        m.Upsert("attachment", a.Id, new { a.FileName, a.ContentType, a.Size, a.DayId, a.StopId, a.LodgingId, a.ExpenseId, a.TransferId });
+        m.Upsert("attachment", a.Id, new { a.FileName, a.ContentType, a.Size, a.DayId, a.StopId, a.LodgingId, a.ExpenseId, a.JourneyLegId });
 
     private async Task<ValidationErrors> ValidateLinksAsync(Guid tripId, AttachmentLinks links, CancellationToken ct)
     {
@@ -207,8 +207,9 @@ public class AttachmentService(
             errors.Require(await db.Lodgings.AnyAsync(l => l.Id == lodgingId && l.TripId == tripId, ct), "lodgingId", "Il pernottamento non appartiene al viaggio.");
         if (links.ExpenseId is { } expenseId)
             errors.Require(await db.Expenses.AnyAsync(e => e.Id == expenseId && e.TripId == tripId, ct), "expenseId", "La spesa non appartiene al viaggio.");
-        if (links.TransferId is { } transferId)
-            errors.Require(await db.Transfers.AnyAsync(t => t.Id == transferId && t.TripId == tripId, ct), "transferId", "Lo spostamento non appartiene al viaggio.");
+        if (links.JourneyLegId is { } legId)
+            errors.Require(await db.JourneyLegs.AnyAsync(l => l.Id == legId && db.Journeys.Any(j => j.Id == l.JourneyId && j.TripId == tripId), ct), "journeyLegId",
+                "La tratta non appartiene al viaggio.");
         return errors;
     }
 

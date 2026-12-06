@@ -244,10 +244,31 @@ inesatti. Gli orari si costruiscono come data e ora locali (`clockTime`), mai so
 giorni si contano sulle date (`daysBetween`, `addDays` in `core/dates.dart`), mai con `difference().inDays` o
 `Duration(days: n)`: tra due mezzanotti passano 23 ore a fine marzo e 25 a fine ottobre.
 
-**Spostamenti.** Voli, treni, traghetti e bus (`Transfer`) hanno orari locali di partenza e arrivo; il fuso si
-ricava dalla posizione con GeoTimeZone (dati inclusi nella libreria, niente servizi esterni). Nella giornata un
-arrivo diventa il punto di partenza e l'ora minima d'inizio, una partenza il punto d'arrivo e l'ora massima
-(`DayTransfers.For`, `DayAnchors`), con margini per tipo (controlli, uscita).
+**Spostamenti.** Uno spostamento (`Journey`) ha tratte (`JourneyLeg`) con biglietto, libere o soste; i biglietti
+hanno orari locali e il fuso si ricava dalla posizione con GeoTimeZone (dati inclusi nella libreria, niente servizi
+esterni). `JourneySchedule` calcola gli orari su un grafo: ogni tratta segue la tratta precedente di ciascuno dei
+suoi passeggeri (`PassengerIds`, vuoto = tutti), così le tratte comuni dopo quelle personali sono il ritrovo. Àncore
+sono i biglietti (ritardo compreso) e le partenze fisse; prima si calcola all'indietro (durate con `arriveBy` di
+OpenTripPlanner), dopo in avanti, con anticipi, uscite e coincidenze da `Trip.JourneyDefaults` o dalla tratta. Le
+durate delle tratte libere vengono da `LegPlanner.PlanJourneyLegAsync` (stessa cache dei percorsi). La giornata
+(`TripDtoBuilder.AssembleAsync`) è fatta di tratti separati dagli spostamenti (`DayJourneyDto`, posizione scelta in
+`Journey.Placement` come "dopo la tappa X"): le tappe prima finiscono all'origine (avviso se oltre l'ora in cui
+uscire), quelle dopo partono dalla destinazione, nel suo fuso (`StopDto.TimeZone`). Uno spostamento senza biglietti
+si calcola dentro la sua giornata, partendo quando finiscono le tappe prima. La Casa di un partecipante
+(`User.Home`) entra nei calcoli ma esce dalle risposte senza posizione, indirizzo né linea. Ogni modifica confronta
+le giornate calcolate prima e dopo e registra quelle cambiate. Un biglietto senza orari (`NeedsTimes`, es. il ritorno
+di `POST .../journeys/{id}/reverse`) entra nel calcolo come tratta di durata stimata dalla distanza. Le soste di
+ritorno rimandano a quella dell'andata con `PairedLegId` (azzerato se l'andata sparisce, rimappato nella copia).
+`PUT .../legs/{id}/delay` ricalcola e, dopo `RecordChangesAsync`, scrive per chi fa la tratta una notifica
+`JourneyDelayed` (minuti nell'importo, ora d'arrivo nel dettaglio, destinazione in `Notification.Place`) con
+`Replace` (aggiorna quella non letta) e `QuietPlan` (niente `TripChanged`). `Expense.JourneyLegId` collega una spesa
+alla tratta (`SetNull` alla sua eliminazione). I passi fatti in Oggi sono la tabella `journey_leg_progress`
+(tratta, utente, ora; caricata sempre con la tratta, `DoneBy` nella risposta; `PUT .../legs/{id}/progress` con ruolo
+Viewer, solo per i propri passi, senza `TripChanged`). I paesi
+del viaggio (`TripDto.Countries`) vengono dal fuso dei luoghi con `ZoneCountries`, generato da `zone.tab` con
+`app/tool/countries.py` (che scrive anche i nomi dei paesi per l'app, da CLDR). I documenti per viaggiare sono
+la tabella `travel_documents` (tipo, paese, scadenza), solo in `/api/me`; gli avvisi li calcola l'app. Entrambe se ne
+vanno con l'account eliminato.
 
 **Fuso della giornata.** Gli orari del programma sono quelli del luogo in cui si è. Ogni giornata ha quindi il suo
 fuso (`timeZone` nella risposta, `DayZones.For`): quello della partenza della giornata (pernottamento o arrivo di uno

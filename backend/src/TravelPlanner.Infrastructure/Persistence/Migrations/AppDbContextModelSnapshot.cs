@@ -233,6 +233,11 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("kind");
 
+                    b.Property<string>("Place")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("place");
+
                     b.Property<DateTimeOffset?>("PushAttemptAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("push_attempt_at");
@@ -576,6 +581,10 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("file_name");
 
+                    b.Property<Guid?>("JourneyLegId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journey_leg_id");
+
                     b.Property<Guid?>("LodgingId")
                         .HasColumnType("uuid")
                         .HasColumnName("lodging_id");
@@ -594,10 +603,6 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(300)")
                         .HasColumnName("storage_key");
 
-                    b.Property<Guid?>("TransferId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("transfer_id");
-
                     b.Property<Guid>("TripId")
                         .HasColumnType("uuid")
                         .HasColumnName("trip_id");
@@ -615,14 +620,14 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.HasIndex("ExpenseId")
                         .HasDatabaseName("ix_attachments_expense_id");
 
+                    b.HasIndex("JourneyLegId")
+                        .HasDatabaseName("ix_attachments_journey_leg_id");
+
                     b.HasIndex("LodgingId")
                         .HasDatabaseName("ix_attachments_lodging_id");
 
                     b.HasIndex("StopId")
                         .HasDatabaseName("ix_attachments_stop_id");
-
-                    b.HasIndex("TransferId")
-                        .HasDatabaseName("ix_attachments_transfer_id");
 
                     b.HasIndex("TripId")
                         .HasDatabaseName("ix_attachments_trip_id");
@@ -854,6 +859,10 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(20,12)")
                         .HasColumnName("exchange_rate");
 
+                    b.Property<Guid?>("JourneyLegId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journey_leg_id");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
@@ -898,6 +907,9 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.HasIndex("DayId")
                         .HasDatabaseName("ix_expenses_day_id");
 
+                    b.HasIndex("JourneyLegId")
+                        .HasDatabaseName("ix_expenses_journey_leg_id");
+
                     b.HasIndex("PaidByUserId")
                         .HasDatabaseName("ix_expenses_paid_by_user_id");
 
@@ -908,6 +920,287 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_expenses_trip_id");
 
                     b.ToTable("expenses", (string)null);
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.Journey", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<string>("MeetingNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("meeting_note");
+
+                    b.Property<TimeOnly?>("MeetingTime")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("meeting_time");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("title");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trip_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_journeys");
+
+                    b.HasIndex("TripId", "Date")
+                        .HasDatabaseName("ix_journeys_trip_id_date");
+
+                    b.ToTable("journeys", (string)null);
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.JourneyLeg", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int?>("AdvanceMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("advance_minutes");
+
+                    b.Property<DateOnly?>("ArrivalDate")
+                        .HasColumnType("date")
+                        .HasColumnName("arrival_date");
+
+                    b.Property<TimeOnly?>("ArrivalTime")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("arrival_time");
+
+                    b.Property<string>("BaggageAllowance")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("baggage_allowance");
+
+                    b.Property<string>("BookingCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("booking_code");
+
+                    b.Property<string>("Carrier")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("carrier");
+
+                    b.Property<int?>("CheckInHours")
+                        .HasColumnType("integer")
+                        .HasColumnName("check_in_hours");
+
+                    b.Property<string>("CheckInUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("check_in_url");
+
+                    b.Property<bool>("CheckedBaggage")
+                        .HasColumnType("boolean")
+                        .HasColumnName("checked_baggage");
+
+                    b.Property<int>("DelayMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("delay_minutes");
+
+                    b.Property<DateOnly?>("DepartureDate")
+                        .HasColumnType("date")
+                        .HasColumnName("departure_date");
+
+                    b.Property<TimeOnly?>("DepartureTime")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("departure_time");
+
+                    b.Property<Guid?>("DriverId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("driver_id");
+
+                    b.Property<int?>("DurationMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_minutes");
+
+                    b.Property<int?>("ExitMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("exit_minutes");
+
+                    b.Property<string>("FromAddress")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("from_address");
+
+                    b.Property<Guid?>("FromHomeUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("from_home_user_id");
+
+                    b.Property<Point>("FromLocation")
+                        .HasColumnType("geography (point, 4326)")
+                        .HasColumnName("from_location");
+
+                    b.Property<string>("FromName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("from_name");
+
+                    b.Property<string>("FromTimeZone")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("from_time_zone");
+
+                    b.Property<Guid>("JourneyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journey_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<int?>("MinConnectionMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("min_connection_minutes");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Number")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("number");
+
+                    b.Property<string>("OpeningHours")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("opening_hours");
+
+                    b.Property<Guid?>("PairedLegId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("paired_leg_id");
+
+                    b.Property<string>("ParkingLevel")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("parking_level");
+
+                    b.Property<string>("ParkingNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("parking_note");
+
+                    b.Property<string>("ParkingSpot")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("parking_spot");
+
+                    b.Property<string>("ParkingTicket")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("parking_ticket");
+
+                    b.PrimitiveCollection<List<Guid>>("PassengerIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("passenger_ids");
+
+                    b.Property<string>("Rate")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("rate");
+
+                    b.Property<string>("Seats")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("seats");
+
+                    b.Property<bool>("Shuttle")
+                        .HasColumnType("boolean")
+                        .HasColumnName("shuttle");
+
+                    b.Property<int?>("ShuttleMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("shuttle_minutes");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("Terminal")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("terminal");
+
+                    b.Property<string>("ToAddress")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("to_address");
+
+                    b.Property<Guid?>("ToHomeUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("to_home_user_id");
+
+                    b.Property<Point>("ToLocation")
+                        .HasColumnType("geography (point, 4326)")
+                        .HasColumnName("to_location");
+
+                    b.Property<string>("ToName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("to_name");
+
+                    b.Property<string>("ToTimeZone")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("to_time_zone");
+
+                    b.HasKey("Id")
+                        .HasName("pk_journey_legs");
+
+                    b.HasIndex("JourneyId", "SortOrder")
+                        .HasDatabaseName("ix_journey_legs_journey_id_sort_order");
+
+                    b.ToTable("journey_legs", (string)null);
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.JourneyLegProgress", b =>
+                {
+                    b.Property<Guid>("LegId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("leg_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("DoneAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("done_at");
+
+                    b.HasKey("LegId", "UserId")
+                        .HasName("pk_journey_leg_progress");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_journey_leg_progress_user_id");
+
+                    b.ToTable("journey_leg_progress", (string)null);
                 });
 
             modelBuilder.Entity("TravelPlanner.Domain.Trips.Lodging", b =>
@@ -1281,122 +1574,6 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.ToTable("stop_reviews", (string)null);
                 });
 
-            modelBuilder.Entity("TravelPlanner.Domain.Trips.Transfer", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<DateOnly>("ArrivalDate")
-                        .HasColumnType("date")
-                        .HasColumnName("arrival_date");
-
-                    b.Property<TimeOnly>("ArrivalTime")
-                        .HasColumnType("time without time zone")
-                        .HasColumnName("arrival_time");
-
-                    b.Property<string>("ArrivalTimeZone")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("arrival_time_zone");
-
-                    b.Property<string>("BookingCode")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasColumnName("booking_code");
-
-                    b.Property<string>("Carrier")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("carrier");
-
-                    b.Property<DateOnly>("DepartureDate")
-                        .HasColumnType("date")
-                        .HasColumnName("departure_date");
-
-                    b.Property<TimeOnly>("DepartureTime")
-                        .HasColumnType("time without time zone")
-                        .HasColumnName("departure_time");
-
-                    b.Property<string>("DepartureTimeZone")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("departure_time_zone");
-
-                    b.Property<string>("FromAddress")
-                        .HasMaxLength(300)
-                        .HasColumnType("character varying(300)")
-                        .HasColumnName("from_address");
-
-                    b.Property<Point>("FromLocation")
-                        .IsRequired()
-                        .HasColumnType("geography (point, 4326)")
-                        .HasColumnName("from_location");
-
-                    b.Property<string>("FromName")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("from_name");
-
-                    b.Property<string>("Kind")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
-                        .HasColumnName("kind");
-
-                    b.Property<string>("Notes")
-                        .HasMaxLength(4000)
-                        .HasColumnType("character varying(4000)")
-                        .HasColumnName("notes");
-
-                    b.Property<string>("Number")
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
-                        .HasColumnName("number");
-
-                    b.PrimitiveCollection<List<Guid>>("PassengerIds")
-                        .IsRequired()
-                        .HasColumnType("uuid[]")
-                        .HasColumnName("passenger_ids");
-
-                    b.Property<string>("Seats")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("seats");
-
-                    b.Property<string>("ToAddress")
-                        .HasMaxLength(300)
-                        .HasColumnType("character varying(300)")
-                        .HasColumnName("to_address");
-
-                    b.Property<Point>("ToLocation")
-                        .IsRequired()
-                        .HasColumnType("geography (point, 4326)")
-                        .HasColumnName("to_location");
-
-                    b.Property<string>("ToName")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("to_name");
-
-                    b.Property<Guid>("TripId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("trip_id");
-
-                    b.HasKey("Id")
-                        .HasName("pk_transfers");
-
-                    b.HasIndex("TripId", "DepartureDate")
-                        .HasDatabaseName("ix_transfers_trip_id_departure_date");
-
-                    b.ToTable("transfers", (string)null);
-                });
-
             modelBuilder.Entity("TravelPlanner.Domain.Trips.Trip", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1430,6 +1607,10 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly>("EndDate")
                         .HasColumnType("date")
                         .HasColumnName("end_date");
+
+                    b.Property<string>("JourneyDefaults")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("journey_defaults");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -1712,6 +1893,42 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.ToTable("trip_photos", (string)null);
                 });
 
+            modelBuilder.Entity("TravelPlanner.Domain.Users.TravelDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Country")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("country");
+
+                    b.Property<DateOnly>("ExpiresOn")
+                        .HasColumnType("date")
+                        .HasColumnName("expires_on");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_travel_documents");
+
+                    b.HasIndex("UserId", "ExpiresOn")
+                        .HasDatabaseName("ix_travel_documents_user_id_expires_on");
+
+                    b.ToTable("travel_documents", (string)null);
+                });
+
             modelBuilder.Entity("TravelPlanner.Domain.Users.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1756,6 +1973,10 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("external_username");
+
+                    b.Property<string>("Home")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("home");
 
                     b.Property<DateTimeOffset?>("IdentityCheckedAt")
                         .HasColumnType("timestamp with time zone")
@@ -1928,6 +2149,12 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_attachments_expenses_expense_id");
 
+                    b.HasOne("TravelPlanner.Domain.Trips.JourneyLeg", null)
+                        .WithMany()
+                        .HasForeignKey("JourneyLegId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_attachments_journey_legs_journey_leg_id");
+
                     b.HasOne("TravelPlanner.Domain.Trips.Lodging", null)
                         .WithMany()
                         .HasForeignKey("LodgingId")
@@ -1939,12 +2166,6 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasForeignKey("StopId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_attachments_stops_stop_id");
-
-                    b.HasOne("TravelPlanner.Domain.Trips.Transfer", null)
-                        .WithMany()
-                        .HasForeignKey("TransferId")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .HasConstraintName("fk_attachments_transfers_transfer_id");
 
                     b.HasOne("TravelPlanner.Domain.Trips.Trip", null)
                         .WithMany("Attachments")
@@ -2041,6 +2262,12 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_expenses_trip_days_day_id");
 
+                    b.HasOne("TravelPlanner.Domain.Trips.JourneyLeg", null)
+                        .WithMany()
+                        .HasForeignKey("JourneyLegId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_expenses_journey_legs_journey_leg_id");
+
                     b.HasOne("TravelPlanner.Domain.Users.User", "PaidBy")
                         .WithMany()
                         .HasForeignKey("PaidByUserId")
@@ -2062,6 +2289,68 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_expenses_trips_trip_id");
 
                     b.Navigation("PaidBy");
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.Journey", b =>
+                {
+                    b.HasOne("TravelPlanner.Domain.Trips.Trip", null)
+                        .WithMany("Journeys")
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_journeys_trips_trip_id");
+
+                    b.OwnsOne("TravelPlanner.Domain.Trips.JourneyPlacement", "Placement", b1 =>
+                        {
+                            b1.Property<Guid>("JourneyId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<Guid?>("AfterStopId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("placement_after_stop_id");
+
+                            b1.Property<Guid>("DayId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("placement_day_id");
+
+                            b1.HasKey("JourneyId");
+
+                            b1.ToTable("journeys");
+
+                            b1.WithOwner()
+                                .HasForeignKey("JourneyId")
+                                .HasConstraintName("fk_journeys_journeys_id");
+                        });
+
+                    b.Navigation("Placement");
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.JourneyLeg", b =>
+                {
+                    b.HasOne("TravelPlanner.Domain.Trips.Journey", null)
+                        .WithMany("Legs")
+                        .HasForeignKey("JourneyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_journey_legs_journeys_journey_id");
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.JourneyLegProgress", b =>
+                {
+                    b.HasOne("TravelPlanner.Domain.Trips.JourneyLeg", null)
+                        .WithMany("Progress")
+                        .HasForeignKey("LegId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_journey_leg_progress_journey_legs_leg_id");
+
+                    b.HasOne("TravelPlanner.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_journey_leg_progress_users_user_id");
                 });
 
             modelBuilder.Entity("TravelPlanner.Domain.Trips.Lodging", b =>
@@ -2195,16 +2484,6 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_stop_reviews_users_user_id");
                 });
 
-            modelBuilder.Entity("TravelPlanner.Domain.Trips.Transfer", b =>
-                {
-                    b.HasOne("TravelPlanner.Domain.Trips.Trip", null)
-                        .WithMany("Transfers")
-                        .HasForeignKey("TripId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_transfers_trips_trip_id");
-                });
-
             modelBuilder.Entity("TravelPlanner.Domain.Trips.TripChange", b =>
                 {
                     b.HasOne("TravelPlanner.Domain.Trips.Trip", null)
@@ -2272,6 +2551,16 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_trip_photos_users_uploaded_by_user_id");
                 });
 
+            modelBuilder.Entity("TravelPlanner.Domain.Users.TravelDocument", b =>
+                {
+                    b.HasOne("TravelPlanner.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_travel_documents_users_user_id");
+                });
+
             modelBuilder.Entity("collection_places", b =>
                 {
                     b.HasOne("TravelPlanner.Domain.Places.Collection", null)
@@ -2306,6 +2595,16 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_place_tags_tags_tags_id");
                 });
 
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.Journey", b =>
+                {
+                    b.Navigation("Legs");
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.JourneyLeg", b =>
+                {
+                    b.Navigation("Progress");
+                });
+
             modelBuilder.Entity("TravelPlanner.Domain.Trips.Proposal", b =>
                 {
                     b.Navigation("Options");
@@ -2323,6 +2622,8 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Expenses");
 
+                    b.Navigation("Journeys");
+
                     b.Navigation("Lodgings");
 
                     b.Navigation("Members");
@@ -2330,8 +2631,6 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.Navigation("Proposals");
 
                     b.Navigation("Reviews");
-
-                    b.Navigation("Transfers");
                 });
 
             modelBuilder.Entity("TravelPlanner.Domain.Trips.TripDay", b =>

@@ -9,3 +9,13 @@ int daysBetween(DateTime from, DateTime to) =>
 
 /// Mezzanotte (locale) del giorno [days] giorni di calendario dopo [date] (prima se negativo).
 DateTime addDays(DateTime date, int days) => DateTime(date.year, date.month, date.day + days);
+
+/// Data "aaaa-mm-gg" dell'API come mezzanotte locale.
+DateTime parseDate(String value) {
+  final parts = value.split('-').map(int.parse).toList();
+  return DateTime(parts[0], parts[1], parts[2]);
+}
+
+/// Mezzanotte locale come data "aaaa-mm-gg" dell'API.
+String isoDate(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

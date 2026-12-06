@@ -32,6 +32,7 @@ public record OptimizationDto(TravelMode Mode, string Source, bool Improved, Tou
 public class DayOptimizer(
     IAppDbContext db,
     TripMutator mutator,
+    TripDtoBuilder dtos,
     IStreetRoutingProvider street,
     ITransitRoutingProvider transit,
     RoutingAvailability availability,
@@ -57,11 +58,17 @@ public class DayOptimizer(
             return ServiceResult<OptimizationDto>.Invalid(new() { ["stops"] = [$"Servono almeno {MinStops} tappe per proporre un ordine diverso."] });
         var tripZone = await db.Trips.Where(t => t.Id == tripId).Select(t => t.TimeZone).FirstAsync(ct);
         var lodgings = await db.Lodgings.AsNoTracking().Where(l => l.TripId == tripId).ToListAsync(ct);
-        var transfers = DayTransfers.For(day, await db.Transfers.AsNoTracking().Where(t => t.TripId == tripId).ToListAsync(ct));
-        var origin = DayAnchors.Start(day, lodgings, transfers);
-        var destination = DayAnchors.End(day, lodgings, transfers);
+        // Partenza, arrivo e ora come nella giornata: dopo lo spostamento con cui comincia, fino a quello con cui finisce.
+        var trace = await dtos.TraceAsync(day, lodgings, await JourneyContext.LoadAsync(db, tripId, ct), tripZone, ct);
+        if (trace.Split)
+            return ServiceResult<OptimizationDto>.Invalid(new()
+            {
+                ["stops"] = ["Con uno spostamento tra le tappe l'ordine non si può ottimizzare: metti lo spostamento all'inizio o alla fine della giornata."],
+            });
+        var origin = trace.Origin;
+        var destination = trace.Destination;
         // Orari dei mezzi pubblici nell'ora del luogo, come quelli della giornata.
-        var timeZone = DayZones.For(origin, stops, tripZone);
+        var timeZone = trace.Zone;
 
         var mode = day.DefaultMode;
         var n = stops.Count;
@@ -71,20 +78,19 @@ public class DayOptimizer(
         if (origin is not null)
         {
             originIndex = points.Count;
-            points.Add(new GeoPoint(origin.Latitude, origin.Longitude));
+            points.Add(origin);
         }
         if (destination is not null)
         {
             destinationIndex = points.Count;
-            points.Add(new GeoPoint(destination.Latitude, destination.Longitude));
+            points.Add(destination);
         }
         var (full, source) = await MatrixAsync(mode, points, day, timeZone, ct);
         var travel = new int[n, n];
         for (var i = 0; i < n; i++)
             for (var j = 0; j < n; j++)
                 travel[i, j] = full[i, j];
-        var startTime = transfers.StartTime(day);
-        var start = startTime.Hour * 60 + startTime.Minute;
+        var start = trace.StartMinute;
         var hours = stops.Select(s => OpeningHours.Parse(s.OpeningHours)).ToList();
 
         var problem = new TourProblem(
@@ -107,7 +113,7 @@ public class DayOptimizer(
         var proposed = Evaluate(order, stops, hours, problem, day.Date);
         // Mai proporre un ordine peggiore di quello attuale secondo la stessa valutazione.
         var improved = !order.SequenceEqual(identity) && Score(proposed) < Score(current);
-        return ServiceResult<OptimizationDto>.Ok(new OptimizationDto(mode, source, improved, current, improved ? proposed : current, origin?.Name, destination?.Name));
+        return ServiceResult<OptimizationDto>.Ok(new OptimizationDto(mode, source, improved, current, improved ? proposed : current, trace.OriginName, trace.DestinationName));
     }
 
     /// <summary>Ritardi e orari di apertura contano più dei minuti di spostamento.</summary>

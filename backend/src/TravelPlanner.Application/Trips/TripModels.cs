@@ -19,6 +19,8 @@ public record TripSummaryDto(
 /// <summary>
 /// Viaggio completo con partecipanti, giornate e tappe. <see cref="Role"/> è il ruolo dell'utente corrente,
 /// <see cref="DebtReminderDays"/> ogni quanti giorni gli si ricordano i conti aperti a viaggio finito (0 = mai).
+/// <see cref="Journeys"/>: spostamenti porta a porta con gli orari calcolati; <see cref="JourneyDefaults"/>: anticipi
+/// del viaggio in uso.
 /// </summary>
 public record TripDto(
     Guid Id,
@@ -38,11 +40,13 @@ public record TripDto(
     List<ChecklistItemDto> Checklist,
     TripBudget? Budget,
     List<ProposalDto> Proposals,
-    List<TransferDto> Transfers,
+    List<JourneyDto> Journeys,
     List<StopReviewDto>? Reviews = null,
     List<DiaryEntryDto>? Diary = null,
     bool PhotosByPerson = false,
-    int? DebtReminderDays = null);
+    int? DebtReminderDays = null,
+    JourneyDefaults? JourneyDefaults = null,
+    List<TripCountryDto>? Countries = null);
 
 /// <summary>Voto di un partecipante a una tappa (1–5) con la frase facoltativa.</summary>
 public record StopReviewDto(Guid StopId, PersonDto User, int Rating, string? Comment, DateTimeOffset UpdatedAt);
@@ -122,8 +126,8 @@ public record LodgingDto(
 /// pernottamenti. <see cref="Minute"/>: partenza oppure arrivo previsto. <see cref="Leg"/>: per l'arrivo, la tratta
 /// dall'ultima tappa (la tratta verso la prima tappa sta nella tappa).
 /// </summary>
-/// <see cref="TransferId"/>: il punto è il luogo d'arrivo o di partenza di uno spostamento.
-public record DayAnchorDto(string Name, double Latitude, double Longitude, Guid? LodgingId, bool Suggested, int Minute, LegDto? Leg, Guid? TransferId = null);
+/// <see cref="JourneyId"/>: il punto è il luogo d'arrivo di uno spostamento arrivato nella notte o il giorno prima.
+public record DayAnchorDto(string Name, double Latitude, double Longitude, Guid? LodgingId, bool Suggested, int Minute, LegDto? Leg, Guid? JourneyId = null);
 
 public record TripMemberDto(Guid UserId, string Email, string DisplayName, TripRole Role);
 
@@ -132,9 +136,9 @@ public record TripMemberDto(Guid UserId, string Email, string DisplayName, TripR
 /// IANA è <see cref="TimeZone"/> (dopo un volo Roma–Lisbona è Europe/Lisbon anche se il viaggio è in Europe/Rome).
 /// <see cref="Start"/> e <see cref="End"/> sono i punti effettivi,
 /// <see cref="StartSetting"/> ed <see cref="EndSetting"/> le impostazioni scelte (Auto = consigliati da pernottamenti e
-/// spostamenti). <see cref="Transfers"/>: spostamenti che partono o arrivano nella giornata. Se la giornata parte
-/// dall'arrivo di uno spostamento, gli orari partono da <see cref="EarliestStartMinute"/> quando è dopo l'ora scelta;
-/// se finisce alla partenza di uno spostamento, bisogna essere lì entro <see cref="LatestEndMinute"/>.
+/// spostamenti). <see cref="Journeys"/>: spostamenti che partono o arrivano nella giornata, con la loro posizione tra
+/// le tappe. Se la giornata comincia con l'arrivo di uno spostamento, gli orari partono da
+/// <see cref="EarliestStartMinute"/> quando è dopo l'ora scelta.
 /// </summary>
 public record TripDayDto(
     Guid Id,
@@ -149,9 +153,8 @@ public record TripDayDto(
     DayAnchor StartSetting,
     DayAnchor EndSetting,
     DayDelayDto? Delay = null,
-    List<DayTransferDto>? Transfers = null,
+    List<DayJourneyDto>? Journeys = null,
     int? EarliestStartMinute = null,
-    int? LatestEndMinute = null,
     string? TimeZone = null);
 
 /// <summary>Ritardo del gruppo: dalla tappa <see cref="FromStopId"/> in poi gli orari sono spostati di <see cref="Minutes"/>.</summary>
@@ -162,7 +165,8 @@ public record DayDelayInput(Guid? FromStopId, int? Minutes);
 
 /// <summary>
 /// Tappa con gli orari calcolati: <see cref="ArrivalMinute"/> e <see cref="DepartureMinute"/> sono minuti dalla
-/// mezzanotte della giornata (oltre 1440 = giorno dopo).
+/// mezzanotte della giornata (oltre 1440 = giorno dopo). <see cref="TimeZone"/>: fuso della tappa se è diverso da
+/// quello della giornata (dopo uno spostamento a metà giornata verso un altro fuso).
 /// </summary>
 public record StopDto(
     Guid Id,
@@ -185,7 +189,8 @@ public record StopDto(
     LegDto? Leg,
     OpeningDto? Opening,
     StopVisitDto? Visit = null,
-    bool Outdoor = false);
+    bool Outdoor = false,
+    string? TimeZone = null);
 
 /// <summary>
 /// Confronto tra la visita e gli orari di apertura (presente solo se gli orari sono riconosciuti).
@@ -205,7 +210,7 @@ public record OpeningDto(string Status, string? Hours, int? OpensAt, int? Closes
 
 /// <summary>
 /// Dati generali del viaggio. <see cref="ConfirmRemovedDays"/>: chi accorcia il viaggio ha visto cosa si perde con le
-/// giornate tolte (diario, note, pernottamenti e spostamenti) e cosa resta senza giornata (spese, documenti, proposte,
+/// giornate tolte (diario, note, pernottamenti e spostamenti che partirebbero dopo la fine) e cosa resta senza giornata (spese, documenti, proposte,
 /// foto); senza conferma il server rifiuta.
 /// </summary>
 public record TripInput(string? Name, string? Description, DateOnly? StartDate, DateOnly? EndDate, string? TimeZone, string? Currency,

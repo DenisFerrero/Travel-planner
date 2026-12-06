@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:travel_planner/features/home/home_place.dart';
 import 'package:travel_planner/features/notifications/application/device_notifications.dart';
 import 'package:travel_planner/features/notifications/application/push_notifications.dart';
 import 'package:travel_planner/features/notifications/device/device_state.dart';
@@ -28,6 +29,9 @@ import 'offline_map_test.dart' show basemap, offlineMapOverrides, openOfflineMap
 import 'fakes_trips.dart';
 import 'nearby_test.dart' show openNearbyFromToday;
 import 'helpers.dart';
+import 'journey_comforts_test.dart' show tripWithParking;
+import 'journey_day_test.dart' show tripDayOfTravel;
+import 'package:travel_planner/features/home/travel_documents.dart';
 import 'receipt_photo_test.dart' show FakeReceiptCamera, receiptPhoto;
 import 'weather_test.dart' show sampleForecast;
 import 'photos_test.dart' show FakePhotosPlatform, sampleAlbum;
@@ -201,50 +205,163 @@ void main() {
     });
 
     goldenTest('spostamenti - $name', (tester) async {
-      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withTransfers: true));
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withJourneys: true));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Altre azioni'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Spostamenti').last);
       await tester.pumpAndSettle();
-      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/transfers_$name.png'));
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/journeys_$name.png'));
     });
 
     goldenTest('giornata dopo un treno - $name', (tester) async {
-      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withTransfers: true));
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withJourneys: true));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
-      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_day_transfer_arrival_$name.png'));
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_day_journey_arrival_$name.png'));
     });
 
     goldenTest('giornata che finisce con un volo - $name', (tester) async {
-      final trips = FakeTripsRepository(withHotel: true, withTransfers: true);
-      // Volo anticipato alle 14: la giornata finisce troppo tardi per essere all'aeroporto alle 12.
-      await trips.updateTransfer('t-roma', 'tr-2', TransferDraft(
-        kind: TransferKind.flight, number: 'TP 841', from: sampleFlight.from, to: sampleFlight.to,
-        departureDate: DateTime(2027, 4, 12), departureTime: '14:00', arrivalDate: DateTime(2027, 4, 12), arrivalTime: '15:35',
-        passengerIds: const ['u-admin', 'u-2'],
-      ));
+      final trips = FakeTripsRepository(withHotel: true, withJourneys: true);
+      // Una tappa lunga nel pomeriggio: si arriva in hotel dopo l'ora del taxi per l'aeroporto.
+      final added = (await trips.addStopFromPlace('t-roma', 'd-3', 'p-vaticani')).days.last.stops.single;
+      await trips.updateStop('t-roma', added.id, name: added.name, durationMinutes: 420);
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: trips);
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
       await tester.tap(find.text(size == mobileSize ? '12' : 'lun 12 apr'));
       await tester.pumpAndSettle();
-      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_day_transfer_departure_$name.png'));
+      await tester.tap(find.byKey(const ValueKey('journey-block-toggle-j-2')));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('journey-block-j-2')), 200, scrollable: find.byType(Scrollable).last);
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_day_journey_departure_$name.png'));
     });
 
     goldenTest('modifica spostamento - $name', (tester) async {
-      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withTransfers: true));
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withJourneys: true));
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Altre azioni'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Spostamenti').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Volo TP 841').last);
+      await tester.tap(find.byKey(const ValueKey('journey-tile-j-2')));
       await tester.pumpAndSettle();
-      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/transfer_edit_$name.png'));
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/journey_editor_$name.png'));
+    });
+
+    goldenTest('tratta - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withJourneys: true),
+          home: FakeHomeRepository(const HomePlace(name: 'Via Garibaldi 10', latitude: 45.07, longitude: 7.68)));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Altre azioni'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Spostamenti').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('journey-tile-j-2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('journey-step-jl-5')));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/journey_leg_$name.png'));
+    });
+
+    Future<void> openParkingEditor(WidgetTester tester, String journeyId, {Brightness brightness = Brightness.light}) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: tripWithParking(pickup: true, photo: true), brightness: brightness);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Altre azioni'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Spostamenti').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('journey-tile-$journeyId')));
+      await tester.pumpAndSettle();
+    }
+
+    goldenTest('sosta al parcheggio - $name', (tester) async {
+      await openParkingEditor(tester, 'j-out');
+      await tester.tap(find.byKey(const ValueKey('journey-step-jl-park')));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const Key('parked-car-photo')), 200, scrollable: find.byType(Scrollable).last);
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/journey_leg_parking_$name.png'));
+    });
+
+    goldenTest('ritiro dell\'auto - $name', (tester) async {
+      await openParkingEditor(tester, 'j-back');
+      await tester.tap(find.byKey(const ValueKey('journey-step-jl-pick')));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('parked-car-jl-park')), 200, scrollable: find.byType(Scrollable).last);
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/journey_leg_pickup_$name.png'));
+    });
+
+    goldenTest('nuovo spostamento - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Altre azioni'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Spostamenti').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('journey-add')));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/journey_new_$name.png'));
+    });
+
+    Future<void> openWizard(WidgetTester tester, {Brightness brightness = Brightness.light, bool next = true}) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true), brightness: brightness,
+          home: FakeHomeRepository(const HomePlace(name: 'Via Garibaldi 10', latitude: 45.07, longitude: 7.68)));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Altre azioni'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Spostamenti').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('journey-add')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('journey-template-carParkingFlight')));
+      await tester.pumpAndSettle();
+      for (final (key, place) in [('wizard-from', 'Colosseo'), ('wizard-to', 'Terrazza del Pincio')]) {
+        await tester.tap(find.byKey(Key(key)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(place).last);
+        await tester.pumpAndSettle();
+      }
+      if (!next) return;
+      await tester.tap(find.byKey(const Key('wizard-next')));
+      await tester.pumpAndSettle();
+    }
+
+    goldenTest('procedura del nuovo spostamento - $name', (tester) async {
+      await openWizard(tester);
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/journey_wizard_$name.png'));
+    });
+
+    goldenTest('procedura del nuovo spostamento, orari del biglietto - $name', (tester) async {
+      await openWizard(tester, next: false);
+      await tester.tap(find.byKey(const Key('wizard-departure-time')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('wizard-number')), 'AZ 610');
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/journey_wizard_times_$name.png'));
+    });
+
+    goldenTest('anticipi degli spostamenti - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withJourneys: true));
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Altre azioni'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Spostamenti').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('journey-defaults')));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/journey_defaults_$name.png'));
     });
 
     goldenTest('conti chiusi - $name', (tester) async {
@@ -447,6 +564,8 @@ void main() {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), templates: FakeChecklistTemplatesRepository(sample: true));
       await tester.tap(find.text('Account'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('account-templates')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('account-templates')));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/templates_$name.png'));
@@ -455,6 +574,8 @@ void main() {
     goldenTest('modifica lista modello - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), templates: FakeChecklistTemplatesRepository(sample: true));
       await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('account-templates')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('account-templates')));
       await tester.pumpAndSettle();
@@ -821,15 +942,63 @@ void main() {
     });
 
     goldenTest('oggi con un volo - $name', (tester) async {
-      // Le 13:00 a Roma dell'ultimo giorno: il volo per Lisbona parte alle 18.
-      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withTransfers: true),
+      // Le 13:00 a Roma dell'ultimo giorno: il volo per Lisbona parte alle 18, il taxi dall'hotel prima.
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withJourneys: true),
           overrides: [tripClockProvider.overrideWithValue(() => DateTime.utc(2027, 4, 12, 11))]);
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.byKey(const ValueKey('today-transfer-tr-2')), 200, scrollable: find.byType(Scrollable).last);
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('today-journey-j-2')), 200, scrollable: find.byType(Scrollable).last);
       await tester.pumpAndSettle();
-      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/today_transfer_$name.png'));
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/today_journey_$name.png'));
       await unmountApp(tester);
+    });
+
+    Future<void> openDayOfTravel(WidgetTester tester, {Brightness brightness = Brightness.light}) async {
+      // Le 15:40 dell'ultimo giorno: Giulia ha lasciato l'auto (fatto) ed è al parcheggio, Marco in taxi.
+      final trips = tripDayOfTravel()..legsDone['jl-car'] = {'u-admin': DateTime.utc(2027, 4, 12, 13, 35)};
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: trips, brightness: brightness,
+          overrides: [tripClockProvider.overrideWithValue(() => DateTime.utc(2027, 4, 12, 13, 40))]);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('today-journey-j-day')), 200, scrollable: find.byType(Scrollable).last);
+      await tester.pumpAndSettle();
+    }
+
+    goldenTest('oggi passo per passo - $name', (tester) async {
+      await openDayOfTravel(tester);
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/today_steps_$name.png'));
+      await unmountApp(tester);
+    });
+
+    goldenTest('oggi passo per passo, scuro - $name', (tester) async {
+      await openDayOfTravel(tester, brightness: Brightness.dark);
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_today_steps_$name.png'));
+      await unmountApp(tester);
+    });
+
+    goldenTest('documento per viaggiare - $name', (tester) async {
+      final home = FakeHomeRepository()..documents = [TravelDocument(kind: TravelDocumentKind.idCard, country: 'IT', expiresOn: DateTime(2027, 4, 11))];
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), home: home);
+      await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('travel-document-add')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('travel-document-add')));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/travel_document_$name.png'));
+    });
+
+    goldenTest('spostamenti con l\'avviso dei documenti - $name', (tester) async {
+      final home = FakeHomeRepository()..documents = [TravelDocument(kind: TravelDocumentKind.idCard, country: 'IT', expiresOn: DateTime(2027, 4, 11))];
+      final trips = tripDayOfTravel()..countries = const [TripCountry(code: 'IT', place: 'Hotel Monti'), TripCountry(code: 'GB', place: 'London Heathrow')];
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: trips, home: home);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Altre azioni'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Spostamenti').last);
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/journeys_documents_$name.png'));
     });
 
     goldenTest('partecipanti - $name', (tester) async {
@@ -1015,6 +1184,44 @@ void main() {
 
     // Tema scuro: dispositivo in tema scuro, stessi dati.
     const dark = Brightness.dark;
+    goldenTest('giornata con un volo, scuro - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withJourneys: true), brightness: dark);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(size == mobileSize ? '12' : 'lun 12 apr'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('journey-block-toggle-j-2')));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_trip_day_journey_$name.png'));
+    });
+
+    goldenTest('modifica spostamento, scuro - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true, withJourneys: true), brightness: dark);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Altre azioni'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Spostamenti').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('journey-tile-j-2')));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_journey_editor_$name.png'));
+    });
+
+    goldenTest('procedura del nuovo spostamento, scuro - $name', (tester) async {
+      await openWizard(tester, brightness: dark);
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_journey_wizard_$name.png'));
+    });
+
+    goldenTest('sosta al parcheggio, scuro - $name', (tester) async {
+      await openParkingEditor(tester, 'j-out', brightness: dark);
+      await tester.tap(find.byKey(const ValueKey('journey-step-jl-park')));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const Key('parked-car-photo')), 200, scrollable: find.byType(Scrollable).last);
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_journey_leg_parking_$name.png'));
+    });
+
     goldenTest('login scuro - $name', (tester) async {
       await pumpApp(tester, size: size, brightness: dark);
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_login_$name.png'));
@@ -1152,6 +1359,8 @@ void main() {
     goldenTest('modifica lista modello scuro - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), templates: FakeChecklistTemplatesRepository(sample: true), brightness: dark);
       await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('account-templates')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('account-templates')));
       await tester.pumpAndSettle();

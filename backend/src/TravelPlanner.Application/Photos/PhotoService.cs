@@ -468,7 +468,7 @@ public class PhotoService(
         db.Trips.AsNoTracking()
             .Include(t => t.Days).ThenInclude(d => d.Stops)
             .Include(t => t.Lodgings)
-            .Include(t => t.Transfers)
+            .Include(t => t.Journeys).ThenInclude(j => j.Legs)
             .Include(t => t.Members).ThenInclude(m => m.User)
             .FirstAsync(t => t.Id == tripId, ct);
 
@@ -493,7 +493,7 @@ public class PhotoService(
         if (media.HasLocation)
             return new Placement(day.Id, NearestStop(day, media.Latitude!.Value, media.Longitude!.Value)?.Id, null);
 
-        var schedule = await dtos.DayAsync(day, trip.Lodgings, trip.Transfers, trip.TimeZone, callProviders: false, ct);
+        var schedule = await dtos.DayAsync(day, trip.Lodgings, await JourneyContext.ForTripAsync(db, trip, ct), trip.TimeZone, callProviders: false, ct);
         var minute = taken.TimeOfDay.TotalMinutes;
         var margin = VisitMargin.TotalMinutes;
         var stop = schedule.Stops

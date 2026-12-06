@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TravelPlanner.Domain.Auth;
@@ -17,6 +19,26 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasIndex(u => u.ExternalSubject).IsUnique();
         builder.Property(u => u.ExternalUsername).HasMaxLength(255);
         builder.HasIndex(u => u.ExternalUsername).IsUnique();
+        builder.Property(u => u.Home)
+            .HasColumnType("jsonb")
+            .HasConversion(
+                v => JsonSerializer.Serialize(v, HomeJson),
+                v => JsonSerializer.Deserialize<UserHome>(v, HomeJson),
+                new ValueComparer<UserHome?>((a, b) => a == b, v => v == null ? 0 : v.GetHashCode(), v => v));
+    }
+
+    private static readonly JsonSerializerOptions HomeJson = new(JsonSerializerDefaults.Web);
+}
+
+public class TravelDocumentConfiguration : IEntityTypeConfiguration<TravelDocument>
+{
+    public void Configure(EntityTypeBuilder<TravelDocument> builder)
+    {
+        builder.ToTable("travel_documents");
+        builder.Property(d => d.Kind).HasConversion<string>().HasMaxLength(30);
+        builder.Property(d => d.Country).HasMaxLength(2);
+        builder.HasOne<User>().WithMany().HasForeignKey(d => d.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(d => new { d.UserId, d.ExpiresOn });
     }
 }
 
