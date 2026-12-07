@@ -92,7 +92,8 @@ del caricamento, scelto quando il file entra in coda; le foto le riconosce Immic
 (`lib/core/map/pmtiles.dart`); le mappe offline sono gli stessi tile salvati in un file per viaggio.
 
 **Servizi esterni facoltativi.** Valhalla, OpenTripPlanner e Photon possono mancare o non rispondere: l'API
-passa a stime dichiarate come tali e riprova da sola; la ricerca dei luoghi ripiega su un'istanza di riserva.
+passa a stime dichiarate come tali e, dopo un errore, li lascia in pausa per `Routing:RetryAfter` (un minuto) e
+li ricontrolla con una sonda in background (`RoutingAvailability`), mai con la richiesta di un utente; la ricerca dei luoghi ripiega su un'istanza di riserva.
 
 **Meteo.** `WeatherService` sceglie un punto per giornata (prima tappa, partenza, altrimenti la prima tappa del
 viaggio), raggruppa le giornate per zona e chiede a `IWeatherProvider` (Open-Meteo) un intervallo di date per
