@@ -2,11 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:travel_planner/core/offline/offline_edits.dart';
+import 'package:travel_planner/core/dates.dart';
 import 'package:travel_planner/features/notifications/device/reminders.dart';
 import 'package:travel_planner/features/trips/application/navigation.dart';
 import 'package:travel_planner/features/trips/application/trip_today.dart';
 import 'package:travel_planner/features/trips/data/trip_models.dart';
 import 'package:travel_planner/features/trips/presentation/documents_view.dart';
+import 'package:travel_planner/features/trips/presentation/ticket_times_fields.dart';
 
 import 'fake_server.dart';
 import 'fakes_trips.dart';
@@ -114,6 +116,19 @@ void main() {
       expect(Journey.placeName(const JourneyPoint(name: 'Casa', homeUserId: 'u-anna'), nameOf: trip.memberName, me: 'u-admin'), 'Casa di Anna Verdi');
       expect(Journey.placeName(const JourneyPoint(name: 'Casa', homeUserId: 'u-admin'), nameOf: trip.memberName, me: 'u-admin'), 'La tua casa');
       expect(trip.days.single.journeysAt(3).single.journeyId, 'j-1');
+    });
+
+    test('C-543: il giorno di arrivo si sceglie dalla partenza a tre giorni dopo, dentro il viaggio', () {
+      final trip = Trip.fromJson(tripWithFlight());
+      final days = [for (var d = addDays(trip.startDate, -1); !d.isAfter(addDays(trip.endDate, 1)); d = addDays(d, 1)) d];
+      expect(ticketDays(trip, trip.startDate), days);
+      final departure = trip.startDate;
+      final arrivals = ticketDays(trip, departure, departure: departure);
+      expect(arrivals.first, departure);
+      expect(arrivals.every((d) => !d.isBefore(departure) && daysBetween(departure, d) <= maxArrivalDays), isTrue);
+      expect(arrivals, contains(addDays(departure, 1)));
+      // Un arrivo già salvato fuori dai giorni resta tra le scelte.
+      expect(ticketDays(trip, addDays(departure, -1), departure: departure).first, addDays(departure, -1));
     });
 
     test('offline si cambiano i dettagli della tratta, non orari né chi viaggia', () {
