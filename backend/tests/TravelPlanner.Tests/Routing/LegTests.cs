@@ -409,9 +409,15 @@ public class LegsWithFailingRoutingTests(RoutingApiFactory factory) : IClassFixt
             Assert.True(status!.Street.Enabled);
             Assert.False(status.Street.Available);
 
-            // Dopo il minuto si riprova; il servizio è tornato.
+            // Dopo il minuto il servizio è tornato: la lettura non lo aspetta (ancora stime), lo ricontrolla una sonda
+            // in background e la lettura dopo ha i percorsi veri.
             factory.Street.Fail = false;
             factory.Clock.Advance(TimeSpan.FromMinutes(2));
+            trip = await TripApi.ReadAsync(await client.GetAsync($"/api/trips/{trip.Id}"));
+            Assert.All(trip.Days[0].Stops.Skip(1), s => Assert.Equal("estimate", s.Leg!.Source));
+            Assert.Equal(calls + 1, factory.Street.Calls);
+            if (factory.Services.GetRequiredService<RoutingAvailability>().PendingProbe(RoutingService.Valhalla) is { } probe)
+                await probe;
             trip = await TripApi.ReadAsync(await client.GetAsync($"/api/trips/{trip.Id}"));
             Assert.All(trip.Days[0].Stops.Skip(1), s => Assert.Equal("valhalla", s.Leg!.Source));
         }
