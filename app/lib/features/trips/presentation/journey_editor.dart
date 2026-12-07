@@ -19,6 +19,7 @@ import 'journey_comforts.dart';
 import 'journey_widgets.dart';
 import 'journey_wizard.dart';
 import 'plan_dialogs.dart';
+import 'ticket_times_fields.dart';
 
 /// Editor di uno spostamento: dati generali e tratte (aggiungi prima o dopo, riordina, cambia tipo). Senza
 /// [journeyId] crea uno spostamento nuovo nel giorno [date] (il primo del viaggio se manca).
@@ -840,10 +841,8 @@ class _LegDialogState extends ConsumerState<_LegDialog> {
         decoration: InputDecoration(labelText: label, helperText: helper, helperMaxLines: 2, suffixText: suffix ?? l10n.minutesShort),
       );
 
-  Widget _dateField(String key, String label, DateTime value, ValueChanged<DateTime> onChanged) {
-    final t = widget.trip;
-    final days = [for (var d = addDays(t.startDate, -1); !d.isAfter(addDays(t.endDate, 1)); d = addDays(d, 1)) d];
-    final options = days.contains(value) ? days : [value, ...days];
+  Widget _dateField(String key, String label, DateTime value, ValueChanged<DateTime> onChanged, {DateTime? departure}) {
+    final options = ticketDays(widget.trip, value, departure: departure);
     return DropdownButtonFormField<DateTime>(
       key: Key(key),
       initialValue: value,
@@ -926,7 +925,7 @@ class _LegDialogState extends ConsumerState<_LegDialog> {
                 pair(
                   _dateField('leg-departure-date', l10n.transferDepartureDay, _departureDate, (d) {
                     _departureDate = d;
-                    if (_arrivalDate.isBefore(d) || daysBetween(d, _arrivalDate) > 3) _arrivalDate = d;
+                    if (_arrivalDate.isBefore(d) || daysBetween(d, _arrivalDate) > maxArrivalDays) _arrivalDate = d;
                   }),
                   _timeField('leg-departure-time', l10n.transferDepartureTime, _departureTime, (t) => _departureTime = t),
                   flexA: 3,
@@ -934,7 +933,7 @@ class _LegDialogState extends ConsumerState<_LegDialog> {
                 ),
                 const SizedBox(height: 12),
                 pair(
-                  _dateField('leg-arrival-date-${isoDate(_departureDate)}', l10n.transferArrivalDay, _arrivalDate, (d) => _arrivalDate = d),
+                  _dateField('leg-arrival-date-${isoDate(_departureDate)}', l10n.transferArrivalDay, _arrivalDate, (d) => _arrivalDate = d, departure: _departureDate),
                   _timeField('leg-arrival-time', l10n.transferArrivalTime, _arrivalTime, (t) => _arrivalTime = t),
                   flexA: 3,
                   flexB: 2,
