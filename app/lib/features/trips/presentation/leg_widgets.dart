@@ -49,6 +49,9 @@ String? transitSummary(TravelMode mode, String? summary) {
   return summary.split(', poi ').map(part).reduce((first, next) => l10n.transitThen(first, next));
 }
 
+/// Avviso di una tratta troppo lunga per andarci a piedi o in bici ([Leg.tooFar]).
+String legTooFarText(Leg leg) => leg.mode == TravelMode.bike ? l10n.legTooFarBike : l10n.legTooFarWalk;
+
 /// Seconda riga della tratta: strade principali, linee dei mezzi o "stima".
 String legDetail(Leg leg) {
   final option = leg.options.isEmpty ? null : leg.options[leg.optionIndex.clamp(0, leg.options.length - 1)];
@@ -112,6 +115,8 @@ class LegRow extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
+                              if (leg.tooFar)
+                                InfoChip(key: const Key('leg-too-far'), icon: Icons.warning_amber_rounded, label: legTooFarText(leg), color: AppColors.error, wrap: true),
                             ],
                           ),
                         ),
@@ -247,6 +252,7 @@ class _LegSheetState extends ConsumerState<_LegSheet> {
           const SizedBox(height: 12),
         ],
         if (_busy) const LinearProgressIndicator(minHeight: 2) else const SizedBox(height: 2),
+        if (leg.tooFar) _Notice(icon: Icons.warning_amber_rounded, text: legTooFarText(leg)),
         if (leg.isEstimate) _Notice(icon: Icons.straighten, text: estimateExplanation(leg.estimateReason)),
         if (leg.indicative)
           _Notice(
