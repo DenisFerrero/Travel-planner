@@ -382,6 +382,7 @@ class _DayHeader extends StatelessWidget {
     final legs = day.legs;
     final travel = legs.fold(0, (sum, l) => sum + l.durationMinutes);
     final estimated = legs.where((l) => l.isEstimate).length;
+    final tooFar = legs.where((l) => l.tooFar).length;
     final weather = this.weather;
     final rainy = weather?.rainyStops(day) ?? const <TripStop>[];
     final rainFrom = weather?.rainFromMinute(day);
@@ -434,6 +435,8 @@ class _DayHeader extends StatelessWidget {
               InfoChip(icon: Icons.sports_score, label: '${day.end == null ? l10n.dayExpectedEnd(Fmt.clock(end)) : l10n.dayExpectedArrival(Fmt.clock(end))}${end >= 1440 ? l10n.nextDaySuffix(end ~/ 1440) : ''}'),
             if (day.stops.isNotEmpty) InfoChip(icon: Icons.place_outlined, label: l10n.tripsStops(day.stops.length)),
             if (legs.isNotEmpty) InfoChip(icon: Icons.route_outlined, label: '${l10n.dayTravelTime(Fmt.duration(travel))}${estimated == 0 ? '' : estimated == legs.length ? l10n.dayEstimatedSuffix : l10n.dayPartlyEstimatedSuffix}'),
+            if (tooFar > 0)
+              InfoChip(key: const Key('day-too-far'), icon: Icons.warning_amber_rounded, label: l10n.dayTooFar(tooFar), color: AppColors.error, wrap: true),
             if (late > 0)
               InfoChip(icon: Icons.warning_amber_rounded, label: l10n.dayLate(late), color: AppColors.error),
             if (day.lateForJourney > 0)

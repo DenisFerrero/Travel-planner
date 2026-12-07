@@ -598,6 +598,11 @@ da cui passare. Con i mezzi pubblici l'app mostra linee, fermate, cambi e orari 
 I servizi di percorso sono facoltativi: senza, i tempi sono stimati dalla distanza in linea d'aria e l'app lo
 indica. Vedi [Mappe e percorsi](mappe-e-percorsi.md).
 
+Una tratta oltre 30 km a piedi o 150 km in bici (per esempio tra tappe in città diverse) è segnata in rosso, nella
+tratta e nell'intestazione della giornata: conviene cambiare mezzo o aggiungere uno spostamento tra le due città.
+
+![Tratta a piedi troppo lunga](screens/trip_day_too_far_leg_mobile.png){ .screen }
+
 Se l'installazione dichiara le sue [zone coperte](mappe-e-percorsi.md#zone-coperte) e un viaggio ne esce, sopra
 il programma compare un avviso con i luoghi fuori zona: lì i tempi sono stimati e la mappa è meno dettagliata.
 

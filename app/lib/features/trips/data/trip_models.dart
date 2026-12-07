@@ -676,6 +676,16 @@ class Leg {
 
   bool get isEstimate => source == 'estimate';
 
+  /// Oltre queste distanze a piedi o in bici la tratta non ha senso (tappe in città lontane, centinaia di ore di
+  /// cammino): l'app avvisa e propone un altro mezzo o uno spostamento.
+  static const walkLimitMeters = 30000, bikeLimitMeters = 150000;
+
+  bool get tooFar => switch (mode) {
+        TravelMode.walk => distanceMeters > walkLimitMeters,
+        TravelMode.bike => distanceMeters > bikeLimitMeters,
+        _ => false,
+      };
+
   factory Leg.fromJson(Map<String, dynamic> json) => Leg(
         mode: TravelMode.fromApi(json['mode'] as String?),
         isDefaultMode: json['isDefaultMode'] as bool,

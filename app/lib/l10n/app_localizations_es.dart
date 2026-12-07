@@ -4629,6 +4629,25 @@ class AppLocalizationsEs extends AppLocalizations {
       'Nadie seleccionado = todos. Antes del encuentro cada uno puede tener sus tramos.';
 
   @override
+  String get legTooFarWalk =>
+      'Demasiado lejos a pie: cambia de medio o añade un desplazamiento';
+
+  @override
+  String get legTooFarBike =>
+      'Demasiado lejos en bici: cambia de medio o añade un desplazamiento';
+
+  @override
+  String dayTooFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tramos demasiado largos para el medio',
+      one: '1 tramo demasiado largo para el medio',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get legEstimated => 'duración estimada';
 
   @override
