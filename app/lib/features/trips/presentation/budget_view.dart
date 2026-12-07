@@ -1158,7 +1158,8 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
           TextField(
             key: const Key('expense-description'),
             controller: _description,
-            autofocus: widget.expense == null,
+            // Da una tratta la descrizione è già scritta: il fuoco va sull'importo.
+            autofocus: widget.expense == null && widget.prefill == null,
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(labelText: l10n.expenseDescription, hintText: l10n.expenseDescriptionHint, errorText: _fieldErrors['description']),
           ),
@@ -1171,6 +1172,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
                 child: TextField(
                   key: const Key('expense-amount'),
                   controller: _amount,
+                  autofocus: widget.expense == null && widget.prefill != null,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))],
                   onChanged: (_) => setState(() {}),
