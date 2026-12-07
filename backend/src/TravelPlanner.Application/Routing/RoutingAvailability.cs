@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace TravelPlanner.Application.Routing;
@@ -24,7 +26,10 @@ public class RoutingOptions
 
     public RoutingServiceOptions Transit { get; set; } = new() { BaseUrl = "http://localhost:8080", Timeout = TimeSpan.FromSeconds(10) };
 
-    /// <summary>Dopo un errore il servizio non viene richiamato per questo intervallo, così le pagine non rallentano.</summary>
+    /// <summary>
+    /// Dopo un errore il servizio non viene richiamato per questo intervallo, così le pagine non rallentano; poi lo
+    /// ricontrolla una sonda in background, non la richiesta di un utente.
+    /// </summary>
     public TimeSpan RetryAfter { get; set; } = TimeSpan.FromMinutes(1);
 }
 
@@ -42,21 +47,71 @@ public record RoutingStatusDto(RoutingServiceStatus Street, RoutingServiceStatus
 /// Stato dei servizi di percorso: disattivati da configurazione oppure in pausa dopo un errore
 /// (interruttore automatico). Singleton condiviso da tutte le richieste.
 /// </summary>
-public class RoutingAvailability(IOptionsMonitor<RoutingOptions> options, TimeProvider clock)
+public class RoutingAvailability(IOptionsMonitor<RoutingOptions> options, TimeProvider clock, IServiceScopeFactory scopes, ILogger<RoutingAvailability> logger)
 {
     private readonly ConcurrentDictionary<RoutingService, DateTimeOffset> _failures = new();
+    private readonly ConcurrentDictionary<RoutingService, Task> _probes = new();
 
     public bool IsEnabled(RoutingService service) => Config(service).Enabled && !string.IsNullOrWhiteSpace(Config(service).BaseUrl);
 
-    /// <summary>Si può chiamare il servizio: attivo e senza errori recenti.</summary>
-    public bool IsUsable(RoutingService service) =>
-        IsEnabled(service) && (!_failures.TryGetValue(service, out var failedAt) || clock.GetUtcNow() - failedAt >= options.CurrentValue.RetryAfter);
+    /// <summary>
+    /// Si può chiamare il servizio: attivo e senza errori recenti. Finita la pausa dopo un errore non si riprova con
+    /// la richiesta di un utente, che aspetterebbe il rifiuto o il timeout (su Windows ~4 s per una porta chiusa): parte
+    /// una sonda in background e il servizio torna utilizzabile quando risponde.
+    /// </summary>
+    public bool IsUsable(RoutingService service)
+    {
+        if (!IsEnabled(service))
+            return false;
+        if (!_failures.TryGetValue(service, out var failedAt))
+            return true;
+        if (clock.GetUtcNow() - failedAt >= options.CurrentValue.RetryAfter)
+            StartProbe(service);
+        return false;
+    }
 
     public void ReportFailure(RoutingService service) => _failures[service] = clock.GetUtcNow();
 
     public void ReportSuccess(RoutingService service) => _failures.TryRemove(service, out _);
 
+    /// <summary>Sonda in corso per <paramref name="service"/>, se c'è (per i test).</summary>
+    public Task? PendingProbe(RoutingService service) => _probes.TryGetValue(service, out var probe) ? probe : null;
+
     public RoutingStatusDto GetStatus() => new(Status(RoutingService.Valhalla), Status(RoutingService.Transit));
+
+    private void StartProbe(RoutingService service)
+    {
+        var started = new TaskCompletionSource();
+        if (!_probes.TryAdd(service, started.Task))
+            return;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                using var scope = scopes.CreateScope();
+                var ok = service == RoutingService.Valhalla
+                    ? await scope.ServiceProvider.GetRequiredService<IStreetRoutingProvider>().ProbeAsync()
+                    : await scope.ServiceProvider.GetRequiredService<ITransitRoutingProvider>().ProbeAsync();
+                if (ok)
+                {
+                    logger.LogInformation("Servizio di percorso {Service} di nuovo raggiungibile", service);
+                    ReportSuccess(service);
+                }
+                else
+                    ReportFailure(service);
+            }
+            catch (Exception e)
+            {
+                logger.LogWarning(e, "Sonda del servizio di percorso {Service} non riuscita", service);
+                ReportFailure(service);
+            }
+            finally
+            {
+                _probes.TryRemove(service, out _);
+                started.SetResult();
+            }
+        });
+    }
 
     private RoutingServiceStatus Status(RoutingService service) =>
         new(IsEnabled(service), IsUsable(service), _failures.TryGetValue(service, out var at) ? at : null, Config(service).Attribution);
