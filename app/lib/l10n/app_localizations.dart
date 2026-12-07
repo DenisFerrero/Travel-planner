@@ -6838,6 +6838,24 @@ abstract class AppLocalizations {
   /// **'Nessuno selezionato = tutti. Prima del ritrovo ognuno può avere le sue tratte.'**
   String get legPassengersHint;
 
+  /// No description provided for @legTooFarWalk.
+  ///
+  /// In it, this message translates to:
+  /// **'Troppo lontano a piedi: cambia mezzo o aggiungi uno spostamento'**
+  String get legTooFarWalk;
+
+  /// No description provided for @legTooFarBike.
+  ///
+  /// In it, this message translates to:
+  /// **'Troppo lontano in bici: cambia mezzo o aggiungi uno spostamento'**
+  String get legTooFarBike;
+
+  /// No description provided for @dayTooFar.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 tratta troppo lunga per il mezzo} other{{count} tratte troppo lunghe per il mezzo}}'**
+  String dayTooFar(int count);
+
   /// No description provided for @legEstimated.
   ///
   /// In it, this message translates to:

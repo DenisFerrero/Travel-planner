@@ -4621,6 +4621,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'Nobody selected = everyone. Before the meeting point everyone can have their own legs.';
 
   @override
+  String get legTooFarWalk => 'Too far to walk: change mode or add a journey';
+
+  @override
+  String get legTooFarBike => 'Too far to cycle: change mode or add a journey';
+
+  @override
+  String dayTooFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count legs too long for their mode',
+      one: '1 leg too long for its mode',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get legEstimated => 'estimated duration';
 
   @override
