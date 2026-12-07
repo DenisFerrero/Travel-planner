@@ -224,6 +224,8 @@ il getter globale `l10n`. Il server traduce i messaggi italiani in inglese e spa
   `waterFill`, `errorFill`; testo sul sentiero `onTrail`; colori di categorie o scelti dall'utente con
   `AppColors.adapt`. Le schermate principali hanno anche golden scuri (`goldens/dark_*`). Lo stile scuro della
   mappa vettoriale si rigenera con `python app/tool/dark_map_theme.py` se cambia quello chiaro.
+- Font Overpass corretto da `python app/tool/fix_fonts.py` (in GDEF il "·" e gli accenti da soli erano segni
+  diacritici, larghi zero): rilanciarlo se si aggiorna il font, che sta anche nel backend per i PDF.
 - Icona (launcher Android adattiva e monocromatica, avvio, icone e favicon del web, badge delle notifiche nel
   browser, logo del sito) disegnata da `python app/tool/app_icon.py`: si cambia lì e si rilancia, mai a mano.
 - Git:
