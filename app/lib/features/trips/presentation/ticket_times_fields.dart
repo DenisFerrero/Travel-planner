@@ -7,6 +7,19 @@ import '../../../core/theme/app_theme.dart';
 import '../data/trip_models.dart';
 import 'plan_dialogs.dart';
 
+/// Giorni di arrivo possibili dopo la partenza: un biglietto arriva al più tre giorni dopo.
+const maxArrivalDays = 3;
+
+/// Giorni da proporre per un biglietto: dalla vigilia del viaggio al giorno dopo la fine; per l'arrivo ([departure])
+/// solo dal giorno di partenza a [maxArrivalDays] dopo. [value] resta tra le scelte anche se fuori.
+List<DateTime> ticketDays(Trip trip, DateTime value, {DateTime? departure}) {
+  final days = [
+    for (var d = addDays(trip.startDate, -1); !d.isAfter(addDays(trip.endDate, 1)); d = addDays(d, 1))
+      if (departure == null || (!d.isBefore(departure) && daysBetween(departure, d) <= maxArrivalDays)) d,
+  ];
+  return days.contains(value) ? days : [value, ...days];
+}
+
 /// Orari e numero facoltativi di un biglietto ancora da creare (procedura, ritorno). Il giorno di arrivo segue quello
 /// di partenza, come nell'editor della tratta.
 class TicketTimesController extends ChangeNotifier {
@@ -24,7 +37,7 @@ class TicketTimesController extends ChangeNotifier {
 
   set departureDate(DateTime d) {
     _departureDate = d;
-    if (_arrivalDate.isBefore(d) || daysBetween(d, _arrivalDate) > 3) _arrivalDate = d;
+    if (_arrivalDate.isBefore(d) || daysBetween(d, _arrivalDate) > maxArrivalDays) _arrivalDate = d;
     notifyListeners();
   }
 
@@ -77,10 +90,9 @@ class TicketTimesFields extends StatelessWidget {
   final bool departureDay;
   final bool enabled;
 
-  /// Giorno tra la vigilia del viaggio e il giorno dopo la fine, come nell'editor della tratta.
-  Widget _dateField(String key, String label, DateTime value, ValueChanged<DateTime> onChanged) {
-    final days = [for (var d = addDays(trip.startDate, -1); !d.isAfter(addDays(trip.endDate, 1)); d = addDays(d, 1)) d];
-    final options = days.contains(value) ? days : [value, ...days];
+  /// Giorno del biglietto ([ticketDays]), come nell'editor della tratta.
+  Widget _dateField(String key, String label, DateTime value, ValueChanged<DateTime> onChanged, {DateTime? departure}) {
+    final options = ticketDays(trip, value, departure: departure);
     return DropdownButtonFormField<DateTime>(
       key: Key(key),
       initialValue: value,
@@ -126,7 +138,7 @@ class TicketTimesFields extends StatelessWidget {
               departureTime,
             const SizedBox(height: 12),
             pair(
-              _dateField('$keyPrefix-arrival-date-${isoDate(c.departureDate)}', l10n.transferArrivalDay, c.arrivalDate, (d) => c.arrivalDate = d),
+              _dateField('$keyPrefix-arrival-date-${isoDate(c.departureDate)}', l10n.transferArrivalDay, c.arrivalDate, (d) => c.arrivalDate = d, departure: c.departureDate),
               _timeField(context, '$keyPrefix-arrival-time', l10n.transferArrivalTime, c.arrivalTime, (t) => c.arrivalTime = t),
             ),
             const SizedBox(height: 12),
