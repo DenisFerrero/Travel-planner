@@ -104,7 +104,8 @@ riempie l'heap prima di liberarlo), la costruzione del grafo ~1,6 GB.
 ### Spegnerli
 
 Quando il server è sotto carico si possono fermare (`docker compose … stop valhalla otp`): l'API passa alle stime
-alla prima richiesta e riprova da sola ogni minuto. Per non chiamarli affatto: `VALHALLA_ENABLED=false`,
+alla prima richiesta e ogni minuto li ricontrolla con una richiesta di prova in background, così nessuna pagina
+aspetta il servizio spento; appena rispondono si torna ai percorsi veri. Per non chiamarli affatto: `VALHALLA_ENABLED=false`,
 `TRANSIT_ENABLED=false`. Lo stato è in `GET /api/routing/status` e in `/health`.
 
 ## Ricerca dei luoghi
