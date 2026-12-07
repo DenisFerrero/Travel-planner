@@ -1649,6 +1649,9 @@ class FakeTripsRepository implements TripsRepository {
         transitAttribution: 'Orari del trasporto pubblico: Roma Mobilità (dati di esempio)',
       );
 
+  /// Tappa in fondo alla giornata [dayIndex] da un luogo qualsiasi (es. in un'altra città).
+  void addStopAt(Place place, {int dayIndex = 0}) => _days[dayIndex].stops.add(_Stop('s-${place.id}', place, place.defaultVisitMinutes ?? 60));
+
   @override
   Future<Trip> addStopFromPlace(String tripId, String dayId, String placeId, {int? position}) async {
     final place = samplePlaces.firstWhere((p) => p.id == placeId, orElse: () => Place(id: placeId, name: 'Nuovo luogo', latitude: 41.9, longitude: 12.48, category: PlaceCategory.sight));

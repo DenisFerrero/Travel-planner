@@ -1,6 +1,7 @@
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:travel_planner/features/places/data/place_models.dart';
 import 'package:travel_planner/features/trips/data/trip_models.dart';
 import 'package:travel_planner/features/trips/presentation/day_map.dart';
 import 'package:travel_planner/features/trips/presentation/route_editor.dart';
@@ -217,6 +218,24 @@ void main() {
     await tester.tap(find.textContaining('a piedi').at(1));
     await tester.pumpAndSettle();
     expect(find.textContaining('non è attivo sul server'), findsOneWidget);
+  });
+
+  testWidgets('C-533: una tratta a piedi verso un’altra città si segnala nella tratta e nella giornata', (tester) async {
+    final trips = FakeTripsRepository(estimateReason: 'unavailable')
+      ..addStopAt(const Place(id: 'p-milano', name: 'Duomo di Milano', latitude: 45.4642, longitude: 9.1900, category: PlaceCategory.sight));
+    await openRomeTrip(tester, trips: trips);
+
+    final day = (await trips.get('t-roma')).days.first;
+    expect([for (final s in day.stops) s.leg?.tooFar], [null, false, false, false, true]);
+    expect(find.text('1 tratta troppo lunga per il mezzo'), findsOneWidget);
+    await scrollDayTo(tester, find.byKey(const Key('leg-too-far')));
+    expect(find.text('Troppo lontano a piedi: cambia mezzo o aggiungi uno spostamento'), findsOneWidget);
+
+    // In bici il limite è più alto, ma Milano resta troppo lontana; in auto nessun avviso.
+    expect(Leg.walkLimitMeters < Leg.bikeLimitMeters, isTrue);
+    Leg leg(TravelMode mode, int meters) => Leg(mode: mode, isDefaultMode: true, source: 'estimate', durationMinutes: 1, distanceMeters: meters, optionIndex: 0, options: const [], path: const []);
+    expect([leg(TravelMode.walk, 30000).tooFar, leg(TravelMode.walk, 30001).tooFar, leg(TravelMode.bike, 100000).tooFar, leg(TravelMode.bike, 150001).tooFar, leg(TravelMode.car, 600000).tooFar],
+        [false, true, false, true, false]);
   });
 
   testWidgets('il mezzo predefinito si imposta dalla giornata', (tester) async {

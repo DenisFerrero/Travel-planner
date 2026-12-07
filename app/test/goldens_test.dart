@@ -38,6 +38,8 @@ import 'photos_test.dart' show FakePhotosPlatform, sampleAlbum;
 import 'places_import_test.dart' show openImport;
 import 'system_status_test.dart' show openStatus, scrollTo;
 import 'trip_budget_test.dart' show sampleBudget;
+import 'trip_planning_test.dart' show scrollDayTo;
+import 'package:travel_planner/features/places/data/place_models.dart';
 import 'package:travel_planner/features/trips/presentation/photos_view.dart';
 import 'device_notifications_test.dart' show FakeBackgroundSession, FakeLocalNotifications, FakePushApi, FakePushDevice, FakeScheduler;
 
@@ -884,6 +886,19 @@ void main() {
       await tester.tap(find.text('Roma in primavera'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_day_estimates_$name.png'));
+    });
+
+    goldenTest('giornata con una tratta a piedi troppo lunga - $name', (tester) async {
+      final trips = FakeTripsRepository(estimateReason: 'unavailable')
+        ..addStopAt(const Place(id: 'p-milano', name: 'Duomo di Milano', latitude: 45.4642, longitude: 9.1900, category: PlaceCategory.sight));
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: trips);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_day_too_far_$name.png'));
+      await scrollDayTo(tester, find.text('Duomo di Milano'));
+      await tester.drag(find.text('Duomo di Milano'), const Offset(0, -200));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/trip_day_too_far_leg_$name.png'));
     });
 
     goldenTest('giornata fuori dalle zone coperte - $name', (tester) async {
