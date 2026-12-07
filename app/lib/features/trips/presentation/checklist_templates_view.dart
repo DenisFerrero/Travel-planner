@@ -10,7 +10,7 @@ import '../application/trip_controller.dart';
 import '../data/checklist_templates.dart';
 import '../data/trip_models.dart';
 
-/// "3 cose da fare, 8 voci nei bagagli" (nel font dell'app il "·" si attacca alla parola che segue).
+/// "3 cose da fare, 8 voci nei bagagli".
 String templateCounts(ChecklistTemplate template) => [
       if (template.countOf(ChecklistKind.todo) case final n when n > 0) l10n.templatesTodoCount(n),
       if (template.countOf(ChecklistKind.packing) case final n when n > 0) l10n.templatesPackingCount(n),

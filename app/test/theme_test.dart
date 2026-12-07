@@ -59,4 +59,21 @@ void main() {
     await pumpApp(tester, size: mobileSize, storage: FakeTokenStorage('refresh'), offline: offline, brightness: Brightness.dark);
     expect(appBrightness(tester), Brightness.light);
   });
+
+  group('font', () {
+    setUpAll(loadAppFonts);
+
+    testWidgets('C-547: nel font il "·" e gli accenti da soli hanno la loro larghezza (app/tool/fix_fonts.py)', (tester) async {
+      for (final weight in [FontWeight.w400, FontWeight.w600, FontWeight.w800]) {
+        double width(String text) => (TextPainter(
+              text: TextSpan(text: text, style: TextStyle(fontFamily: 'Overpass', fontSize: 100, fontWeight: weight)),
+              textDirection: TextDirection.ltr,
+            )..layout())
+                .width;
+        for (final char in ['·', '`', '´', '¨']) {
+          expect(width('a $char b'), greaterThan(width('a  b') + 15), reason: '"$char" con peso $weight');
+        }
+      }
+    });
+  });
 }
