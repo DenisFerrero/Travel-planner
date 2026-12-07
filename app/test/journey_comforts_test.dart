@@ -372,6 +372,8 @@ void main() {
       final arrivalDate = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('wizard-arrival-date-'));
       await tester.tap(arrivalDate);
       await tester.pumpAndSettle();
+      // C-544: niente giorni prima della partenza (la vigilia del viaggio).
+      expect(find.text(Fmt.shortDate(DateTime(2027, 4, 9))), findsNothing);
       final day2 = Fmt.shortDate(DateTime(2027, 4, 11));
       await tester.tap(find.text(day2).last);
       await tester.pumpAndSettle();
