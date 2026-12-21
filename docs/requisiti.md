@@ -39,7 +39,7 @@ tutto, e dietro homelab-edge sono in comune con gli altri servizi del server.
 | Basemap PMTiles | mappa vettoriale propria | — (file servito da Caddy) | ~15 MB per una città, centinaia di MB per un paese | facoltativo, consigliato |
 | **Valhalla** | a piedi, bici, auto | **~0,4–1 GB** (~200 MB per thread sotto carico) | ~200 MB per una città | profilo `routing`; limite `VALHALLA_MEMORY` (2 GB), `VALHALLA_THREADS` (4) |
 | **OpenTripPlanner** | tram, metro, bus, treni (GTFS) | **~0,8–1,9 GB** in uso (una città), ~1,6 GB durante la costruzione del grafo | ~100 MB per una città | profilo `routing`; limiti `OTP_MEMORY` (2 GB), `OTP_BUILD_MEMORY` (3 GB) |
-| Photon | ricerca dei luoghi propria | ~1 GB più la cache dell'indice (Italia), 2,5 GB durante l'importazione | ~3 GB per l'Italia | profilo `geocoding`, limite `PHOTON_MEMORY` (3 GB); senza si usa l'istanza di riserva |
+| Photon | ricerca dei luoghi propria | ~1 GB più la cache dell'indice (Italia), 2,5 GB durante l'importazione | ~3 GB per l'Italia | servizio comune di homelab-edge (profilo `geocoding`, limite `GEOCODING_MEMORY`, 3 GB), condiviso con car-tracking; senza si usa l'istanza di riserva |
 | Immich (server, database, valkey) | foto dei viaggi | **~1,2 GB** senza machine learning | database < 1 GB + foto | facoltativo, anche su un altro server ([Foto](foto.md)) |
 
 ### Con o senza i mezzi pubblici e i percorsi a piedi

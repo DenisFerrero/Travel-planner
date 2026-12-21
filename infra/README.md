@@ -150,13 +150,9 @@ script periodicamente.
 
 ### Ricerca dei luoghi e zone coperte
 
-Photon self-hosted (orari, sito e telefono dei luoghi, nessuna dipendenza da photon.komoot.io):
-
-```bash
-infra/scripts/build-geocoding.sh            # dump del paese da PHOTON_DUMP_URL delle regioni di REGIONS
-```
-
-Poi `GEOCODING_URL=http://photon:2322` e `infra/scripts/deploy.sh --geocoding`. `REGIONS` in `.env.production`
+Photon self-hosted (orari, sito e telefono dei luoghi, nessuna dipendenza da photon.komoot.io) è un servizio comune
+di homelab-edge, condiviso con car-tracking: profilo `geocoding` e `geocoding/geocoding.sh import` là, poi qui
+`GEOCODING_URL=http://homelab-photon:2322` e `infra/scripts/deploy.sh`. `REGIONS` in `.env.production`
 dice anche all'app quali zone sono coperte (`GET /api/regions`). Dettagli: `docs/mappe-e-percorsi.md`.
 
 ### Mappa e mappe offline
