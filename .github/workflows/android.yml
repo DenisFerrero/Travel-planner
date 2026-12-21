@@ -64,7 +64,7 @@ jobs:
 
       # Gradle 9 e Android Gradle Plugin 9: il JDK 21 dell'immagine del runner.
       - run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: 3.50.1
           channel: stable
