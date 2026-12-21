@@ -3,7 +3,7 @@
 ## Zone coperte
 
 Ogni regione è un file in `infra/regions/` (`torino.env` è l'esempio) con il nome, il riquadro (`BBOX`) e le
-fonti dei dati: estratto OSM e feed GTFS per i percorsi, dump di Photon per la ricerca. Le regioni attive si
+fonti dei dati: estratto OSM e feed GTFS per i percorsi. Le regioni attive si
 indicano in `.env.production`:
 
 ```bash
@@ -115,39 +115,27 @@ l'istanza pubblica `photon.komoot.io`, che va bene per un uso leggero ma senza g
 la ricerca non dipende da terzi e porta anche **orari di apertura, sito e telefono** dei luoghi, che l'app
 salva insieme al luogo.
 
-I dati sono i dump per paese di [GraphHopper](https://download1.graphhopper.com/public/), aggiornati ogni
-settimana: l'Italia pesa circa 600 MB compressi. Nel file della regione:
+L'istanza propria è un servizio comune di **homelab-edge**, condiviso con car-tracking (che ne ricava gli indirizzi
+delle posizioni): facoltativa, si accende là con il profilo `geocoding` e i dati del paese (`GEOCODING_DUMP_URL`,
+`geocoding/geocoding.sh import`; guida *Ricerca dei luoghi* di homelab-edge, `docs/geocoding.md`, con risorse,
+più paesi, aggiornamento dei dati e versione). Poi in `.env.production`:
 
 ```bash
-PHOTON_DUMP_URL=https://download1.graphhopper.com/public/europe/italy/photon-dump-italy-1.0-latest.jsonl.zst
-PHOTON_COUNTRIES=it,sm,va
+GEOCODING_URL=http://homelab-photon:2322
 ```
 
-Poi:
+e `infra/scripts/deploy.sh`: l'API lo raggiunge dalla rete `edge`. Photon importa italiano, inglese e spagnolo;
+per un'altra lingua l'API riprova senza (nomi locali).
 
-```bash
-infra/scripts/build-geocoding.sh            # regioni di REGIONS; oppure: build-geocoding.sh torino
-```
-
-e in `.env.production` `GEOCODING_URL=http://photon:2322`, quindi `infra/scripts/deploy.sh --geocoding`.
-Lo script scarica il dump (solo se è cambiato), lo importa con le lingue italiana, inglese e spagnola e sostituisce il
-database: durante l'importazione, che per l'Italia richiede qualche decina di minuti, Photon continua a
-rispondere con i dati precedenti. Per tenerli aggiornati basta rilanciarlo, anche da cron una volta a settimana.
-
-- **Risorse**: per l'Italia ~3 GB di disco e `PHOTON_MEMORY=3g` (limite del container; Java ne usa il 65%, il resto
-  serve all'indice). Misurato: importazione in ~10 minuti con un picco di 2,5 GB; in servizio ~1 GB più la cache
-  dell'indice, che il sistema libera quando serve. Per un paese più grande conviene controllare la prima importazione
-  con `docker stats` e alzarlo se il container viene chiuso per la memoria.
-- **Più paesi**: Photon importa un dump alla volta. Regioni dello stesso paese lo condividono; per paesi diversi
-  serve un dump che li contenga tutti (es. quello di un continente), indicato nella prima regione.
 - **Riserva**: se l'istanza propria è ferma o non trova nulla, l'API prova `GEOCODING_FALLBACK_URL` (di base
   quella pubblica); vuota, nessuna riserva. Attenzione: per luoghi fuori dai paesi importati la ricerca locale
   può comunque trovare risultati simili per nome e la riserva non scatta.
-- **Versione**: l'immagine `travel-planner-photon` porta la versione di Photon come tag (`PHOTON_VERSION`).
-  Watchtower non la aggiorna: cambiando versione va rilanciato lo script per reimportare i dati.
+- **Da una versione precedente**: prima Photon era di Travel Planner (profilo `geocoding` di questo compose). I
+  dati sono gli stessi: si spostano in homelab-edge senza reimportarli (`docs/geocoding.md#da-travel-planner` di homelab-edge), poi `GEOCODING_URL=http://homelab-photon:2322` e `PHOTON_MEMORY` tolta dal
+  `.env.production` (ora `GEOCODING_MEMORY` di homelab-edge).
 
-In sviluppo: `infra/scripts/build-geocoding.sh --compose infra/docker-compose.dev.yml torino` e l'API avviata con
-`Geocoding__PhotonBaseUrl=http://localhost:2322`.
+In sviluppo: Photon di homelab-edge con `geocoding/geocoding.sh import --dev` (un paese piccolo basta) e l'API
+avviata con `Geocoding__PhotonBaseUrl=http://localhost:2322`.
 
 ### Cosa c'è qui vicino
 

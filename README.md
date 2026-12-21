@@ -43,7 +43,7 @@ collezioni (`/api/collections`) e tag (`/api/tags`). L'elenco dei luoghi si filt
 collezione, area visibile della mappa (bbox) o distanza da un punto (PostGIS, colonna `geography`).
 La ricerca di nuovi luoghi usa OpenStreetMap tramite Photon (`/api/geocoding/search` e `/reverse`), nella lingua
 della richiesta: in sviluppo l'istanza pubblica `photon.komoot.io` (uso moderato), in produzione quella
-self-hosted del profilo `geocoding` (`infra/scripts/build-geocoding.sh`), che porta anche orari, sito e telefono,
+self-hosted comune di homelab-edge (profilo `geocoding` là, `http://homelab-photon:2322`), che porta anche orari, sito e telefono,
 con l'istanza pubblica come riserva (`Geocoding__FallbackBaseUrl`). Le zone coperte dall'installazione sono in
 `GET /api/regions`.
 

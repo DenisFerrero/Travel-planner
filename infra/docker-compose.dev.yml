@@ -70,21 +70,6 @@ services:
     volumes:
       - ${OTP_DATA_DIR:-./data/otp}:/var/opentripplanner
 
-  # Ricerca dei luoghi self-hosted (facoltativa: senza, l'API usa photon.komoot.io).
-  # infra/scripts/build-geocoding.sh --compose infra/docker-compose.dev.yml torino, poi l'API con
-  # Geocoding__PhotonBaseUrl=http://localhost:2322
-  photon:
-    build:
-      context: .
-      dockerfile: photon/Dockerfile
-    profiles: ["geocoding"]
-    environment:
-      PHOTON_HEAP: 1g
-    ports:
-      - "2322:2322"
-    volumes:
-      - ./data/photon:/photon
-
   # Foto con Immich (profilo "photos"), stessa release del compose ufficiale v3.4.2: UI e API su
   # http://localhost:2283. Primo avvio e chiave API per l'API di sviluppo: infra/scripts/immich-dev.sh.
   # Senza machine learning (ricerca per volti e oggetti), che in sviluppo non serve.
