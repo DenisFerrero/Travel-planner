@@ -2,10 +2,9 @@
 # Pubblica o aggiorna l'installazione di produzione: scarica le immagini di app web e API da GitHub Container
 # Registry e avvia i servizi (le migrazioni del database partono da sole). Ingresso, accesso, database e
 # aggiornamenti sono di homelab-edge, che deve essere già avviato con Travel Planner dichiarato (docs/produzione.md).
-# Uso: infra/scripts/deploy.sh [--build] [--routing] [--geocoding] [--skip-db-backup]
+# Uso: infra/scripts/deploy.sh [--build] [--routing] [--skip-db-backup]
 #   --build           compila le immagini in locale dai sorgenti invece di scaricarle (es. modifiche non pubblicate)
 #   --routing         avvia anche Valhalla e OpenTripPlanner
-#   --geocoding       avvia anche Photon, la ricerca dei luoghi self-hosted
 #   --skip-db-backup  aggiorna l'API senza il backup del database fatto subito prima (sconsigliato)
 # Se l'API cambia immagine (e quindi può applicare migrazioni), prima di riavviarla chiede al servizio
 # database-backup di homelab-edge un dump fresco del database: senza, l'aggiornamento si ferma.
@@ -24,7 +23,6 @@ for arg in "$@"; do
     --build) build=true ;;
     --skip-db-backup) db_backup=false ;;
     --routing) profiles+=(--profile routing) ;;
-    --geocoding) profiles+=(--profile geocoding); images+=(photon) ;;
     *) echo "Opzione sconosciuta: $arg" >&2; exit 2 ;;
   esac
 done

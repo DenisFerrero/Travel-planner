@@ -29,10 +29,11 @@ pubblico di casa, anche `auth.` e `utenti.`, SMTP con SPF e DKIM: sua guida). Ri
   Atteso: l'API non parte e nei log c'è il motivo in chiaro. Poi ripristinare.
 - [ ] **C-03 Controlli di salute.** Aprire `/health/live`, `/health/ready`, `/health`.
   Atteso: `Healthy`; `/health` `Degraded` se i servizi di percorso sono spenti, non un errore.
-- [ ] **C-04 Immagini da GHCR.** Pacchetti `travel-planner-api`, `-web`, `-photon` pubblici (o `docker login
+- [ ] **C-04 Immagini da GHCR.** Pacchetti `travel-planner-api` e `-web` pubblici (o `docker login
   ghcr.io` sul server). Atteso: `deploy.sh` scarica le immagini senza compilare; amd64 o arm64 secondo il server.
-- [ ] **C-05 Servizi facoltativi.** `deploy.sh --routing --geocoding` con `REGIONS=torino`, dopo
-  `build-region.sh torino` e `build-geocoding.sh`. Atteso: `/health` tutto `Healthy`; RAM e disco annotati
+- [ ] **C-05 Servizi facoltativi.** `deploy.sh --routing` con `REGIONS=torino`, dopo
+  `build-region.sh torino`, e Photon di homelab-edge (profilo `geocoding`, `geocoding.sh import` là) con
+  `GEOCODING_URL=http://homelab-photon:2322`. Atteso: `/health` tutto `Healthy`; RAM e disco annotati
   (`docker stats`, `du -sh infra/data/*`) per confrontarli con le stime della documentazione.
 - [ ] **C-06 Spegnere i servizi di percorso.** Fermare Valhalla e OTP. Atteso: l'app continua a funzionare, le
   tratte sono stimate e l'app lo dice; riaccesi, le tratte tornano reali.

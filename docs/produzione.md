@@ -24,7 +24,7 @@ flowchart LR
     backup[backup notturno degli allegati]
     watchtower -.->|nuove immagini| web
     watchtower -.-> api
-    api -.->|facoltativi| routing[Valhalla, OpenTripPlanner, Photon]
+    api -.->|facoltativi| routing[Valhalla, OpenTripPlanner, Photon di homelab-edge]
   end
   ghcr[(GitHub Container Registry)] -.-> watchtower
 ```
@@ -35,22 +35,22 @@ Travel Planner avvia solo i suoi servizi:
   `edge`, senza privilegi): serve l'app, il basemap delle mappe e inoltra `/api`, `/hubs` e `/health` all'API.
 - **travel-planner-api**: l'API .NET; all'avvio aggiorna lo schema del database.
 - **backup**: archivio degli allegati ogni notte; il database lo salva homelab-edge ([Backup e ripristino](backup.md)).
-- facoltativi: Valhalla, OpenTripPlanner e Photon ([Mappe e percorsi](mappe-e-percorsi.md)).
+- facoltativi: Valhalla e OpenTripPlanner; Photon, la ricerca dei luoghi propria, è un servizio comune di homelab-edge
+  (profilo `geocoding` là) ([Mappe e percorsi](mappe-e-percorsi.md#ricerca-dei-luoghi)).
 
-Le immagini di app web e API, e quella di Photon, sono pubblicate dalla [pipeline](ci-cd.md) su
+Le immagini di app web e API sono pubblicate dalla [pipeline](ci-cd.md) su
 `ghcr.io/denisferrero/`, per amd64 e arm64.
 
 ## Container irrobustiti
 
 Il server di casa è condiviso con il PostgreSQL di homelab-edge e con Immich: ogni container di Travel Planner ha un
-**limite di memoria**, così se un servizio cresce troppo (OpenTripPlanner con una regione grande, Photon durante
-un'importazione) il kernel chiude quel container e non il database. Inoltre, come i container di homelab-edge:
+**limite di memoria**, così se un servizio cresce troppo (OpenTripPlanner con una regione grande) il kernel chiude quel container e non il database. Inoltre, come i container di homelab-edge:
 
 - `no-new-privileges` e `cap_drop: ALL`: nessun privilegio guadagnabile e nessuna capability, salvo quelle che
   servono (sotto);
 - file system in **sola lettura** dove il servizio scrive solo nei suoi volumi, con le cartelle temporanee in
   memoria (`tmpfs`);
-- **healthcheck** su API, Caddy, backup, Valhalla, OpenTripPlanner e Photon: un container non sano lo segnala il monitoraggio
+- **healthcheck** su API, Caddy, backup, Valhalla e OpenTripPlanner: un container non sano lo segnala il monitoraggio
   di homelab-edge (campo `compose_project` di `infra/edge/service.toml`).
 
 | Servizio | Memoria (predefinita) | Utente e capability | Sola lettura |
@@ -61,10 +61,9 @@ un'importazione) il kernel chiude quel container e non il database. Inoltre, com
 | `valhalla` | `VALHALLA_MEMORY` (2 GB), `VALHALLA_THREADS` (4) | root con `DAC_OVERRIDE` e `FOWNER` (scrive tile e permessi nella cartella dei dati) | sì |
 | `otp` | `OTP_MEMORY` (2 GB) | root senza capability, grafo in sola lettura | sì |
 | `otp-build` | `OTP_BUILD_MEMORY` (3 GB) | root con `DAC_OVERRIDE` (scrive il grafo) | sì |
-| `photon` | `PHOTON_MEMORY` (3 GB) | root con `DAC_OVERRIDE` e `FOWNER` (importa nella cartella dei dati) | sì |
 
-Per OpenTripPlanner e Photon il valore è il limite del container: Java prende per l'heap il 75% (OTP) o il 65%
-(Photon, il resto serve all'indice), senza un secondo numero da tenere allineato. L'API .NET si regola da sola sul
+Per OpenTripPlanner il valore è il limite del container: Java prende per l'heap il 75%, senza un secondo numero da
+tenere allineato. L'API .NET si regola da sola sul
 limite (heap entro il 75%). Se `docker compose ps` mostra un servizio che si riavvia, `docker inspect` dice se è stato
 chiuso per la memoria (`OOMKilled`): alzare il suo limite nel `.env.production` e rilanciare `deploy.sh`. I valori
 misurati sono in [Requisiti del server](requisiti.md).
@@ -186,7 +185,7 @@ infra/scripts/deploy.sh
 4. Avviare:
    ```bash
    infra/scripts/deploy.sh                         # scarica le immagini e avvia tutto
-   infra/scripts/deploy.sh --routing --geocoding   # anche Valhalla, OpenTripPlanner e Photon
+   infra/scripts/deploy.sh --routing               # anche Valhalla e OpenTripPlanner
    ```
    Lo script controlla che ci siano le reti `edge` e `homelab-db`, il segreto del client e la password del
    database, crea i segreti dell'API la prima volta, poi aspetta che l'API sia pronta: prima `/health/ready` dal suo
@@ -202,7 +201,7 @@ infra/scripts/deploy.sh
 
 Il Watchtower di homelab-edge controlla il registro ogni notte (`UPDATES_SCHEDULE` nel suo `.env`, alle 4:00 dopo i
 backup: database alle 03:30, allegati alle 03:45). Se trova una nuova immagine per app web o API la scarica, riavvia il servizio ed elimina quella
-vecchia. Il resto (backup degli allegati, Photon, servizi di percorso) non ha l'etichetta e non viene toccato. Travel Planner non
+vecchia. Il resto (backup degli allegati, servizi di percorso) non ha l'etichetta e non viene toccato. Travel Planner non
 ha un Watchtower suo: due aggiornerebbero gli stessi container due volte.
 
 Quale versione seguire si sceglie con `IMAGE_TAG` in `.env.production`:
@@ -305,10 +304,10 @@ indirizzi mostrati non ci sono mai credenziali, query o chiavi.
 | `POSTGRES_HOST`, `DATABASE_NETWORK` | host e rete del PostgreSQL condiviso (predefiniti `homelab-db`) |
 | `SECRETS_DIR` | cartella dei segreti dell'API, relativa a `infra/` (predefinita `./secrets`, [Segreti](#segreti)) |
 | `IMAGE_REGISTRY`, `IMAGE_TAG` | immagini e versione da seguire |
-| `COMPOSE_PROFILES` | profili facoltativi sempre attivi: `routing`, `geocoding` |
+| `COMPOSE_PROFILES` | profili facoltativi sempre attivi: `routing` |
 | `REGIONS` | zone coperte, file di `infra/regions` ([Mappe e percorsi](mappe-e-percorsi.md#zone-coperte)) |
 | `MAP_BASEMAP_URL`, `MAP_TILE_URL`, `MAP_ATTRIBUTION` | sfondo delle mappe ([Mappe e percorsi](mappe-e-percorsi.md)) |
-| `GEOCODING_URL`, `GEOCODING_FALLBACK_URL`, `PHOTON_MEMORY`, `PHOTON_VERSION` | ricerca dei luoghi ([Mappe e percorsi](mappe-e-percorsi.md#ricerca-dei-luoghi)) |
+| `GEOCODING_URL`, `GEOCODING_FALLBACK_URL` | ricerca dei luoghi, con il Photon di homelab-edge `http://homelab-photon:2322` ([Mappe e percorsi](mappe-e-percorsi.md#ricerca-dei-luoghi)) |
 | `NEARBY_OVERPASS_URL` | Overpass API facoltativa per "Cosa c'è qui vicino" (bagni, bancomat, parcheggi senza nome); vuota = solo Photon ([Mappe e percorsi](mappe-e-percorsi.md#cosa-ce-qui-vicino)) |
 | `VALHALLA_ENABLED`, `TRANSIT_ENABLED`, `TRANSIT_ATTRIBUTION`, `VALHALLA_MEMORY`, `VALHALLA_THREADS`, `OTP_MEMORY`, `OTP_BUILD_MEMORY` | percorsi reali ([Mappe e percorsi](mappe-e-percorsi.md#percorsi-reali-valhalla-e-opentripplanner)) |
 | `API_MEMORY` | limite di memoria dell'API ([Container irrobustiti](#container-irrobustiti)) |
