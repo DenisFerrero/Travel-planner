@@ -17,13 +17,13 @@ produzione. `images` costruisce per **linux/amd64** e **linux/arm64** e pubblica
 
 - `ghcr.io/denisferrero/travel-planner-api` (`backend/src/TravelPlanner.Api/Dockerfile`);
 - `ghcr.io/denisferrero/travel-planner-web` (`app/Dockerfile`: build Flutter e Caddy con `infra/Caddyfile`, server
-  interno dietro Traefik);
-- `ghcr.io/denisferrero/travel-planner-photon` (`infra/photon/Dockerfile`), con la versione di Photon come tag
-  (es. `1.3.0`): il suo database dipende da quella, quindi non segue i tag dell'app.
+  interno dietro Traefik).
+
+Photon, la ricerca dei luoghi propria, non è più un'immagine di Travel Planner: è un servizio comune di homelab-edge.
 
 Le compilazioni girano sulla piattaforma del runner e producono il risultato per quella di destinazione: .NET con
 `dotnet publish -a`, mentre l'app web non dipende dall'architettura. Solo i pochi comandi degli stadi finali (Caddy
-senza privilegi nell'immagine web, Java e `apt-get` in quella di Photon) girano per arm64 in emulazione (QEMU).
+senza privilegi nell'immagine web) girano per arm64 in emulazione (QEMU).
 
 | Evento | Tag |
 |---|---|
@@ -48,8 +48,8 @@ release ([App Android con Obtainium](obtainium.md)).
 ## Rilasci protetti
 
 Un tag `v*` arriva in produzione da solo (Watchtower) e sui telefoni (Obtainium): chi può crearlo o spostarlo, o
-leggere la chiave di firma, controlla tutte le installazioni. Per questo i job che pubblicano (`publish` e `photon` di
-`images`, `apk` di `android`) usano l'**ambiente** `release`: partono solo da un tag `v*`, dopo l'approvazione, e solo
+leggere la chiave di firma, controlla tutte le installazioni. Per questo i job che pubblicano (`publish` di `images`,
+`apk` di `android`) usano l'**ambiente** `release`: partono solo da un tag `v*`, dopo l'approvazione, e solo
 loro vedono i segreti della chiave di firma. Le impostazioni si fanno una volta su GitHub:
 
 1. **Account**: *Settings* (del profilo) → *Password and authentication*: una **passkey** (o almeno l'autenticazione
@@ -116,15 +116,14 @@ Sulla pull request girano `backend`, `app` e `docs` come su ogni ramo. Prima di 
 
 Restano fuori, da aggiornare a mano: Flutter e .NET stessi (con SDK, immagini e workflow insieme; per questo le
 versioni maggiori di ASP.NET Core, EF Core, Npgsql e delle immagini di .NET sono escluse), Gradle e Kotlin di
-Android (li allinea Flutter), Java di Photon oltre la 21 (LTS), PostgreSQL di sviluppo in versione maggiore e il
+Android (li allinea Flutter), PostgreSQL di sviluppo in versione maggiore e il
 database di Immich.
 
 ## Impostazioni del repository (una volta)
 
 - **Pages**: Settings → Pages → Source: *GitHub Actions*.
 - **Pacchetti**: al primo push le immagini sono private. Per installare senza credenziali: pagina del
-  pacchetto → Package settings → Change visibility → *Public* (per tutte e tre, anche `travel-planner-photon`, che
-  serve a `deploy.sh --geocoding`). In alternativa, sul server
+  pacchetto → Package settings → Change visibility → *Public* (per entrambe). In alternativa, sul server
   `docker login ghcr.io` (vedi [Produzione](produzione.md#aggiornamenti-automatici)).
 - Le immagini usano solo `GITHUB_TOKEN`. L'APK Android vuole i segreti della chiave di rilascio (nell'ambiente
   `release`) e la variabile `API_BASE_URL`: vedi [App Android con Obtainium](obtainium.md#preparare-il-repository-una-volta).

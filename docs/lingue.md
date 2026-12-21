@@ -40,8 +40,8 @@ chiave:
   dizionari (un test controlla che abbiano le stesse chiavi).
 - I file esportati (PDF, calendario) sono nella lingua della richiesta. La pagina di accesso di Authelia segue la
   lingua del browser.
-- La ricerca dei luoghi chiede a Photon i nomi nella stessa lingua; l'istanza in `infra/photon` importa italiano,
-  inglese e spagnolo (`PHOTON_LANGUAGES`), e se una lingua non c'è si riprova senza.
+- La ricerca dei luoghi chiede a Photon i nomi nella stessa lingua; l'istanza di homelab-edge (`geocoding/`) importa
+  italiano, inglese e spagnolo (`PHOTON_LANGUAGES` del suo Dockerfile), e se una lingua non c'è si riprova senza.
 
 ## Aggiungere una lingua
 
@@ -50,4 +50,4 @@ chiave:
    i nomi di giorni e mesi.
 3. Sul server: `Localization/messages.xx.json`, `MessageTranslator.Languages`, `LocalizationSetup.Languages`,
    `UserProfileService.SupportedLocales` ed `ExportTexts`.
-4. Golden della lingua in `goldens_test.dart` e `PHOTON_LANGUAGES`.
+4. Golden della lingua in `goldens_test.dart` e `PHOTON_LANGUAGES` di homelab-edge.
