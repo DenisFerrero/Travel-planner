@@ -1,4 +1,4 @@
-package it.travelplanner.travel_planner
+package io.github.denisferrero.travelplanner
 
 import android.Manifest
 import android.app.Activity
@@ -173,7 +173,7 @@ class MainActivity : FlutterActivity() {
     }.getOrElse { contentResolver.openInputStream(uri)!! }
 
     companion object {
-        const val ACTION_OPEN_ROUTE = "it.travelplanner.travel_planner.OPEN_ROUTE"
+        const val ACTION_OPEN_ROUTE = "io.github.denisferrero.travelplanner.OPEN_ROUTE"
         const val EXTRA_ROUTE = "route"
         private const val PICK_REQUEST = 4210
         private const val PERMISSION_REQUEST = 4211

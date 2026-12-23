@@ -135,12 +135,12 @@ sveglia il telefono e non chiede permessi); `updatePeriodMillis` lo rilegge ogni
 - Formato: piccolo (senza il dettaglio) sotto i 150 dp di altezza in verticale (`OPTION_APPWIDGET_MAX_HEIGHT`; una
   riga di celle è alta circa 100-120 dp), altrimenti medio.
 
-Per provarlo: aggiungerlo dalla schermata principale; `adb shell run-as it.travelplanner.travel_planner cat
+Per provarlo: aggiungerlo dalla schermata principale; `adb shell run-as io.github.denisferrero.travelplanner cat
 files/home_widget.json` mostra le voci scritte dall'app.
 
 Per provare sull'emulatore: `adb shell dumpsys alarm | grep travel` mostra i promemoria programmati,
 `adb shell dumpsys notification` quelli mostrati, e
-`adb shell cmd jobscheduler run -f it.travelplanner.travel_planner <id>` forza il controllo periodico (l'id è
+`adb shell cmd jobscheduler run -f io.github.denisferrero.travelplanner <id>` forza il controllo periodico (l'id è
 in `adb shell dumpsys jobscheduler`); `adb shell dumpsys deviceidle force-idle` mette il telefono in Doze per
 provare che notifiche push e promemoria arrivano lo stesso.
 

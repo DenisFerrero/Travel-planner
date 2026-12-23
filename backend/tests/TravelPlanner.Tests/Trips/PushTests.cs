@@ -520,9 +520,9 @@ public class PushTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public void FirebaseApp_IsTheOneOfThePackage()
     {
-        var json = FakePushService.GoogleServicesJson("it.travelplanner.travel_planner");
-        Assert.Equal("1:123:android:abc", PushTransport.ParseFirebaseApp(json, "it.travelplanner.travel_planner").AppId);
+        var json = FakePushService.GoogleServicesJson("io.github.denisferrero.travelplanner");
+        Assert.Equal("1:123:android:abc", PushTransport.ParseFirebaseApp(json, "io.github.denisferrero.travelplanner").AppId);
         Assert.Throws<InvalidOperationException>(() => PushTransport.ParseFirebaseApp(json, "un.altro.pacchetto"));
-        Assert.Throws<InvalidOperationException>(() => PushTransport.ParseFirebaseApp("{}", "it.travelplanner.travel_planner"));
+        Assert.Throws<InvalidOperationException>(() => PushTransport.ParseFirebaseApp("{}", "io.github.denisferrero.travelplanner"));
     }
 }

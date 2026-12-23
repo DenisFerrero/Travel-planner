@@ -154,7 +154,7 @@ services:
       # del progetto Firebase, creati vuoti da deploy.sh (= notifiche solo nel browser e nell'app aperta).
       Push__FcmServiceAccountFile: /run/secrets/fcm_service_account.json
       Push__FcmAppFile: /run/secrets/google-services.json
-      Push__AndroidPackage: ${ANDROID_PACKAGE:-it.travelplanner.travel_planner}
+      Push__AndroidPackage: ${ANDROID_PACKAGE:-io.github.denisferrero.travelplanner}
       # Zone coperte, mostrate dall'app (GET /api/regions): i file di infra/regions indicati in REGIONS.
       Regions__Directory: /regions
       Regions__Active: ${REGIONS:-}

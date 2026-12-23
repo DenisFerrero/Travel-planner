@@ -16,7 +16,7 @@ public class PushOptions
     public string? FcmAppFile { get; set; }
 
     /// <summary>Nome del pacchetto dell'app nel google-services.json (un'app compilata con un altro applicationId).</summary>
-    public string AndroidPackage { get; set; } = "it.travelplanner.travel_planner";
+    public string AndroidPackage { get; set; } = "io.github.denisferrero.travelplanner";
 
     /// <summary>Indirizzi di Google, cambiati solo dai test.</summary>
     public string FcmTokenUrl { get; set; } = "https://oauth2.googleapis.com/token";
