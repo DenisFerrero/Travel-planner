@@ -43,7 +43,7 @@ pubblico di casa, anche `auth.` e `utenti.`, SMTP con SPF e DKIM: sua guida). Ri
 Riferimento: [docs/android.md](docs/android.md).
 
 - [ ] **C-07 Build firmata.** `key.properties` con la chiave di rilascio, poi
-  `flutter build apk --release --split-per-abi --dart-define=API_BASE_URL=https://<dominio>`.
+  `flutter build apk --release --split-per-abi`.
   Atteso: APK arm64 intorno a 22 MB, installabile da file sul telefono.
 - [ ] **C-08 Aggiornamento dell'APK.** Installare una build successiva sopra la precedente.
   Atteso: si aggiorna senza disinstallare; sessione e viaggi salvati restano.
@@ -1078,6 +1078,9 @@ installazioni di Travel Planner (la seconda anche di sviluppo).
   modifiche fatte dal web sul server scelto.
 - [ ] **C-564 Uscita.** **Esci** con una mappa scaricata. Atteso: rientrando il viaggio la propone da scaricare; il
   server resta quello.
+- [ ] **C-565 Komi Store.** Con la prima pre-release: incollare nella ricerca l'indirizzo del repository, scegliere
+  **Pre-release** e installare; attivare **Include betas**. Atteso: la pre-release dopo viene proposta e si installa
+  sopra la precedente; pubblicata la versione stabile, l'app esce cercando "Travel Planner" e propone l'aggiornamento.
 
 ---
 
@@ -1129,3 +1132,4 @@ installazioni di Travel Planner (la seconda anche di sviluppo).
 | 2026-12-06 | C-531 (sviluppo, web) | corretto | Amministratore su Chrome (Playwright) e dall'API: la tratta di Bea parte da "Casa" senza nome, coordinate né linea; nel suo calendario in abbonamento nessuna traccia della casa; può cambiare le note della tratta di Bea lasciandola com'è (200), non usare la sua Casa per un taxi suo (400). Trovato: il primo giorno, senza la notte prima, la giornata partiva dall'alloggio di stasera (Lisbona) anche con lo spostamento da Roma, e calcolava 532 ore a piedi fino a Roma Termini ("arrivo dopo 21 giorni"); corretto (`524556c`), ora la giornata comincia dallo spostamento. |
 | 2026-12-06 | C-539, C-544 (emulatore) | corretto | In modalità aereo cambiati titolo dello spostamento e prenotazione del volo: entrano subito, arrivano al server al ritorno della rete; cambiare il giorno del volo chiede la connessione. Procedura dal modello "Treno + volo": con il treno la Casa non si propone (propone l'alloggio della notte prima come stazione, da cambiare), con una sola ora chiede l'altra, volo TP 1940 creato completo dalle 18:00 alle 9:00 del giorno dopo, il treno di avvicinamento resta da completare. Corretti: l'errore della procedura (e di ritorno e tratta) restava sotto i campi, invisibile sul telefono (`bd7534a`); il messaggio senza rete non diceva che anche gli spostamenti si cambiano offline (`1e5b795`). Trovato anche "Carta d'identità ... è scaduto" (C-550), ora "ha superato la scadenza". |
 | 2026-12-06 | C-538, C-548, C-552 (emulatore, dal vivo) | corretto | Alle 20 durante il volo TP 841 il widget sulla schermata mostra "Andata · Volo TP 841 · 22:05 arrivo" (ora di Lisbona, con il ritardo). Trovato: la navetta (17:35) era sparita dalla tendina e l'imbarco delle 19:05 non era mai arrivato, perché ogni risincronizzazione cancellava i promemoria non più futuri (anche quelli mostrati, e senza allarmi esatti quelli non ancora consegnati); corretto (`89495b2`). Verifica: volo di prova alle 21:30, promemoria "Imbarco a breve: Volo AZ 2099 — Imbarco verso le 20:50, partenza alle 21:30" alle 20:35:03, ancora sulla tendina dopo una modifica al viaggio e il ritorno in primo piano dell'app. |
+| 2026-12-23 | C-560, C-561 (emulatore, parziali) | ok | APK di rilascio `1.0.0-rc.1` (firma di debug), API e Authelia di sviluppo: `bea` sceglie il server ed entra dalla pagina vera, crea un viaggio, lo rilegge a server spento e app riaperta, importa un GPX dal selettore di file; indirizzo con `http://` e sito che non è Travel Planner danno messaggi diversi. Cambio di server: l'app si riavvia sull'accesso e il server nuovo non riceve token del vecchio (due server finti). Restano da provare sul telefono: widget, mappe scaricate, notifiche con un altro progetto Firebase. |
