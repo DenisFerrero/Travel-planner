@@ -45,6 +45,23 @@ Dopo i test le due pipeline si fermano in attesa: **Actions** → la pipeline �
 versione la notte stessa; i telefoni con Obtainium ricevono il nuovo APK appena la pipeline `android` lo allega alla
 release ([App Android con Obtainium](obtainium.md)).
 
+### Pre-release
+
+Una versione da provare prima di darla a tutti si pubblica con lo stesso procedimento e un tag `-rc.N`:
+
+```bash
+git tag v1.2.0-rc.1
+git push origin v1.2.0-rc.1
+```
+
+- **Server**: le immagini prendono solo il tag esatto `1.2.0-rc.1` (e `sha-…`), quindi Watchtower non le installa. Si
+  provano con `IMAGE_TAG=1.2.0-rc.1` su un'installazione di prova: le migrazioni del database non tornano indietro.
+- **App**: la release è segnata come *pre-release* e non diventa *Latest*. La riceve solo chi ha attivato le versioni
+  di prova in [Komi Store o Obtainium](obtainium.md#versioni-di-prova).
+- Correzioni: `v1.2.0-rc.2`, `v1.2.0-rc.3`... La versione definitiva è un tag nuovo, `v1.2.0`, che aggiorna anche i
+  telefoni con la pre-release. Cambiare la spunta *pre-release* su GitHub non basta: l'APK e le immagini resterebbero
+  quelli di prova.
+
 ## Rilasci protetti
 
 Un tag `v*` arriva in produzione da solo (Watchtower) e sui telefoni (Obtainium): chi può crearlo o spostarlo, o

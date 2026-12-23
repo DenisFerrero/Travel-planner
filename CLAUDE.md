@@ -181,6 +181,8 @@ Scelte da rispettare:
   Stato del sistema.
 - Rilasci: i job che pubblicano (immagini, APK) usano l'ambiente GitHub `release` (approvazione, solo tag `v*`,
   segreti della firma solo lì); tag `v*` protetti da un ruleset (`docs/ci-cd.md#rilasci-protetti`).
+- Versioni: tag `vX.Y.Z` o, per le pre-release, `vX.Y.Z-rc.N` (N 1–98, mai `latest`); `versionCode` =
+  (X·10000 + Y·100 + Z)·100 + 99 per le stabili, + N per le pre-release (`docs/ci-cd.md#pre-release`).
 - Spese **solo in Travel Planner** (niente collegamenti a Tricount o altri gestori); "Esporta i miei dati" **senza
   foto** (restano negli album di Immich).
 - Notifiche del gruppo **solo push** (decisione del 2026-12-03, sostituisce "niente FCM"): **FCM** su Android e

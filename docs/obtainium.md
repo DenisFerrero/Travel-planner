@@ -66,16 +66,18 @@ Con il tag partono due pipeline: `images` (immagini del server, [Pipeline CI/CD]
 test aspettano l'approvazione dell'ambiente `release` (**Review deployments**):
 
 1. `flutter analyze` e test dell'app (gli stessi di `app.yml`);
-2. APK di rilascio, unico per tutte le architetture, con versione `1.2.0` e `versionCode` `10200`
-   (`MAGGIORE × 10000 + MINORE × 100 + PATCH`, sempre crescente come vuole Android);
+2. APK di rilascio, unico per tutte le architetture, con versione `1.2.0` e `versionCode` `1020099`
+   (`(MAGGIORE × 10000 + MINORE × 100 + PATCH) × 100 + 99`; una pre-release `-rc.N` ha `N` al posto di `99`, così il
+   codice cresce sempre, come vuole Android);
 3. controllo che l'APK sia firmato con la chiave di rilascio;
 4. release `v1.2.0` con le note generate dai commit e il file `travel-planner-1.2.0.apk`. Se la release l'hai già
    creata a mano dalla pagina **Releases**, la pipeline le aggiunge solo l'APK.
 
 Regole perché Obtainium la veda:
 
-- tag nella forma `vMAGGIORE.MINORE.PATCH` (es. `v1.2.0`): altri tag fermano la pipeline;
-- release **pubblicata**: non bozza, non *pre-release* (Obtainium di base le ignora);
+- tag nella forma `vMAGGIORE.MINORE.PATCH` (es. `v1.2.0`), o con `-rc.N` per una
+  [pre-release](ci-cd.md#pre-release): altri tag fermano la pipeline;
+- release **pubblicata**, non bozza; una *pre-release* la vede solo chi ha attivato le [versioni di prova](#versioni-di-prova);
 - ogni versione maggiore della precedente: Android non installa un `versionCode` più basso.
 
 Per ricostruire l'APK di una versione già pubblicata (es. dopo aver corretto un segreto): **Actions → android →
@@ -95,11 +97,22 @@ Sul telefono:
 Obtainium controlla gli aggiornamenti in background (l'intervallo si sceglie nelle sue impostazioni) e manda una
 notifica; **Aggiorna** scarica e installa il nuovo APK. Dati offline e accesso restano.
 
+## Versioni di prova
+
+Le [pre-release](ci-cd.md#pre-release) (`1.2.0-rc.1`) non arrivano a nessuno che non le chieda:
+
+- **Komi Store**: nella pagina dell'app, **Include betas**. Lo store elenca un'app solo se ha almeno una release
+  stabile con l'APK: una pre-release da sola non basta per comparire.
+- **Obtainium**: nelle opzioni dell'app, **Include prereleases**.
+
+Per tornare alle sole versioni stabili si spegne l'opzione: il telefono resta sulla versione di prova finché non esce
+quella definitiva. Android non torna a una versione precedente senza disinstallare l'app.
+
 ## Problemi
 
 | Sintomo | Causa e rimedio |
 |---|---|
 | Obtainium: "nessun APK trovato" | la release non ha l'APK: la pipeline `android` è fallita (guardare il suo log in **Actions**), poi rilanciarla con il tag |
-| Obtainium non vede la nuova versione | release in bozza o segnata come pre-release, oppure tag non `vX.Y.Z` |
+| Obtainium non vede la nuova versione | release in bozza, pre-release senza le [versioni di prova](#versioni-di-prova) attive, oppure tag non `vX.Y.Z` |
 | Android: "app non installata" o conflitto di firma | l'app sul telefono è firmata con un'altra chiave (es. un APK di prova fatto con la chiave di debug): disinstallarla e installare quella di Obtainium. I dati sul server restano, le mappe scaricate vanno riscaricate |
 | L'app non raggiunge il server | indirizzo sbagliato o server fermo: si vede e si cambia dalla schermata di accesso (**Server → Cambia**) |
