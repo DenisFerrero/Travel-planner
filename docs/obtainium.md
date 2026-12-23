@@ -101,8 +101,9 @@ notifica; **Aggiorna** scarica e installa il nuovo APK. Dati offline e accesso r
 
 Le [pre-release](ci-cd.md#pre-release) (`1.2.0-rc.1`) non arrivano a nessuno che non le chieda:
 
-- **Komi Store**: nella pagina dell'app, **Include betas**. Lo store elenca un'app solo se ha almeno una release
-  stabile con l'APK: una pre-release da sola non basta per comparire.
+- **Komi Store**: nella pagina dell'app si sceglie **Pre-release** tra le versioni e si installa; **Include betas**
+  propone poi anche gli aggiornamenti di prova. Finché non c'è una release stabile con l'APK, l'app non esce cercandola
+  per nome: si incolla nella ricerca l'indirizzo del repository (`https://github.com/DenisFerrero/Travel-planner`).
 - **Obtainium**: nelle opzioni dell'app, **Include prereleases**.
 
 Per tornare alle sole versioni stabili si spegne l'opzione: il telefono resta sulla versione di prova finché non esce
