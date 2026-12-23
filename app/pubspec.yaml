@@ -1,7 +1,8 @@
 name: travel_planner
 description: "Pianificazione di viaggi, luoghi e giornate."
 publish_to: 'none'
-version: 0.1.0+1
+# Nelle release versione e versionCode arrivano dal tag (android.yml); questi valgono per le build fatte a mano.
+version: 1.0.0+1000099
 
 environment:
   sdk: ^3.14.0

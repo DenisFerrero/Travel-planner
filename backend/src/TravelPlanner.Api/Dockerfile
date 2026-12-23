@@ -2,12 +2,12 @@
 # niente emulazione per compilare; solo il RUN dello stadio finale (cartelle dei dati) gira in QEMU per arm64.
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG TARGETARCH
-# Versione e commit mostrati nella pagina Stato del sistema (la pipeline li passa con --build-arg).
+# Versione e commit mostrati da /api/version e dalla pagina Stato del sistema (la pipeline li passa con --build-arg).
 ARG APP_VERSION=0.0.0-locale
 ARG SOURCE_REVISION=
 WORKDIR /src
 COPY . .
-RUN dotnet publish src/TravelPlanner.Api/TravelPlanner.Api.csproj -c Release -a $TARGETARCH -o /app/publish     -p:InformationalVersion=$APP_VERSION -p:SourceRevisionId=$SOURCE_REVISION
+RUN dotnet publish src/TravelPlanner.Api/TravelPlanner.Api.csproj -c Release -a $TARGETARCH -o /app/publish -p:Version=$APP_VERSION -p:SourceRevisionId=$SOURCE_REVISION
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app

@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -138,11 +137,7 @@ public class SystemStatusService(
 
     private StatusItemDto Api()
     {
-        // Versione dell'immagine (APP_VERSION) e commit, impostati dalla pipeline; in locale "1.0.0+<commit>".
-        var info = typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
-        var plus = info.IndexOf('+');
-        var version = plus < 0 ? info : info[..plus];
-        var commit = plus < 0 ? null : info[(plus + 1)..];
+        var (version, commit) = AppVersion.Current;
         var facts = new List<StatusFactDto> { new("version", version) };
         if (!string.IsNullOrEmpty(commit))
             facts.Add(new("commit", commit.Length > 12 ? commit[..12] : commit));
