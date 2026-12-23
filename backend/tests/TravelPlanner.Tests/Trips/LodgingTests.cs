@@ -188,7 +188,8 @@ public class LodgingApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var client = await factory.CreateUserClientAsync();
         var trip = await Read(await client.PostAsJsonAsync("/api/trips", new { name = "Via Po in hotel", startDate = "2027-04-10", endDate = "2027-04-10" }));
         var dayId = trip.Days[0].Id;
-        // L'hotel è oltre il Po: conviene cominciare dalla Gran Madre, anche se oggi è la prima tappa Piazza Castello.
+        // L'hotel è oltre il Po: la Gran Madre va a un capo del giro, non in mezzo. I due versi costano uguale (si parte e
+        // si torna allo stesso hotel), quindi resta quello più vicino all'ordine attuale.
         foreach (var (name, lat, lon) in new[] { ("Piazza Castello", 45.0710, 7.6855), ("Via Po, Rossini", 45.0675, 7.6920), ("Gran Madre", 45.0623, 7.6992), ("Via Po, Università", 45.0693, 7.6891) })
             await client.PostAsJsonAsync($"/api/trips/{trip.Id}/days/{dayId}/stops", new { name, latitude = lat, longitude = lon, durationMinutes = 30 });
         await Read(await AddLodging(client, trip, "Hotel sulla collina", "2027-04-10", 1, 45.0600, 7.7050));
@@ -198,7 +199,7 @@ public class LodgingApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         Assert.Equal(("Hotel sulla collina", "Hotel sulla collina"), (result.Start, result.End));
         Assert.True(result.Improved);
-        Assert.Equal("Gran Madre", result.Proposed.Stops[0].Name);
+        Assert.Equal(["Piazza Castello", "Via Po, Università", "Via Po, Rossini", "Gran Madre"], result.Proposed.Stops.Select(s => s.Name));
         Assert.True(result.Proposed.Stops[0].TravelMinutes > 0);
         Assert.True(result.Proposed.EndTravelMinutes > 0);
         Assert.True(result.Proposed.TravelMinutes < result.Current.TravelMinutes);
