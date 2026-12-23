@@ -1,4 +1,4 @@
-package it.travelplanner.travel_planner
+package io.github.denisferrero.travelplanner
 
 import android.app.AlarmManager
 import android.app.PendingIntent
@@ -53,7 +53,7 @@ class TripWidgetProvider : AppWidgetProvider() {
     private class Snapshot(val entries: List<Entry>, val expiresAt: Long)
 
     companion object {
-        private const val ACTION_TICK = "it.travelplanner.travel_planner.WIDGET_TICK"
+        private const val ACTION_TICK = "io.github.denisferrero.travelplanner.WIDGET_TICK"
         private const val FILE_NAME = "home_widget.json"
 
         /**

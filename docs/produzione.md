@@ -311,7 +311,7 @@ indirizzi mostrati non ci sono mai credenziali, query o chiavi.
 | `NEARBY_OVERPASS_URL` | Overpass API facoltativa per "Cosa c'è qui vicino" (bagni, bancomat, parcheggi senza nome); vuota = solo Photon ([Mappe e percorsi](mappe-e-percorsi.md#cosa-ce-qui-vicino)) |
 | `VALHALLA_ENABLED`, `TRANSIT_ENABLED`, `TRANSIT_ATTRIBUTION`, `VALHALLA_MEMORY`, `VALHALLA_THREADS`, `OTP_MEMORY`, `OTP_BUILD_MEMORY` | percorsi reali ([Mappe e percorsi](mappe-e-percorsi.md#percorsi-reali-valhalla-e-opentripplanner)) |
 | `API_MEMORY` | limite di memoria dell'API ([Container irrobustiti](#container-irrobustiti)) |
-| `ANDROID_PACKAGE` | pacchetto dell'app Android in `google-services.json`, se diverso da `it.travelplanner.travel_planner` ([Notifiche push](notifiche-push.md)) |
+| `ANDROID_PACKAGE` | pacchetto dell'app Android in `google-services.json`, se diverso da `io.github.denisferrero.travelplanner` ([Notifiche push](notifiche-push.md)) |
 | `WEATHER_ENABLED`, `WEATHER_URL`, `WEATHER_RAIN_ALERTS` | meteo delle giornate e avvisi di pioggia ([Mappe e percorsi](mappe-e-percorsi.md#meteo)) |
 | `EXCHANGE_RATES_ENABLED`, `EXCHANGE_RATES_URL` | cambio proposto nelle spese in altra valuta, dai cambi di riferimento BCE ([Funzionalità](funzionalita.md#spese-e-documenti)); `false` = cambio sempre a mano |
 | `PHOTOS_ENABLED`, `PHOTOS_URL`, `PHOTOS_PUBLIC_URL`, `PHOTOS_MAX_VIDEO_MB` | foto ([Foto con Immich](foto.md)); la chiave API è nel file `photos_api_key`; video fino a 300 MB di base |

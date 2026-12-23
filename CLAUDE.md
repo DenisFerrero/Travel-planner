@@ -146,6 +146,8 @@ Scelte da rispettare:
 - Servizi di percorso e ricerca (Valhalla, OpenTripPlanner, Photon) **facoltativi**: senza, l'API stima le tratte
   e usa l'istanza Photon di riserva. Photon proprio è un servizio comune di homelab-edge (profilo `geocoding` là,
   `GEOCODING_URL=http://homelab-photon:2322`), condiviso con car-tracking. Le zone coperte arrivano da `GET /api/regions`.
+- `applicationId` Android **`io.github.denisferrero.travelplanner`** (anche `namespace` e pacchetto Kotlin), definitivo: per
+  Android un ID diverso è un'altra app. Lo stesso nome è in Firebase e in `Push:AndroidPackage`.
 - Server **scelto nell'app Android** (il web usa il dominio da cui è aperto); `API_BASE_URL` solo per lo sviluppo.
   L'indirizzo si legge sempre con `apiBaseUrl`, che vale per l'isolate: chi gira ad app chiusa chiama prima
   `activateSavedServer`. Cambiando server niente del vecchio deve arrivare al nuovo: il nuovo indirizzo si usa solo

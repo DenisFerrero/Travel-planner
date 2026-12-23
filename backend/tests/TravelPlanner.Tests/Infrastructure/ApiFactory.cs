@@ -59,7 +59,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // Notifiche push verso Google e un browser finti (FakePushService).
         Directory.CreateDirectory(StorageRoot);
         var googleServices = Path.Combine(StorageRoot, "google-services.json");
-        File.WriteAllText(googleServices, FakePushService.GoogleServicesJson("it.travelplanner.travel_planner"));
+        File.WriteAllText(googleServices, FakePushService.GoogleServicesJson("io.github.denisferrero.travelplanner"));
         builder.UseSetting("Push:FcmServiceAccount", Push.ServiceAccountJson);
         builder.UseSetting("Push:FcmAppFile", googleServices);
         builder.UseSetting("Push:FcmTokenUrl", FakePushService.TokenUrl);

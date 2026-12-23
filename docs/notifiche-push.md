@@ -42,7 +42,7 @@ accesso) solo se la nuova registrazione porta la stessa chiave segreta: quella d
 
 1. Su [console.firebase.google.com](https://console.firebase.google.com) crea un progetto (Google Analytics non
    serve). Il piano gratuito *Spark* basta: FCM non ha costi.
-2. *Aggiungi app → Android* con il nome del pacchetto **`it.travelplanner.travel_planner`** (se compili l'app con un
+2. *Aggiungi app → Android* con il nome del pacchetto **`io.github.denisferrero.travelplanner`** (se compili l'app con un
    altro `applicationId`, mettilo anche in `ANDROID_PACKAGE` nel `.env.production`). Scarica `google-services.json`
    e copialo in `infra/secrets/google-services.json`. Non serve ricompilare l'app: le opzioni di Firebase le riceve
    dall'API (`GET /api/push/config`), quindi lo stesso APK delle release funziona con ogni server.
