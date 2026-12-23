@@ -45,6 +45,10 @@ Dopo i test le due pipeline si fermano in attesa: **Actions** â†’ la pipeline â†
 versione la notte stessa; i telefoni con Obtainium ricevono il nuovo APK appena la pipeline `android` lo allega alla
 release ([App Android con Obtainium](obtainium.md)).
 
+Se il caricamento di un'immagine su GHCR si interrompe ("unknown blob"), la pipeline riprova da sola fino a 5 volte. Se
+non basta, **Re-run failed jobs** nella pagina dell'esecuzione rilancia solo quello che manca (con una nuova
+approvazione).
+
 ### Pre-release
 
 Una versione da provare prima di darla a tutti si pubblica con lo stesso procedimento e un tag `-rc.N`:
