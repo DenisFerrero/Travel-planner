@@ -9,6 +9,8 @@ namespace TravelPlanner.Infrastructure.Optimization;
 /// e finisce in un altro, così inizio e fine sono liberi o vincolati alla prima/ultima tappa.
 /// Costo: minuti di spostamento più durata complessiva della giornata (attese comprese);
 /// arrivare dopo un orario fisso o fuori dagli orari di apertura costa molto di più.
+/// La ricerca ha un limite di tempo reale: su un server carico può scadere senza aver trovato nulla. Per questo fino a
+/// <see cref="ExactTour.MaxStops"/> tappe si usa <see cref="ExactTour"/>, e oltre si parte da <see cref="LocalSearchTour"/>.
 /// </summary>
 public class OrToolsTourSolver : ITourSolver
 {
@@ -23,7 +25,32 @@ public class OrToolsTourSolver : ITourSolver
         var n = problem.Count;
         if (n <= 1 || (n == 2 && problem.FromStart is null && problem.ToEnd is null))
             return Enumerable.Range(0, n).ToArray();
+        if (n <= ExactTour.MaxStops)
+            return ExactTour.Solve(problem, ct);
+        var steady = LocalSearchTour.Solve(problem, ct);
+        return Search(problem, timeLimit, ct) is { } found && LocalSearchTour.Cost(problem, found) < LocalSearchTour.Cost(problem, steady) ? found : steady;
+    }
 
+    /// <summary>
+    /// Regole di una visita: non inizia prima di Earliest (orario fisso, apertura), e ogni minuto dopo Latest costa
+    /// Penalty. Con un orario fisso conta quello, non la chiusura del luogo.
+    /// </summary>
+    internal static (int Earliest, int? Latest, long Penalty) VisitRules(TourProblem problem, int i)
+    {
+        var earliest = problem.StartMinute;
+        if (problem.Window[i] is { } opening)
+            earliest = Math.Max(earliest, opening.Open);
+        if (problem.FixedMinute[i] is { } fixedAt)
+            return (Math.Max(earliest, fixedAt), fixedAt, LatePenalty);
+        if (problem.Window[i] is { } window)
+            return (earliest, Math.Max(window.Open, window.Close - problem.Service[i]), ClosedPenalty);
+        return (earliest, null, 0);
+    }
+
+    /// <summary>Ricerca di OR-Tools; null se il tempo scade prima di una soluzione.</summary>
+    internal static int[]? Search(TourProblem problem, TimeSpan timeLimit, CancellationToken ct = default)
+    {
+        var n = problem.Count;
         int startNode = n, endNode = n + 1;
         var manager = new RoutingIndexManager(n + 2, 1, [startNode], [endNode]);
         var routing = new RoutingModel(manager);
@@ -55,18 +82,9 @@ public class OrToolsTourSolver : ITourSolver
         for (var i = 0; i < n; i++)
         {
             var index = manager.NodeToIndex(i);
-            var earliest = problem.StartMinute;
-            if (problem.FixedMinute[i] is { } fixedAt)
-            {
-                // Non si inizia prima dell'orario fissato; arrivare dopo è possibile ma costa.
-                earliest = Math.Max(earliest, fixedAt);
-                time.SetCumulVarSoftUpperBound(index, fixedAt, LatePenalty);
-            }
-            if (problem.Window[i] is { } window)
-            {
-                earliest = Math.Max(earliest, window.Open);
-                time.SetCumulVarSoftUpperBound(index, Math.Max(window.Open, window.Close - problem.Service[i]), ClosedPenalty);
-            }
+            var (earliest, latest, penalty) = VisitRules(problem, i);
+            if (latest is { } bound)
+                time.SetCumulVarSoftUpperBound(index, bound, penalty);
             time.CumulVar(index).SetMin(earliest);
         }
 
@@ -84,7 +102,7 @@ public class OrToolsTourSolver : ITourSolver
         ct.ThrowIfCancellationRequested();
         var solution = routing.SolveWithParameters(parameters);
         if (solution is null)
-            return Enumerable.Range(0, n).ToArray();
+            return null;
 
         var order = new List<int>(n);
         var current = solution.Value(routing.NextVar(routing.Start(0)));
