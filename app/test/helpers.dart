@@ -13,6 +13,7 @@ import 'package:travel_planner/features/notifications/data/notifications_reposit
 import 'package:travel_planner/features/notifications/presentation/notifications_screen.dart';
 import 'package:travel_planner/core/theme/app_theme.dart';
 import 'package:travel_planner/core/api/api_exception.dart';
+import 'package:travel_planner/core/map/offline_maps.dart';
 import 'package:travel_planner/core/offline/connectivity.dart';
 import 'package:travel_planner/core/offline/offline_store.dart';
 import 'package:travel_planner/core/widgets/language.dart';
@@ -34,6 +35,7 @@ import 'package:travel_planner/features/trips/data/trip_realtime.dart';
 import 'package:travel_planner/features/trips/data/trips_repository.dart';
 import 'package:travel_planner/main.dart';
 
+import 'fakes_maps.dart';
 import 'fakes_notifications.dart';
 import 'fakes_status.dart';
 import 'fake_realtime.dart';
@@ -360,6 +362,7 @@ Future<void> pumpApp(
   FakeTripRealtime? realtime,
   FakeNotificationsRepository? notifications,
   OfflineStore? offline,
+  OfflineMapStore? maps,
   Future<bool> Function()? serverProbe,
   List<Override> overrides = const [],
   Locale locale = const Locale('it'),
@@ -396,6 +399,7 @@ Future<void> pumpApp(
       deviceNotificationsTimersProvider.overrideWithValue(false),
       notificationsClockProvider.overrideWithValue(() => notificationsNow),
       offlineStoreProvider.overrideWithValue(offline ?? memoryOfflineStore()),
+      offlineMapStoreProvider.overrideWithValue(maps ?? MemoryOfflineMapStore()),
       serverProbeProvider.overrideWithValue(serverProbe ?? () async => true),
       profileLanguageSaverProvider.overrideWithValue((language) async => savedLanguages?.add(language)),
       ...overrides,

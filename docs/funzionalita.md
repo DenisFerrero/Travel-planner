@@ -8,6 +8,11 @@ pagina degli utenti (lldap) e li abilita con un gruppo; chi non è nel gruppo ve
 Sul web la sessione resta in un cookie HttpOnly, su Android nell'archivio sicuro del telefono. Dettagli in
 [Accesso con Authelia](accesso.md).
 
+L'app Android al primo avvio chiede l'indirizzo del **server** del gruppo (es. `viaggi.example.com`). Si può cambiare
+dalla schermata di accesso o dall'account: l'app esce, cancella i dati salvati sul telefono e si riavvia sul server
+nuovo; viaggi e foto sul server vecchio restano dove sono ([Scelta del server](android.md#scelta-del-server)). L'app
+web usa il server da cui è aperta.
+
 Nella pagina **Utenti** gli amministratori vedono chi è entrato, quando, con che ruolo, aprono la gestione degli
 utenti e possono bloccare un account: le sue sessioni si chiudono subito. I viaggi degli altri non li vedono: chi
 vede cosa è in [Ruoli e visibilità](ruoli.md).
@@ -698,8 +703,8 @@ L'app conserva sul dispositivo i viaggi aperti e quelli in programma. Senza rete
 - la foto di uno scontrino resta sul telefono e si allega alla spesa al ritorno della rete.
 
 Se il server di casa si riavvia o si sta aggiornando, l'app si comporta come senza rete: si continua con i dati sul
-dispositivo e le modifiche restano in coda finché il server non torna. Uscendo dall'account con modifiche o foto
-ancora da inviare, l'app chiede conferma.
+dispositivo e le modifiche restano in coda finché il server non torna. Uscendo dall'account si cancellano viaggi e mappe
+salvati sul dispositivo; con modifiche o foto ancora da inviare l'app chiede prima conferma.
 
 <div class="phones" markdown>
 <figure markdown>

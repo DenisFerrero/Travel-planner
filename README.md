@@ -184,12 +184,13 @@ backup notturni, regioni di percorso. Vedi [infra/README.md](infra/README.md#pro
 
 ```bash
 cp app/android/key.properties.example app/android/key.properties   # e la chiave .jks indicata nel file
-cd app && flutter build appbundle --release --dart-define=API_BASE_URL=https://viaggi.example.com
+cd app && flutter build appbundle --release
 ```
 
 Senza `key.properties` la build di rilascio è firmata con la chiave di debug (utile solo per provare). La chiave
 di rilascio va conservata con cura: senza, non si possono pubblicare aggiornamenti della stessa app. Per installare
-l'app sui telefoni degli amici senza Play Store basta `flutter build apk --release` (stesse opzioni).
+l'app sui telefoni degli amici senza Play Store basta `flutter build apk --release`. L'indirizzo del server si scrive
+nell'app al primo avvio ([Scelta del server](docs/android.md#scelta-del-server)).
 
 ## Test
 

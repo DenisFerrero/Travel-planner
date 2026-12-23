@@ -17,7 +17,8 @@ git push del tag v1.2.0 ──> android.yml: test ──> APK firmato ──> re
 Obtainium legge le release senza credenziali solo se il repository è **pubblico**. Con un repository privato ogni
 telefono dovrebbe avere un token personale di GitHub nelle impostazioni di Obtainium: da evitare con gli amici.
 
-Nell'APK c'è solo l'indirizzo dell'API: nessun segreto del server.
+Nell'APK non ci sono segreti né l'indirizzo di un server: lo scrive chi usa l'app al
+[primo avvio](android.md#scelta-del-server).
 
 ### 2. Chiave di rilascio
 
@@ -33,7 +34,7 @@ keytool -genkey -v -keystore travel-planner-release.jks -keyalg RSA -keysize 204
 Conservare il file `.jks` e le password fuori dal repository (gestore di password, copia di riserva): **se la chiave
 si perde, i telefoni non possono più aggiornare l'app** e bisogna disinstallarla e reinstallarla.
 
-### 3. Segreti e variabile
+### 3. Segreti
 
 I segreti della chiave vanno nell'**ambiente** `release` ([Rilasci protetti](ci-cd.md#rilasci-protetti)), che solo
 il job di rilascio vede: GitHub → repository → **Settings → Environments → release → Environment secrets** (*Add
@@ -46,14 +47,8 @@ environment secret*):
 | `ANDROID_KEY_ALIAS` | alias della chiave (`travel-planner` con il comando sopra) |
 | `ANDROID_KEY_PASSWORD` | password della chiave (con `keytool` di solito la stessa del keystore) |
 
-In **Settings → Secrets and variables → Actions**, scheda **Variables** (*New repository variable*):
-
-| Variabile | Valore |
-|---|---|
-| `API_BASE_URL` | indirizzo pubblico di Travel Planner, es. `https://viaggi.example.com` (lo stesso `DOMAIN` della [produzione](produzione.md)) |
-
 Senza uno di questi valori la pipeline si ferma con un errore invece di pubblicare un APK che non si potrebbe
-aggiornare (firmato con la chiave di debug) o che non trova il server.
+aggiornare (firmato con la chiave di debug).
 
 ### 4. Permessi delle Actions
 
@@ -94,7 +89,8 @@ Sul telefono:
 2. **Aggiungi app** → URL del repository, es. `https://github.com/DenisFerrero/Travel-planner` → **Aggiungi**;
    le opzioni predefinite vanno bene (una sola release stabile con un solo APK);
 3. **Installa**: Android chiede il permesso di installare app da Obtainium la prima volta;
-4. aprire Travel Planner e accedere come sempre ([Accesso con Authelia](accesso.md)).
+4. aprire Travel Planner, scrivere l'indirizzo del server del gruppo (es. `viaggi.example.com`, il `DOMAIN` della
+   [produzione](produzione.md)) e accedere come sempre ([Accesso con Authelia](accesso.md)).
 
 Obtainium controlla gli aggiornamenti in background (l'intervallo si sceglie nelle sue impostazioni) e manda una
 notifica; **Aggiorna** scarica e installa il nuovo APK. Dati offline e accesso restano.
@@ -106,4 +102,4 @@ notifica; **Aggiorna** scarica e installa il nuovo APK. Dati offline e accesso r
 | Obtainium: "nessun APK trovato" | la release non ha l'APK: la pipeline `android` è fallita (guardare il suo log in **Actions**), poi rilanciarla con il tag |
 | Obtainium non vede la nuova versione | release in bozza o segnata come pre-release, oppure tag non `vX.Y.Z` |
 | Android: "app non installata" o conflitto di firma | l'app sul telefono è firmata con un'altra chiave (es. un APK di prova fatto con la chiave di debug): disinstallarla e installare quella di Obtainium. I dati sul server restano, le mappe scaricate vanno riscaricate |
-| L'app non raggiunge il server | `API_BASE_URL` sbagliato al momento della build: correggere la variabile e pubblicare una nuova versione |
+| L'app non raggiunge il server | indirizzo sbagliato o server fermo: si vede e si cambia dalla schermata di accesso (**Server → Cambia**) |

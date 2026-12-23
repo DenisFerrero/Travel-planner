@@ -16,8 +16,10 @@ Dio createDio() {
     contentType: Headers.jsonContentType,
   ));
   configureHttpAdapter(dio);
-  // Messaggi del server (errori, email con il codice) nella lingua dell'app.
+  // Messaggi del server (errori, email con il codice) nella lingua dell'app. L'indirizzo è quello del momento: al primo
+  // avvio su Android si sceglie il server quando qualche client può esistere già.
   dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+    options.baseUrl = apiBaseUrl;
     options.headers['Accept-Language'] = currentLanguage;
     handler.next(options);
   }));

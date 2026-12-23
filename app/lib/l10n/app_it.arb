@@ -4003,5 +4003,47 @@
   "packingAllowances": "Franchigia bagagli",
   "packingLiquidsWord": "liquidi",
   "packingLiquids": "Liquidi in busta trasparente (max 100 ml ciascuno)",
-  "packingLiquidsAdd": "Con un volo: aggiungi i liquidi in busta"
+  "packingLiquidsAdd": "Con un volo: aggiungi i liquidi in busta",
+  "serverTitle": "Il tuo server",
+  "serverHint": "Travel Planner funziona con il server del tuo gruppo. Scrivi il suo indirizzo: te lo dà chi lo gestisce.",
+  "serverLabel": "Indirizzo del server",
+  "serverContinue": "Continua",
+  "serverChange": "Cambia",
+  "serverChangeTitle": "Cambia server",
+  "serverChangeHint": "Uscirai dal tuo account e l'app si riavvierà. Viaggi e mappe salvati sul telefono si cancellano; quelli sul server restano.",
+  "serverCurrent": "Server: {server}",
+  "@serverCurrent": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "accountServer": "Server",
+  "serverErrorInvalid": "Questo non sembra un indirizzo. Scrivilo come viaggi.example.com.",
+  "serverErrorInsecure": "Serve un indirizzo https://: con http:// accesso e viaggi passerebbero in chiaro su Internet.",
+  "serverErrorUnreachable": "Il server non risponde. Controlla l'indirizzo e la connessione.",
+  "serverErrorCertificate": "Il certificato di questo server non è valido. Avvisa chi lo gestisce.",
+  "serverErrorOther": "A questo indirizzo non c'è un server Travel Planner.",
+  "serverErrorSave": "Non è stato possibile salvare l'indirizzo. Riprova.",
+  "serverPendingTitle": "Cambiare server senza inviare le modifiche?",
+  "serverPending": "{count, plural, =1{C’è una modifica fatta offline non ancora inviata: cambiando server andrà persa. Torna online per inviarla.} other{Ci sono {count} modifiche fatte offline non ancora inviate: cambiando server andranno perse. Torna online per inviarle.}}",
+  "@serverPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "serverChangeAnyway": "Cambia comunque",
+  "serverOldUnreachableTitle": "Il server attuale non risponde",
+  "serverOldUnreachable": "Puoi cambiare lo stesso. Il telefono dimentica subito il tuo accesso a {server}; sul server la sessione resta aperta finché non scade da sola.",
+  "@serverOldUnreachable": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "serverRestart": "Per completare il cambio di server chiudi l'app e riaprila."
 }

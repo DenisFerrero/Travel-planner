@@ -88,6 +88,13 @@ class FileOfflineMapStore implements OfflineMapStore {
     if (await folder.exists()) await folder.delete(recursive: true);
     _index = null;
   }
+
+  @override
+  Future<void> deleteAll() async {
+    final root = await _root();
+    if (await root.exists()) await root.delete(recursive: true);
+    _index = null;
+  }
 }
 
 class _Located {

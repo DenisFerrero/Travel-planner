@@ -24,6 +24,9 @@ import java.util.concurrent.Executors
  *
  * Widget della schermata principale (canale travel_planner/widget, vedi TripWidgetProvider): ridisegno dopo che
  * l'app ha scritto i dati, numero di widget presenti e rotta del widget toccato.
+ *
+ * Riavvio dell'app (canale travel_planner/app) dopo un cambio di server: processo nuovo, perché Firebase non può
+ * passare a un altro progetto in quello già partito.
  */
 class MainActivity : FlutterActivity() {
     private var pending: MethodChannel.Result? = null
@@ -78,6 +81,14 @@ class MainActivity : FlutterActivity() {
             }
             result.success(runCatching { startActivity(Intent.createChooser(send, call.argument<String>("subject"))) }.isSuccess)
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "travel_planner/app").setMethodCallHandler { call, result ->
+            if (call.method == "restart") restart() else result.notImplemented()
+        }
+    }
+
+    private fun restart() {
+        startActivity(Intent.makeRestartActivityTask(componentName).setPackage(packageName))
+        Runtime.getRuntime().exit(0)
     }
 
     // Tocco sul widget con l'app già aperta.

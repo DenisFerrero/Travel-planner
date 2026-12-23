@@ -5205,4 +5205,90 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get packingLiquidsAdd => 'Con un volo: aggiungi i liquidi in busta';
+
+  @override
+  String get serverTitle => 'Il tuo server';
+
+  @override
+  String get serverHint =>
+      'Travel Planner funziona con il server del tuo gruppo. Scrivi il suo indirizzo: te lo dà chi lo gestisce.';
+
+  @override
+  String get serverLabel => 'Indirizzo del server';
+
+  @override
+  String get serverContinue => 'Continua';
+
+  @override
+  String get serverChange => 'Cambia';
+
+  @override
+  String get serverChangeTitle => 'Cambia server';
+
+  @override
+  String get serverChangeHint =>
+      'Uscirai dal tuo account e l\'app si riavvierà. Viaggi e mappe salvati sul telefono si cancellano; quelli sul server restano.';
+
+  @override
+  String serverCurrent(String server) {
+    return 'Server: $server';
+  }
+
+  @override
+  String get accountServer => 'Server';
+
+  @override
+  String get serverErrorInvalid =>
+      'Questo non sembra un indirizzo. Scrivilo come viaggi.example.com.';
+
+  @override
+  String get serverErrorInsecure =>
+      'Serve un indirizzo https://: con http:// accesso e viaggi passerebbero in chiaro su Internet.';
+
+  @override
+  String get serverErrorUnreachable =>
+      'Il server non risponde. Controlla l\'indirizzo e la connessione.';
+
+  @override
+  String get serverErrorCertificate =>
+      'Il certificato di questo server non è valido. Avvisa chi lo gestisce.';
+
+  @override
+  String get serverErrorOther =>
+      'A questo indirizzo non c\'è un server Travel Planner.';
+
+  @override
+  String get serverErrorSave =>
+      'Non è stato possibile salvare l\'indirizzo. Riprova.';
+
+  @override
+  String get serverPendingTitle =>
+      'Cambiare server senza inviare le modifiche?';
+
+  @override
+  String serverPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Ci sono $count modifiche fatte offline non ancora inviate: cambiando server andranno perse. Torna online per inviarle.',
+      one: 'C’è una modifica fatta offline non ancora inviata: cambiando server andrà persa. Torna online per inviarla.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverChangeAnyway => 'Cambia comunque';
+
+  @override
+  String get serverOldUnreachableTitle => 'Il server attuale non risponde';
+
+  @override
+  String serverOldUnreachable(String server) {
+    return 'Puoi cambiare lo stesso. Il telefono dimentica subito il tuo accesso a $server; sul server la sessione resta aperta finché non scade da sola.';
+  }
+
+  @override
+  String get serverRestart =>
+      'Per completare il cambio di server chiudi l\'app e riaprila.';
 }

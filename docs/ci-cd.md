@@ -72,9 +72,8 @@ loro vedono i segreti della chiave di firma. Le impostazioni si fanno una volta 
       pattern `v*`: da un ramo (anche `main`) i job non partono;
     - **Allow administrators to bypass configured protection rules**: spento.
 4. **Segreti solo nell'ambiente**: in *Environment secrets* di `release` i quattro `ANDROID_KEY*` e
-   `ANDROID_KEYSTORE_*` ([App Android con Obtainium](obtainium.md#3-segreti-e-variabile)), mai in *Settings →
-   Secrets and variables → Actions → Repository secrets*, dove li vedrebbe qualunque workflow. La
-   variabile `API_BASE_URL` non è un segreto e può restare nel repository.
+   `ANDROID_KEYSTORE_*` ([App Android con Obtainium](obtainium.md#3-segreti)), mai in *Settings →
+   Secrets and variables → Actions → Repository secrets*, dove li vedrebbe qualunque workflow.
 5. Facoltativo: un ruleset sul ramo `main` (*New branch ruleset*, *Restrict deletions* e *Block force pushes*).
 
 Avvio manuale (**Run workflow**): scegliere il tag anche in *Use workflow from*, non `main`, altrimenti l'ambiente
@@ -126,7 +125,7 @@ database di Immich.
   pacchetto → Package settings → Change visibility → *Public* (per entrambe). In alternativa, sul server
   `docker login ghcr.io` (vedi [Produzione](produzione.md#aggiornamenti-automatici)).
 - Le immagini usano solo `GITHUB_TOKEN`. L'APK Android vuole i segreti della chiave di rilascio (nell'ambiente
-  `release`) e la variabile `API_BASE_URL`: vedi [App Android con Obtainium](obtainium.md#preparare-il-repository-una-volta).
+  `release`): vedi [App Android con Obtainium](obtainium.md#preparare-il-repository-una-volta).
 - **Rilasci protetti**: account, ruleset sui tag e ambiente `release` ([sopra](#rilasci-protetti)).
 - **Dependabot**: gli aggiornamenti partono da soli con il file; per gli avvisi sulle vulnerabilità note,
   Settings → Advanced Security → *Dependabot alerts* e *Dependabot security updates* accesi.

@@ -1060,6 +1060,25 @@ sono già della §51: questa sezione parte da C-530.)
 - [ ] **C-552 Widget passo per passo.** Durante il volo il widget mostra "Volo …" con l'arrivo nell'ora del luogo,
   poi il passo dopo (mezzi fino all'hotel).
 
+## 53. Scelta del server
+
+Riferimento: [docs/android.md](docs/android.md#scelta-del-server). Servono il telefono con l'APK della release e due
+installazioni di Travel Planner (la seconda anche di sviluppo).
+
+- [ ] **C-560 Primo avvio.** App appena installata. Atteso: chiede il server; un indirizzo inventato, uno di un altro
+  sito e uno con `http://` danno tre messaggi diversi; con il dominio giusto (senza `https://`) si arriva all'accesso,
+  che mostra il server, e si entra.
+- [ ] **C-561 Cambio di server.** Dentro l'account, con notifiche del gruppo, promemoria, widget e una mappa scaricata:
+  **Server → Cambia**. Atteso: l'app si riavvia sull'accesso del server nuovo; niente viaggi, mappe né promemoria del
+  vecchio, il widget invita ad accedere, lingua e tema restano; sul vecchio server la sessione è chiusa e le notifiche
+  non arrivano più; entrati nel nuovo, le notifiche del gruppo si accendono e arrivano (altro progetto Firebase).
+- [ ] **C-562 Modifiche in coda.** In modalità aereo una modifica, poi rete e server attuale fermo, e si cambia server.
+  Atteso: avviso delle modifiche che andranno perse, poi del server che non risponde; annullando non cambia niente.
+- [ ] **C-563 App chiusa.** Con i promemoria accesi e l'app chiusa da mezz'ora. Atteso: promemoria e widget seguono le
+  modifiche fatte dal web sul server scelto.
+- [ ] **C-564 Uscita.** **Esci** con una mappa scaricata. Atteso: rientrando il viaggio la propone da scaricare; il
+  server resta quello.
+
 ---
 
 ## Esiti

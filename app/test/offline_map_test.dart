@@ -17,10 +17,9 @@ import 'helpers.dart';
 const basemap = BasemapConfig(url: 'https://viaggi.example.com/tiles/basemap.pmtiles', attribution: '© OpenStreetMap');
 
 /// Basemap di prova: estratto reale di Roma al livello 12 (i tile intorno alle tappe del viaggio di esempio).
-Future<List<Override>> offlineMapOverrides(WidgetTester tester, MemoryOfflineMapStore store) async {
+Future<List<Override>> offlineMapOverrides(WidgetTester tester) async {
   final bytes = (await tester.runAsync(() => File('test/fixtures/roma-z12.pmtiles').readAsBytes()))!;
   return [
-    offlineMapStoreProvider.overrideWithValue(store),
     basemapArchiveOpenerProvider.overrideWithValue(() => PmTilesArchive.open(MemoryRangeSource(bytes))),
     // La mappa della giornata resta senza sfondo: qui interessa solo lo scaricamento.
     basemapProvider.overrideWith((ref) async => null),
@@ -45,7 +44,8 @@ void main() {
       size: mobileSize,
       storage: FakeTokenStorage('refresh'),
       trips: FakeTripsRepository(withHotel: true, basemapConfig: basemap),
-      overrides: await offlineMapOverrides(tester, store),
+      maps: store,
+      overrides: await offlineMapOverrides(tester),
     );
     await openOfflineMap(tester);
     expect(find.textContaining('Occupa circa'), findsOneWidget);
@@ -84,7 +84,7 @@ void main() {
   });
 
   testWidgets('senza basemap sul server niente mappe offline', (tester) async {
-    await pumpApp(tester, size: mobileSize, storage: FakeTokenStorage('refresh'), overrides: [offlineMapStoreProvider.overrideWithValue(MemoryOfflineMapStore())]);
+    await pumpApp(tester, size: mobileSize, storage: FakeTokenStorage('refresh'));
     await tester.tap(find.text('Roma in primavera'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Altre azioni'));

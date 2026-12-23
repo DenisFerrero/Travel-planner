@@ -77,6 +77,12 @@ abstract interface class OfflineMapStore {
   Future<OfflineAreaWriter> begin(String tripId);
 
   Future<void> delete(String tripId);
+
+  /// Tutte le mappe scaricate, anche quelle lasciate a metà.
+  Future<void> deleteAll();
 }
 
-final offlineMapStoreProvider = Provider<OfflineMapStore>((ref) => createOfflineMapStore());
+/// Mappe scaricate di questo dispositivo.
+OfflineMapStore deviceOfflineMapStore() => createOfflineMapStore();
+
+final offlineMapStoreProvider = Provider<OfflineMapStore>((ref) => deviceOfflineMapStore());

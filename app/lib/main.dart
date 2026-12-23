@@ -3,14 +3,21 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/l10n.dart';
 import 'core/router.dart';
+import 'core/device_platform.dart';
+import 'core/server/device_data.dart';
+import 'core/server/server_controller.dart';
+import 'core/server/server_store.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_choice.dart';
 import 'features/home_widget/home_widget_controller.dart';
 import 'features/notifications/application/device_notifications.dart';
 import 'features/notifications/application/push_notifications.dart';
 
-void main() {
-  runApp(const ProviderScope(child: TravelPlannerApp()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Il server scelto si legge prima di tutto il resto: nessuna chiamata deve partire verso un altro indirizzo.
+  final server = isAndroidDevice ? await prepareServer(FileServerStore()) : null;
+  runApp(ProviderScope(overrides: [startupServerProvider.overrideWithValue(server)], child: const TravelPlannerApp()));
 }
 
 class TravelPlannerApp extends ConsumerWidget {

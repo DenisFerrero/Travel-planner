@@ -1,8 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n.dart';
-import '../../core/offline/offline_store.dart';
+import '../../core/server/server_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/theme_choice.dart';
 import '../../core/widgets/app_shell.dart';
@@ -11,6 +12,7 @@ import '../auth/application/auth_controller.dart';
 import '../notifications/application/device_notifications.dart';
 import '../notifications/application/push_notifications.dart';
 import '../notifications/presentation/device_notifications_section.dart';
+import '../server/pending_changes_dialog.dart';
 import '../trips/presentation/checklist_templates_view.dart';
 import 'account_deletion_dialog.dart';
 import 'calendar_feed_dialog.dart';
@@ -20,30 +22,16 @@ import 'travel_documents.dart';
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
 
-  /// Uscendo si cancellano i dati sul dispositivo: se ci sono modifiche fatte offline o foto (scontrini, album) non
-  /// ancora inviate, si chiede conferma.
+  /// Uscendo si cancellano i dati sul dispositivo: prima si avvisa se c'è qualcosa non ancora inviato.
   Future<void> _logout(BuildContext context, WidgetRef ref) async {
-    final store = ref.read(offlineStoreProvider);
-    final pending = [...await store.pending(), ...await store.pendingUploads()];
-    if (pending.isNotEmpty && context.mounted) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(l10n.accountLogoutPendingTitle),
-          content: Text(l10n.accountLogoutPending(pending.length)),
-          actions: [
-            TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.commonCancel)),
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: AppColors.errorFill),
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(l10n.accountLogoutAnyway),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true) return;
-    }
-    await ref.read(authControllerProvider.notifier).logout();
+    final confirmed = await confirmLosingPending(
+      context,
+      ref,
+      title: l10n.accountLogoutPendingTitle,
+      message: l10n.accountLogoutPending,
+      action: l10n.accountLogoutAnyway,
+    );
+    if (confirmed) await ref.read(authControllerProvider.notifier).logout();
   }
 
   /// Eliminato l'account si esce, cancellando i dati sul dispositivo come con "Esci".
@@ -56,6 +44,7 @@ class AccountScreen extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     if (auth is! Authenticated) return const SizedBox.shrink();
     final user = auth.user;
+    final server = ref.watch(serverProvider);
     final textTheme = Theme.of(context).textTheme;
 
     Widget row(String label, String value) => Padding(
@@ -90,6 +79,22 @@ class AccountScreen extends ConsumerWidget {
                 const Divider(),
                 row(l10n.fieldRole, user.isAdmin ? l10n.roleAdmin : l10n.roleUser),
                 const Divider(),
+                if (server != null && ref.watch(serverChoiceSupportedProvider)) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 110,
+                          child: Text(l10n.accountServer, style: textTheme.bodyLarge?.copyWith(color: AppColors.muted)),
+                        ),
+                        Expanded(child: Text(serverLabel(server), style: textTheme.bodyLarge)),
+                        TextButton(key: const Key('account-server'), onPressed: () => context.go('/server'), child: Text(l10n.serverChange)),
+                      ],
+                    ),
+                  ),
+                  const Divider(),
+                ],
                 const HomePlaceSection(),
                 const Divider(),
                 const TravelDocumentsSection(),

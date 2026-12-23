@@ -204,6 +204,10 @@ class OfflineStore {
     await _files.clear();
   }
 
+  /// Dimentica le preferenze del dispositivo, tranne [keep] (cambio di server).
+  Future<void> clearSettings({Set<String> keep = const {}}) async =>
+      _settings.delete(await _db, finder: Finder(filter: Filter.custom((r) => !keep.contains(r.key))));
+
   Future<void> close() async {
     if (_opening != null) await (await _opening!).close();
   }

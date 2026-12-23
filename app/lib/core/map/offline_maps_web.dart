@@ -20,4 +20,7 @@ class _UnsupportedStore implements OfflineMapStore {
 
   @override
   Future<void> delete(String tripId) async {}
+
+  @override
+  Future<void> deleteAll() async {}
 }
