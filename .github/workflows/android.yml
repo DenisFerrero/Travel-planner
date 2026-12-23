@@ -49,18 +49,25 @@ jobs:
         with:
           ref: ${{ env.TAG }}
 
-      # v1.2.3 → versione 1.2.3, versionCode 10203: cresce sempre con la versione, come vuole Android per gli
-      # aggiornamenti. Solo versioni stabili: Obtainium di base ignora le pre-release.
+      # v1.2.3 → versione 1.2.3, versionCode 1020399; v1.2.3-rc.1 (pre-release) → 1020301. Le ultime due cifre sono il
+      # numero della pre-release, 99 per la versione stabile: il codice cresce sempre (1.2.2 < 1.2.3-rc.1 < 1.2.3),
+      # come vuole Android per gli aggiornamenti.
       - id: version
         run: |
           VERSION="${TAG#v}"
-          if ! echo "$VERSION" | grep -Eq '^[0-9]{1,3}\.[0-9]{1,2}\.[0-9]{1,2}$'; then
-            echo "::error::Il tag $TAG non è vMAGGIORE.MINORE.PATCH"
+          PATTERN='^(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)(-rc\.([1-9][0-9]?))?$'
+          if ! [[ "$VERSION" =~ $PATTERN ]] || [ "${BASH_REMATCH[5]}" = 99 ]; then
+            echo "::error::Il tag $TAG non è vMAGGIORE.MINORE.PATCH né vMAGGIORE.MINORE.PATCH-rc.N (N da 1 a 98)"
             exit 1
           fi
-          IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "code=$((MAJOR * 10000 + MINOR * 100 + PATCH))" >> "$GITHUB_OUTPUT"
+          BUILD="${BASH_REMATCH[5]:-99}"
+          CODE=$(((BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3]) * 100 + BUILD))
+          if [ "$BUILD" = 99 ]; then PRERELEASE=false; else PRERELEASE=true; fi
+          {
+            echo "version=$VERSION"
+            echo "code=$CODE"
+            echo "prerelease=$PRERELEASE"
+          } >> "$GITHUB_OUTPUT"
 
       # Gradle 9 e Android Gradle Plugin 9: il JDK 21 dell'immagine del runner.
       - run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
@@ -106,15 +113,20 @@ jobs:
           fi
           rm -f android/key.properties "$RUNNER_TEMP/release.jks"
 
-      # La release la vede Obtainium: deve essere pubblicata (non bozza, non pre-release) e avere l'APK.
+      # Obtainium e Komi Store leggono le release pubblicate con l'APK; una pre-release arriva solo a chi la chiede e
+      # non diventa mai "Latest".
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
         run: |
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload "$TAG" "travel-planner-$VERSION.apk" --repo "$GITHUB_REPOSITORY" --clobber
+            # Creata a mano dalla pagina Releases senza la spunta "Set as a pre-release"
+            [ "$PRERELEASE" = false ] || gh release edit "$TAG" --prerelease --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$TAG" "travel-planner-$VERSION.apk" --repo "$GITHUB_REPOSITORY" \
-              --title "Travel Planner $VERSION" --generate-notes --verify-tag
+              --title "Travel Planner $VERSION" --generate-notes --verify-tag \
+              --prerelease="$PRERELEASE"
           fi
