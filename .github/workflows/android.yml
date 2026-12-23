@@ -11,7 +11,7 @@ name: android
 #   segreti    ANDROID_KEYSTORE_BASE64    chiave di rilascio (.jks) in base64, sempre la stessa: Android e Obtainium
 #                                         aggiornano l'app solo se il certificato non cambia
 #              ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
-#   variabile  API_BASE_URL               indirizzo dell'API scritto nell'app (es. https://viaggi.example.com)
+# Nell'APK non c'è l'indirizzo di un server: lo sceglie chi usa l'app al primo avvio (docs/android.md).
 on:
   push:
     tags: ["v*"]
@@ -78,14 +78,9 @@ jobs:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          API_BASE_URL: ${{ vars.API_BASE_URL }}
         run: |
           if [ -z "$KEYSTORE" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
             echo "::error::Mancano i segreti della chiave di rilascio (docs/obtainium.md)"
-            exit 1
-          fi
-          if [ -z "$API_BASE_URL" ]; then
-            echo "::error::Manca la variabile API_BASE_URL del repository (docs/obtainium.md)"
             exit 1
           fi
           echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
@@ -99,10 +94,8 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
           CODE: ${{ steps.version.outputs.code }}
-          API_BASE_URL: ${{ vars.API_BASE_URL }}
         run: |
-          flutter build apk --release --build-name "$VERSION" --build-number "$CODE" \
-            --dart-define "API_BASE_URL=$API_BASE_URL"
+          flutter build apk --release --build-name "$VERSION" --build-number "$CODE"
           cp build/app/outputs/flutter-apk/app-release.apk "travel-planner-$VERSION.apk"
           # Firmato con la chiave di rilascio, non con quella di debug
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/apksigner" verify --print-certs \

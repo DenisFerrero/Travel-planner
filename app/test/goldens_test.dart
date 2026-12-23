@@ -4,9 +4,11 @@ library;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:travel_planner/core/server/server_controller.dart';
 import 'package:travel_planner/features/home/home_place.dart';
 import 'package:travel_planner/features/notifications/application/device_notifications.dart';
 import 'package:travel_planner/features/notifications/application/push_notifications.dart';
@@ -24,7 +26,6 @@ import 'package:travel_planner/features/trips/receipts/receipt_camera.dart';
 
 import 'fakes_notifications.dart';
 import 'fake_realtime.dart';
-import 'fakes_maps.dart';
 import 'offline_map_test.dart' show basemap, offlineMapOverrides, openOfflineMap;
 import 'fakes_trips.dart';
 import 'nearby_test.dart' show openNearbyFromToday;
@@ -101,6 +102,12 @@ Future<Map<String, Uint8List>> photoTiles(WidgetTester tester) async {
   return result;
 }
 
+/// App Android con il server [address] (null = ancora da scegliere).
+List<Override> serverOverrides(String? address) => [
+      serverChoiceSupportedProvider.overrideWithValue(true),
+      startupServerProvider.overrideWithValue(address),
+    ];
+
 /// Riferimenti grafici per desktop e mobile. Rigenerarli con `flutter test --update-goldens test/goldens_test.dart`.
 void main() {
   setUpAll(loadAppFonts);
@@ -111,6 +118,29 @@ void main() {
     goldenTest('login - $name', (tester) async {
       await pumpApp(tester, size: size);
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/login_$name.png'));
+    });
+
+    // App Android: il server si sceglie al primo avvio e si cambia da accesso e account.
+    goldenTest('scelta del server - $name', (tester) async {
+      await pumpApp(tester, size: size, overrides: serverOverrides(null));
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/server_$name.png'));
+    });
+
+    goldenTest('login con il server scelto, cambio con errore - $name', (tester) async {
+      await pumpApp(tester, size: size, overrides: serverOverrides('https://viaggi.example.com'));
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/login_server_$name.png'));
+      await tester.ensureVisible(find.byKey(const Key('login-server')));
+      await tester.tap(find.byKey(const Key('login-server')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('server-address')), 'http://altro.example.com');
+      await tester.tap(find.byKey(const Key('server-submit')));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/server_change_error_$name.png'));
+    });
+
+    goldenTest('scelta del server scura - $name', (tester) async {
+      await pumpApp(tester, size: size, overrides: serverOverrides(null), brightness: Brightness.dark);
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_server_$name.png'));
     });
 
     goldenTest('login con errore - $name', (tester) async {
@@ -637,7 +667,7 @@ void main() {
           size: size,
           storage: FakeTokenStorage('refresh'),
           trips: FakeTripsRepository(withHotel: true, basemapConfig: basemap),
-          overrides: await offlineMapOverrides(tester, MemoryOfflineMapStore()));
+          overrides: await offlineMapOverrides(tester));
       await openOfflineMap(tester);
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/offline_map_$name.png'));
       await unmountApp(tester);
@@ -648,7 +678,7 @@ void main() {
           size: size,
           storage: FakeTokenStorage('refresh'),
           trips: FakeTripsRepository(withHotel: true, basemapConfig: basemap),
-          overrides: await offlineMapOverrides(tester, MemoryOfflineMapStore()));
+          overrides: await offlineMapOverrides(tester));
       await openOfflineMap(tester);
       await tester.tap(find.text('Scarica'));
       await tester.pumpAndSettle();
@@ -1118,6 +1148,7 @@ void main() {
       final offline = memoryOfflineStore();
       await inFakeTime(tester, () => offline.setSetting('push_notifications', 'on'));
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), overrides: [
+        ...serverOverrides('https://viaggi.example.com'),
         deviceNotificationsSupportedProvider.overrideWithValue(true),
         localNotificationsProvider.overrideWithValue(FakeLocalNotifications(exact: false)),
         deviceNotificationsStoreProvider.overrideWithValue(

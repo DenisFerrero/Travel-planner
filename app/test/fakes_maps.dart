@@ -29,6 +29,12 @@ class MemoryOfflineMapStore implements OfflineMapStore {
     areas.remove(tripId);
     tiles.remove(tripId);
   }
+
+  @override
+  Future<void> deleteAll() async {
+    areas.clear();
+    tiles.clear();
+  }
 }
 
 class _MemoryWriter implements OfflineAreaWriter {

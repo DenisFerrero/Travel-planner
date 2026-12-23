@@ -103,6 +103,10 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   (`journey_leg_progress`), promemoria di navetta, imbarco e check-in, franchigia e liquidi nei bagagli, documenti per
   viaggiare (`travel_documents`, avvisi nell'app con `TripDto.Countries` da `ZoneCountries`), fuso e jet lag, widget.
   API `/journeys`, `/legs`, `/placement`, `/journey-defaults`, `/api/me/home`, `/api/me/documents`. Collaudi §52.
+- M52 "Scelta del server" (unita in `main` il 2026-12-23): l'APK non contiene l'indirizzo di un server, si sceglie al
+  primo avvio e si cambia da accesso e account (`core/server/`, `features/server/`, `files/server.json`); al cambio
+  uscita dal vecchio server, pulizia e riavvio dell'app; "Esci" cancella anche le mappe scaricate. Vedi
+  `docs/android.md#scelta-del-server`. Collaudi §53.
 - Icona e pulizia (unite in `main` il 2026-12-03): icona da `app/tool/app_icon.py`; nessuno ha ancora installato,
   quindi documentazione e codice senza guide di aggiornamento né compatibilità con versioni vecchie.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
@@ -142,6 +146,11 @@ Scelte da rispettare:
 - Servizi di percorso e ricerca (Valhalla, OpenTripPlanner, Photon) **facoltativi**: senza, l'API stima le tratte
   e usa l'istanza Photon di riserva. Photon proprio è un servizio comune di homelab-edge (profilo `geocoding` là,
   `GEOCODING_URL=http://homelab-photon:2322`), condiviso con car-tracking. Le zone coperte arrivano da `GET /api/regions`.
+- Server **scelto nell'app Android** (il web usa il dominio da cui è aperto); `API_BASE_URL` solo per lo sviluppo.
+  L'indirizzo si legge sempre con `apiBaseUrl`, che vale per l'isolate: chi gira ad app chiusa chiama prima
+  `activateSavedServer`. Cambiando server niente del vecchio deve arrivare al nuovo: il nuovo indirizzo si usa solo
+  dopo il riavvio, a pulizia finita (`serverSwitchProvider`, `prepareServer`). Un dato nuovo salvato sul telefono va
+  aggiunto a `wipeServerData`.
 - Offline con **sembast** (JSON) e un intercettore Dio con cache e coda; i file grandi (mappe offline, foto in coda)
   stanno in file nella cartella privata dell'app, non in sembast.
 - Meteo da Open-Meteo chiamato **dall'API** (mai dall'app), facoltativo (`Weather:Enabled`): senza risposta le giornate restano senza previsione.
@@ -204,7 +213,7 @@ cd app && flutter analyze && flutter test
 flutter test --update-goldens test/goldens_test.dart   # dopo modifiche volute all'interfaccia
 
 # Android
-flutter build apk --release --split-per-abi --dart-define=API_BASE_URL=https://<dominio>
+flutter build apk --release --split-per-abi
 
 # documentazione
 pip install -r docs/requirements.txt && python docs/prepare.py && zensical build --strict

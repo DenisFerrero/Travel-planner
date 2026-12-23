@@ -9,8 +9,10 @@ import '../features/auth/presentation/login_screen.dart';
 import '../features/home/account_screen.dart';
 import '../features/notifications/presentation/notifications_screen.dart';
 import '../features/places/presentation/places_screen.dart';
+import '../features/server/server_screen.dart';
 import '../features/trips/presentation/trip_screen.dart';
 import '../features/trips/presentation/trips_screen.dart';
+import 'server/server_controller.dart';
 import 'theme/app_theme.dart';
 import 'widgets/app_shell.dart';
 
@@ -26,9 +28,13 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final auth = authChanges.value;
       final path = state.matchedLocation;
+      // Scelta del server: solo nell'app Android, anche prima dell'accesso.
+      final serverChoice = path == '/server' && ref.read(serverChoiceSupportedProvider);
       return switch (auth) {
+        NeedsServer() => path == '/server' ? null : '/server',
         AuthRestoring() => path == '/splash' ? null : '/splash',
-        Unauthenticated() => path == '/login' ? null : '/login',
+        Unauthenticated() => path == '/login' || serverChoice ? null : '/login',
+        Authenticated() when path == '/server' => serverChoice ? null : '/trips',
         Authenticated() when path == '/login' || path == '/splash' => '/trips',
         Authenticated(:final user) when path.startsWith('/admin') && !user.isAdmin => '/trips',
         Authenticated() => null,
@@ -37,6 +43,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: '/splash', builder: (_, _) => const _SplashScreen()),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(path: '/server', builder: (_, _) => const ServerScreen()),
       ShellRoute(
         builder: (context, state, child) => AppShell(location: state.matchedLocation, child: child),
         routes: [

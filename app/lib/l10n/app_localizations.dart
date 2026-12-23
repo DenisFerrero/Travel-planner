@@ -7749,6 +7749,132 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Con un volo: aggiungi i liquidi in busta'**
   String get packingLiquidsAdd;
+
+  /// No description provided for @serverTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Il tuo server'**
+  String get serverTitle;
+
+  /// No description provided for @serverHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Travel Planner funziona con il server del tuo gruppo. Scrivi il suo indirizzo: te lo dà chi lo gestisce.'**
+  String get serverHint;
+
+  /// No description provided for @serverLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Indirizzo del server'**
+  String get serverLabel;
+
+  /// No description provided for @serverContinue.
+  ///
+  /// In it, this message translates to:
+  /// **'Continua'**
+  String get serverContinue;
+
+  /// No description provided for @serverChange.
+  ///
+  /// In it, this message translates to:
+  /// **'Cambia'**
+  String get serverChange;
+
+  /// No description provided for @serverChangeTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Cambia server'**
+  String get serverChangeTitle;
+
+  /// No description provided for @serverChangeHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Uscirai dal tuo account e l\'app si riavvierà. Viaggi e mappe salvati sul telefono si cancellano; quelli sul server restano.'**
+  String get serverChangeHint;
+
+  /// No description provided for @serverCurrent.
+  ///
+  /// In it, this message translates to:
+  /// **'Server: {server}'**
+  String serverCurrent(String server);
+
+  /// No description provided for @accountServer.
+  ///
+  /// In it, this message translates to:
+  /// **'Server'**
+  String get accountServer;
+
+  /// No description provided for @serverErrorInvalid.
+  ///
+  /// In it, this message translates to:
+  /// **'Questo non sembra un indirizzo. Scrivilo come viaggi.example.com.'**
+  String get serverErrorInvalid;
+
+  /// No description provided for @serverErrorInsecure.
+  ///
+  /// In it, this message translates to:
+  /// **'Serve un indirizzo https://: con http:// accesso e viaggi passerebbero in chiaro su Internet.'**
+  String get serverErrorInsecure;
+
+  /// No description provided for @serverErrorUnreachable.
+  ///
+  /// In it, this message translates to:
+  /// **'Il server non risponde. Controlla l\'indirizzo e la connessione.'**
+  String get serverErrorUnreachable;
+
+  /// No description provided for @serverErrorCertificate.
+  ///
+  /// In it, this message translates to:
+  /// **'Il certificato di questo server non è valido. Avvisa chi lo gestisce.'**
+  String get serverErrorCertificate;
+
+  /// No description provided for @serverErrorOther.
+  ///
+  /// In it, this message translates to:
+  /// **'A questo indirizzo non c\'è un server Travel Planner.'**
+  String get serverErrorOther;
+
+  /// No description provided for @serverErrorSave.
+  ///
+  /// In it, this message translates to:
+  /// **'Non è stato possibile salvare l\'indirizzo. Riprova.'**
+  String get serverErrorSave;
+
+  /// No description provided for @serverPendingTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Cambiare server senza inviare le modifiche?'**
+  String get serverPendingTitle;
+
+  /// No description provided for @serverPending.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{C’è una modifica fatta offline non ancora inviata: cambiando server andrà persa. Torna online per inviarla.} other{Ci sono {count} modifiche fatte offline non ancora inviate: cambiando server andranno perse. Torna online per inviarle.}}'**
+  String serverPending(int count);
+
+  /// No description provided for @serverChangeAnyway.
+  ///
+  /// In it, this message translates to:
+  /// **'Cambia comunque'**
+  String get serverChangeAnyway;
+
+  /// No description provided for @serverOldUnreachableTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Il server attuale non risponde'**
+  String get serverOldUnreachableTitle;
+
+  /// No description provided for @serverOldUnreachable.
+  ///
+  /// In it, this message translates to:
+  /// **'Puoi cambiare lo stesso. Il telefono dimentica subito il tuo accesso a {server}; sul server la sessione resta aperta finché non scade da sola.'**
+  String serverOldUnreachable(String server);
+
+  /// No description provided for @serverRestart.
+  ///
+  /// In it, this message translates to:
+  /// **'Per completare il cambio di server chiudi l\'app e riaprila.'**
+  String get serverRestart;
 }
 
 class _AppLocalizationsDelegate

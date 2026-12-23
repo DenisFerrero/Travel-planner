@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:travel_planner/core/l10n.dart';
+import 'package:travel_planner/core/server/server_store.dart';
 import 'package:travel_planner/features/notifications/application/device_notifications.dart';
 import 'package:travel_planner/features/notifications/application/notification_texts.dart';
 import 'package:travel_planner/features/notifications/application/push_notifications.dart';
@@ -367,6 +368,7 @@ void main() {
         store: MemoryDeviceNotificationsStore(
           DeviceNotificationsState(remindersEnabled: true, aliveAt: now.subtract(const Duration(minutes: 1))),
         ),
+        server: MemoryServerStore(const SavedServer(address: 'https://viaggi.example.com')),
         session: session,
         notifications: FakeLocalNotifications(),
         clock: () => now,
@@ -375,6 +377,7 @@ void main() {
       // Tutto spento: idem.
       await runBackgroundCheck(
         store: MemoryDeviceNotificationsStore(),
+        server: MemoryServerStore(const SavedServer(address: 'https://viaggi.example.com')),
         session: session,
         notifications: FakeLocalNotifications(),
         clock: () => now,
@@ -385,6 +388,7 @@ void main() {
         store: MemoryDeviceNotificationsStore(
           DeviceNotificationsState(remindersEnabled: true, aliveAt: now.subtract(const Duration(hours: 1))),
         ),
+        server: MemoryServerStore(const SavedServer(address: 'https://viaggi.example.com')),
         session: session,
         notifications: FakeLocalNotifications(),
         clock: () => now,

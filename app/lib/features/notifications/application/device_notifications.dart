@@ -118,7 +118,7 @@ class DeviceNotificationsController extends Notifier<DeviceNotificationsView> {
     ref.onDispose(_stop);
     if (auth is Authenticated) {
       Future.microtask(_start);
-    } else if (auth is! AuthRestoring) {
+    } else if (auth is Unauthenticated) {
       Future.microtask(_signedOut);
     }
     return stateOrNull ?? const DeviceNotificationsView();
@@ -293,8 +293,18 @@ class DeviceNotificationsController extends Notifier<DeviceNotificationsView> {
     }
   }
 
+  Future<void>? _signingOut;
+
   /// Uscendo dall'account: niente più notifiche né promemoria su questo telefono, scelte azzerate.
-  Future<void> _signedOut() async {
+  Future<void> _signedOut() => _signingOut ??= _forget().whenComplete(() => _signingOut = null);
+
+  /// Come all'uscita dall'account, aspettando che sia finita (cambio di server: la sessione in background va chiusa su
+  /// quello vecchio finché le chiamate vanno ancora lì).
+  Future<void> signOut() async {
+    if (ref.read(deviceNotificationsSupportedProvider)) await _signedOut();
+  }
+
+  Future<void> _forget() async {
     final settings = await _store.load();
     if (!settings.needsBackground && settings.reminderIds.isEmpty && settings.shownGroupIds.isEmpty) return;
     await _notifier.clearAll();

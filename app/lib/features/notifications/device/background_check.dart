@@ -8,6 +8,7 @@ import 'package:workmanager/workmanager.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/l10n.dart';
+import '../../../core/server/server_store.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../home_widget/home_widget_store.dart';
 import '../../trips/data/trips_repository.dart';
@@ -60,6 +61,7 @@ void backgroundCheckDispatcher() {
 
 /// Un giro del controllo con l'app chiusa: promemoria aggiornati e widget (le notifiche del gruppo arrivano per push).
 Future<void> runBackgroundCheck({
+  ServerStore? server,
   DeviceNotificationsStore? store,
   BackgroundSession? session,
   LocalNotifications? notifications,
@@ -73,6 +75,9 @@ Future<void> runBackgroundCheck({
   final state = await store.load();
   if (!state.needsBackground) return;
   if (state.aliveAt case final alive? when clock().difference(alive) < aliveWindow) return;
+
+  // Questo isolate non sa quale server usa l'app: lo legge dal file. Senza, o a metà di un cambio, non si chiama nessuno.
+  if (await activateSavedServer(server ?? FileServerStore()) == null) return;
 
   applyLocale(Locale(state.language));
   final refreshToken = await session.read();

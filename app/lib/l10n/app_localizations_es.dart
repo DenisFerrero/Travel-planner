@@ -5205,4 +5205,90 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get packingLiquidsAdd => 'Con un vuelo: añade los líquidos en bolsa';
+
+  @override
+  String get serverTitle => 'Tu servidor';
+
+  @override
+  String get serverHint =>
+      'Travel Planner funciona con el servidor de tu grupo. Escribe su dirección: te la da quien lo gestiona.';
+
+  @override
+  String get serverLabel => 'Dirección del servidor';
+
+  @override
+  String get serverContinue => 'Continuar';
+
+  @override
+  String get serverChange => 'Cambiar';
+
+  @override
+  String get serverChangeTitle => 'Cambiar de servidor';
+
+  @override
+  String get serverChangeHint =>
+      'Saldrás de tu cuenta y la app se reiniciará. Los viajes y mapas guardados en el teléfono se borran; los del servidor se conservan.';
+
+  @override
+  String serverCurrent(String server) {
+    return 'Servidor: $server';
+  }
+
+  @override
+  String get accountServer => 'Servidor';
+
+  @override
+  String get serverErrorInvalid =>
+      'Esto no parece una dirección. Escríbela como viajes.example.com.';
+
+  @override
+  String get serverErrorInsecure =>
+      'Hace falta una dirección https://: con http:// el acceso y los viajes pasarían sin cifrar por Internet.';
+
+  @override
+  String get serverErrorUnreachable =>
+      'El servidor no responde. Comprueba la dirección y la conexión.';
+
+  @override
+  String get serverErrorCertificate =>
+      'El certificado de este servidor no es válido. Avisa a quien lo gestiona.';
+
+  @override
+  String get serverErrorOther =>
+      'En esta dirección no hay un servidor de Travel Planner.';
+
+  @override
+  String get serverErrorSave =>
+      'No se ha podido guardar la dirección. Vuelve a intentarlo.';
+
+  @override
+  String get serverPendingTitle =>
+      '¿Cambiar de servidor sin enviar los cambios?';
+
+  @override
+  String serverPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Hay $count cambios hechos sin conexión que aún no se han enviado: si cambias de servidor, se perderán. Vuelve a conectarte para enviarlos.',
+      one: 'Hay un cambio hecho sin conexión que aún no se ha enviado: si cambias de servidor, se perderá. Vuelve a conectarte para enviarlo.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverChangeAnyway => 'Cambiar de todos modos';
+
+  @override
+  String get serverOldUnreachableTitle => 'El servidor actual no responde';
+
+  @override
+  String serverOldUnreachable(String server) {
+    return 'Puedes cambiar igualmente. El teléfono olvida enseguida tu acceso a $server; en el servidor la sesión sigue abierta hasta que caduque.';
+  }
+
+  @override
+  String get serverRestart =>
+      'Para terminar el cambio de servidor, cierra la app y vuelve a abrirla.';
 }

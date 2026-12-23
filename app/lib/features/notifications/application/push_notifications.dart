@@ -95,7 +95,7 @@ class PushNotificationsController extends Notifier<PushView> {
     ref.listen(appLanguageProvider, (_, _) => WidgetsBinding.instance.addPostFrameCallback((_) => _sync()));
     if (auth is Authenticated) {
       Future.microtask(() => _start(auth.user.id));
-    } else if (auth is! AuthRestoring) {
+    } else if (auth is Unauthenticated) {
       Future.microtask(_signedOut);
     }
     return stateOrNull ?? const PushView(available: true);
@@ -204,8 +204,18 @@ class PushNotificationsController extends Notifier<PushView> {
     }
   }
 
+  Future<void>? _signingOut;
+
   /// Uscendo dall'account: niente più notifiche su questo dispositivo, scelta azzerata.
-  Future<void> _signedOut() async {
+  Future<void> _signedOut() => _signingOut ??= _forget().whenComplete(() => _signingOut = null);
+
+  /// Come all'uscita dall'account, aspettando che sia finita (cambio di server: il dispositivo va tolto da quello
+  /// vecchio finché le chiamate vanno ancora lì).
+  Future<void> signOut() async {
+    if (_device.available) await _signedOut();
+  }
+
+  Future<void> _forget() async {
     _stop();
     if (await _device.current() != null) await _remove();
     if (await _wanted()) await _setWanted(false);

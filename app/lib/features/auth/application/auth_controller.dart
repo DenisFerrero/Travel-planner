@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/map/offline_maps.dart';
 import '../../../core/offline/offline_store.dart';
+import '../../../core/server/server_controller.dart';
 import '../data/auth_models.dart';
 import '../data/auth_repository.dart';
 import '../data/login_browser.dart';
@@ -18,6 +20,11 @@ sealed class AuthState {
 /// Avvio dell'app: si tenta di riprendere la sessione precedente.
 class AuthRestoring extends AuthState {
   const AuthRestoring();
+}
+
+/// App Android senza ancora un server: prima dell'accesso va scelto.
+class NeedsServer extends AuthState {
+  const NeedsServer();
 }
 
 class Unauthenticated extends AuthState {
@@ -66,6 +73,7 @@ class AuthController extends Notifier<AuthState> {
 
   @override
   AuthState build() {
+    if (ref.watch(serverProvider) == null) return const NeedsServer();
     Future.microtask(_start);
     return const AuthRestoring();
   }
@@ -128,9 +136,19 @@ class AuthController extends Notifier<AuthState> {
       // La sessione locale si chiude comunque; il token lato server scade da solo.
     }
     await _storage.writeRefreshToken(null);
-    // Su un dispositivo condiviso i viaggi non devono restare leggibili dopo l'uscita.
+    // Su un dispositivo condiviso i viaggi non devono restare leggibili dopo l'uscita, nemmeno le zone nelle mappe.
     await _offline.clear();
+    await _deleteMaps();
     _signOutLocally();
+  }
+
+  Future<void> _deleteMaps() async {
+    try {
+      await ref.read(offlineMapStoreProvider).deleteAll();
+    } catch (e) {
+      // Un file che non si riesce a cancellare non deve impedire l'uscita.
+      debugPrint('Mappe scaricate non cancellate: $e');
+    }
   }
 
   Future<bool> _refresh() async {

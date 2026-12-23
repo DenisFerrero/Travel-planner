@@ -1,15 +1,15 @@
 # App Android
 
 L'app Android è la stessa dell'app web, con in più l'uso offline completo e le mappe scaricate. Sfondo della
-mappa e servizi li indica il server: l'unica cosa da fissare al momento della build è l'indirizzo dell'API.
+mappa e servizi li indica il server, che si sceglie nell'app: lo stesso APK va bene per qualunque installazione.
 
 ## Build di rilascio
 
 ```bash
 cp app/android/key.properties.example app/android/key.properties   # e la chiave .jks indicata nel file
 cd app
-flutter build apk --release --dart-define=API_BASE_URL=https://viaggi.example.com        # da installare a mano
-flutter build appbundle --release --dart-define=API_BASE_URL=https://viaggi.example.com  # per il Play Store
+flutter build apk --release        # da installare a mano
+flutter build appbundle --release  # per il Play Store
 ```
 
 - Senza `key.properties` la build di rilascio è firmata con la chiave di debug: va bene solo per provare.
@@ -18,6 +18,32 @@ flutter build appbundle --release --dart-define=API_BASE_URL=https://viaggi.exam
 - Per gli amici senza Play Store basta l'APK: si condivide il file e si autorizza l'installazione da fonti
   sconosciute. Meglio ancora con [Obtainium](obtainium.md): ogni versione pubblicata arriva da sola come
   aggiornamento (APK costruito e firmato dalla pipeline `android`).
+
+## Scelta del server
+
+Al primo avvio l'app chiede l'indirizzo del server. Basta il dominio (`viaggi.example.com`): `https://` si aggiunge
+da solo, e di un link a una pagina dell'app si tiene solo il dominio. Prima di salvarlo l'app controlla che
+`GET /api/version` risponda `TravelPlanner.Api`, e distingue un server che non risponde, un certificato non valido e
+un altro servizio. `http://` vale solo per il telefono stesso (`localhost`) e per gli indirizzi IP di rete privata.
+
+L'indirizzo sta in `files/server.json`, fuori dal database dei dati offline: lo legge anche il controllo in
+background, che gira in un isolate separato. Senza indirizzo l'app non chiama nessuno.
+
+Si cambia da **Server → Cambia**, nella schermata di accesso o nell'account. In ordine:
+
+1. avviso se ci sono modifiche o foto non ancora inviate, o se il server attuale non risponde (la sessione là resta
+   aperta finché non scade da sola);
+2. controllo del server nuovo: se non va bene non si tocca niente;
+3. uscita dal server vecchio, che toglie anche il telefono dalle notifiche push e chiude la sessione in background;
+4. `server.json` con il nuovo indirizzo e `cleanupPending`, poi cancellazione di sessioni e chiavi, dati e file
+   offline, mappe scaricate e preferenze (restano lingua e tema);
+5. riavvio dell'app (canale `travel_planner/app`). All'avvio, con `cleanupPending`, la cancellazione si ripete prima
+   di usare il server nuovo: l'archivio sicuro di Android scrive su disco in modo differito e il riavvio potrebbe
+   perderne una parte. Così nessun token del vecchio server arriva al nuovo.
+
+Il riavvio serve anche a Firebase, che in un processo già partito non può passare al progetto di un altro server.
+
+`--dart-define=API_BASE_URL=...` resta per lo sviluppo: l'app parte con quell'indirizzo senza chiederlo.
 
 ## Accesso
 
@@ -140,5 +166,5 @@ Serve l'Android SDK. Senza Android Studio bastano gli strumenti da riga di coman
    ```
 3. Avviare l'app (la build di debug ammette HTTP verso `localhost`):
    ```bash
-   cd app && flutter run
+   cd app && flutter run --dart-define=API_BASE_URL=http://localhost:5147
    ```

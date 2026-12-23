@@ -1,52 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n.dart';
+import '../../../core/server/server_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/language.dart';
 import '../application/auth_controller.dart';
 import '../data/auth_models.dart';
-import 'contour_panel.dart';
+import 'login_layout.dart';
 
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
 
-  static const splitBreakpoint = 900.0;
-
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: LayoutBuilder(builder: (context, constraints) {
-        if (constraints.maxWidth >= splitBreakpoint) {
-          return Row(
-            children: [
-              const Expanded(flex: 11, child: ContourPanel(compact: false)),
-              Expanded(
-                flex: 9,
-                child: Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 64, vertical: 48),
-                    child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 400), child: const LoginForm()),
-                  ),
-                ),
-              ),
-            ],
-          );
-        }
-
-        final bandHeight = (constraints.maxHeight * 0.3).clamp(190.0, 260.0);
-        return SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(height: bandHeight, child: const ContourPanel(compact: true)),
-              const Padding(padding: EdgeInsets.fromLTRB(24, 32, 24, 32), child: LoginForm()),
-            ],
-          ),
-        );
-      }),
-    );
-  }
+  Widget build(BuildContext context) => const LoginLayout(child: LoginForm());
 }
 
 /// Accesso unico con Authelia: un pulsante apre la pagina di accesso nel browser di sistema.
@@ -83,6 +51,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
     final textTheme = Theme.of(context).textTheme;
     final auth = ref.watch(authControllerProvider);
     final error = auth is Unauthenticated ? auth.error : null;
+    final server = ref.watch(serverProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -117,6 +86,17 @@ class _LoginFormState extends ConsumerState<LoginForm> {
         ),
         const SizedBox(height: 16),
         Text(l10n.loginInviteOnly, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
+        if (server != null && ref.watch(serverChoiceSupportedProvider)) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Flexible(
+                child: Text(l10n.serverCurrent(serverLabel(server)), style: textTheme.bodyMedium?.copyWith(color: AppColors.muted), overflow: TextOverflow.ellipsis),
+              ),
+              TextButton(key: const Key('login-server'), onPressed: _busy ? null : () => context.go('/server'), child: Text(l10n.serverChange)),
+            ],
+          ),
+        ],
         const SizedBox(height: 16),
         const LanguageToggle(),
       ],
