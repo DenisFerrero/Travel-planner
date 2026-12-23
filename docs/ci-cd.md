@@ -85,7 +85,7 @@ rifiuta il job.
 Ogni azione esterna è fissata al **commit** della sua versione, non a un tag che chi la pubblica può spostare:
 
 ```yaml
-- uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+- uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
 ```
 
 Un tag spostato su codice malevolo girerebbe altrimenti nel job `apk`, che ha la chiave di firma, o nei job che
