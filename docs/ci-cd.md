@@ -7,7 +7,7 @@ Workflow GitHub Actions in `.github/workflows/`:
 | `backend` | push e pull request che toccano `backend/` | build e test .NET (Postgres in Testcontainers), compila l'immagine Docker |
 | `app` | push e pull request che toccano `app/` | `flutter analyze` e test (esclusi i golden) |
 | `images` | tag `v*`, avvio manuale su un tag | lancia `backend` e `app`; se passano e il rilascio è approvato, pubblica le immagini |
-| `android` | tag `v*`, avvio manuale con un tag | lancia `app`; se passa e il rilascio è approvato, APK firmato allegato alla release del tag, per [Obtainium](obtainium.md) |
+| `android` | tag `v*`, avvio manuale con un tag | lancia `app`; se passa e il rilascio è approvato, APK firmato allegato alla release del tag, per [Komi Store e Obtainium](obtainium.md) |
 | `docs` | push su `main` che tocca il sito o i golden | pubblica questo sito su GitHub Pages |
 
 ## Immagini
@@ -42,8 +42,8 @@ git push origin v1.2.0
 
 Dopo i test le due pipeline si fermano in attesa: **Actions** → la pipeline → **Review deployments** → `release` →
 **Approve and deploy** (una volta per pipeline). Le installazioni con `IMAGE_TAG=latest`, `1` o `1.2` ricevono la
-versione la notte stessa; i telefoni con Obtainium ricevono il nuovo APK appena la pipeline `android` lo allega alla
-release ([App Android con Obtainium](obtainium.md)).
+versione la notte stessa; i telefoni ricevono il nuovo APK appena la pipeline `android` lo allega alla
+release ([App Android da Komi Store e Obtainium](obtainium.md)).
 
 Se il caricamento di un'immagine su GHCR si interrompe ("unknown blob"), la pipeline riprova da sola fino a 5 volte. Se
 non basta, **Re-run failed jobs** nella pagina dell'esecuzione rilancia solo quello che manca (con una nuova
@@ -68,7 +68,7 @@ git push origin v1.2.0-rc.1
 
 ## Rilasci protetti
 
-Un tag `v*` arriva in produzione da solo (Watchtower) e sui telefoni (Obtainium): chi può crearlo o spostarlo, o
+Un tag `v*` arriva in produzione da solo (Watchtower) e sui telefoni (Komi Store, Obtainium): chi può crearlo o spostarlo, o
 leggere la chiave di firma, controlla tutte le installazioni. Per questo i job che pubblicano (`publish` di `images`,
 `apk` di `android`) usano l'**ambiente** `release`: partono solo da un tag `v*`, dopo l'approvazione, e solo
 loro vedono i segreti della chiave di firma. Le impostazioni si fanno una volta su GitHub:
@@ -93,7 +93,7 @@ loro vedono i segreti della chiave di firma. Le impostazioni si fanno una volta 
       pattern `v*`: da un ramo (anche `main`) i job non partono;
     - **Allow administrators to bypass configured protection rules**: spento.
 4. **Segreti solo nell'ambiente**: in *Environment secrets* di `release` i quattro `ANDROID_KEY*` e
-   `ANDROID_KEYSTORE_*` ([App Android con Obtainium](obtainium.md#3-segreti)), mai in *Settings →
+   `ANDROID_KEYSTORE_*` ([App Android da Komi Store e Obtainium](obtainium.md#3-segreti)), mai in *Settings →
    Secrets and variables → Actions → Repository secrets*, dove li vedrebbe qualunque workflow.
 5. Facoltativo: un ruleset sul ramo `main` (*New branch ruleset*, *Restrict deletions* e *Block force pushes*).
 
@@ -146,7 +146,7 @@ database di Immich.
   pacchetto → Package settings → Change visibility → *Public* (per entrambe). In alternativa, sul server
   `docker login ghcr.io` (vedi [Produzione](produzione.md#aggiornamenti-automatici)).
 - Le immagini usano solo `GITHUB_TOKEN`. L'APK Android vuole i segreti della chiave di rilascio (nell'ambiente
-  `release`): vedi [App Android con Obtainium](obtainium.md#preparare-il-repository-una-volta).
+  `release`): vedi [App Android da Komi Store e Obtainium](obtainium.md#preparare-il-repository-una-volta).
 - **Rilasci protetti**: account, ruleset sui tag e ambiente `release` ([sopra](#rilasci-protetti)).
 - **Dependabot**: gli aggiornamenti partono da soli con il file; per gli avvisi sulle vulnerabilità note,
   Settings → Advanced Security → *Dependabot alerts* e *Dependabot security updates* accesi.

@@ -77,7 +77,7 @@ nav:
       - Notifiche push: notifiche-push.md
       - Backup e ripristino: backup.md
       - App Android: android.md
-      - App Android con Obtainium: obtainium.md
+      - App Android da Komi Store e Obtainium: obtainium.md
   - Sviluppo:
       - Architettura: architettura.md
       - Ambiente di sviluppo: sviluppo.md

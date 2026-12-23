@@ -1,21 +1,23 @@
-# App Android con Obtainium
+# App Android da Komi Store e Obtainium
 
-[Obtainium](https://github.com/ImranR98/Obtainium) installa e aggiorna le app direttamente dalle release di
-GitHub, senza Play Store. Per Travel Planner basta pubblicare una versione: la pipeline `android` prova l'app,
-costruisce l'APK firmato e lo allega alla release; Obtainium la trova al controllo successivo e avvisa sul telefono.
+[Komi Store](https://github.com/komi-store/komi-store) (prima GitHub Store) e
+[Obtainium](https://github.com/ImranR98/Obtainium) installano e aggiornano le app direttamente dalle release di GitHub,
+senza Play Store. Il primo è un negozio con ricerca e schede delle app, il secondo segue i repository che gli si danno:
+ne basta uno. Per Travel Planner basta pubblicare una versione: la pipeline `android` prova l'app, costruisce l'APK
+firmato e lo allega alla release; il telefono la trova al controllo successivo.
 
 ```text
 git push del tag v1.2.0 ──> android.yml: test ──> APK firmato ──> release v1.2.0 con travel-planner-1.2.0.apk
                                                                         │
-                    telefono: Obtainium controlla le release ───────────┘──> notifica "aggiornamento disponibile"
+       telefono: Komi Store o Obtainium controllano le release ─────────┘──> notifica "aggiornamento disponibile"
 ```
 
 ## Preparare il repository (una volta)
 
 ### 1. Repository pubblico
 
-Obtainium legge le release senza credenziali solo se il repository è **pubblico**. Con un repository privato ogni
-telefono dovrebbe avere un token personale di GitHub nelle impostazioni di Obtainium: da evitare con gli amici.
+Le release si leggono senza credenziali solo se il repository è **pubblico**. Con un repository privato ogni telefono
+dovrebbe avere un token personale di GitHub nelle impostazioni di Obtainium: da evitare con gli amici.
 
 Nell'APK non ci sono segreti né l'indirizzo di un server: lo scrive chi usa l'app al
 [primo avvio](android.md#scelta-del-server).
@@ -27,8 +29,8 @@ lo stesso della versione installata. Se si usa già una chiave (`app/android/key
 [App Android](android.md#build-di-rilascio)), si riusa quella; altrimenti si crea:
 
 ```bash
-keytool -genkey -v -keystore travel-planner-release.jks -keyalg RSA -keysize 2048 -validity 10000 \
-  -alias travel-planner
+keytool -genkeypair -storetype PKCS12 -keystore travel-planner-release.jks -alias travel-planner \
+  -keyalg RSA -keysize 4096 -validity 10950 -dname "CN=Travel Planner"
 ```
 
 Conservare il file `.jks` e le password fuori dal repository (gestore di password, copia di riserva): **se la chiave
@@ -83,6 +85,21 @@ Regole perché Obtainium la veda:
 Per ricostruire l'APK di una versione già pubblicata (es. dopo aver corretto un segreto): **Actions → android →
 Run workflow**, con il tag sia in *Use workflow from* sia nel campo del tag.
 
+### 5. Comparire in Komi Store
+
+Non c'è niente da inviare: lo store trova da solo i repository pubblici. Per uscire nella ricerca serve una release
+**stabile** con l'APK; per stare tra le novità anche almeno una stella, un *topic* come `android` o `android-app` e una
+release degli ultimi 14 giorni (criteri di dicembre 2026). La ricerca guarda nome e descrizione del repository.
+
+## Installare l'app con Komi Store
+
+Sul telefono:
+
+1. installare Komi Store dalle sue [release](https://github.com/komi-store/komi-store/releases) (o da F-Droid);
+2. cercare **Travel Planner**, oppure incollare nella ricerca `https://github.com/DenisFerrero/Travel-planner`;
+3. aprire la scheda e installare: la prima volta Android chiede il permesso di installare app da Komi Store;
+4. aprire Travel Planner, scrivere l'indirizzo del server del gruppo e accedere, come sotto.
+
 ## Installare l'app con Obtainium
 
 Sul telefono:
@@ -96,6 +113,17 @@ Sul telefono:
 
 Obtainium controlla gli aggiornamenti in background (l'intervallo si sceglie nelle sue impostazioni) e manda una
 notifica; **Aggiorna** scarica e installa il nuovo APK. Dati offline e accesso restano.
+
+## Controllare la firma
+
+Gli APK ufficiali di questo repository sono firmati sempre con lo stesso certificato, con impronta SHA-256:
+
+```text
+D7:CC:C5:17:E3:AA:33:D3:FB:AE:0D:4A:CE:EC:6F:0D:4B:56:06:8B:24:BD:11:6C:77:FC:78:28:79:EC:70:4A
+```
+
+Si legge con `apksigner verify --print-certs travel-planner-1.2.0.apk` (senza i due punti e in minuscolo). Android
+controlla da solo che gli aggiornamenti abbiano la stessa firma della versione installata.
 
 ## Versioni di prova
 
@@ -115,5 +143,5 @@ quella definitiva. Android non torna a una versione precedente senza disinstalla
 |---|---|
 | Obtainium: "nessun APK trovato" | la release non ha l'APK: la pipeline `android` è fallita (guardare il suo log in **Actions**), poi rilanciarla con il tag |
 | Obtainium non vede la nuova versione | release in bozza, pre-release senza le [versioni di prova](#versioni-di-prova) attive, oppure tag non `vX.Y.Z` |
-| Android: "app non installata" o conflitto di firma | l'app sul telefono è firmata con un'altra chiave (es. un APK di prova fatto con la chiave di debug): disinstallarla e installare quella di Obtainium. I dati sul server restano, le mappe scaricate vanno riscaricate |
+| Android: "app non installata" o conflitto di firma | l'app sul telefono è firmata con un'altra chiave (es. un APK di prova fatto con la chiave di debug): disinstallarla e installare quella della release. I dati sul server restano, le mappe scaricate vanno riscaricate |
 | L'app non raggiunge il server | indirizzo sbagliato o server fermo: si vede e si cambia dalla schermata di accesso (**Server → Cambia**) |
