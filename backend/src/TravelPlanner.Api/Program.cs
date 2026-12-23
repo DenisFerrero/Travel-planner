@@ -172,7 +172,7 @@ app.MapHealthChecks("/health");
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Name == "database" });
 
-app.MapGet("/api/version", () => new { name = "TravelPlanner.Api", version = typeof(Program).Assembly.GetName().Version?.ToString() })
+app.MapGet("/api/version", () => new { name = "TravelPlanner.Api", version = AppVersion.Current.Version })
     .WithName("GetVersion");
 
 app.MapAuthEndpoints();
