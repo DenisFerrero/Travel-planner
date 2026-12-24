@@ -27,8 +27,11 @@ class ProposalOption {
   final String? note;
   final PersonRef createdBy;
 
-  /// Chi ha votato questa opzione.
+  /// Chi ha votato questa opzione, anche se poi è uscito dal viaggio.
   final List<PersonRef> votes;
+
+  /// Voti che contano: quelli di chi partecipa ancora.
+  Iterable<PersonRef> get validVotes => votes.where((p) => p.isMember);
 
   bool get isPlace => latitude != null && longitude != null;
 
@@ -90,12 +93,15 @@ class Proposal {
   List<String> votesOf(String? userId) => [for (final o in options) if (o.votedBy(userId)) o.id];
 
   /// Persone che hanno votato almeno un'opzione.
-  int get voters => {for (final o in options) for (final p in o.votes) p.userId}.length;
+  int get voters => {for (final o in options) for (final p in o.validVotes) p.userId}.length;
+
+  /// Voti dell'opzione che ne ha di più.
+  int get mostVotes => options.fold(0, (m, o) => o.validVotes.length > m ? o.validVotes.length : m);
 
   /// Opzioni con più voti (più d'una a parità; vuoto se nessuno ha votato).
   List<ProposalOption> get leading {
-    final most = options.fold(0, (m, o) => o.votes.length > m ? o.votes.length : m);
-    return most == 0 ? const [] : [for (final o in options) if (o.votes.length == most) o];
+    final most = mostVotes;
+    return most == 0 ? const [] : [for (final o in options) if (o.validVotes.length == most) o];
   }
 
   factory Proposal.fromJson(Map<String, dynamic> json) => Proposal(

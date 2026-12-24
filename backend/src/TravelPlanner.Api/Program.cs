@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using TravelPlanner.Api;
 using TravelPlanner.Api.Auth;
@@ -48,6 +49,12 @@ builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptio
 builder.Services.Configure<BasemapOptions>(builder.Configuration.GetSection(BasemapOptions.SectionName));
 builder.Services.Configure<RegionOptions>(builder.Configuration.GetSection(RegionOptions.SectionName));
 builder.Services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
+// Il blocco deve durare almeno quanto l'ultimo token emesso.
+builder.Services.AddSingleton(services =>
+{
+    var tokens = services.GetRequiredService<IOptions<JwtOptions>>().Value.AccessTokenLifetime + TimeSpan.FromMinutes(5);
+    return new RevokedUsers(services.GetRequiredService<TimeProvider>()) { Memory = tokens > TimeSpan.FromHours(1) ? tokens : TimeSpan.FromHours(1) };
+});
 builder.Services.AddOidcClient(builder.Configuration, builder.Environment.ContentRootPath);
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>

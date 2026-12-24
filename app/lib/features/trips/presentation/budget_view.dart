@@ -291,7 +291,7 @@ Future<void> recordSettlements(BuildContext context, WidgetRef ref, Trip trip, L
       paidByUserId: s.from.userId,
       splitBetween: [s.to.userId],
     );
-    final error = await controller.mutate((r) => r.createExpense(trip.id, draft, id: newId()));
+    final error = await controller.mutate((r) => r.createExpense(trip.id, draft, id: newId(), baseVersion: trip.version));
     if (error != null) {
       if (context.mounted) showMessage(context, error);
       return;
@@ -1021,6 +1021,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
         SplitMode.shares => _shares!,
         SplitMode.amounts => [for (final c in _amounts!) c / 100],
       },
+      date: widget.expense?.date,
       dayId: _dayId,
       stopId: _stopId,
       notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),

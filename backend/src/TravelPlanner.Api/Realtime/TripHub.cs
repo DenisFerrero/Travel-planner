@@ -57,6 +57,13 @@ public class TripHub(TripMutator trips, PresenceTracker presence, HubConnections
 
         await Groups.AddToGroupAsync(Context.ConnectionId, Group(tripId));
         presence.Set(Context.ConnectionId, tripId, userId, DisplayName(), dayId);
+        // Tolto dal viaggio tra il controllo e l'ingresso: chi lo ha tolto non poteva ancora vedere questa connessione.
+        if (await trips.GetRoleAsync(tripId, userId) is null)
+        {
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, Group(tripId));
+            presence.Remove(Context.ConnectionId, tripId);
+            throw new HubException("Non partecipi a questo viaggio.");
+        }
         return await BroadcastAsync(tripId);
     }
 

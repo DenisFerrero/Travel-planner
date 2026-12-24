@@ -73,6 +73,8 @@ abstract class TripRealtime {
 }
 
 final tripRealtimeProvider = Provider<TripRealtime>((ref) {
+  // Con un'altra persona la connessione si rifà: quella di prima è aperta con il suo accesso e riceverebbe i suoi avvisi.
+  ref.watch(authControllerProvider.select((s) => s is Authenticated ? s.user.id : null));
   final realtime = SignalRTripRealtime(
     url: '$apiBaseUrl/hubs/trips',
     // Il server chiude la connessione alla scadenza del token: ricollegandosi serve un token ancora valido.

@@ -49,6 +49,9 @@ public class Trip
     /// <summary>Budget previsto, deciso insieme prima di partire; null se il gruppo non l'ha fissato.</summary>
     public TripBudget? Budget { get; set; }
 
+    /// <summary>Ultimo avviso dato sul budget: lo stesso non si ripete.</summary>
+    public BudgetAlert BudgetAlert { get; set; }
+
     /// <summary>
     /// Numero progressivo del viaggio, assegnato dal database: breve e stabile, dà il nome alla cartella dei file e
     /// all'album delle foto ("12 - Roma in primavera").

@@ -156,8 +156,11 @@ public sealed class PushTransport : IPushTransport
         if (response.IsSuccessStatusCode)
             return PushResult.Sent;
         // UNREGISTERED (app disinstallata, token sostituito) o un token che non lo è.
-        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.BadRequest)
+        if (response.StatusCode == HttpStatusCode.NotFound)
             return PushResult.Invalid;
+        // 400 anche per un messaggio sbagliato (es. troppo lungo): il telefono si toglie solo se l'errore è sul token.
+        if (response.StatusCode == HttpStatusCode.BadRequest)
+            return (await response.Content.ReadAsStringAsync(ct)).Contains("registration token", StringComparison.OrdinalIgnoreCase) ? PushResult.Invalid : PushResult.Rejected;
         if (response.StatusCode == HttpStatusCode.Unauthorized)
             _token = null;
         return PushResult.Failed;
@@ -219,7 +222,12 @@ public sealed class PushTransport : IPushTransport
         if (response.IsSuccessStatusCode)
             return PushResult.Sent;
         // Iscrizione scaduta o tolta dal browser.
-        return response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone ? PushResult.Invalid : PushResult.Failed;
+        return response.StatusCode switch
+        {
+            HttpStatusCode.NotFound or HttpStatusCode.Gone => PushResult.Invalid,
+            HttpStatusCode.BadRequest or HttpStatusCode.RequestEntityTooLarge => PushResult.Rejected,
+            _ => PushResult.Failed,
+        };
     }
 
     /// <summary>Firma VAPID (JWT ES256) per l'origine del servizio push, valida 12 ore.</summary>

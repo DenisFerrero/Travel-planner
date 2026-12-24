@@ -435,7 +435,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
                 continue;
             var last = journey.Legs.First(l => l.Id == person.LastLegId);
             m.Notify(recipient, NotificationKind.JourneyDelayed, leg.Number ?? leg.Carrier, leg.DelayMinutes, detail: person.Arrival.Time,
-                place: last.To.HomeUserId is null ? last.To.Name : null, replace: true);
+                place: last.To.HomeUserId is null ? last.To.Name : null, replaceFor: leg.Id);
         }
     }
 

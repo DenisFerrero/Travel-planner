@@ -74,8 +74,8 @@ public class TripMutation(Guid tripId, long version, Guid userId, TripRole role,
     /// <summary>Notifica per un partecipante (chi fa la modifica non la riceve). Le modifiche al programma si notificano da sole.</summary>
     /// <param name="replace">Sostituisce la notifica dello stesso tipo e oggetto non ancora letta (es. un ritardo aggiornato).</param>
     public void Notify(Guid recipient, NotificationKind kind, string? subject = null, decimal? amount = null, string? currency = null, TripRole? role = null,
-        string? detail = null, string? place = null, bool replace = false) =>
-        Notifications.Add(new PendingNotification(recipient, kind, subject, amount, currency, role, detail, place, replace));
+        string? detail = null, string? place = null, Guid? replaceFor = null) =>
+        Notifications.Add(new PendingNotification(recipient, kind, subject, amount, currency, role, detail, place, replaceFor));
 
     /// <summary>
     /// La modifica ha già la sua notifica (es. il ritardo di una tratta): niente "ha modificato il programma" in più,

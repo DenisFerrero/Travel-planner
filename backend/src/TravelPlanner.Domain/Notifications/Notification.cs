@@ -92,6 +92,9 @@ public class Notification
 
     public required string ActorName { get; set; }
 
+    /// <summary>Elemento a cui si riferisce, quando serve a riconoscerlo (la tratta in ritardo).</summary>
+    public Guid? EntityId { get; set; }
+
     /// <summary>Descrizione della spesa o nome del documento.</summary>
     public string? Subject { get; set; }
 

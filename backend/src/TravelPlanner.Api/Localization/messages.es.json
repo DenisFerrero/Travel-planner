@@ -179,7 +179,6 @@
   "Il commento può avere al massimo 280 caratteri.": "El comentario puede tener como máximo 280 caracteres.",
   "Scegli una giornata del viaggio.": "Elige un día del viaje.",
   "Scrivi la voce del diario (massimo 2000 caratteri).": "Escribe la entrada del diario (máximo 2000 caracteres).",
-  "Il diario di una giornata può avere al massimo {0} voci.": "El diario de un día puede tener como máximo {0} entradas.",
   "Categoria non prevista.": "Categoría no prevista.",
   "Il raggio deve essere tra 100 m e 3 km.": "El radio debe estar entre 100 m y 3 km.",
   "Indica giorno e ora insieme.": "Indica el día y la hora juntos.",
@@ -264,5 +263,10 @@
   "i dati del viaggio": "los datos del viaje",
   "Partenza, arrivo e mezzo di questa tratta li può cambiare solo la persona dalla cui Casa passa.": "La salida, la llegada y el medio de este tramo solo los puede cambiar la persona por cuya casa pasa.",
   "Il file è troppo complesso: esporta solo i luoghi, senza tracce, o dividilo in più file.": "El archivo es demasiado complejo: exporta solo los lugares, sin recorridos, o divídelo en varios archivos.",
-  "Le date del viaggio devono essere tra il 1950 e il 2100.": "Las fechas del viaje deben estar entre 1950 y 2100."
+  "Le date del viaggio devono essere tra il 1950 e il 2100.": "Las fechas del viaje deben estar entre 1950 y 2100.",
+  "Puoi scrivere al massimo {0} voci al giorno nel diario.": "Puedes escribir como máximo {0} entradas al día en el diario.",
+  "{0} ha appena segnato un rimborso tra le stesse persone: controlla i conti aggiornati.": "{0} acaba de registrar un reembolso entre las mismas personas: revisa las cuentas actualizadas.",
+  "L'importo è troppo alto (al massimo un miliardo).": "El importe es demasiado alto (como máximo mil millones).",
+  "Con questo cambio l'importo è troppo alto: controllalo.": "Con este cambio el importe es demasiado alto: revísalo.",
+  "I tuoi viaggi stanno cambiando proprio adesso: riprova tra poco.": "Tus viajes están cambiando ahora mismo: vuelve a intentarlo en un momento."
 }

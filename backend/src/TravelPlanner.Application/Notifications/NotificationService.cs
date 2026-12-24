@@ -61,7 +61,8 @@ public class NotificationService(IAppDbContext db, TimeProvider clock)
     public async Task<UnreadCountDto> MarkReadAsync(Guid userId, MarkReadInput input, CancellationToken ct = default)
     {
         var query = db.Notifications.Where(n => n.UserId == userId && n.ReadAt == null);
-        if (input.Ids is { Count: > 0 } ids)
+        // Un elenco vuoto non segna niente: solo senza elenco si segnano tutte.
+        if (input.Ids is { } ids)
             query = query.Where(n => ids.Contains(n.Id));
         if (input.TripId is { } tripId)
             query = query.Where(n => n.TripId == tripId);

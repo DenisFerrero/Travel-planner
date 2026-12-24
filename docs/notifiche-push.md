@@ -33,6 +33,10 @@ l'API: l'app lo toglie con la sua chiave, e se non ci riesce il servizio push ri
 più), bloccando o eliminando l'account. Un dispositivo che non si fa vivo da più di `Auth:ReauthenticateAfter`
 (30 giorni) più un giorno viene tolto da solo: la sua sessione non potrebbe comunque rinnovarsi.
 
+Ogni persona può avere al più 20 dispositivi: oltre, si toglie quello che non si fa vivo da più tempo. Un testo troppo
+lungo per i servizi push (4 KB) si accorcia; un messaggio rifiutato resta nell'elenco dell'app, senza togliere il
+dispositivo.
+
 Un dispositivo già registrato passa a un altro account (telefono o browser usato da un'altra persona dopo un nuovo
 accesso) solo se la nuova registrazione porta la stessa chiave segreta: quella dell'app sul telefono, il segreto
 `auth` dell'iscrizione nel browser. Chi conosce soltanto l'indirizzo del dispositivo di un altro riceve un rifiuto

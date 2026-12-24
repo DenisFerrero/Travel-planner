@@ -9,6 +9,9 @@ public enum PushResult
     /// <summary>Il dispositivo non esiste più (app disinstallata, iscrizione scaduta): va tolto.</summary>
     Invalid,
 
+    /// <summary>Messaggio rifiutato, ma il dispositivo va bene: riprovare non serve.</summary>
+    Rejected,
+
     /// <summary>Servizio push non raggiungibile o errore temporaneo.</summary>
     Failed,
 }

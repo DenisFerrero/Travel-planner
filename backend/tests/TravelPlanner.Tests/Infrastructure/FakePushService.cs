@@ -85,6 +85,11 @@ public class FakePushService : HttpMessageHandler
             var token = JsonDocument.Parse(body).RootElement.GetProperty("message").GetProperty("token").GetString()!;
             if (Failing.ContainsKey(token))
                 return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+            if (token.Contains("rejected") || token.Contains("malformed"))
+                return new HttpResponseMessage(HttpStatusCode.BadRequest)
+                {
+                    Content = new StringContent(token.Contains("rejected") ? "Android message is too big" : "The registration token is not a valid FCM registration token"),
+                };
             return token.Contains("gone") ? new HttpResponseMessage(HttpStatusCode.NotFound) : Json(new { name = "projects/x/messages/1" });
         }
         if (Failing.ContainsKey(uri))

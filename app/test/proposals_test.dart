@@ -53,6 +53,16 @@ void main() {
       edit = applyOffline(edit.trip, 'PUT', '$path/pr-1/votes/u-2', {'optionIds': ['o-2']})!;
       expect(Trip.fromJson(edit.trip).proposals.single.leading.length, 2);
     });
+
+    test('i voti di chi è uscito dal viaggio non contano', () {
+      PersonRef person(String id, {bool isMember = true}) => PersonRef(userId: id, displayName: id, isMember: isMember);
+      final proposal = Proposal(id: 'pr', question: '?', createdBy: person('a'), createdAt: DateTime(2027), options: [
+        ProposalOption(id: 'o-1', text: 'Uno', createdBy: person('a'), votes: [person('x', isMember: false), person('y', isMember: false)]),
+        ProposalOption(id: 'o-2', text: 'Due', createdBy: person('a'), votes: [person('a')]),
+      ]);
+      expect(proposal.voters, 1);
+      expect([for (final o in proposal.leading) o.id], ['o-2']);
+    });
   });
 
   group('proposte offline', () {

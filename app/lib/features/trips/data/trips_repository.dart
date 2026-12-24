@@ -202,8 +202,10 @@ class TripsRepository {
 
   /// Nuova spesa con un id generato qui: se la richiesta parte di nuovo (es. dalla coda offline) non si duplica.
   /// Chi deve collegarle qualcosa subito dopo (es. la foto dello scontrino) passa il proprio [id].
-  Future<Trip> createExpense(String tripId, ExpenseDraft draft, {String? id}) async =>
-      _trip(await callApi(() => _dio.post('/api/trips/$tripId/expenses', data: {'id': id ?? newId(), ...draft.toJson()})));
+  /// Per un rimborso [baseVersion] è la versione dei conti da cui è calcolato: se intanto un altro ne ha segnato uno tra
+  /// le stesse persone il server lo rifiuta.
+  Future<Trip> createExpense(String tripId, ExpenseDraft draft, {String? id, int? baseVersion}) async =>
+      _trip(await callApi(() => _dio.post('/api/trips/$tripId/expenses', data: {'id': id ?? newId(), ...draft.toJson(), 'baseVersion': ?baseVersion})));
 
   Future<Trip> updateExpense(String tripId, String expenseId, ExpenseDraft draft, {int? baseVersion}) async =>
       _trip(await callApi(() => _dio.put('/api/trips/$tripId/expenses/$expenseId', data: {...draft.toJson(), 'baseVersion': ?baseVersion})));

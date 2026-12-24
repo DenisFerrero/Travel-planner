@@ -74,7 +74,8 @@ Nella pagina **Account**, sotto **I tuoi dati**:
     - i viaggi in cui sei l'unico partecipante si eliminano, con spese, documenti e foto;
     - dai viaggi condivisi esci; se eri l'unico proprietario il viaggio passa a un altro partecipante, da scegliere
       nell'elenco (proposto: chi può modificare, poi chi è entrato prima). Spese, documenti, liste e proposte
-      restano al gruppo con il nome "Account eliminato" al posto del tuo; diario e voti alle tappe si eliminano;
+      restano al gruppo con il nome "Account eliminato" al posto del tuo; diario e voti alle tappe si eliminano. I nomi
+      scritti nei testi (es. la descrizione di un rimborso) restano come sono;
     - i saldi ancora aperti sono elencati: conviene chiuderli prima (dopo gli altri li possono ancora segnare come
       pagati, ma non ricevono più promemoria per quei conti);
     - le foto caricate nei viaggi condivisi restano nell'album senza il tuo nome (il tag `Caricato da/...` sparisce);
@@ -472,7 +473,8 @@ Durante e dopo il viaggio il gruppo tiene traccia di com'è andata:
   caratteri). Il voto è personale: si cambia o si toglie solo il proprio. Tutti vedono i voti degli altri con il
   nome; la tappa mostra la media e quanti hanno votato.
 - **Diario**: sotto le tappe di ogni giornata, **Scrivi nel diario** aggiunge una voce con il tuo nome e l'ora.
-  Tutti possono scrivere e leggere; ognuno modifica o elimina solo le proprie voci.
+  Tutti possono scrivere e leggere; ognuno modifica o elimina solo le proprie voci (al massimo 50 al giorno a testa).
+  Le voci di chi è uscito dal viaggio restano, e il proprietario può eliminarle.
 
 Spunte, voti e diario funzionano anche senza rete e compaiono subito agli altri. Copiando un viaggio o una giornata
 non vengono copiati. Nel PDF del programma le tappe riportano "Ci siamo stati" e la media dei voti.
@@ -645,13 +647,14 @@ La voce **Notifiche** della navigazione, con il numero delle non lette, raccogli
 
 - modifiche al programma di un viaggio a cui partecipi (una sola notifica per persona, che conta le modifiche
   finché non la leggi);
-- spese nuove, modificate o eliminate che ti riguardano (le hai pagate o le dividi; la notifica apre le Spese);
+- spese nuove, modificate o eliminate che ti riguardano (le hai pagate o le dividi; la notifica apre le Spese).
+  Arrivano anche dopo essere usciti dal viaggio, finché una spesa ti cita: i tuoi conti possono cambiare;
 - documenti caricati (la notifica apre i Documenti);
 - voci delle liste che ti affidano (la notifica apre le Liste);
 - proposte nuove e proposte chiuse, con l'opzione scelta (la notifica apre le Proposte);
 - voci nuove del diario (una sola notifica per persona, che conta le voci finché non la leggi; apre il programma).
   Voti e "ci siamo stati" non generano notifiche;
-- spese che superano il 90% del budget previsto o il budget intero (una volta per soglia, apre le Spese);
+- spese che arrivano al 90% del budget previsto o superano il budget intero (una volta per soglia, apre le Spese);
 - conti ancora aperti a viaggio finito, finché non tornano (vedi [Promemoria dei conti](#promemoria-dei-conti));
 - ritardo di una tratta che fai, con la tua ora d'arrivo (una per tratta, aggiornata finché non la leggi; apre il
   programma; vedi [Spostamenti porta a porta](#spostamenti-porta-a-porta));
@@ -849,7 +852,8 @@ Nelle Spese una barra confronta lo speso con il previsto e dice quanto resta o d
 con un budget hanno la loro barra. La barra cambia colore oltre il 90% e oltre il budget. A viaggio in corso
 compare anche una stima: *a questo ritmo*, quanto si spenderà a fine viaggio (speso finora diviso i giorni
 trascorsi, per i giorni del viaggio). I rimborsi non contano. Il budget lo fissa chi può modificare il viaggio,
-anche offline; quando le spese superano il 90% o il budget intero gli altri ricevono una notifica. Copiando il
+anche offline; quando le spese arrivano al 90% o superano il budget intero, anche perché il budget è stato abbassato,
+gli altri ricevono una notifica, una volta per soglia (di nuovo se poi si cambia il budget). Copiando il
 viaggio il budget resta.
 
 ![Budget previsto](screens/budget_plan_mobile.png){ .screen }
@@ -858,6 +862,8 @@ Quando qualcuno restituisce i soldi, il pagamento si **segna come pagato** (uno 
 un rimborso che conta nei saldi ma non nel totale speso, compare tra i *Rimborsi segnati* e si può annullare.
 Per ogni persona i conti mostrano quanto ha pagato, la sua quota delle spese e, a parte, i rimborsi dati o
 ricevuti: la somma delle quote resta il totale speso.
+Se due persone segnano insieme lo stesso pagamento (chi paga e chi riceve) vale il primo: al secondo l'app dice di
+controllare i conti aggiornati.
 Quando nessuno deve più niente il riepilogo mostra **Conti chiusi**. Chi riceve o fa il rimborso riceve una notifica.
 Chi esce dal viaggio (o elimina l'account) resta nei conti, segnato come ex partecipante, e i rimborsi con lui si
 possono ancora segnare come pagati, anche offline.
@@ -939,7 +945,8 @@ Per non esportare di nuovo a ogni modifica: nella pagina **Account** (o da **Esp
 **Calendario in abbonamento** → **Crea il link**. È un link personale con **tutti i viaggi a cui partecipi**, da
 aggiungere una volta al calendario: il calendario lo riscarica da solo e le modifiche al programma (tappe, orari,
 pernottamenti, spostamenti) arrivano senza fare nulla. Gli eventi sono gli stessi del file .ics, nella lingua del
-tuo account, con il nome del viaggio nella descrizione.
+tuo account, con il nome del viaggio nella descrizione. Degli spostamenti ci sono solo quelli di cui fai almeno una
+tratta, con le tue tratte.
 
 - **Google Calendar**: **Aggiungi a Google Calendar** apre la pagina di Google che propone l'abbonamento; in
   alternativa, dal computer, *Altri calendari* > **+** > *Da URL* e incolla il link. L'app di Google Calendar per

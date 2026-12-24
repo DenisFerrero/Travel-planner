@@ -23,7 +23,7 @@ public class RevokedUsersLoader(IServiceScopeFactory scopes, RevokedUsers revoke
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var until = DateTimeOffset.UtcNow + RevokedUsers.Memory;
+        var until = DateTimeOffset.UtcNow + revoked.Memory;
         while (!_loaded && DateTimeOffset.UtcNow < until)
         {
             await Task.Delay(RetryDelay, stoppingToken);

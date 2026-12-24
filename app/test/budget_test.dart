@@ -95,6 +95,23 @@ void main() {
       expect([for (final s in summary.settlements) (s.from.userId, s.to.userId, s.cents)], [('u-3', 'u-admin', 14696), ('u-2', 'u-admin', 14628)]);
     });
 
+    test('senza rete l\'importo convertito si arrotonda come sul server', () {
+      double converted(double amount, double rate) => ((applyOffline(tripJson(), 'POST', '/api/trips/t-1/expenses', {
+            'id': 'e-1', 'description': 'X', 'category': 'Food', 'amount': amount, 'currency': 'USD', 'exchangeRate': rate,
+            'paidByUserId': 'u-admin', 'splitBetween': ['u-admin'],
+          })!.trip['expenses'] as List).last as Map)['amountInTripCurrency'] as double;
+      expect(converted(1, 1.005), 1.01);
+      expect(converted(100, 0.00015), 0.02);
+      expect(converted(12000000, 0.0000531), 637.2);
+      expect(converted(10.99, 1.1765), 12.93);
+    });
+
+    test('modificando una spesa il suo giorno non si perde', () {
+      final draft = ExpenseDraft(description: 'X', category: ExpenseCategory.food, amountCents: 100, currency: 'EUR', paidByUserId: 'a',
+          splitBetween: const ['a'], date: DateTime(2027, 4, 9));
+      expect(draft.toJson()['date'], '2027-04-09');
+    });
+
     test('i rimborsi pareggiano i saldi ma non cambiano il totale speso', () async {
       final trips = FakeTripsRepository(withBudget: true);
       for (final s in BudgetSummary.of(await trips.get('t-roma')).settlements) {

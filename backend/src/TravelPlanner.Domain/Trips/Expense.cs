@@ -37,7 +37,11 @@ public enum SplitMode
 /// </summary>
 public class Expense
 {
-    public const decimal MaxAmount = 10_000_000m;
+    /// <summary>Un miliardo: qualche centinaio di euro in rupie o dong sono già milioni.</summary>
+    public const decimal MaxAmount = 1_000_000_000m;
+
+    /// <summary>Limite dell'importo convertito nella valuta del viaggio, per un cambio scritto male.</summary>
+    public const decimal MaxConverted = 1_000_000_000_000m;
 
     /// <summary>Può arrivare dal client (spese create offline): così un nuovo invio non la duplica.</summary>
     public Guid Id { get; set; } = Guid.CreateVersion7();
