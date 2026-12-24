@@ -195,6 +195,71 @@ public class PlaceFileReaderTests
         Assert.Contains("danneggiato", Assert.Throws<PlaceImportException>(() => Read(xml, "x.kml")).Message);
     }
 
+    [Theory]
+    [InlineData("""{"features":[1]}""", "non contiene luoghi")]
+    [InlineData("""{"features":[{"properties":{"name":"\ud800"}}]}""", "danneggiato")]
+    public void GeoJson_WithWrongTypes_IsAReadableError(string json, string message) =>
+        Assert.Contains(message, Assert.Throws<PlaceImportException>(() => Read(json, "a.json")).Message);
+
+    [Fact]
+    public void GeoJson_WithTextCoordinates_KeepsThePlaceWithoutPosition()
+    {
+        var file = Read("""{"features":[{"properties":{"name":"a"},"geometry":{"coordinates":["7.6","45.0"]}}, 3]}""", "a.json");
+        Assert.Equal(new ImportedPlace("a", null, null), Assert.Single(file.Places));
+        Assert.Equal(1, file.Skipped);
+    }
+
+    [Fact]
+    public void Xml_TooDeepOrTooBig_IsRejectedBeforeBuildingIt()
+    {
+        var deep = "<kml>" + string.Concat(Enumerable.Repeat("<Folder>", 3000)) + string.Concat(Enumerable.Repeat("</Folder>", 3000)) + "</kml>";
+        Assert.Contains("troppo complesso", Assert.Throws<PlaceImportException>(() => Read(deep, "a.kml")).Message);
+        var many = "<gpx>" + string.Concat(Enumerable.Repeat("<a/>", PlaceFileReader.MaxElements + 1)) + "</gpx>";
+        Assert.Contains("troppo complesso", Assert.Throws<PlaceImportException>(() => Read(many, "a.gpx")).Message);
+    }
+
+    [Fact]
+    public void Kmz_BiggerThanItSays_StopsAtTheLimit()
+    {
+        using var buffer = new MemoryStream();
+        using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
+        using (var writer = new StreamWriter(zip.CreateEntry("doc.kml").Open()))
+        {
+            writer.Write("<kml>");
+            for (var i = 0; i < 31; i++)
+                writer.Write(new string(' ', 1024 * 1024));
+            writer.Write("</kml>");
+        }
+        Assert.Contains("troppo grande", Assert.Throws<PlaceImportException>(() => PlaceFileReader.Read(buffer.ToArray(), "a.kmz")).Message);
+    }
+
+    [Fact]
+    public void HostileDescription_IsReadInLinearTime()
+    {
+        // "<br" e poi solo spazi: con un'espressione regolare che torna indietro il tempo cresce con il quadrato.
+        var description = string.Concat(Enumerable.Repeat("&lt;br" + new string(' ', 200), 5000));
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var file = Read($"<kml><Placemark><name>A</name><description>{description}</description></Placemark></kml>", "a.kml");
+        Assert.Single(file.Places);
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(3), $"{clock.Elapsed}");
+    }
+
+    [Fact]
+    public void AbandonedRead_Stops()
+    {
+        using var gone = new CancellationTokenSource();
+        gone.Cancel();
+        using var content = new MemoryStream(Encoding.UTF8.GetBytes("<kml><Placemark><name>A</name></Placemark></kml>"));
+        Assert.Throws<OperationCanceledException>(() => { PlaceFileReader.Read(content, "a.kml", gone.Token); });
+    }
+
+    [Theory]
+    [InlineData("ab😀", 3, "ab")]
+    [InlineData("ab😀", 4, "ab😀")]
+    [InlineData("abc", 2, "ab")]
+    public void Truncate_NeverSplitsAnEmoji(string text, int max, string expected) =>
+        Assert.Equal(expected, TravelPlanner.Application.Common.Text.Truncate(text, max));
+
     [Fact]
     public void TooManyPlaces()
     {

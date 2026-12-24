@@ -182,9 +182,8 @@ bool mayBeInProgress(TripSummary trip, DateTime now) {
 HomeWidgetEntry homeWidgetEntryAt(List<TripSummary> summaries, List<Trip> trips, DateTime now, {String? me}) {
   final today = <HomeWidgetEntry>[];
   for (final trip in [...trips]..sort((a, b) => a.startDate.compareTo(b.startDate))) {
-    // La giornata di oggi secondo il fuso del viaggio, il minuto nell'ora del luogo in cui si è quel giorno.
-    final local = tripLocalNow(trip.timeZone, now);
-    final day = trip.days.where((d) => d.date == local.date).firstOrNull;
+    // La stessa giornata della scheda "Oggi", nell'ora del luogo in cui si è.
+    final day = todayOf(trip, now);
     if (day != null) today.add(_todayEntry(trip, day, tripDayMinute(trip, day, now), now, me));
   }
   // Con più viaggi in corso conta quello con qualcosa da fare (un orario), non una giornata libera o finita.

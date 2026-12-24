@@ -6,6 +6,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
+using TravelPlanner.Application.Common;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Auth;
 
@@ -85,7 +86,7 @@ public sealed class OidcClient : IOidcClient
                 throw new OidcException($"Authelia ha rifiutato il codice ({(int)response.StatusCode}): {Truncate(body)}");
             tokens = JsonDocument.Parse(body).RootElement.Clone();
         }
-        catch (Exception e) when (e is HttpRequestException or JsonException or TaskCanceledException && !ct.IsCancellationRequested)
+        catch (Exception e) when (ExternalCalls.IsFailure(e, ct))
         {
             throw new OidcException("Scambio del codice con Authelia non riuscito.", e);
         }
@@ -167,7 +168,7 @@ public sealed class OidcClient : IOidcClient
             // Authelia può rispondere anche con un JWT firmato se configurato: qui si chiede JSON.
             return JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct)).RootElement.Clone();
         }
-        catch (Exception e) when (e is HttpRequestException or JsonException or TaskCanceledException && !ct.IsCancellationRequested)
+        catch (Exception e) when (ExternalCalls.IsFailure(e, ct))
         {
             throw new OidcException("Lettura di userinfo da Authelia non riuscita.", e);
         }

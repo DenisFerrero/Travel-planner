@@ -71,7 +71,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         await Database.ExecuteSqlAsync($"""
             INSERT INTO route_cache (key, mode, provider, options, created_at, used_at)
             VALUES ({entry.Key}, {entry.Mode.ToString()}, {entry.Provider}, CAST({entry.Options} AS jsonb), {entry.CreatedAt}, {entry.CreatedAt})
-            ON CONFLICT (key) DO NOTHING
+            ON CONFLICT (key) DO UPDATE SET provider = EXCLUDED.provider, options = EXCLUDED.options, created_at = EXCLUDED.created_at, used_at = EXCLUDED.used_at
             """, cancellationToken);
 
     public Task LockSessionAsync(Guid sessionId, CancellationToken cancellationToken = default) =>

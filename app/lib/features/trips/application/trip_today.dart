@@ -57,13 +57,21 @@ int? zoneShiftMinutes(Trip trip, TripDay day, {String? homeZone}) {
   return shift == 0 ? null : shift;
 }
 
-/// Il viaggio è in corso: oggi (nel suo fuso) è tra la prima e l'ultima giornata.
+/// Il viaggio è in corso: oggi, nell'ora dei luoghi in cui si è, è tra la prima e l'ultima giornata.
 bool isTripInProgress(Trip trip, DateTime now) => todayOf(trip, now) != null;
 
-/// La giornata di oggi, se il viaggio è in corso.
+/// La giornata di oggi, se il viaggio è in corso. Ogni giornata va da mezzanotte a mezzanotte nel suo fuso, quello del
+/// luogo in cui si è quel giorno: a New York la sera del 10 è ancora il 10, anche se a Roma è già l'11. Dopo un volo i
+/// fusi di due giornate non combaciano: verso est si sovrappongono (vale la prima, finché non finisce), verso ovest
+/// resta un vuoto (si è ancora nella giornata del volo).
 TripDay? todayOf(Trip trip, DateTime now) {
-  final today = tripLocalNow(trip.timeZone, now).date;
-  return trip.days.where((d) => d.date == today).firstOrNull;
+  final minutes = [for (final day in trip.days) tripDayMinute(trip, day, now)];
+  final index = minutes.indexWhere((m) => m >= 0 && m < 1440);
+  if (index >= 0) return trip.days[index];
+  for (var i = 0; i + 1 < minutes.length; i++) {
+    if (minutes[i] >= 1440 && minutes[i + 1] < 0 && daysBetween(trip.days[i].date, trip.days[i + 1].date) == 1) return trip.days[i];
+  }
+  return null;
 }
 
 /// A che punto è la giornata.
@@ -136,25 +144,36 @@ TodayPlan todayPlan(TripDay day, int minute) {
 /// agisce il ritardo del gruppo.
 int _readyMinute(TripStop stop) => stop.arrivalMinute - stop.waitMinutes;
 
-/// Orari della giornata come da programma, senza il ritardo: stesso calcolo a cascata del server, con le tratte note.
-List<int> plannedReadyMinutes(TripDay day) {
-  var clock = day.startMinute;
-  final result = <int>[];
-  for (final (i, stop) in day.stops.indexed) {
-    if (i > 0 || day.start != null) clock += stop.leg?.durationMinutes ?? 0;
-    result.add(clock);
-    if (stop.fixedTime case final fixed?) {
+/// Orari della giornata come da programma, cioè quelli del server senza il ritardo salvato. Si parte dagli orari ricevuti
+/// (che contano anche gli spostamenti tra le tappe) e si toglie il ritardo dalla tappa in cui comincia in poi: si riduce
+/// con le attese per gli orari fissi e finisce dove parte uno spostamento con un biglietto, che non aspetta.
+List<int> plannedReadyMinutes(Trip trip, TripDay day) {
+  final stops = day.stops;
+  final result = [for (final stop in stops) _readyMinute(stop)];
+  final from = day.delayIndex;
+  if (from == null) return result;
+  final anchored = {
+    for (final j in day.journeys)
+      if (!j.inbound && (trip.journey(j.journeyId)?.anchored ?? false)) j.position,
+  };
+  result[from] -= day.delay!.minutes;
+  for (var i = from + 1; i < stops.length; i++) {
+    if (anchored.contains(i)) return result;
+    final before = stops[i - 1];
+    var leaves = result[i - 1];
+    if (before.fixedTime case final fixed?) {
       final f = fixed.split(':').map(int.parse).toList();
-      final fixedMinute = clock ~/ 1440 * 1440 + f[0] * 60 + f[1];
-      if (clock < fixedMinute) clock = fixedMinute;
+      final fixedMinute = leaves ~/ 1440 * 1440 + f[0] * 60 + f[1];
+      if (leaves < fixedMinute) leaves = fixedMinute;
     }
-    clock += stop.durationMinutes;
+    result[i] = leaves + before.durationMinutes + (_readyMinute(stops[i]) - before.departureMinute);
   }
   return result;
 }
 
 /// Ritardo da salvare perché alla tappa [index] si arrivi [extra] minuti dopo quanto previsto adesso.
-int delayAdding(TripDay day, int index, int extra) => _readyMinute(day.stops[index]) + extra - plannedReadyMinutes(day)[index];
+int delayAdding(Trip trip, TripDay day, int index, int extra) => _readyMinute(day.stops[index]) + extra - plannedReadyMinutes(trip, day)[index];
 
 /// Ritardo da salvare "partendo adesso" verso la tappa [index]: si arriva dopo la sua tratta.
-int delayLeavingNow(TripDay day, int index, int minute) => minute + (day.stops[index].leg?.durationMinutes ?? 0) - plannedReadyMinutes(day)[index];
+int delayLeavingNow(Trip trip, TripDay day, int index, int minute) =>
+    minute + (day.stops[index].leg?.durationMinutes ?? 0) - plannedReadyMinutes(trip, day)[index];

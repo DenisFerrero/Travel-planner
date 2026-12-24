@@ -29,6 +29,11 @@ public static class Text
         return builder.ToString();
     }
 
+    /// <summary>I primi <paramref name="max"/> caratteri, senza spezzare un'emoji a metà.</summary>
+    public static string Truncate(string text, int max) => text.Length <= max
+        ? text
+        : text[..(max > 0 && char.IsHighSurrogate(text[max - 1]) ? max - 1 : max)].TrimEnd();
+
     /// <summary>Quanti char occupa il carattere ammesso che comincia in <paramref name="i"/>; 0 se non è ammesso.</summary>
     private static int Allowed(string text, int i) => text[i] switch
     {

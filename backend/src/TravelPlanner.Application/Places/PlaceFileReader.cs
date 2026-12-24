@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
+using TravelPlanner.Application.Common;
 using TravelPlanner.Domain.Places;
 
 namespace TravelPlanner.Application.Places;
@@ -40,13 +41,29 @@ public static partial class PlaceFileReader
 
     public const int MaxPlaces = 2000;
 
+    /// <summary>
+    /// Elementi e livelli di un KML o GPX: molto oltre un'esportazione vera, ma abbastanza pochi perché un file piccolo
+    /// (compresso o molto annidato) non occupi il server per tutti. Si contano prima di costruire l'albero in memoria.
+    /// </summary>
+    public const int MaxElements = 200_000;
+
+    private const int MaxDepth = 40;
+
+    /// <summary>Righe di un CSV (vuote escluse) e colonne che si tengono.</summary>
+    private const int MaxRows = 20_000;
+
+    private const int MaxColumns = 50;
+
+    /// <summary>Le note salvate hanno al massimo 4000 caratteri: di una descrizione HTML basta l'inizio.</summary>
+    private const int MaxHtml = 20_000;
+
     public static ImportedFile Read(byte[] content, string fileName) => Read(new MemoryStream(content, writable: false), fileName);
 
     /// <summary>
     /// Legge dallo stream (deve poter tornare all'inizio, come quello di un file caricato), senza copiarlo prima in
     /// memoria: un KMZ si apre direttamente come archivio.
     /// </summary>
-    public static ImportedFile Read(Stream content, string fileName)
+    public static ImportedFile Read(Stream content, string fileName, CancellationToken ct = default)
     {
         var origin = content.Position;
         var head = new byte[2];
@@ -60,30 +77,37 @@ public static partial class PlaceFileReader
         try
         {
             if (read == 2 && head[0] == (byte)'P' && head[1] == (byte)'K')
-                file = ReadKmz(content);
+                file = ReadKmz(content, ct);
             else
             {
                 var text = Decode(content);
                 var start = text.TrimStart();
                 file = start switch
                 {
-                    _ when start.StartsWith('{') || start.StartsWith('[') => ReadGoogleJson(text),
-                    _ when start.StartsWith('<') => ReadXml(text, "kml"),
+                    _ when start.StartsWith('{') || start.StartsWith('[') => ReadGoogleJson(text, ct),
+                    _ when start.StartsWith('<') => ReadXml(text, "kml", ct),
                     _ when extension == ".csv" || LooksLikeGoogleCsv(start) => ReadGoogleCsv(text),
                     _ => throw new PlaceImportException(UnknownFormat),
                 };
             }
         }
-        catch (Exception e) when (e is JsonException or XmlException or InvalidDataException or FormatException)
+        // InvalidOperationException: un JSON valido con valori di un altro tipo (o testi non decodificabili).
+        catch (Exception e) when (e is JsonException or XmlException or InvalidDataException or FormatException or InvalidOperationException)
         {
             throw new PlaceImportException("Il file è danneggiato o non è nel formato atteso.");
         }
 
         if (file.Places.Count == 0)
             throw new PlaceImportException("Il file non contiene luoghi.");
-        if (file.Places.Count > MaxPlaces)
-            throw new PlaceImportException($"Il file contiene troppi luoghi (massimo {MaxPlaces}).");
         return file;
+    }
+
+    /// <summary>Elenco dei luoghi che si ferma appena sono troppi, invece di leggere tutto il file.</summary>
+    private static void Add(List<ImportedPlace> places, ImportedPlace place)
+    {
+        if (places.Count >= MaxPlaces)
+            throw new PlaceImportException($"Il file contiene troppi luoghi (massimo {MaxPlaces}).");
+        places.Add(place);
     }
 
     private const string UnknownFormat = "Formato non riconosciuto: usa un file di Google Takeout (JSON o CSV), KML, KMZ o GPX.";
@@ -102,7 +126,7 @@ public static partial class PlaceFileReader
     /// properties.location (name, address) e geometry.coordinates [lon, lat]. Le coordinate 0,0 vogliono dire
     /// "mancanti": a volte sono nell'indirizzo di Google Maps.
     /// </summary>
-    private static ImportedFile ReadGoogleJson(string text)
+    private static ImportedFile ReadGoogleJson(string text, CancellationToken ct)
     {
         using var json = JsonDocument.Parse(text, new JsonDocumentOptions { AllowTrailingCommas = true });
         var root = json.RootElement;
@@ -113,6 +137,12 @@ public static partial class PlaceFileReader
         var skipped = 0;
         foreach (var feature in features.EnumerateArray())
         {
+            ct.ThrowIfCancellationRequested();
+            if (feature.ValueKind != JsonValueKind.Object)
+            {
+                skipped++;
+                continue;
+            }
             var properties = feature.TryGetProperty("properties", out var p) && p.ValueKind == JsonValueKind.Object ? p : default;
             var location = Property(properties, "location") ?? Property(properties, "Location");
             var name = String(location, "name") ?? String(location, "Business Name") ?? String(properties, "Title") ?? String(properties, "name");
@@ -127,7 +157,8 @@ public static partial class PlaceFileReader
 
             (double, double)? coordinates = null;
             if (feature.TryGetProperty("geometry", out var geometry) && Property(geometry, "coordinates") is { ValueKind: JsonValueKind.Array } point
-                && point.GetArrayLength() >= 2 && point[0].TryGetDouble(out var lon) && point[1].TryGetDouble(out var lat))
+                && point.GetArrayLength() >= 2 && point[0].ValueKind == JsonValueKind.Number && point[1].ValueKind == JsonValueKind.Number
+                && point[0].TryGetDouble(out var lon) && point[1].TryGetDouble(out var lat))
                 coordinates = Valid(lat, lon);
             if (coordinates is null && Property(location, "Geo Coordinates") is { } geo
                 && Number(geo, "Latitude") is { } oldLat && Number(geo, "Longitude") is { } oldLon)
@@ -135,7 +166,7 @@ public static partial class PlaceFileReader
             coordinates ??= CoordinatesFromUrl(url);
 
             var notes = String(properties, "Comment") ?? String(properties, "comment");
-            places.Add(new ImportedPlace(name, coordinates?.Item1, coordinates?.Item2, address == name ? null : address, notes));
+            Add(places, new ImportedPlace(name, coordinates?.Item1, coordinates?.Item2, address == name ? null : address, notes));
         }
         return new ImportedFile("google-json", null, places, skipped);
     }
@@ -194,7 +225,7 @@ public static partial class PlaceFileReader
             }
             var coordinates = CoordinatesFromUrl(Cell(row, url));
             var notes = string.Join("\n", new[] { Cell(row, note), Cell(row, comment) }.OfType<string>());
-            places.Add(new ImportedPlace(name, coordinates?.Item1, coordinates?.Item2, Notes: notes.Length == 0 ? null : notes));
+            Add(places, new ImportedPlace(name, coordinates?.Item1, coordinates?.Item2, Notes: notes.Length == 0 ? null : notes));
         }
         return new ImportedFile("google-csv", null, places, skipped);
     }
@@ -206,6 +237,25 @@ public static partial class PlaceFileReader
         var row = new List<string>();
         var field = new StringBuilder();
         var quoted = false;
+        void EndField()
+        {
+            if (row.Count < MaxColumns)
+                row.Add(field.ToString());
+            field.Clear();
+        }
+        void EndRow()
+        {
+            EndField();
+            if (row.All(string.IsNullOrWhiteSpace))
+            {
+                row.Clear();
+                return;
+            }
+            if (rows.Count >= MaxRows)
+                throw new PlaceImportException($"Il file contiene troppi luoghi (massimo {MaxPlaces}).");
+            rows.Add(row);
+            row = [];
+        }
         for (var i = 0; i < text.Length; i++)
         {
             var c = text[i];
@@ -228,16 +278,12 @@ public static partial class PlaceFileReader
                     quoted = true;
                     break;
                 case ',':
-                    row.Add(field.ToString());
-                    field.Clear();
+                    EndField();
                     break;
                 case '\r':
                     break;
                 case '\n':
-                    row.Add(field.ToString());
-                    field.Clear();
-                    rows.Add(row);
-                    row = [];
+                    EndRow();
                     break;
                 default:
                     field.Append(c);
@@ -245,10 +291,7 @@ public static partial class PlaceFileReader
             }
         }
         if (field.Length > 0 || row.Count > 0)
-        {
-            row.Add(field.ToString());
-            rows.Add(row);
-        }
+            EndRow();
         return rows;
     }
 
@@ -258,7 +301,7 @@ public static partial class PlaceFileReader
     /// </summary>
     public static (double Latitude, double Longitude)? CoordinatesFromUrl(string? url)
     {
-        if (string.IsNullOrWhiteSpace(url))
+        if (string.IsNullOrWhiteSpace(url) || url.Length > 8000)
             return null;
         var decoded = WebUtility.UrlDecode(url);
         foreach (var pattern in new[] { PlaceData(), QueryCoordinates(), SearchCoordinates(), MapCenter() })
@@ -287,7 +330,7 @@ public static partial class PlaceFileReader
 
     // ---------------------------------------------------------------- KML, KMZ e GPX
 
-    private static ImportedFile ReadKmz(Stream content)
+    private static ImportedFile ReadKmz(Stream content, CancellationToken ct)
     {
         using var zip = new ZipArchive(content, ZipArchiveMode.Read, leaveOpen: true);
         // Il KML principale è "doc.kml" o il primo .kml dell'archivio.
@@ -297,20 +340,45 @@ public static partial class PlaceFileReader
         if (entry.Length > MaxKmlBytes)
             throw new PlaceImportException("Il file è troppo grande (massimo 10 MB).");
         using var stream = entry.Open();
+        // La dimensione scritta nell'archivio può non essere quella vera: si conta quello che si legge.
         using var reader = new StreamReader(stream, Encoding.UTF8);
-        return ReadXml(reader.ReadToEnd(), "kmz");
+        var text = new StringBuilder();
+        var buffer = new char[81920];
+        int read;
+        while ((read = reader.Read(buffer, 0, buffer.Length)) > 0)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (text.Length + read > MaxKmlBytes)
+                throw new PlaceImportException("Il file è troppo grande (massimo 10 MB).");
+            text.Append(buffer, 0, read);
+        }
+        return ReadXml(text.ToString(), "kmz", ct);
     }
 
     /// <summary>XML senza DTD né entità esterne.</summary>
-    private static ImportedFile ReadXml(string text, string kmlFormat)
+    private static ImportedFile ReadXml(string text, string kmlFormat, CancellationToken ct)
     {
         var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
+        using (var counter = XmlReader.Create(new StringReader(text), settings))
+        {
+            var elements = 0;
+            while (counter.Read())
+            {
+                if (counter.NodeType != XmlNodeType.Element)
+                    continue;
+                elements += 1 + counter.AttributeCount;
+                if (elements > MaxElements || counter.Depth > MaxDepth)
+                    throw new PlaceImportException("Il file è troppo complesso: esporta solo i luoghi, senza tracce, o dividilo in più file.");
+                if (elements % 1024 == 0)
+                    ct.ThrowIfCancellationRequested();
+            }
+        }
         using var reader = XmlReader.Create(new StringReader(text), settings);
         var root = XDocument.Load(reader).Root ?? throw new PlaceImportException(UnknownFormat);
         return root.Name.LocalName switch
         {
-            "kml" => ReadKml(root, kmlFormat),
-            "gpx" => ReadGpx(root),
+            "kml" => ReadKml(root, kmlFormat, ct),
+            "gpx" => ReadGpx(root, ct),
             _ => throw new PlaceImportException(UnknownFormat),
         };
     }
@@ -320,14 +388,17 @@ public static partial class PlaceFileReader
     private static string? Value(XElement? element, string name) => Clean(Child(element, name)?.Value);
 
     /// <summary>Placemark con un punto: nome, descrizione (anche HTML), indirizzo; la cartella fa da gruppo.</summary>
-    private static ImportedFile ReadKml(XElement root, string format)
+    private static ImportedFile ReadKml(XElement root, string format, CancellationToken ct)
     {
         var document = Child(root, "Document");
         var listName = Value(document, "name");
         var places = new List<ImportedPlace>();
         var skipped = 0;
+        // Il nome si cerca una volta per cartella, non a ogni luogo che contiene.
+        var folders = new Dictionary<XElement, string?>();
         foreach (var placemark in root.Descendants().Where(e => e.Name.LocalName == "Placemark"))
         {
+            ct.ThrowIfCancellationRequested();
             var name = Value(placemark, "name");
             var address = Value(placemark, "address");
             var point = placemark.Descendants().FirstOrDefault(e => e.Name.LocalName == "Point");
@@ -353,21 +424,24 @@ public static partial class PlaceFileReader
                     coordinates = Valid(lat, lon);
             }
             var folder = placemark.Ancestors().FirstOrDefault(e => e.Name.LocalName == "Folder");
-            var group = Value(folder, "name");
-            places.Add(new ImportedPlace(name ?? address!, coordinates?.Item1, coordinates?.Item2, name is null ? null : address,
+            string? group = null;
+            if (folder is not null && !folders.TryGetValue(folder, out group))
+                folders[folder] = group = Value(folder, "name");
+            Add(places, new ImportedPlace(name ?? address!, coordinates?.Item1, coordinates?.Item2, name is null ? null : address,
                 PlainText(Value(placemark, "description")), group, CategoryFrom(group)));
         }
         return new ImportedFile(format, listName, places, skipped);
     }
 
     /// <summary>Waypoint: nome, descrizione e commento; il tipo (la categoria dei preferiti di OsmAnd) fa da gruppo.</summary>
-    private static ImportedFile ReadGpx(XElement root)
+    private static ImportedFile ReadGpx(XElement root, CancellationToken ct)
     {
         var listName = Value(Child(root, "metadata"), "name");
         var places = new List<ImportedPlace>();
         var skipped = 0;
         foreach (var waypoint in root.Elements().Where(e => e.Name.LocalName == "wpt"))
         {
+            ct.ThrowIfCancellationRequested();
             var name = Value(waypoint, "name");
             if (name is null
                 || !double.TryParse(waypoint.Attribute("lat")?.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var lat)
@@ -380,7 +454,7 @@ public static partial class PlaceFileReader
             var type = Value(waypoint, "type");
             var address = Clean(waypoint.Descendants().FirstOrDefault(e => e.Name.LocalName == "address")?.Value);
             var notes = string.Join("\n", new[] { PlainText(Value(waypoint, "desc")), PlainText(Value(waypoint, "cmt")) }.OfType<string>().Distinct());
-            places.Add(new ImportedPlace(name, coordinates?.Item1, coordinates?.Item2, address, notes.Length == 0 ? null : notes, type, CategoryFrom(type)));
+            Add(places, new ImportedPlace(name, coordinates?.Item1, coordinates?.Item2, address, notes.Length == 0 ? null : notes, type, CategoryFrom(type)));
         }
         return new ImportedFile("gpx", listName, places, skipped);
     }
@@ -390,25 +464,24 @@ public static partial class PlaceFileReader
     private static (double, double)? Valid(double lat, double lon) =>
         lat is >= -90 and <= 90 && lon is >= -180 and <= 180 && !(lat == 0 && lon == 0) ? (lat, lon) : null;
 
-    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private static string? Clean(string? value) => Text.Clean(value);
 
     /// <summary>Descrizioni di Google My Maps e Organic Maps: a volte HTML, qui solo testo.</summary>
     private static string? PlainText(string? html)
     {
         if (html is null)
             return null;
-        var text = LineBreak().Replace(html, "\n");
-        text = Tag().Replace(text, "");
+        var text = LineBreak.Replace(Text.Truncate(html, MaxHtml), "\n");
+        text = Tag.Replace(text, "");
         text = WebUtility.HtmlDecode(text);
-        text = string.Join("\n", text.Split('\n').Select(l => l.Trim())).Trim();
-        return text.Length == 0 ? null : text;
+        return Clean(string.Join("\n", text.Split('\n').Select(l => l.Trim())));
     }
 
-    [GeneratedRegex(@"<\s*(br|/p|/div|/li)\s*/?\s*>", RegexOptions.IgnoreCase)]
-    private static partial Regex LineBreak();
+    // NonBacktracking: tempo proporzionale al testo qualunque cosa ci sia scritta (con "<br" e molti spazi le altre
+    // espressioni impiegano il quadrato).
+    private static readonly Regex LineBreak = new(@"<\s*(?:br|/p|/div|/li)\s*/?\s*>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
 
-    [GeneratedRegex("<[^>]+>")]
-    private static partial Regex Tag();
+    private static readonly Regex Tag = new("<[^>]+>", RegexOptions.NonBacktracking);
 
     private static readonly (PlaceCategory Category, string[] Words)[] CategoryWords =
     [

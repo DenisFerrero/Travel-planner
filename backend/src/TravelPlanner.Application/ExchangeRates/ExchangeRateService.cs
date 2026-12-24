@@ -156,7 +156,7 @@ public partial class ExchangeRateService(
         {
             days = await source.FetchAsync(period, ct);
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException or FormatException or System.Xml.XmlException)
+        catch (Exception e) when (ExternalCalls.IsFailure(e, ct))
         {
             logger.LogWarning(e, "Cambi BCE non disponibili ({Period})", period);
             cache.Set(key, false, options.Value.RetryAfterFailure);

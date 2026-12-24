@@ -165,7 +165,7 @@ public class NearbyService(
                 var extra = await overpass.AroundAsync(latitude, longitude, meters, tags, 60, language, ct);
                 results.AddRange(extra.Select(FromOverpass));
             }
-            catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException && !ct.IsCancellationRequested)
+            catch (Exception e) when (ExternalCalls.IsFailure(e, ct))
             {
                 logger.LogWarning(e, "Overpass non risponde");
                 if (photonFailed)

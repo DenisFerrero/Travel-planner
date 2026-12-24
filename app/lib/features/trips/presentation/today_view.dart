@@ -128,7 +128,7 @@ class _TodayViewState extends ConsumerState<TodayView> {
 
   Future<void> _askDelay(TripDay day, int index) async {
     final minutes = await showDialog<int>(context: context, builder: (_) => const _DelayDialog());
-    if (minutes != null && minutes > 0) await _setDelay(day, index, delayAdding(day, index, minutes));
+    if (minutes != null && minutes > 0) await _setDelay(day, index, delayAdding(widget.trip, day, index, minutes));
   }
 
   /// "Qui vicino" adesso: intorno alla tappa in cui si è (o all'ultima lasciata, o alla partenza della giornata), con
@@ -156,8 +156,7 @@ class _TodayViewState extends ConsumerState<TodayView> {
   Widget build(BuildContext context) {
     final trip = widget.trip;
     final clock = ref.watch(tripClockProvider)();
-    final today = tripLocalNow(trip.timeZone, clock).date;
-    final day = trip.days.where((d) => d.date == today).firstOrNull;
+    final day = todayOf(trip, clock);
     final compact = MediaQuery.sizeOf(context).width < Breakpoints.medium;
     final horizontal = compact ? 16.0 : 32.0;
     final textTheme = Theme.of(context).textTheme;
@@ -198,8 +197,8 @@ class _TodayViewState extends ConsumerState<TodayView> {
               onNavigate: plan.nextStop == null ? null : () => navigateTo(context, ref, plan.nextStop!),
               onVisited: trip.role.canEdit && plan.currentStop != null ? (visited) => _setVisited(plan.currentStop!, visited) : null,
               onReviews: plan.currentStop == null ? null : () => showStopMemoriesSheet(context, trip.id, plan.currentStop!.id),
-              onLeaveNow: canEdit && plan.next != null ? () => _setDelay(day, plan.next!, delayLeavingNow(day, plan.next!, minute)) : null,
-              onLate: canEdit && plan.next != null ? (extra) => _setDelay(day, plan.next!, delayAdding(day, plan.next!, extra)) : null,
+              onLeaveNow: canEdit && plan.next != null ? () => _setDelay(day, plan.next!, delayLeavingNow(trip, day, plan.next!, minute)) : null,
+              onLate: canEdit && plan.next != null ? (extra) => _setDelay(day, plan.next!, delayAdding(trip, day, plan.next!, extra)) : null,
               onLateOther: canEdit && plan.next != null ? () => _askDelay(day, plan.next!) : null,
             ),
             const SizedBox(height: 12),
