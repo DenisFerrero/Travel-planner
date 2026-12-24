@@ -54,9 +54,9 @@ public static class BudgetEndpoints
             (await service.CreateLinkAsync(user.GetUserId(), id, attachmentId, ct)).ToHttpResult());
 
         // Link temporaneo firmato: si apre nel browser senza token (scade dopo pochi minuti).
-        app.MapGet("/api/attachments/{attachmentId:guid}/content", async (Guid attachmentId, long expires, string? signature, bool? download, HttpContext http,
+        app.MapGet("/api/attachments/{attachmentId:guid}/content", async (Guid attachmentId, Guid? user, long expires, string? signature, bool? download, HttpContext http,
                 AttachmentService service, CancellationToken ct) =>
-            File(await service.OpenSignedAsync(attachmentId, expires, signature, ct), download == true, http))
+            File(await service.OpenSignedAsync(attachmentId, user ?? Guid.Empty, expires, signature, ct), download == true, http))
             .WithTags("Spese e documenti")
             .AllowAnonymous();
 

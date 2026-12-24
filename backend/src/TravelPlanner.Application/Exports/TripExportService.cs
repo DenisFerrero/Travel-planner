@@ -47,18 +47,20 @@ public partial class TripExportService(
             return ServiceResult<ExportLinkDto>.Invalid(new() { ["format"] = ["Formato di esportazione non previsto."] });
         var lang = ExportTexts.For(language).Language;
         var unix = clock.GetUtcNow().Add(options.Value.LinkLifetime).ToUnixTimeSeconds();
-        var url = $"/api/trips/{tripId}/export/{format}?lang={lang}&expires={unix}&signature={Uri.EscapeDataString(Sign(tripId, format, lang, unix))}";
+        var url = $"/api/trips/{tripId}/export/{format}?lang={lang}&user={userId:N}&expires={unix}&signature={Uri.EscapeDataString(Sign(tripId, userId, format, lang, unix))}";
         return ServiceResult<ExportLinkDto>.Ok(new ExportLinkDto(url, DateTimeOffset.FromUnixTimeSeconds(unix)));
     }
 
-    public async Task<ServiceResult<ExportFile>> OpenSignedAsync(Guid tripId, string format, string? language, long expires, string? signature, CancellationToken ct = default)
+    /// <summary>Il link porta chi l'ha chiesto: vale solo finché partecipa ancora al viaggio e ha l'account attivo.</summary>
+    public async Task<ServiceResult<ExportFile>> OpenSignedAsync(Guid tripId, string format, string? language, Guid userId, long expires, string? signature,
+        CancellationToken ct = default)
     {
         var lang = ExportTexts.For(language).Language;
         var valid = signature is not null
             && Formats.ContainsKey(format)
             && expires >= clock.GetUtcNow().ToUnixTimeSeconds()
-            && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(Sign(tripId, format, lang, expires)), Encoding.UTF8.GetBytes(signature));
-        if (!valid)
+            && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(Sign(tripId, userId, format, lang, expires)), Encoding.UTF8.GetBytes(signature));
+        if (!valid || !await mutator.StillMemberAsync(tripId, userId, ct))
             return ServiceResult<ExportFile>.Forbidden();
         if (await trips.LoadAsync(tripId, ct) is not { } trip)
             return ServiceResult<ExportFile>.NotFound();
@@ -76,7 +78,7 @@ public partial class TripExportService(
         return ServiceResult<ExportFile>.Ok(new ExportFile(content, Formats[format], $"{FileName(trip.Name)}.{format}"));
     }
 
-    private string Sign(Guid tripId, string format, string lang, long expires) => signer.Hash($"export:{tripId:N}:{format}:{lang}:{expires}");
+    private string Sign(Guid tripId, Guid userId, string format, string lang, long expires) => signer.Hash($"export:{tripId:N}:{userId:N}:{format}:{lang}:{expires}");
 
     /// <summary>Nome del file dal nome del viaggio: lettere, cifre e trattini.</summary>
     public static string FileName(string name)

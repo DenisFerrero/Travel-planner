@@ -135,9 +135,19 @@ public class AccountDeletionService(
         var photos = await db.TripPhotos.AsNoTracking().Where(p => p.UploadedByUserId == userId).ToListAsync(ct);
         if (deletePhotos && photos.Count > 0 && photoOptions.Value.Enabled)
         {
+            // Quelle che stanno anche in viaggi dove le ha caricate un altro (stesso file, una sola foto in Immich) si
+            // tolgono solo dagli album in cui le ha messe questa persona.
+            var ids = photos.Select(p => p.AssetId).Distinct().ToList();
+            var shared = (await db.TripPhotos.AsNoTracking().Where(p => ids.Contains(p.AssetId) && p.UploadedByUserId != userId).Select(p => p.AssetId).ToListAsync(ct))
+                .ToHashSet();
+            var tripIds = photos.Select(p => p.TripId).Distinct().ToList();
+            var albums = await db.Trips.AsNoTracking().Where(t => tripIds.Contains(t.Id) && t.PhotoAlbumId != null).ToDictionaryAsync(t => t.Id, t => t.PhotoAlbumId!, ct);
             try
             {
-                await photoLibrary.DeleteAsync([.. photos.Select(p => p.AssetId).Distinct()], ct);
+                foreach (var kept in photos.Where(p => shared.Contains(p.AssetId) && albums.ContainsKey(p.TripId)).GroupBy(p => albums[p.TripId]))
+                    await photoLibrary.RemoveFromAlbumAsync(kept.Key, [.. kept.Select(p => p.AssetId)], ct);
+                if (ids.Where(id => !shared.Contains(id)).ToList() is { Count: > 0 } own)
+                    await photoLibrary.DeleteAsync(own, ct);
             }
             catch (PhotoLibraryUnavailableException e)
             {

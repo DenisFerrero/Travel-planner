@@ -49,6 +49,9 @@ public class AttachmentService(
         [".txt"] = "text/plain",
     };
 
+    /// <summary>Cartella dei caricamenti in corso (il punto la esclude dalla ricerca dei file).</summary>
+    private const string Incoming = ".incoming";
+
     /// <summary>
     /// Carica un file. Con <paramref name="attachmentId"/> (dato dall'app, come per le spese) lo stesso caricamento
     /// ripetuto, es. dalla coda offline dopo una risposta persa, restituisce il viaggio senza un secondo allegato.
@@ -87,20 +90,32 @@ public class AttachmentService(
         // Nella cartella del viaggio: gli scontrini (file di una spesa) in Receipt, gli altri in Documents.
         var trip = await db.Trips.AsNoTracking().Where(t => t.Id == tripId).Select(t => new { t.Number, t.Name }).FirstAsync(ct);
         attachment.StorageKey = TripFolders.AttachmentKey(TripFolders.FolderName(trip.Number, trip.Name), attachment.Id, name, links.ExpenseId is not null);
-        await storage.SaveAsync(attachment.StorageKey, content, ct);
-
-        var duplicate = false;
-        var result = await trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>
+        // Prima in una cartella d'arrivo: nel posto definitivo va solo se l'allegato si registra davvero, così un
+        // caricamento ripetuto o interrotto non tocca il file di quello riuscito e non lascia file senza riga.
+        var incoming = $"{Incoming}/{Guid.NewGuid():N}";
+        var moved = false;
+        try
         {
-            // Lo stesso caricamento arrivato due volte insieme: il file salvato è lo stesso (stesso nome), resta.
+            await storage.SaveAsync(incoming, content, ct);
+            return await trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, SaveAsync, ct);
+        }
+        finally
+        {
+            await storage.DeleteAsync(incoming, CancellationToken.None);
+            // Anche dopo un errore: la modifica può essere stata salvata comunque (risposta interrotta dopo la conferma).
+            if (moved && await ExistingTripAsync(attachment.Id, CancellationToken.None) is null)
+                await storage.DeleteAsync(attachment.StorageKey, CancellationToken.None);
+        }
+
+        async Task<ServiceResult<bool>> SaveAsync(TripMutation m)
+        {
+            // Lo stesso caricamento arrivato due volte insieme: vale il primo.
             if (attachmentId is not null && await ExistingTripAsync(attachment.Id, ct) is { } other)
-            {
-                duplicate = other == tripId;
-                return duplicate ? ServiceResult<bool>.Ok(true) : ServiceResult<bool>.Conflict("Esiste già un allegato con questo identificativo.");
-            }
+                return other == tripId ? ServiceResult<bool>.Ok(true) : ServiceResult<bool>.Conflict("Esiste già un allegato con questo identificativo.");
             var linkErrors = await ValidateLinksAsync(tripId, links, ct);
             if (linkErrors.Any)
                 return ServiceResult<bool>.Invalid(linkErrors.ToDictionary());
+            moved = await storage.MoveAsync(incoming, attachment.StorageKey, ct);
             (attachment.DayId, attachment.StopId, attachment.LodgingId, attachment.ExpenseId, attachment.JourneyLegId) =
                 (links.DayId, links.StopId, links.LodgingId, links.ExpenseId, links.JourneyLegId);
             attachment.CreatedAt = m.Now;
@@ -109,10 +124,7 @@ public class AttachmentService(
             foreach (var member in await db.TripMembers.Where(x => x.TripId == tripId).Select(x => x.UserId).ToListAsync(ct))
                 m.Notify(member, NotificationKind.AttachmentAdded, attachment.FileName);
             return ServiceResult<bool>.Ok(true);
-        }, ct);
-        if (result.Error is not null && !duplicate)
-            await storage.DeleteAsync(attachment.StorageKey, ct);
-        return result;
+        }
     }
 
     private Task<Guid?> ExistingTripAsync(Guid attachmentId, CancellationToken ct) =>
@@ -169,22 +181,25 @@ public class AttachmentService(
             return ServiceResult<AttachmentLinkDto>.NotFound();
         var expires = clock.GetUtcNow().Add(options.Value.LinkLifetime);
         var unix = expires.ToUnixTimeSeconds();
-        var url = $"/api/attachments/{attachmentId}/content?expires={unix}&signature={Uri.EscapeDataString(Sign(attachmentId, unix))}";
+        var url = $"/api/attachments/{attachmentId}/content?user={userId:N}&expires={unix}&signature={Uri.EscapeDataString(Sign(attachmentId, userId, unix))}";
         return ServiceResult<AttachmentLinkDto>.Ok(new AttachmentLinkDto(url, DateTimeOffset.FromUnixTimeSeconds(unix)));
     }
 
-    public async Task<ServiceResult<AttachmentContent>> OpenSignedAsync(Guid attachmentId, long expires, string? signature, CancellationToken ct = default)
+    /// <summary>Il link porta chi l'ha chiesto: vale solo finché partecipa ancora al viaggio e ha l'account attivo.</summary>
+    public async Task<ServiceResult<AttachmentContent>> OpenSignedAsync(Guid attachmentId, Guid userId, long expires, string? signature, CancellationToken ct = default)
     {
         var valid = signature is not null
             && expires >= clock.GetUtcNow().ToUnixTimeSeconds()
-            && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(Sign(attachmentId, expires)), Encoding.UTF8.GetBytes(signature));
+            && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(Sign(attachmentId, userId, expires)), Encoding.UTF8.GetBytes(signature));
         if (!valid)
             return ServiceResult<AttachmentContent>.Forbidden();
         var attachment = await db.Attachments.AsNoTracking().FirstOrDefaultAsync(a => a.Id == attachmentId, ct);
+        if (attachment is not null && !await mutator.StillMemberAsync(attachment.TripId, userId, ct))
+            return ServiceResult<AttachmentContent>.Forbidden();
         return await ContentAsync(attachment, ct);
     }
 
-    private string Sign(Guid attachmentId, long expires) => signer.Hash($"attachment:{attachmentId:N}:{expires}");
+    private string Sign(Guid attachmentId, Guid userId, long expires) => signer.Hash($"attachment:{attachmentId:N}:{userId:N}:{expires}");
 
     private async Task<ServiceResult<AttachmentContent>> ContentAsync(Attachment? attachment, CancellationToken ct)
     {

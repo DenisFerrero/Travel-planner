@@ -99,7 +99,11 @@ if (!builder.Environment.IsEnvironment("Testing"))
     builder.Services.AddHostedService<DataRetentionWorker>();
     builder.Services.AddHostedService<TripFolderWorker>();
 }
-builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    options.SerializerOptions.Converters.Add(new PrintableStringConverter());
+});
 builder.Services.AddTravelPlannerRateLimiting(builder.Configuration);
 // In produzione (ASPNETCORE_FORWARDEDHEADERS_ENABLED) le richieste passano da Traefik e poi da Caddy: X-Forwarded-For
 // vale "client, traefik". Si risale la catena finché gli indirizzi sono della rete interna, così il primo esterno è il

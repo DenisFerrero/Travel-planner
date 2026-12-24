@@ -265,6 +265,13 @@ public class TripMutator(IAppDbContext db, TimeProvider clock, ITripNotifier not
         return $"{name} ha appena modificato {what}: controlla i dati aggiornati e salva di nuovo.";
     }
 
+    /// <summary>
+    /// Partecipa ancora al viaggio, con l'account attivo: per i link firmati, che si aprono senza token. Si ricontrolla a
+    /// ogni apertura, senza ricordare la risposta: chi esce, è tolto o bloccato perde subito l'accesso.
+    /// </summary>
+    public Task<bool> StillMemberAsync(Guid tripId, Guid userId, CancellationToken ct = default) =>
+        db.TripMembers.AsNoTracking().AnyAsync(m => m.TripId == tripId && m.UserId == userId && m.User.IsActive && m.User.DeletedAt == null, ct);
+
     /// <summary>Ruolo dell'utente nel viaggio, null se non partecipa.</summary>
     public Task<TripRole?> GetRoleAsync(Guid tripId, Guid userId, CancellationToken ct = default) =>
         db.TripMembers

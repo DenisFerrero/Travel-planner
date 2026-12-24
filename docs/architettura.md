@@ -142,8 +142,9 @@ viaggio nasce al primo caricamento (`trips.photo_album_id`) ed è condiviso con 
 (e solo con loro: `ShareAlbumAsync` toglie chi non partecipa più, all'apertura delle foto e a ogni allineamento).
 L'elenco attribuisce giornata e tappa da ora locale e posizione dello scatto; miniature e originali passano
 dall'API con link firmati a scadenza arrotondata, così le immagini restano in cache; il link comprende chi l'ha
-ricevuto e a ogni apertura si ricontrolla che partecipi ancora al viaggio con l'account attivo (risposta ricordata
-per `Photos:MemberCheck`, un minuto). Al caricamento
+ricevuto e a ogni apertura si ricontrolla che partecipi ancora al viaggio con l'account attivo, come per i link di
+documenti ed esportazioni. Una foto identica già caricata in un altro viaggio è una sola in Immich: tiene descrizione
+e tag di dove è arrivata prima. Al caricamento
 `IMediaMetadataReader` (MetadataExtractor) legge data e GPS dal file, l'API sceglie giornata e tappa (anche dagli
 orari della visita, per le foto senza GPS) e manda a Immich il file XMP di `PhotoMetadata` (descrizione, tag
 gerarchici, id nello spazio dei nomi `urn:travel-planner:photo:1`); la riga di `trip_photos` ricorda chi l'ha

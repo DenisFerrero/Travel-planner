@@ -420,7 +420,9 @@ public class PhotoTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var first = await Read<TripPhotosDto>(await owner.PostAsync($"/api/trips/{trip.Id}/photos", Upload(file)));
         var id = first.Photos.Single().Id;
 
-        // La stessa foto in un altro viaggio: Immich restituisce quella che ha e ignora il file XMP nuovo.
+        // La stessa foto in un altro viaggio: Immich restituisce quella che ha e ignora il file XMP nuovo. Il primo viaggio
+        // non c'è più: finché c'è, i metadati restano i suoi (FileSafetyTests).
+        Assert.True((await owner.DeleteAsync($"/api/trips/{trip.Id}")).IsSuccessStatusCode);
         var other = await Read<TripDto>(await owner.PostAsJsonAsync("/api/trips", new { name = "Piemonte", startDate = "2027-03-05", endDate = "2027-03-05" }));
         factory.Photos.DuplicateOf = id;
         var photos = await Read<TripPhotosDto>(await owner.PostAsync($"/api/trips/{other.Id}/photos", Upload(file)));

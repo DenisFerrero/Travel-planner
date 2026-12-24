@@ -92,10 +92,10 @@ ricarica ogni notte l'archivio intero.
 Nell'archivio ogni viaggio ha una cartella `<numero> - <nome del viaggio>` (lo stesso nome dell'album delle
 [foto](foto.md)), con `Receipt/` per gli scontrini (i file collegati a una spesa) e `Documents/` per tutti gli altri;
 ogni file tiene il suo nome con un pezzo del suo id, per esempio
-`12 - Roma in primavera/Receipt/scontrino bar (0193ab12).jpg`. Quando il viaggio cambia nome, o un file passa da
+`12 - Roma in primavera/Receipt/scontrino bar (0193ab12c4d57e8f90a1b2c3d4e5f607).jpg`. Quando il viaggio cambia nome, o un file passa da
 documento a scontrino, l'API sposta i file entro pochi secondi (e ricontrolla tutto ogni 30 minuti). Il database dice dove sta ogni
 file; se un file non è lì (un backup preso durante uno spostamento, o database e allegati di momenti diversi con il
-viaggio rinominato in mezzo), l'API lo cerca nelle altre cartelle dello stesso viaggio dal pezzo dell'id nel nome e lo
+viaggio rinominato in mezzo), l'API lo cerca nelle altre cartelle dello stesso viaggio dall'id nel nome e lo
 rimette a posto, all'avvio e ogni 30 minuti. Backup e ripristino copiano la cartella degli allegati intera, quindi non
 dipendono da questa struttura.
 

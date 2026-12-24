@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Xml.Linq;
+using TravelPlanner.Application.Common;
 using TravelPlanner.Application.Trips;
 
 namespace TravelPlanner.Application.Photos;
@@ -120,13 +121,13 @@ public static class PhotoMetadata
             new XAttribute(XNamespace.Xmlns + "travelplanner", TravelPlanner),
             new XElement(Dc + "title", Alt(details.Title)),
             new XElement(Dc + "description", Alt(details.Description)),
-            new XElement(DigiKam + "TagsList", new XElement(Rdf + "Seq", details.Tags.Select(t => new XElement(Rdf + "li", t)))),
+            new XElement(DigiKam + "TagsList", new XElement(Rdf + "Seq", details.Tags.Select(t => new XElement(Rdf + "li", Text.Printable(t))))),
             new XElement(TravelPlanner + "TripId", photo.TripId),
             new XElement(TravelPlanner + "TripNumber", photo.TripNumber),
             photo.DayId is { } day ? new XElement(TravelPlanner + "DayId", day) : null,
             photo.StopId is { } stop ? new XElement(TravelPlanner + "StopId", stop) : null,
             photo.UploadedByUserId is { } user ? new XElement(TravelPlanner + "UploadedBy", user) : null,
-            photo.UploadedByName is { } name ? new XElement(TravelPlanner + "UploadedByName", name) : null,
+            photo.UploadedByName is { } name ? new XElement(TravelPlanner + "UploadedByName", Text.Printable(name)) : null,
             new XElement(TravelPlanner + "LocationDerived", photo.Derived is not null ? "True" : "False"));
         if (photo.Derived is { } derived)
         {
@@ -155,7 +156,7 @@ public static class PhotoMetadata
     };
 
     private static XElement Alt(string text) =>
-        new(Rdf + "Alt", new XElement(Rdf + "li", new XAttribute(XNamespace.Xml + "lang", "x-default"), text));
+        new(Rdf + "Alt", new XElement(Rdf + "li", new XAttribute(XNamespace.Xml + "lang", "x-default"), Text.Printable(text)));
 
     /// <summary>Formato XMP delle coordinate: gradi, minuti con decimali e emisfero ("45,4.152N").</summary>
     public static string Coordinate(double value, char positive, char negative)

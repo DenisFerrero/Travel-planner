@@ -222,10 +222,6 @@ public static class TagNames
         string.IsNullOrWhiteSpace(name) ? null : name.Trim().ToLowerInvariant();
 }
 
-internal static class Text
-{
-    public static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-}
 
 public static class GeoMath
 {
