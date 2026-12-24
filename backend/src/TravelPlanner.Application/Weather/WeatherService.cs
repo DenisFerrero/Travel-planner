@@ -169,9 +169,13 @@ public class WeatherService(
         if (outdoorDays.Count == 0)
             return result;
 
-        // Le visite possono finire dopo mezzanotte: si chiede anche il giorno dopo l'ultima giornata.
+        // Le visite possono finire dopo mezzanotte: si chiede anche il giorno dopo l'ultima giornata, ma mai oltre i
+        // giorni che Open-Meteo prevede: rifiuterebbe tutta la richiesta, e nessuna giornata avrebbe i segni di pioggia.
         var from = outdoorDays.Min(d => d.Day.Date);
         var to = outdoorDays.Max(d => d.Day.Date).AddDays(1);
+        var last = Today(trip).AddDays(options.Value.ForecastDays - 1);
+        if (to > last && last >= from)
+            to = last;
         var areas = new Dictionary<(double, double, string), Dictionary<DateTime, HourlyWeather>?>();
         var journeys = await JourneyContext.ForTripAsync(db, trip, ct);
         foreach (var (day, outdoor) in outdoorDays)

@@ -235,7 +235,7 @@ public class AccountDeletionService(
             logger.LogWarning("Uscita dell'account {UserId} dal viaggio {TripId} non riuscita: {Error}", userId, tripId, left.Error);
             return;
         }
-        await notifier.AccessRevokedAsync(tripId, userId, ct);
+        await notifier.AccessRevokedAsync(tripId, userId, CancellationToken.None);
         folders.Enqueue(tripId);
     }
 

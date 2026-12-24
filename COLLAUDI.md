@@ -1082,6 +1082,36 @@ installazioni di Travel Planner (la seconda anche di sviluppo).
   **Pre-release** e installare; attivare **Include betas**. Atteso: la pre-release dopo viene proposta e si installa
   sopra la precedente; pubblicata la versione stabile, l'app esce cercando "Travel Planner" e propone l'aggiornamento.
 
+## 54. Correzioni prima della 1.0.0
+
+Quello che i test non possono provare: telefono vero, server vero, servizi esterni.
+
+- [ ] **C-570 Uscita senza rete.** Telefono con le notifiche del gruppo accese: modalità aereo, **Esci**, rete di nuovo
+  attiva, un altro partecipante modifica un viaggio. Atteso: nessuna notifica sul telefono; con l'app riaperta il
+  dispositivo sparisce dal server.
+- [ ] **C-571 Sessione scaduta con modifiche in coda.** 👥 Una spesa in modalità aereo, intanto l'amministratore blocca e
+  sblocca l'account; rete di nuovo attiva. Atteso: l'app chiede di rientrare; rientrando la stessa persona la spesa
+  parte, un'altra persona non la vede.
+- [ ] **C-572 Promemoria con l'app chiusa.** Promemoria e notifiche del gruppo accesi, app chiusa: arrivano alcune push
+  mentre passa il controllo dei 15 minuti. Atteso: niente promemoria persi né doppi; spenti, restano spenti.
+- [ ] **C-573 Pioggia nei viaggi lunghi.** Viaggio di un mese che comincia oggi, con una tappa all'aperto tra 15 giorni.
+  Atteso: previsioni e segni di pioggia ci sono in tutte le giornate previste.
+- [ ] **C-574 Immich.** Foto e video dall'app con Immich vera; un SVG aggiunto all'album da Immich; un partecipante
+  bloccato e uno tolto dal viaggio. Atteso: le foto stanno nella giornata giusta, l'SVG non esegue niente, l'album non è
+  più condiviso con chi è bloccato o tolto.
+- [ ] **C-575 Nome utente in lldap.** Entrati in lldap come utente normale, provare a cambiare il proprio nome utente.
+  Atteso: non si può (Travel Planner lo usa per ricollegare l'account).
+- [ ] **C-576 Indirizzo fisso di Traefik.** Sul server, aggiornato homelab-edge e rifatta la rete `edge` (sua guida,
+  "Indirizzo fisso di Traefik"): `deploy.sh`, poi 21 tentativi di accesso in un minuto dalla rete mobile. Atteso:
+  `deploy.sh` non si ferma sull'indirizzo; il telefono riceve 429, un computer su un'altra rete entra.
+- [ ] **C-577 Segreto cambiato.** Riscrivere `infra/secrets/photos_api_key` e lanciare `deploy.sh`. Atteso: "I segreti
+  sono cambiati dall'ultimo avvio: ricreo l'API"; rilanciandolo la scritta non c'è più.
+- [ ] **C-578 Aggiornamento senza dump.** Fermare `database-backup` di homelab-edge per una notte in cui esce una
+  versione. Atteso: l'API resta alla versione di prima e nel log di Watchtower l'aggiornamento è saltato; la notte dopo,
+  con il dump, si aggiorna.
+- [ ] **C-579 Rilascio.** Con il prossimo tag `-rc.N`. Atteso: `android` compila senza firma, chiede l'approvazione,
+  firma e controlla il certificato; `images` pubblica solo il tag esatto.
+
 ---
 
 ## Esiti

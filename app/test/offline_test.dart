@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_planner/core/api/api_client.dart';
 import 'package:travel_planner/core/api/api_exception.dart';
+import 'package:travel_planner/core/map/offline_maps.dart';
 import 'package:travel_planner/core/offline/connectivity.dart';
 import 'package:travel_planner/core/offline/offline_edits.dart';
+import 'package:travel_planner/core/offline/offline_files.dart';
 import 'package:travel_planner/core/offline/offline_interceptor.dart';
 import 'package:travel_planner/core/offline/offline_store.dart';
 import 'package:travel_planner/features/auth/application/auth_controller.dart';
@@ -13,7 +17,21 @@ import 'package:travel_planner/features/trips/data/trip_models.dart';
 import 'package:travel_planner/features/trips/data/trips_repository.dart';
 
 import 'fake_server.dart';
+import 'fakes_maps.dart';
 import 'helpers.dart';
+
+/// Archivio dei file in cui la scrittura dura (un file grande sul telefono).
+class _SlowFiles extends MemoryOfflineFiles {
+  final started = Completer<void>();
+  final go = Completer<void>();
+
+  @override
+  Future<void> write(String name, List<int> bytes) async {
+    started.complete();
+    await go.future;
+    await super.write(name, bytes);
+  }
+}
 
 void main() {
   group('modifiche offline sul viaggio salvato', () {
@@ -288,6 +306,26 @@ void main() {
       expect([for (final u in await store.pendingUploads()) u.fileName], ['foto.jpg']);
     });
 
+    test('una modifica nuova non scavalca quella dello stesso viaggio rimasta in coda', () async {
+      await trips.get('t-1');
+      server.online = false;
+      await trips.updateStop('t-1', 's-1', name: 'Vecchia', durationMinutes: 90, baseVersion: 5);
+      server.online = true;
+      container.read(connectivityProvider.notifier).reportOnline();
+      server.handle = (_) => (500, {'title': 'Guasto'});
+      final sync = container.read(offlineSyncProvider.notifier);
+      await sync.flush();
+
+      server.handle = (_) => (200, tripJson(version: 6));
+      await trips.updateStop('t-1', 's-1', name: 'Nuova', durationMinutes: 60, baseVersion: 5);
+      for (var i = 0; i < 50 && (await store.pending()).isNotEmpty; i++) {
+        await sync.flush();
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(await store.pending(), isEmpty);
+      expect((server.requests.lastWhere((r) => r.$1 == 'PUT').$3 as Map)['name'], 'Nuova');
+    });
+
     test('la coda dice da quanto è fatta la modifica, con lo stesso identificativo a ogni tentativo', () async {
       await trips.get('t-1');
       server.online = false;
@@ -392,6 +430,66 @@ void main() {
           {...leg.cast<String, dynamic>(), 'checkInHours': 24, 'checkInUrl': 'https://volo.example', 'baggageAllowance': '10 kg'})!;
       final after = (((edit.trip['journeys'] as List).single as Map)['legs'] as List).single as Map;
       expect((after['checkInHours'], after['checkInUrl'], after['baggageAllowance']), (24, 'https://volo.example', '10 kg'));
+    });
+
+    test('un file che si sta ancora scrivendo non si scarta: parte al giro dopo', () async {
+      final files = _SlowFiles();
+      final slow = memoryOfflineStore(files: files);
+      final other = ProviderContainer(overrides: [
+        offlineStoreProvider.overrideWithValue(slow),
+        serverProbeProvider.overrideWithValue(() async => true),
+        authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+        tokenStorageProvider.overrideWithValue(FakeTokenStorage()),
+      ]);
+      addTearDown(other.dispose);
+      other.read(apiClientProvider).httpClientAdapter = server;
+      server.handle = (_) => (200, tripJson());
+
+      final queued = slow.enqueueUpload(tripId: 't-1', fileName: 'scontrino.jpg', bytes: [1, 2, 3]);
+      await files.started.future;
+      await other.read(offlineSyncProvider.notifier).flush();
+      expect(server.requests, isEmpty);
+      files.go.complete();
+      await queued;
+      expect(await slow.pendingUploads(), hasLength(1));
+      await other.read(offlineSyncProvider.notifier).flush();
+      expect(server.requests.where((r) => r.$2.endsWith('/attachments')), hasLength(1));
+      expect(await slow.pendingUploads(), isEmpty);
+    });
+
+    test('uscendo e rientrando senza chiudere l’app i viaggi si riscaricano per l’uso offline', () async {
+      final storage = FakeTokenStorage('refresh');
+      final again = ProviderContainer(overrides: [
+        offlineStoreProvider.overrideWithValue(store),
+        serverProbeProvider.overrideWithValue(() async => true),
+        offlineMapStoreProvider.overrideWithValue(MemoryOfflineMapStore()),
+        authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+        tokenStorageProvider.overrideWithValue(storage),
+      ]);
+      addTearDown(again.dispose);
+      again.read(apiClientProvider).httpClientAdapter = server;
+      final date = DateTime.now().add(const Duration(days: 10)).toIso8601String().substring(0, 10);
+      server.handle = (o) => o.path == '/api/trips'
+          ? (200, [{'id': 't-1', 'name': 'Roma', 'startDate': date, 'endDate': date, 'dayCount': 1, 'stopCount': 3, 'memberCount': 1, 'role': 'Owner'}])
+          : (200, tripJson());
+
+      Future<bool> prefetched() async {
+        again.invalidate(tripsProvider);
+        final sub = again.listen(offlinePrefetchProvider, (_, _) {});
+        await again.read(offlinePrefetchProvider.future);
+        sub.close();
+        await pumpEventQueue();
+        return await store.read(tripCacheKey('t-1')) != null;
+      }
+
+      again.read(authControllerProvider);
+      await pumpEventQueue();
+      expect(await prefetched(), isTrue);
+      await again.read(authControllerProvider.notifier).logout();
+      expect(await store.read(tripCacheKey('t-1')), isNull);
+      storage.token = 'refresh';
+      await again.read(authControllerProvider.notifier).refreshSession();
+      expect(await prefetched(), isTrue);
     });
 
     test('la coda è di chi l’ha fatta: chi entra dopo non la vede e non la invia', () async {

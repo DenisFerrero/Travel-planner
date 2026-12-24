@@ -110,6 +110,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
     options.SerializerOptions.Converters.Add(new PrintableStringConverter());
+    options.SerializerOptions.TypeInfoResolver = JsonLists.RejectNullElements(options.SerializerOptions.TypeInfoResolver);
 });
 builder.Services.AddTravelPlannerRateLimiting(builder.Configuration);
 // In produzione (ASPNETCORE_FORWARDEDHEADERS_ENABLED) le richieste passano da Traefik e poi da Caddy, che scrive in
@@ -183,6 +184,16 @@ app.UseAuthorization();
 app.UseRateLimiter();
 app.UseEditContext();
 
+// Indirizzo che questa versione non conosce (app più nuova del server): si riconosce da "code", così l'app tiene in coda
+// la modifica invece di scartarla come se l'elemento non ci fosse più. Non un MapFallback: prenderebbe anche le richieste
+// senza corpo verso gli indirizzi che lo accettano (es. l'uscita).
+app.Use((http, next) => http.GetEndpoint() is null && http.Request.Path.StartsWithSegments("/api")
+    ? Results.Problem(
+        title: "Il server non conosce questa funzione: va aggiornato.",
+        statusCode: StatusCodes.Status404NotFound,
+        extensions: new Dictionary<string, object?> { ["code"] = "unknown-route" }).ExecuteAsync(http)
+    : next(http));
+
 app.MapHealthChecks("/health");
 // Per orchestratori e monitoraggio: "live" = il processo risponde, "ready" = anche il database è raggiungibile.
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
@@ -214,12 +225,6 @@ app.MapRegionEndpoints();
 // o ha perso la sessione non resta collegato. Il blocco dalla pagina Utenti la chiude subito (HubConnections).
 app.MapHub<TripHub>("/hubs/trips", options => options.CloseOnAuthenticationExpiration = true);
 
-// Indirizzo che questa versione non conosce (app più nuova del server): si riconosce da "code", così l'app tiene in coda
-// la modifica invece di scartarla come se l'elemento non ci fosse più.
-app.MapFallback("/api/{**path}", () => Results.Problem(
-    title: "Il server non conosce questa funzione: va aggiornato.",
-    statusCode: StatusCodes.Status404NotFound,
-    extensions: new Dictionary<string, object?> { ["code"] = "unknown-route" }));
 
 app.Run();
 

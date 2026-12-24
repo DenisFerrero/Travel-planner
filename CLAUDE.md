@@ -109,6 +109,13 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   `docs/android.md#scelta-del-server`. Collaudi §53.
 - Icona e pulizia (unite in `main` il 2026-12-03): icona da `app/tool/app_icon.py`; nessuno ha ancora installato,
   quindi documentazione e codice senza guide di aggiornamento né compatibilità con versioni vecchie.
+- Correzioni prima della 1.0.0 (unite in `main` il 2026-12-24): coda
+  offline legata alla persona (`owner`), che resta dopo una sessione scaduta; conflitti sull'intero elemento, vince
+  l'ultima modifica fatta (`X-Edit-Age`); Casa visibile solo al proprietario, anche da durate e fermate; link dei file
+  legati alla persona e validi zero minuti dopo l'uscita; fuso del luogo per oggi, orari e avvisi; rimborsi, uscite dal
+  viaggio e budget con modifiche insieme; errori dei servizi facoltativi con `ExternalCalls.IsFailure`; installazione
+  (`deploy.sh` ricrea l'API se cambia un segreto, `restore.sh` salva prima gli allegati attuali). Con
+  `fix/indirizzo-traefik-e-aggiornamenti` in homelab-edge (rete `edge` da rifare una volta). Collaudi §54.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
@@ -137,7 +144,8 @@ Scelte da rispettare:
   solo la dichiarazione `infra/edge/service.toml` (letta da `optional_include` di `homelab-edge/services.toml`) e le
   etichette di Traefik su Caddy; reti esterne `edge` e `homelab-db`; segreto del client e backup dell'accesso da
   `HOMELAB_EDGE_DIR` (predefinita `../../homelab-edge` rispetto a `infra/`). Caddy non ha porte pubbliche; l'API ha
-  l'alias `travel-planner-api` e risale `X-Forwarded-For` sugli indirizzi privati.
+  l'alias `travel-planner-api`. L'IP del client si crede solo a Traefik dal suo indirizzo fisso (`TRAEFIK_ADDRESS`,
+  Caddy) e, nell'API, solo alla rete interna del progetto (`Proxy:TrustedNetworks`): mai a tutte le reti private.
 - Database: in produzione il PostgreSQL condiviso di homelab-edge (`databases.toml` lì), con l'**account dedicato**
   `POSTGRES_USER` (proprietario del solo database, non superutente) per API e backup, al più 20 connessioni
   (`Maximum Pool Size`: il server ne ha 50 anche per car-tracking; parametri regolati da `database.py setup` di
@@ -179,6 +187,8 @@ Scelte da rispettare:
 - Backup del **database da homelab-edge** (dump notturni e `pg_amcheck` settimanale, ripristino con
   `database.py restore`); Travel Planner salva solo gli allegati (`backup.sh`, senza rete) e mostra entrambi in
   Stato del sistema.
+- APK: compilato senza firma in un job senza segreti (`UNSIGNED_RELEASE`), firmato a parte con il solo `apksigner` e con
+  il certificato controllato. `latest`, `X` e `X.Y` delle immagini solo in avanti (`.github/scripts/image-tags.sh`).
 - Rilasci: i job che pubblicano (immagini, APK) usano l'ambiente GitHub `release` (approvazione, solo tag `v*`,
   segreti della firma solo lì); tag `v*` protetti da un ruleset (`docs/ci-cd.md#rilasci-protetti`).
 - Versioni: tag `vX.Y.Z` o, per le pre-release, `vX.Y.Z-rc.N` (N 1–98, mai `latest`); `versionCode` =

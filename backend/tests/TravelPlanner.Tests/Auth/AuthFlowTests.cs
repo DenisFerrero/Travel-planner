@@ -85,6 +85,18 @@ public class AuthFlowTests(ApiFactory factory) : IClassFixture<ApiFactory>
         }
     }
 
+    /// <summary>Uscita dal browser senza corpo (solo il cookie): deve chiudere la sessione, non sembrare una rotta sconosciuta.</summary>
+    [Fact]
+    public async Task Logout_WithOnlyTheCookie_ClosesTheSession()
+    {
+        var auth = await factory.LoginAsync(factory.CreateClient(), await factory.RegisterUserAsync());
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/logout");
+        request.Headers.Add("Cookie", "tp_refresh=" + Uri.EscapeDataString(auth.RefreshToken!));
+        Assert.Equal(HttpStatusCode.NoContent, (await factory.CreateClient().SendAsync(request)).StatusCode);
+        var refresh = await factory.CreateClient().PostAsJsonAsync("/api/auth/refresh", new { refreshToken = auth.RefreshToken, device = "test" });
+        Assert.Equal(HttpStatusCode.Unauthorized, refresh.StatusCode);
+    }
+
     [Fact]
     public async Task UnknownRoute_IsNotTheSameAsAMissingItem()
     {

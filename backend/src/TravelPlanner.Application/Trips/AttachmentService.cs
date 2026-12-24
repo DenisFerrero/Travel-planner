@@ -146,24 +146,19 @@ public class AttachmentService(
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
-    public async Task<ServiceResult<TripDto>> DeleteAsync(Guid userId, Guid tripId, Guid attachmentId, CancellationToken ct = default)
-    {
-        string? key = null;
-        var result = await trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>
+    public Task<ServiceResult<TripDto>> DeleteAsync(Guid userId, Guid tripId, Guid attachmentId, CancellationToken ct = default) =>
+        trips.MutateAndLoadAsync(userId, tripId, TripRole.Editor, async m =>
         {
             var attachment = await db.Attachments.FirstOrDefaultAsync(a => a.Id == attachmentId && a.TripId == tripId, ct);
             if (attachment is null)
                 return ServiceResult<bool>.NotFound();
-            key = attachment.StorageKey;
+            var key = attachment.StorageKey;
             db.Attachments.Remove(attachment);
             m.Delete("attachment", attachmentId);
+            // Il file si toglie solo dopo che la modifica è salvata.
+            m.WhenSaved(() => storage.DeleteAsync(key, CancellationToken.None));
             return ServiceResult<bool>.Ok(true);
         }, ct);
-        // Il file si toglie solo dopo che la modifica è salvata.
-        if (result.Error is null && key is not null)
-            await storage.DeleteAsync(key, CancellationToken.None);
-        return result;
-    }
 
     /// <summary>Contenuto per chi partecipa al viaggio (anche in sola lettura).</summary>
     public async Task<ServiceResult<AttachmentContent>> OpenAsync(Guid userId, Guid tripId, Guid attachmentId, CancellationToken ct = default)

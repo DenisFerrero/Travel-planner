@@ -71,12 +71,12 @@ public class TripMemberService(IAppDbContext db, TripService trips, JourneyServi
             db.TripMembers.Remove(member);
             m.Delete("member", memberId);
             m.Notify(memberId, NotificationKind.MemberRemoved);
+            m.WhenSaved(() => notifier.AccessRevokedAsync(tripId, memberId, CancellationToken.None));
             return ServiceResult<bool>.Ok(true);
         }, ct);
-        if (result.Error is not null)
-            return new(false, result.Error, result.ValidationErrors, result.Message);
-        await notifier.AccessRevokedAsync(tripId, memberId, ct);
-        return ServiceResult<bool>.Ok(true);
+        return result.Error is not null
+            ? new(false, result.Error, result.ValidationErrors, result.Message)
+            : ServiceResult<bool>.Ok(true);
     }
 
     private async Task<bool> IsLastOwnerAsync(Guid tripId, CancellationToken ct) =>
