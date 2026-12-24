@@ -109,7 +109,7 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   `docs/android.md#scelta-del-server`. Collaudi §53.
 - Icona e pulizia (unite in `main` il 2026-12-03): icona da `app/tool/app_icon.py`; nessuno ha ancora installato,
   quindi documentazione e codice senza guide di aggiornamento né compatibilità con versioni vecchie.
-- Correzioni prima della 1.0.0 (2026-12-24, rami `fix/revisione-a…i` uno sopra l'altro, **non ancora uniti**): coda
+- Correzioni prima della 1.0.0 (unite in `main` il 2026-12-24): coda
   offline legata alla persona (`owner`), che resta dopo una sessione scaduta; conflitti sull'intero elemento, vince
   l'ultima modifica fatta (`X-Edit-Age`); Casa visibile solo al proprietario, anche da durate e fermate; link dei file
   legati alla persona e validi zero minuti dopo l'uscita; fuso del luogo per oggi, orari e avvisi; rimborsi, uscite dal
