@@ -25,7 +25,7 @@ jobs:
           # Stessa versione dell'immagine web (app/Dockerfile).
           flutter-version: 3.50.1
           channel: stable
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
       - run: flutter analyze
       # I golden sono generati su Windows: il rendering dei font varia tra sistemi operativi.
       - run: flutter test --exclude-tags golden

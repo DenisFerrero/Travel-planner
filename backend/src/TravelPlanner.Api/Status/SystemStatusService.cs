@@ -288,6 +288,19 @@ public class SystemStatusService(
     {
         if (string.IsNullOrWhiteSpace(directory))
             return new StatusItemDto(key, group, StatusLevel.Off, StatusStates.NotConfigured, []);
+        try
+        {
+            return ReadBackups(key, group, directory, prefix, suffix, now);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Cartella chiusa all'API, o file tolto mentre lo si leggeva: una voce rossa, non tutta la pagina in errore.
+            return new StatusItemDto(key, group, StatusLevel.Error, StatusStates.BackupMissing, [], Error: e.Message);
+        }
+    }
+
+    private StatusItemDto ReadBackups(string key, StatusGroup group, string directory, string prefix, string suffix, DateTimeOffset now)
+    {
         if (!Directory.Exists(directory))
             return new StatusItemDto(key, group, StatusLevel.Error, StatusStates.BackupMissing, [], Error: directory);
 

@@ -67,11 +67,13 @@ git push origin v1.2.0
 Con il tag partono due pipeline: `images` (immagini del server, [Pipeline CI/CD](ci-cd.md)) e `android`; dopo i
 test aspettano l'approvazione dell'ambiente `release` (**Review deployments**):
 
-1. `flutter analyze` e test dell'app (gli stessi di `app.yml`);
+1. `flutter analyze` e test dell'app, e test dell'API (gli stessi di `app.yml` e `backend.yml`);
 2. APK di rilascio, unico per tutte le architetture, con versione `1.2.0` e `versionCode` `1020099`
    (`(MAGGIORE × 10000 + MINORE × 100 + PATCH) × 100 + 99`; una pre-release `-rc.N` ha `N` al posto di `99`, così il
-   codice cresce sempre, come vuole Android);
-3. controllo che l'APK sia firmato con la chiave di rilascio;
+   codice cresce sempre, come vuole Android), compilato senza firma in un job che non vede la chiave;
+3. firma, e controllo che il certificato sia proprio quello di rilascio ([Controllare la firma](#controllare-la-firma));
+   chi pubblica da una sua copia del repository, con una sua chiave, ne scrive l'impronta (minuscola, senza due punti)
+   nella variabile `ANDROID_CERT_SHA256` del repository;
 4. release `v1.2.0` con le note generate dai commit e il file `travel-planner-1.2.0.apk`. Se la release l'hai già
    creata a mano dalla pagina **Releases**, la pipeline le aggiunge solo l'APK.
 
@@ -83,7 +85,7 @@ Regole perché Obtainium la veda:
 - ogni versione maggiore della precedente: Android non installa un `versionCode` più basso.
 
 Per ricostruire l'APK di una versione già pubblicata (es. dopo aver corretto un segreto): **Actions → android →
-Run workflow**, con il tag sia in *Use workflow from* sia nel campo del tag.
+Run workflow**, con il tag in *Use workflow from* (da un ramo la pipeline si ferma).
 
 ### 5. Comparire in Komi Store
 

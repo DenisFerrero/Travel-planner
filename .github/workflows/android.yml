@@ -1,53 +1,64 @@
 name: android
 
 # APK Android firmato per ogni versione, allegato alla release di GitHub: da lì lo installa e lo aggiorna Obtainium
-# (docs/obtainium.md). Parte con il tag vX.Y.Z (lo stesso che pubblica le immagini, images.yml): test dell'app, build
-# dell'APK con la chiave di rilascio, release creata se non c'è (o APK aggiunto a quella già creata dalla pagina
-# Releases). Avvio manuale per ricostruire l'APK di un tag già pubblicato.
+# (docs/obtainium.md). Parte con il tag vX.Y.Z (lo stesso che pubblica le immagini, images.yml): test di app e API,
+# build dell'APK senza firma, firma con la chiave di rilascio, release creata se non c'è (o APK aggiunto a quella già
+# creata dalla pagina Releases). Avvio manuale per ricostruire l'APK di un tag già pubblicato: si sceglie il tag in
+# "Use workflow from", così test, build e firma sono sempre dello stesso codice.
 #
-# Il job apk usa l'ambiente "release" (docs/ci-cd.md): parte solo da un tag v*, dopo l'approvazione, e solo lì ci
-# sono i segreti della chiave. Avvio manuale: scegliere il tag anche in "Use workflow from".
+# La build esegue codice di molti altri (plugin di Gradle, pacchetti): gira nel job build, senza segreti e con un token
+# che legge soltanto. Il job apk usa l'ambiente "release" (docs/ci-cd.md): parte solo da un tag v*, dopo l'approvazione,
+# è l'unico con la chiave e con il permesso di scrivere la release, e lancia solo apksigner e gh.
 # Impostazioni dell'ambiente release (Settings → Environments → release):
 #   segreti    ANDROID_KEYSTORE_BASE64    chiave di rilascio (.jks) in base64, sempre la stessa: Android e Obtainium
 #                                         aggiornano l'app solo se il certificato non cambia
 #              ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+# Chi pubblica da una copia del repository con una sua chiave mette l'impronta del certificato (SHA-256, minuscola, senza
+# due punti) nella variabile ANDROID_CERT_SHA256 del repository.
 # Nell'APK non c'è l'indirizzo di un server: lo sceglie chi usa l'app al primo avvio (docs/android.md).
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Tag già pubblicato (es. v1.2.0)
-        required: true
 
 # Di base solo lettura; contents: write (la release con l'APK) solo nel job apk.
 permissions:
   contents: read
 
 concurrency:
-  group: android-${{ inputs.tag || github.ref_name }}
+  group: android-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
   test:
     uses: ./.github/workflows/app.yml
 
-  apk:
-    needs: test
+  # Anche l'API: con i suoi test falliti le immagini non escono, e i telefoni si troverebbero più avanti del server.
+  backend:
+    uses: ./.github/workflows/backend.yml
+
+  build:
     runs-on: ubuntu-latest
-    environment: release
-    permissions:
-      contents: write
     env:
-      TAG: ${{ inputs.tag || github.ref_name }}
+      TAG: ${{ github.ref_name }}
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
     defaults:
       run:
+        shell: bash
         working-directory: app
     steps:
+      - name: Solo da un tag
+        if: github.ref_type != 'tag'
+        working-directory: .
+        run: |
+          echo "::error::Scegli il tag in \"Use workflow from\", non un ramo"
+          exit 1
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ env.TAG }}
+          persist-credentials: false
 
       # v1.2.3 → versione 1.2.3, versionCode 1020399; v1.2.3-rc.1 (pre-release) → 1020301. Le ultime due cifre sono il
       # numero della pre-release, 99 per la versione stabile: il codice cresce sempre (1.2.2 < 1.2.3-rc.1 < 1.2.3),
@@ -75,51 +86,78 @@ jobs:
         with:
           flutter-version: 3.50.1
           channel: stable
-          cache: true
+          # Niente cache condivisa in quello che si pubblica.
+          cache: false
 
-      # Senza la chiave di rilascio Gradle firmerebbe con quella di debug: un APK che i successivi non possono
-      # aggiornare. Meglio fermarsi.
-      - name: Chiave di rilascio
+      - run: flutter pub get --enforce-lockfile
+
+      # Un solo APK per tutte le architetture: Obtainium non deve scegliere tra più file. Senza firma: la mette il job apk.
+      - name: Build
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          CODE: ${{ steps.version.outputs.code }}
+          UNSIGNED_RELEASE: "true"
+        run: |
+          flutter build apk --release --build-name "$VERSION" --build-number "$CODE"
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/unsigned.apk"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk-senza-firma
+          path: ${{ runner.temp }}/unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  apk:
+    needs: [test, backend, build]
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      VERSION: ${{ needs.build.outputs.version }}
+    defaults:
+      run:
+        # Scritta per esteso ha anche pipefail: un controllo che fallisce a metà di una pipe ferma il job.
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apk-senza-firma
+
+      - name: Firma
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          # Impronta scritta in docs/obtainium.md: un'altra chiave darebbe un APK che non aggiorna quelli installati.
+          EXPECTED: ${{ vars.ANDROID_CERT_SHA256 || 'd7ccc517e3aa33d3fbae0d4aceec6f0d4b56068b24bd116c77fc782879ec704a' }}
         run: |
           if [ -z "$KEYSTORE" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
             echo "::error::Mancano i segreti della chiave di rilascio (docs/obtainium.md)"
             exit 1
           fi
-          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
-          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
-            "$RUNNER_TEMP/release.jks" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/key.properties
-
-      - run: flutter pub get
-
-      # Un solo APK per tutte le architetture: Obtainium non deve scegliere tra più file.
-      - name: Build
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-          CODE: ${{ steps.version.outputs.code }}
-        run: |
-          flutter build apk --release --build-name "$VERSION" --build-number "$CODE"
-          cp build/app/outputs/flutter-apk/app-release.apk "travel-planner-$VERSION.apk"
-          # Firmato con la chiave di rilascio, non con quella di debug
-          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/apksigner" verify --print-certs \
-            "travel-planner-$VERSION.apk" | tee "$RUNNER_TEMP/certs.txt"
-          if grep -q "CN=Android Debug" "$RUNNER_TEMP/certs.txt"; then
-            echo "::error::APK firmato con la chiave di debug"
+          TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          trap 'rm -f "$RUNNER_TEMP/release.jks"' EXIT
+          (umask 077; base64 -d <<< "$KEYSTORE" > "$RUNNER_TEMP/release.jks")
+          "$TOOLS/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out "travel-planner-$VERSION.apk" unsigned.apk
+          CERTS="$("$TOOLS/apksigner" verify --print-certs "travel-planner-$VERSION.apk")"
+          echo "$CERTS"
+          FOUND="$(sed -n 's/^.*certificate SHA-256 digest: *//p' <<< "$CERTS" | sort -u)"
+          if [ "$FOUND" != "$EXPECTED" ]; then
+            echo "::error::APK firmato con un certificato diverso da quello atteso"
             exit 1
           fi
-          rm -f android/key.properties "$RUNNER_TEMP/release.jks"
 
       # Obtainium e Komi Store leggono le release pubblicate con l'APK; una pre-release arriva solo a chi la chiede e
       # non diventa mai "Latest".
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
-          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+          PRERELEASE: ${{ needs.build.outputs.prerelease }}
         run: |
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload "$TAG" "travel-planner-$VERSION.apk" --repo "$GITHUB_REPOSITORY" --clobber

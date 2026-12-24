@@ -187,6 +187,47 @@ public class SystemStatusTests(StatusApiFactory factory) : IClassFixture<StatusA
         Assert.Equal(first.Items.Count, refreshed.Items.Count);
     }
 
+    /// <summary>Cartella chiusa all'API (umask stretto sul server): una voce rossa, non tutta la pagina in errore.</summary>
+    [Fact]
+    public async Task Backup_UnreadableDirectory_IsOneRedItem()
+    {
+        var closed = Path.Combine(factory.StorageRoot, "closed-backups");
+        Directory.CreateDirectory(closed);
+        using var configured = factory.WithWebHostBuilder(b => b.UseSetting("Status:BackupDirectory", closed));
+        SetClosed(closed, true);
+        try
+        {
+            // Chi può leggere tutto (root) non vede la cartella chiusa: non c'è niente da provare.
+            try { _ = Directory.GetFiles(closed); return; }
+            catch (UnauthorizedAccessException) { }
+
+            var admin = await AdminAsync();
+            var client = configured.CreateClient();
+            client.DefaultRequestHeaders.Authorization = admin.DefaultRequestHeaders.Authorization;
+            var status = await StatusAsync(client);
+            var item = Item(status, "backup");
+            Assert.Equal((StatusLevel.Error, StatusStates.BackupMissing), (item.Level, item.State));
+            Assert.NotNull(item.Error);
+            Assert.True(status.Items.Count > 5);
+        }
+        finally { SetClosed(closed, false); }
+    }
+
+    private static void SetClosed(string directory, bool closed)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(directory, closed ? UnixFileMode.None : UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            return;
+        }
+        var rule = new System.Security.AccessControl.FileSystemAccessRule(Environment.UserDomainName + "\\" + Environment.UserName,
+            System.Security.AccessControl.FileSystemRights.ListDirectory, System.Security.AccessControl.AccessControlType.Deny);
+        var info = new DirectoryInfo(directory);
+        var security = info.GetAccessControl();
+        if (closed) security.AddAccessRule(rule); else security.RemoveAccessRule(rule);
+        info.SetAccessControl(security);
+    }
+
     [Fact]
     public async Task Backup_AgeAndFailures()
     {

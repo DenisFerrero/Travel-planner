@@ -54,8 +54,8 @@ docker compose -f infra/docker-compose.dev.yml --env-file infra/.env --profile r
 Due modi, combinabili:
 
 1. **Fermare i container** (`docker compose ... --profile routing stop valhalla otp`). L'API se ne accorge alla
-   prima richiesta (o al controllo `/health`, che diventa `Degraded` ma non `Unhealthy`), passa alle stime e
-   riprova da sola ogni minuto (`Routing:RetryAfter`): quando i servizi tornano, le tratte tornano reali.
+   prima richiesta (o al controllo `/health`, che diventa `Degraded` ma non `Unhealthy`), passa alle stime e dopo un
+   minuto (`Routing:RetryAfter`) riprova alla prima richiesta: quando i servizi tornano, le tratte tornano reali.
 2. **Disattivarli da configurazione**, così l'API non prova nemmeno a chiamarli:
    ```bash
    Routing__Valhalla__Enabled=false

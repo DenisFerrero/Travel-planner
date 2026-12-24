@@ -13,8 +13,9 @@ Le [foto](foto.md) non sono in questi archivi: stanno in Immich, che ha il suo b
 
 La pagina [Stato del sistema](produzione.md#stato-del-sistema) mostra tutti e tre: età e dimensione dell'ultimo
 backup e, se non è riuscito, il messaggio di errore. I backup avvengono prima del controllo degli aggiornamenti di
-Watchtower (alle 4:00), così prima di ogni migrazione del database c'è una copia recente: il database alle 03:30,
-gli allegati subito dopo, alle 03:45 (vedi [Ripristino coerente](#ripristino-coerente)).
+Watchtower (alle 4:00): il database alle 03:30, gli allegati subito dopo, alle 03:45 (vedi [Ripristino
+coerente](#ripristino-coerente)). Se il dump del database non è riuscito, l'aggiornamento dell'API è rimandato alla
+notte dopo ([Aggiornamenti](produzione.md#aggiornamenti-automatici)).
 
 Dopo l'[eliminazione di un account](accesso.md#eliminare-un-account) i suoi dati restano nei backup più vecchi
 finché non scadono: ripristinando uno di quei backup l'account torna com'era, e va eliminato di nuovo.
@@ -45,23 +46,39 @@ backup ha più di 52 ore o se backup o controllo non sono riusciti (con il messa
 Nella cartella di homelab-edge:
 
 ```bash
-python3 database/database.py restore travelplanner database/backups/travelplanner/daily/<file>.dump
+python3 database/database.py restore travelplanner database/backups/travelplanner/daily/<file>.dump --yes
 ```
 
-Prima di sostituire il database chiede conferma (`--yes` per non chiederla). Con `--into <nome>` il dump finisce
-in un database nuovo, per guardarlo senza toccare quello in uso. Durante il ripristino conviene fermare l'API:
+Sostituisce il database in uso, senza altre domande: `--yes` è la conferma, e senza il comando si ferma prima di
+toccare qualcosa. Con `--into <nome>` il dump finisce in un database nuovo, per guardarlo senza toccare quello in uso.
+Durante il ripristino l'API va fermata:
 
 ```bash
 C="docker compose -f infra/docker-compose.yml --env-file infra/.env.production"
 $C stop api      # nella cartella di Travel Planner
 # ... ripristino in homelab-edge ...
-$C start api
+$C up -d --no-build --no-deps api
 ```
 
-Se si ripristina un backup fatto con una versione precedente dell'app, fissare prima `IMAGE_TAG` a quella
-versione: all'avvio l'API più recente aggiornerebbe di nuovo lo schema.
+Per riavviarla serve `up -d`, non `start`: `start` riaccende il container di prima, con la versione di prima, anche se
+`IMAGE_TAG` è cambiato.
 
-Insieme al database vanno ripristinati gli allegati **della stessa notte**: [Ripristino coerente](#ripristino-coerente).
+Se si ripristina un backup fatto con una versione precedente dell'app, fissare prima `IMAGE_TAG` a quella
+versione e scaricarla (`$C pull api caddy`): all'avvio l'API più recente aggiornerebbe di nuovo lo schema.
+
+Gli allegati:
+
+- **si torna indietro dopo un aggiornamento andato male**: quelli sul server **non vanno toccati**, ci sono già tutti i
+  file che il dump conosce. Ripristinare anche l'archivio della notte cancellerebbe quelli caricati dopo;
+- **si sono persi anche gli allegati** (disco, server nuovo): vanno ripristinati **della stessa notte**, vedi
+  [Ripristino coerente](#ripristino-coerente).
+
+!!! warning "I telefoni dopo un ripristino"
+    Il server torna al momento del dump: quello che il gruppo ha fatto dopo non c'è più. Chi ha usato l'app dopo il dump
+    deve rientrare, e quel giorno di viaggi sparisce anche dalla copia per l'uso offline. Le modifiche fatte senza rete e
+    non ancora inviate restano sul telefono e partono quando rientra la stessa persona. Prima di ripristinare conviene
+    avvisare il gruppo: chi ha un viaggio aperto può annotare o fotografare quello che non vuole perdere, e nessuno deve
+    premere **Esci**.
 
 ## Allegati
 
@@ -120,14 +137,17 @@ infra/scripts/restore.sh                                              # elenca g
 
 Lo script mostra la data dell'archivio e quella del dump del database (indicato con `--dump`, o il più vicino se la
 cartella dei dump di homelab-edge si legge, di solito solo con `sudo`) e avvisa se sono di momenti diversi,
-proponendo l'archivio giusto. Poi chiede conferma, ferma l'API, sostituisce gli allegati (prima estrae l'archivio a
-parte, nello stesso volume; se l'estrazione non riesce i file attuali restano) e la riavvia. Va lanciato
+proponendo l'archivio giusto. Poi chiede conferma, ferma l'API, **salva gli allegati attuali** con un backup (se non
+riesce si ferma; `--no-copy` per farne a meno, ad esempio senza spazio su disco), li sostituisce (prima estrae
+l'archivio a parte, nello stesso volume; se l'estrazione non riesce i file attuali restano) e riavvia l'API, anche
+quando qualcosa è andato storto. Va lanciato
 dall'utente che possiede `BACKUP_DIR` (gli archivi sono suoi e 600) o con `sudo`.
 
 ## Ripristino coerente
 
 Database e allegati hanno backup separati: il database da homelab-edge alle 03:30, gli allegati da Travel Planner
-alle 03:45. Vanno ripristinati **dalla stessa notte**, prima il database e poi gli allegati:
+alle 03:45. Quando si sono persi entrambi vanno ripristinati **dalla stessa notte**, prima il database e poi gli
+allegati (se gli allegati sul server ci sono ancora, basta il [database](#ripristinare-il-database)):
 
 1. scegliere il dump, ad esempio `database/backups/travelplanner/daily/travelplanner-20270410-033000.dump` in
    homelab-edge (o in `weekly/`, `monthly/`);

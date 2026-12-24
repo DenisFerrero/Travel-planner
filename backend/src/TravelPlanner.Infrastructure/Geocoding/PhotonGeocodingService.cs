@@ -17,7 +17,7 @@ public class GeocodingOptions
 
     /// <summary>
     /// Istanza Photon. In sviluppo si può usare quella pubblica (uso moderato); in produzione quella self-hosted
-    /// (servizio "photon", dati da infra/scripts/build-geocoding.sh).
+    /// (servizio comune di homelab-edge, profilo "geocoding").
     /// </summary>
     public string PhotonBaseUrl { get; set; } = "https://photon.komoot.io";
 

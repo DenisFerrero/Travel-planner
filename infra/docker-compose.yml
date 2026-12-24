@@ -50,6 +50,9 @@ services:
       interval: 1m
       timeout: 5s
       start_period: 30s
+    environment:
+      # Indirizzo fisso di Traefik sulla rete edge (homelab-edge): solo a lui si crede sull'IP dei client.
+      TRAEFIK_ADDRESS: ${TRAEFIK_ADDRESS:-10.213.0.2}
     networks:
       - default
       - edge
@@ -76,6 +79,8 @@ services:
     # Utente senza privilegi dell'immagine: nessuna capability. Il garbage collector di .NET tiene il suo heap entro
     # il 75% del limite.
     mem_limit: ${API_MEMORY:-1g}
+    # Metà del peso normale: quando il processore è conteso cede agli altri servizi del server (database, Authelia).
+    cpu_shares: 512
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -92,6 +97,10 @@ services:
       start_period: 2m
     labels:
       com.centurylinklabs.watchtower.enable: "true"
+      # Un'API nuova può migrare il database: se il dump della notte non è riuscito (o non c'è) Watchtower rimanda alla
+      # notte dopo (uscita 75). Serve WATCHTOWER_LIFECYCLE_HOOKS nel Watchtower di homelab-edge.
+      com.centurylinklabs.watchtower.lifecycle.pre-update: >-
+        find /database-backups/last-backup.json -mmin -1200 | grep -q . && grep -q '"ok":true' /database-backups/last-backup.json || exit 75
     networks:
       default:
         # Nome proprio per Caddy: sulla rete edge altri progetti potrebbero avere un servizio "api".
@@ -117,9 +126,10 @@ services:
       Oidc__AccessGroup: ${OIDC_ACCESS_GROUP:-travel-planner}
       Oidc__AdminGroup: ${OIDC_ADMIN_GROUP:-travel-planner-admin}
       Oidc__UsersAdminUrl: https://${USERS_HOST:-utenti.${BASE_DOMAIN:-${DOMAIN}}}
-      # Solo dopo aver perso il database di Authelia (docs/accesso.md#legame-con-lutente-di-authelia).
-      # Dietro Traefik e Caddy: IP reale del client (limiti sulle richieste di accesso) e schema https.
+      # Dietro Traefik e Caddy: IP reale del client (limiti sulle richieste di accesso) e schema https, creduti solo
+      # se arrivano dalla rete interna del progetto, dove c'è Caddy: non da altri container della rete edge.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      Proxy__TrustedNetworks: ${INTERNAL_SUBNET:-10.213.1.0/24}
       # File caricati sopra i 64 KB mentre arrivano: nel volume "uploads" su disco, non in /tmp (in memoria).
       ASPNETCORE_TEMP: /data/uploads
       # File system in sola lettura: le chiavi di Data Protection (che l'API non usa) restano in memoria, senza avvisi.
@@ -133,7 +143,8 @@ services:
       # Ricerca dei luoghi: http://homelab-photon:2322 con il profilo "geocoding" di homelab-edge (rete edge); la
       # riserva serve per i paesi non importati.
       Geocoding__PhotonBaseUrl: ${GEOCODING_URL:-https://photon.komoot.io}
-      Geocoding__FallbackBaseUrl: ${GEOCODING_FALLBACK_URL:-https://photon.komoot.io}
+      # Senza i due punti: scritta vuota resta vuota, cioè nessuna riserva.
+      Geocoding__FallbackBaseUrl: ${GEOCODING_FALLBACK_URL-https://photon.komoot.io}
       # "Qui vicino": Overpass facoltativa per bagni, bancomat e parcheggi senza nome; vuota = solo Photon.
       Nearby__OverpassUrl: ${NEARBY_OVERPASS_URL:-}
       # Meteo delle giornate: Open-Meteo pubblico o self-hosted; false = nessuna posizione esce dal server.
@@ -233,6 +244,7 @@ services:
     restart: unless-stopped
     # Gira come root e scrive tile e permessi nella cartella dei dati, che è dell'utente di build-region.sh.
     mem_limit: ${VALHALLA_MEMORY:-2g}
+    cpu_shares: 512
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -290,6 +302,7 @@ services:
     command: ["--load", "--serve"]
     # Legge solo il grafo: nessuna capability.
     mem_limit: ${OTP_MEMORY:-2g}
+    cpu_shares: 512
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -312,10 +325,15 @@ services:
 
 volumes:
   attachments:
-  # File caricati mentre arrivano (foto, video fino a 200 MB, allegati): su disco, fuori dal limite di memoria.
+  # File caricati mentre arrivano (foto, video fino a PHOTOS_MAX_VIDEO_MB, allegati): su disco, fuori dal limite di memoria.
   uploads:
 
 networks:
+  # Rete del progetto, con gli indirizzi scritti: l'API crede all'IP del client solo se la richiesta arriva da qui.
+  default:
+    ipam:
+      config:
+        - subnet: ${INTERNAL_SUBNET:-10.213.1.0/24}
   # Reti di homelab-edge, che deve essere già avviato: Traefik (con Authelia e lldap) e il PostgreSQL condiviso
   # (interna, senza Internet).
   edge:

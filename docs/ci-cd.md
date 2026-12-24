@@ -7,7 +7,7 @@ Workflow GitHub Actions in `.github/workflows/`:
 | `backend` | push e pull request che toccano `backend/` | build e test .NET (Postgres in Testcontainers), compila l'immagine Docker |
 | `app` | push e pull request che toccano `app/` | `flutter analyze` e test (esclusi i golden) |
 | `images` | tag `v*`, avvio manuale su un tag | lancia `backend` e `app`; se passano e il rilascio è approvato, pubblica le immagini |
-| `android` | tag `v*`, avvio manuale con un tag | lancia `app`; se passa e il rilascio è approvato, APK firmato allegato alla release del tag, per [Komi Store e Obtainium](obtainium.md) |
+| `android` | tag `v*`, avvio manuale su un tag | lancia `backend` e `app` e compila l'APK senza firma; se passano e il rilascio è approvato, lo firma e lo allega alla release del tag, per [Komi Store e Obtainium](obtainium.md) |
 | `docs` | push su `main` che tocca il sito o i golden | pubblica questo sito su GitHub Pages |
 
 ## Immagini
@@ -29,6 +29,11 @@ senza privilegi nell'immagine web) girano per arm64 in emulazione (QEMU).
 |---|---|
 | tag `v1.2.3` | `1.2.3`, `1.2`, `1`, `latest`, `sha-<commit>` |
 | tag `v1.3.0-rc.1` (pre-release) | `1.3.0-rc.1`, `sha-<commit>` |
+
+`latest`, `1` e `1.2` si spostano solo in avanti (`.github/scripts/image-tags.sh`): una correzione `v1.2.4` pubblicata
+dopo `v1.3.0` prende `1.2.4` e `1.2`, non `1` né `latest`, e un tag vecchio rilanciato riprende solo il suo. Chi li segue
+si troverebbe altrimenti un'API vecchia su un database già aggiornato. Un tag di un'altra forma (`v1.2.0-beta.1`) ferma
+la pipeline.
 
 In produzione Watchtower segue il tag indicato da `IMAGE_TAG` (vedi
 [Produzione e aggiornamenti](produzione.md#aggiornamenti-automatici)).
@@ -108,8 +113,15 @@ Ogni azione esterna è fissata al **commit** della sua versione, non a un tag ch
 - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
 ```
 
-Un tag spostato su codice malevolo girerebbe altrimenti nel job `apk`, che ha la chiave di firma, o nei job che
-pubblicano le immagini. Dependabot aggiorna insieme commit e commento ([Dipendenze](#dipendenze)). Per fissare a mano
+Un tag spostato su codice malevolo girerebbe altrimenti nei job che pubblicano. Anche gli archivi scaricati dalla build
+hanno l'impronta scritta nel repository: Flutter in `app/Dockerfile` (`FLUTTER_SHA256`) e Gradle in
+`gradle-wrapper.properties` (`distributionSha256Sum`), da cambiare insieme alla versione; i pacchetti Dart sono quelli di
+`pubspec.lock` (`--enforce-lockfile`).
+
+La build dell'APK esegue codice di molti altri (plugin di Gradle, pacchetti), quindi gira nel job `build`, **senza
+segreti** e con un token che legge soltanto. La chiave la vede solo il job `apk`, che riceve l'APK già compilato e lancia
+`apksigner` e `gh`, senza scaricare né eseguire altro. Restano fuori le singole librerie di Gradle (nessun
+`verification-metadata.xml`) e le immagini di base dei Dockerfile, indicate per versione e non per impronta. Dependabot aggiorna insieme commit e commento ([Dipendenze](#dipendenze)). Per fissare a mano
 un'azione nuova: `gh api repos/<proprietario>/<azione>/git/ref/tags/<versione>`; se l'oggetto è di tipo `tag`
 (tag annotato), il commit si legge con `gh api repos/<proprietario>/<azione>/git/tags/<sha>`.
 

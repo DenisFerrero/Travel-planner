@@ -50,6 +50,14 @@ if ! docker network inspect "$db_network" >/dev/null 2>&1; then
   echo "La rete $db_network non c'è: avvia prima il database di homelab-edge (python3 database/database.py setup)." >&2
   exit 1
 fi
+# L'indirizzo dei client vale solo se lo dice Traefik, riconosciuto dal suo indirizzo fisso sulla rete edge. Con un
+# altro indirizzo tutti risulterebbero lo stesso client, e il limite sugli accessi varrebbe per tutti insieme.
+proxy="${TRAEFIK_ADDRESS:-10.213.0.2}"
+if ! docker network inspect --format '{{range .Containers}}{{println .IPv4Address}}{{end}}' edge | grep -qF "$proxy/"; then
+  echo "Sulla rete edge nessuno ha l'indirizzo di Traefik, $proxy: aggiorna e avvia homelab-edge (docker compose up -d;" >&2
+  echo "la sua guida, \"Indirizzo fisso di Traefik\"). Con un altro indirizzo: TRAEFIK_ADDRESS nel .env.production." >&2
+  exit 1
+fi
 edge_dir="${HOMELAB_EDGE_DIR:-../../homelab-edge}"
 [[ "$edge_dir" == /* ]] || edge_dir="$ROOT/infra/$edge_dir"
 secret="${OIDC_CLIENT_SECRET_FILE:-$edge_dir/kit/data/prod/secrets/oidc_client_travel_planner}"
@@ -101,10 +109,13 @@ write_secret photos_api_key false
 write_secret fcm_service_account.json false
 write_secret google-services.json false
 
-case "${BACKUP_DIR:-./backups}" in
-  /*) mkdir -p "$BACKUP_DIR" ;;
-  *) mkdir -p "$ROOT/infra/${BACKUP_DIR:-./backups}" ;;
-esac
+backup_dir="${BACKUP_DIR:-./backups}"
+[[ "$backup_dir" == /* ]] || backup_dir="$ROOT/infra/$backup_dir"
+if [[ ! -d "$backup_dir" ]]; then
+  mkdir -p "$backup_dir"
+  # L'API, senza privilegi, ne elenca i file per Stato del sistema: aperta anche con un umask stretto (gli archivi no).
+  chmod 755 "$backup_dir"
+fi
 
 if [[ "$build" == true ]]; then
   echo "Compilo le immagini dai sorgenti..."
@@ -134,13 +145,25 @@ fi
 
 # Un'API nuova applica le migrazioni all'avvio: prima un dump fresco del database, dal servizio database-backup di
 # homelab-edge (lo stesso dei backup notturni, con la stessa conservazione e il ripristino con database.py restore).
-# Alla prima installazione (nessun container dell'API) o con l'immagine invariata non serve.
-api_container="$("${COMPOSE[@]}" ps -a -q api 2>/dev/null || true)"
-if [[ -n "$api_container" ]]; then
-  api_image="$("${COMPOSE[@]}" config --images api | head -n 1)"
-  running_id="$(docker inspect --format '{{.Image}}' "$api_container" 2>/dev/null || true)"
-  new_id="$(docker image inspect --format '{{.Id}}' "$api_image" 2>/dev/null || true)"
-  if [[ "$running_id" == "$new_id" ]]; then
+# Con l'immagine invariata non serve, e nemmeno alla prima installazione: la si riconosce dal volume degli allegati,
+# che resta anche dopo "docker compose down", non dal container.
+if ! api_container="$("${COMPOSE[@]}" ps -a -q api)"; then
+  echo "Docker non risponde: non so se c'è già un'installazione, mi fermo prima di toccare il database." >&2
+  exit 1
+fi
+if ! volumes="$(docker volume ls -q --filter label=com.docker.compose.project=travelplanner --filter label=com.docker.compose.volume=attachments)"; then
+  echo "Docker non elenca i volumi: non so se c'è già un'installazione, mi fermo prima di toccare il database." >&2
+  exit 1
+fi
+if [[ -n "$api_container" || -n "$volumes" ]]; then
+  running_id=""
+  new_id=""
+  if [[ -n "$api_container" ]]; then
+    api_image="$("${COMPOSE[@]}" config --images api | head -n 1)"
+    running_id="$(docker inspect --format '{{.Image}}' "$api_container" 2>/dev/null || true)"
+    new_id="$(docker image inspect --format '{{.Id}}' "$api_image" 2>/dev/null || true)"
+  fi
+  if [[ -n "$running_id" && "$running_id" == "$new_id" ]]; then
     echo "API invariata: nessun backup del database prima dell'avvio."
   elif [[ "$db_backup" == false ]]; then
     echo "ATTENZIONE: aggiorno l'API (con le eventuali migrazioni) senza un backup fresco del database (--skip-db-backup)." >&2
@@ -165,6 +188,21 @@ fi
 
 echo "Avvio i servizi..."
 "${COMPOSE[@]}" "${profiles[@]}" up -d --no-build --remove-orphans
+
+# Docker non guarda dentro i file montati: un segreto cambiato (chiave di Immich, Firebase, firma dei token) non fa
+# ricreare il container, e l'API continuerebbe con quello letto all'avvio. Se l'impronta non è quella dell'ultimo
+# avvio l'API si ricrea.
+fingerprint_file="$secrets_dir/.applied"
+fingerprint="$(for file in "$secrets_dir"/{jwt_signing_key,hash_pepper,photos_api_key,fcm_service_account.json,google-services.json} "$secret" "$db_secret"; do
+  if [[ -r "$file" ]]; then sha256sum < "$file"; else echo "-"; fi
+done | sha256sum | cut -d' ' -f1)"
+if [[ "$(cat "$fingerprint_file" 2>/dev/null || true)" != "$fingerprint" ]]; then
+  if [[ -n "$api_container" ]]; then
+    echo "I segreti sono cambiati dall'ultimo avvio: ricreo l'API."
+    "${COMPOSE[@]}" "${profiles[@]}" up -d --no-build --no-deps --force-recreate api
+  fi
+  (umask 077; echo "$fingerprint" > "$fingerprint_file")
+fi
 
 # Prontezza in due passi, tutti dal server stesso: prima l'API dal suo container, poi l'intera strada (Traefik, Caddy,
 # API) chiamando il Traefik locale con il nome del sito. Così non serve che il router rimandi verso l'interno le
