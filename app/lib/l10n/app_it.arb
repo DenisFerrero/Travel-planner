@@ -4070,5 +4070,13 @@
         "type": "String"
       }
     }
+  },
+  "tripShortenNights": "le ultime notti di {count, plural, =1{1 pernottamento} other{{count} pernottamenti}}",
+  "@tripShortenNights": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

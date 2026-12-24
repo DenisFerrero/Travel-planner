@@ -181,13 +181,14 @@ class _LodgingDialog extends ConsumerStatefulWidget {
 }
 
 class _LodgingDialogState extends ConsumerState<_LodgingDialog> {
-  int? _baseVersion;
+  late final EditBase _base;
 
   @override
   void initState() {
     super.initState();
-    _baseVersion = ref.read(tripControllerProvider(widget.trip.id).notifier).baseVersion;
+    _base = EditBase(ref, widget.trip.id, version: widget.trip.version);
   }
+
   late final _name = TextEditingController(text: widget.lodging?.name);
   late final _notes = TextEditingController(text: widget.lodging?.notes);
   Place? _place;
@@ -236,11 +237,10 @@ class _LodgingDialogState extends ConsumerState<_LodgingDialog> {
     final tripId = widget.trip.id;
     final name = _name.text.trim();
     final notes = _notes.text.trim();
-    final error = await ref.read(tripControllerProvider(tripId).notifier).mutate((r) => widget.lodging == null
+    final error = await _base.mutate((r, baseVersion) => widget.lodging == null
         ? r.createLodging(tripId, placeId: _place!.id, name: name.isEmpty ? null : name, checkIn: _checkIn, nights: _nights, notes: notes)
-        : r.updateLodging(tripId, widget.lodging!.id, placeId: _place?.id, name: name.isEmpty ? widget.lodging!.name : name, checkIn: _checkIn, nights: _nights, notes: notes, baseVersion: _baseVersion));
+        : r.updateLodging(tripId, widget.lodging!.id, placeId: _place?.id, name: name.isEmpty ? widget.lodging!.name : name, checkIn: _checkIn, nights: _nights, notes: notes, baseVersion: baseVersion));
     if (!mounted) return;
-    _baseVersion = ref.read(tripControllerProvider(widget.trip.id).notifier).baseVersion;
     if (error == null) {
       Navigator.of(context).pop();
     } else {

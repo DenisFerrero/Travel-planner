@@ -47,16 +47,13 @@ class _JourneyEditorState extends ConsumerState<JourneyEditor> {
   final _meetingNote = TextEditingController();
   String? _meetingTime;
   DateTime? _date;
-  int? _baseVersion;
+
+  /// Per titolo, ritrovo e note, copiati nei campi all'apertura: aggiungere o cambiare una tratta non la porta avanti.
+  late EditBase _details;
   var _loaded = false;
   var _busy = false;
   String? _error;
 
-  @override
-  void initState() {
-    super.initState();
-    _baseVersion = ref.read(tripControllerProvider(widget.tripId).notifier).baseVersion;
-  }
 
   @override
   void dispose() {
@@ -69,6 +66,7 @@ class _JourneyEditorState extends ConsumerState<JourneyEditor> {
   void _load(Trip trip, Journey? journey) {
     if (_loaded) return;
     _loaded = true;
+    _details = EditBase(ref, trip.id, version: trip.version);
     _title.text = journey?.title ?? '';
     _notes.text = journey?.notes ?? '';
     _meetingNote.text = journey?.meetingNote ?? '';
@@ -80,14 +78,15 @@ class _JourneyEditorState extends ConsumerState<JourneyEditor> {
 
   TripController get _controller => ref.read(tripControllerProvider(widget.tripId).notifier);
 
-  Future<String?> _run(Future<Trip> Function(TripsRepository r) action) async {
+  Future<String?> _run(Future<Trip> Function(TripsRepository r) action) => _attempt(() => _controller.mutate(action));
+
+  Future<String?> _attempt(Future<String?> Function() action) async {
     setState(() {
       _busy = true;
       _error = null;
     });
-    final error = await _controller.mutate(action);
+    final error = await action();
     if (!mounted) return error;
-    _baseVersion = _controller.baseVersion;
     setState(() {
       _busy = false;
       _error = error;
@@ -99,7 +98,7 @@ class _JourneyEditorState extends ConsumerState<JourneyEditor> {
   Future<void> _addLeg(Trip trip, Journey? journey, int? position) async {
     final legs = journey?.legs ?? const <JourneyLeg>[];
     final index = position ?? legs.length;
-    final draft = await showLegDialog(
+    await showLegDialog(
       context,
       trip: trip,
       journey: journey,
@@ -110,12 +109,11 @@ class _JourneyEditorState extends ConsumerState<JourneyEditor> {
           ? _controller.mutate((r) => r.createJourney(trip.id, id: _id, title: _text(_title), date: _date, legs: [draft]))
           : _controller.mutate((r) => r.addJourneyLeg(trip.id, journey.id, draft, position: position)),
     );
-    if (draft != null && mounted) _baseVersion = _controller.baseVersion;
   }
 
   Future<void> _editLeg(Trip trip, Journey journey, JourneyLeg leg) async {
     final index = journey.legs.indexOf(leg);
-    final baseVersion = _baseVersion;
+    final base = EditBase(ref, trip.id, version: trip.version);
     await showLegDialog(
       context,
       trip: trip,
@@ -124,21 +122,19 @@ class _JourneyEditorState extends ConsumerState<JourneyEditor> {
       date: _date ?? trip.startDate,
       previous: index > 0 ? journey.legs[index - 1] : null,
       next: index + 1 < journey.legs.length ? journey.legs[index + 1] : null,
-      onSave: (draft) => _controller.mutate((r) => r.updateJourneyLeg(trip.id, journey.id, leg.id, draft, baseVersion: baseVersion)),
+      onSave: (draft) => base.mutate((r, baseVersion) => r.updateJourneyLeg(trip.id, journey.id, leg.id, draft, baseVersion: baseVersion)),
     );
-    if (mounted) _baseVersion = _controller.baseVersion;
   }
 
   /// Crea lo spostamento con le tratte proposte dalla procedura (o da un modello rapido).
   Future<void> _wizard(Trip trip, {JourneyTemplate? template}) async {
-    final created = await showJourneyWizard(
+    await showJourneyWizard(
       context,
       trip: trip,
       date: _date ?? trip.startDate,
       template: template,
       onCreate: (legs) => _controller.mutate((r) => r.createJourney(trip.id, id: _id, title: _text(_title), date: _date ?? trip.startDate, legs: legs)),
     );
-    if (created == true && mounted) _baseVersion = _controller.baseVersion;
   }
 
   /// "Crea il ritorno": bozza rovesciata nel giorno scelto, che si apre qui da completare.
@@ -180,9 +176,9 @@ class _JourneyEditorState extends ConsumerState<JourneyEditor> {
   }
 
   Future<void> _saveDetails(Journey journey) async {
-    await _run((r) => r.updateJourney(widget.tripId, journey.id,
+    await _attempt(() => _details.mutate((r, baseVersion) => r.updateJourney(widget.tripId, journey.id,
         title: _text(_title), notes: _text(_notes), date: journey.anchored ? null : _date, meetingNote: _text(_meetingNote), meetingTime: _meetingTime,
-        baseVersion: _baseVersion));
+        baseVersion: baseVersion)));
   }
 
   Future<void> _deleteJourney(Journey journey, String title) async {

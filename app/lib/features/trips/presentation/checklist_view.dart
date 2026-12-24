@@ -461,10 +461,15 @@ class _ChecklistItemDialogState extends ConsumerState<_ChecklistItemDialog> {
   late String? _assignee = widget.item?.assignee?.userId;
   late DateTime? _due = widget.item?.dueDate;
   late var _perPerson = widget.item?.perPerson ?? false;
-  // Versione che l'utente ha davanti all'apertura: serve al server per riconoscere le modifiche concorrenti.
-  late int? _baseVersion = ref.read(tripControllerProvider(widget.trip.id).notifier).baseVersion;
+  late final EditBase _base;
   var _busy = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _base = EditBase(ref, widget.trip.id, version: widget.trip.version);
+  }
 
   @override
   void dispose() {
@@ -491,12 +496,10 @@ class _ChecklistItemDialogState extends ConsumerState<_ChecklistItemDialog> {
       perPerson: _perPerson,
     );
     final tripId = widget.trip.id;
-    final controller = ref.read(tripControllerProvider(tripId).notifier);
-    final error = await controller.mutate((r) => widget.item == null
+    final error = await _base.mutate((r, baseVersion) => widget.item == null
         ? r.createChecklistItem(tripId, draft)
-        : r.updateChecklistItem(tripId, widget.item!.id, draft, baseVersion: _baseVersion));
+        : r.updateChecklistItem(tripId, widget.item!.id, draft, baseVersion: baseVersion));
     if (!mounted) return;
-    _baseVersion = controller.baseVersion;
     if (error == null) {
       Navigator.of(context).pop();
     } else {

@@ -106,14 +106,14 @@ class _DayDialog extends ConsumerStatefulWidget {
 }
 
 class _DayDialogState extends ConsumerState<_DayDialog> {
-  /// Versione del viaggio all'apertura: se nel frattempo un altro cambia la giornata, il server lo segnala.
-  int? _baseVersion;
+  late final EditBase _base;
 
   @override
   void initState() {
     super.initState();
-    _baseVersion = ref.read(tripControllerProvider(widget.tripId).notifier).baseVersion;
+    _base = EditBase(ref, widget.tripId);
   }
+
   late final _title = TextEditingController(text: widget.day.title);
   late final _notes = TextEditingController(text: widget.day.notes);
   late String _startTime = widget.day.startTime;
@@ -134,7 +134,7 @@ class _DayDialogState extends ConsumerState<_DayDialog> {
 
   Future<void> _save() async {
     setState(() => _busy = true);
-    final error = await ref.read(tripControllerProvider(widget.tripId).notifier).mutate((r) => r.updateDay(
+    final error = await _base.mutate((r, baseVersion) => r.updateDay(
           widget.tripId,
           widget.day.id,
           title: _title.text.trim(),
@@ -143,13 +143,12 @@ class _DayDialogState extends ConsumerState<_DayDialog> {
           defaultMode: _mode,
           start: _start,
           end: _end,
-          baseVersion: _baseVersion,
+          baseVersion: baseVersion,
         ));
     if (!mounted) return;
     if (error == null) {
       Navigator.of(context).pop();
     } else {
-      _baseVersion = ref.read(tripControllerProvider(widget.tripId).notifier).baseVersion;
       setState(() {
         _busy = false;
         _error = error;
@@ -305,13 +304,14 @@ class _StopDialog extends ConsumerStatefulWidget {
 }
 
 class _StopDialogState extends ConsumerState<_StopDialog> {
-  int? _baseVersion;
+  late final EditBase _base;
 
   @override
   void initState() {
     super.initState();
-    _baseVersion = ref.read(tripControllerProvider(widget.tripId).notifier).baseVersion;
+    _base = EditBase(ref, widget.tripId);
   }
+
   static const _durations = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480];
 
   late final _name = TextEditingController(text: widget.stop.name);
@@ -337,7 +337,7 @@ class _StopDialogState extends ConsumerState<_StopDialog> {
       return;
     }
     setState(() => _busy = true);
-    final error = await ref.read(tripControllerProvider(widget.tripId).notifier).mutate((r) => r.updateStop(
+    final error = await _base.mutate((r, baseVersion) => r.updateStop(
           widget.tripId,
           widget.stop.id,
           name: _name.text.trim(),
@@ -346,13 +346,12 @@ class _StopDialogState extends ConsumerState<_StopDialog> {
           notes: _notes.text.trim(),
           openingHours: _openingHours.text.trim(),
           outdoor: _outdoor,
-          baseVersion: _baseVersion,
+          baseVersion: baseVersion,
         ));
     if (!mounted) return;
     if (error == null) {
       Navigator.of(context).pop();
     } else {
-      _baseVersion = ref.read(tripControllerProvider(widget.tripId).notifier).baseVersion;
       setState(() {
         _busy = false;
         _error = error;

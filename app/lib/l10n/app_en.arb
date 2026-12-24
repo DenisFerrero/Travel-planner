@@ -1333,5 +1333,13 @@
         "type": "String"
       }
     }
+  },
+  "tripShortenNights": "the last nights of {count, plural, =1{1 stay} other{{count} stays}}",
+  "@tripShortenNights": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

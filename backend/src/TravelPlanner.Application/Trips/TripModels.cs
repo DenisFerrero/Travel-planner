@@ -210,7 +210,7 @@ public record OpeningDto(string Status, string? Hours, int? OpensAt, int? Closes
 
 /// <summary>
 /// Dati generali del viaggio. <see cref="ConfirmRemovedDays"/>: chi accorcia il viaggio ha visto cosa si perde con le
-/// giornate tolte (diario, note, pernottamenti e spostamenti che partirebbero dopo la fine) e cosa resta senza giornata (spese, documenti, proposte,
+/// giornate tolte (diario, note, notti dei pernottamenti e spostamenti che partirebbero dopo la fine) e cosa resta senza giornata (spese, documenti, proposte,
 /// foto); senza conferma il server rifiuta.
 /// </summary>
 public record TripInput(string? Name, string? Description, DateOnly? StartDate, DateOnly? EndDate, string? TimeZone, string? Currency,

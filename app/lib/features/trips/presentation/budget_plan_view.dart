@@ -193,13 +193,20 @@ class _BudgetDialog extends ConsumerStatefulWidget {
 
 class _BudgetDialogState extends ConsumerState<_BudgetDialog> {
   Trip get trip => widget.trip;
-  late final _version = trip.version;
+  late final EditBase _base;
   late var _perPerson = trip.budget?.perPerson ?? false;
   late final _total = TextEditingController(text: _field(trip.budget?.totalCents));
   late final Map<ExpenseCategory, TextEditingController> _categories = {
     for (final c in ExpenseCategory.spending) c: TextEditingController(text: _field(trip.budget?.categoryCents(c))),
   };
   late var _showCategories = trip.budget?.categories.isNotEmpty ?? false;
+
+  @override
+  void initState() {
+    super.initState();
+    _base = EditBase(ref, trip.id, version: trip.version);
+  }
+
   var _busy = false;
   String? _error;
 
@@ -246,7 +253,7 @@ class _BudgetDialogState extends ConsumerState<_BudgetDialog> {
       _busy = true;
       _error = null;
     });
-    final error = await ref.read(tripControllerProvider(trip.id).notifier).mutate((r) => r.setBudget(trip.id, budget, baseVersion: _version));
+    final error = await _base.mutate((r, baseVersion) => r.setBudget(trip.id, budget, baseVersion: baseVersion));
     if (!mounted) return;
     if (error == null) {
       Navigator.of(context).pop();

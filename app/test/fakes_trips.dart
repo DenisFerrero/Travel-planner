@@ -844,7 +844,7 @@ class FakeTripsRepository implements TripsRepository {
   }
 
   @override
-  Future<Trip> update(Trip trip, {required String name, required DateTime startDate, required DateTime endDate, bool confirmRemovedDays = false}) async {
+  Future<Trip> update(Trip trip, {required String name, required DateTime startDate, required DateTime endDate, bool confirmRemovedDays = false, int? baseVersion}) async {
     _name = name;
     return _changed();
   }
@@ -1475,7 +1475,7 @@ class FakeTripsRepository implements TripsRepository {
   }
 
   @override
-  Future<Trip> deleteExpense(String tripId, String expenseId) async {
+  Future<Trip> deleteExpense(String tripId, String expenseId, {int? baseVersion}) async {
     expenses.removeWhere((e) => e.id == expenseId);
     return _changed();
   }

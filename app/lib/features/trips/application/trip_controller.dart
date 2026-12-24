@@ -6,6 +6,26 @@ import '../data/trips_repository.dart';
 
 final tripControllerProvider = AsyncNotifierProvider.autoDispose.family<TripController, Trip, String>(TripController.new);
 
+/// Versione del viaggio su cui si sta lavorando in una finestra aperta: si fissa quando la finestra mostra i dati, non
+/// quando si salva, altrimenti si coprirebbe senza dirlo quello che un altro ha cambiato nel frattempo. Va avanti solo
+/// dopo un salvataggio riuscito o dopo un conflitto segnalato (la persona ha letto l'avviso e salva di nuovo); non dopo
+/// un altro errore.
+class EditBase {
+  EditBase(this._ref, this._tripId, {int? version}) : _version = version ?? _ref.read(tripControllerProvider(_tripId).notifier).baseVersion;
+
+  final WidgetRef _ref;
+  final String _tripId;
+  int? _version;
+
+  /// Come [TripController.mutate], con la versione da mandare al server.
+  Future<String?> mutate(Future<Trip> Function(TripsRepository repository, int? baseVersion) action) async {
+    final controller = _ref.read(tripControllerProvider(_tripId).notifier);
+    final (error, conflict) = await controller._mutate((r) => action(r, _version));
+    if (error == null || conflict) _version = controller.baseVersion ?? _version;
+    return error;
+  }
+}
+
 /// Stato del viaggio aperto. Ogni modifica sostituisce il viaggio con quello restituito dal server.
 class TripController extends AsyncNotifier<Trip> {
   TripController(this.tripId);
@@ -38,16 +58,19 @@ class TripController extends AsyncNotifier<Trip> {
 
   /// Esegue una modifica; restituisce il messaggio d'errore da mostrare, oppure null.
   /// Se qualcun altro ha appena modificato lo stesso elemento (409), mostra subito i dati aggiornati.
-  Future<String?> mutate(Future<Trip> Function(TripsRepository repository) action) async {
+  Future<String?> mutate(Future<Trip> Function(TripsRepository repository) action) async => (await _mutate(action)).$1;
+
+  Future<(String? error, bool conflict)> _mutate(Future<Trip> Function(TripsRepository repository) action) async {
     try {
       state = AsyncData(await action(_repository));
       ref.invalidate(tripsProvider);
       // La pioggia sulle tappe dipende dagli orari, che una modifica può cambiare.
       ref.invalidate(tripWeatherProvider(tripId));
-      return null;
+      return (null, false);
     } on ApiException catch (e) {
-      if (e.statusCode == 409) await reload(force: true);
-      return e.message;
+      final conflict = e.statusCode == 409;
+      if (conflict) await reload(force: true);
+      return (e.message, conflict);
     }
   }
 

@@ -108,6 +108,24 @@ public class ConflictTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task ShorteningTheTrip_AsksBeforeCuttingNights()
+    {
+        // R2-09: le notti oltre la fine si tagliavano senza dirlo.
+        var (anna, _, _, _, trip) = await SharedTripAsync();
+        await ReadAsync(await anna.PostAsJsonAsync($"/api/trips/{trip.Id}/lodgings",
+            new { name = "Hotel", latitude = 41.9, longitude = 12.5, checkIn = "2027-04-10", nights = 2 }));
+
+        var refused = await anna.PutAsJsonAsync($"/api/trips/{trip.Id}", Trip(end: "2027-04-10"));
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("confirmRemovedDays", await refused.Content.ReadAsStringAsync());
+        // Fino all'11 le due notti ci stanno ancora.
+        trip = await ReadAsync(await anna.PutAsJsonAsync($"/api/trips/{trip.Id}", Trip(end: "2027-04-11")));
+        Assert.Equal(2, trip.Lodgings[0].Nights);
+        trip = await ReadAsync(await anna.PutAsJsonAsync($"/api/trips/{trip.Id}", Trip(end: "2027-04-10", confirmRemovedDays: true)));
+        Assert.Equal(1, trip.Lodgings[0].Nights);
+    }
+
+    [Fact]
     public async Task Deleting_DoesNotLoseWhatSomeoneElseJustChanged()
     {
         // R3-07.

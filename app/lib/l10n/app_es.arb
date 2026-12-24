@@ -1320,5 +1320,13 @@
         "type": "String"
       }
     }
+  },
+  "tripShortenNights": "las últimas noches de {count, plural, =1{1 alojamiento} other{{count} alojamientos}}",
+  "@tripShortenNights": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

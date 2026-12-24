@@ -853,7 +853,7 @@ class _ExpenseDialog extends ConsumerStatefulWidget {
 }
 
 class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
-  int? _baseVersion;
+  late final EditBase _base;
   var _attach = true;
   late final _description = TextEditingController(text: widget.expense?.description ?? widget.prefill?.description);
   late final _amount = TextEditingController(text: widget.expense == null ? null : formatCentsInput(widget.expense!.amountCents));
@@ -957,7 +957,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
   @override
   void initState() {
     super.initState();
-    _baseVersion = ref.read(tripControllerProvider(widget.trip.id).notifier).baseVersion;
+    _base = EditBase(ref, widget.trip.id, version: widget.trip.version);
     // Di solito paga chi la sta segnando.
     final me = switch (ref.read(authControllerProvider)) {
       Authenticated(:final user) => user.id,
@@ -1025,9 +1025,8 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
       notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
       journeyLegId: _journeyLegId,
     );
-    final error = await ref
-        .read(tripControllerProvider(tripId).notifier)
-        .mutate((r) => widget.expense == null ? r.createExpense(tripId, draft, id: id) : r.updateExpense(tripId, widget.expense!.id, draft, baseVersion: _baseVersion));
+    final error = await _base.mutate((r, baseVersion) =>
+        widget.expense == null ? r.createExpense(tripId, draft, id: id) : r.updateExpense(tripId, widget.expense!.id, draft, baseVersion: baseVersion));
     if (error == null && _attach && widget.receipt != null) {
       // La foto passa dalla coda dei file: parte subito se c'è rete, altrimenti al ritorno della connessione.
       final receipt = widget.receipt!;
@@ -1035,7 +1034,6 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
       unawaited(ref.read(offlineSyncProvider.notifier).flush());
     }
     if (!mounted) return;
-    _baseVersion = ref.read(tripControllerProvider(tripId).notifier).baseVersion;
     if (error == null) {
       Navigator.of(context).pop();
     } else {
@@ -1048,7 +1046,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
 
   Future<void> _delete() async {
     setState(() => _busy = true);
-    final error = await ref.read(tripControllerProvider(widget.trip.id).notifier).mutate((r) => r.deleteExpense(widget.trip.id, widget.expense!.id));
+    final error = await _base.mutate((r, baseVersion) => r.deleteExpense(widget.trip.id, widget.expense!.id, baseVersion: baseVersion));
     if (!mounted) return;
     if (error == null) {
       Navigator.of(context).pop();
