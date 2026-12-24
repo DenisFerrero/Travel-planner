@@ -64,6 +64,9 @@ public class ProposalService(IAppDbContext db, TripService trips, TripPlanServic
             var proposal = new Proposal { Id = input.Id ?? Guid.CreateVersion7(), TripId = tripId, Question = "", CreatedByUserId = userId, CreatedAt = m.Now };
             var errors = await ApplyAsync(tripId, proposal, input, ct);
             var options = input.Options ?? [];
+            var optionIds = options.Select(o => o.Id).OfType<Guid>().ToList();
+            if (optionIds.Distinct().Count() != optionIds.Count)
+                return ServiceResult<bool>.Conflict("Esiste già un elemento con questo identificativo.");
             errors.Require(options.Count >= 2, "options", "Una proposta ha almeno due opzioni.");
             errors.Require(options.Count <= Proposal.MaxOptions, "options", $"Una proposta può avere al massimo {Proposal.MaxOptions} opzioni.");
             foreach (var (option, i) in options.Take(Proposal.MaxOptions).Select((o, i) => (o, i)))
@@ -264,17 +267,7 @@ public class ProposalService(IAppDbContext db, TripService trips, TripPlanServic
             m.Notify(member, kind, subject, detail: detail);
     }
 
-    private static void Record(TripMutation m, Proposal p) => m.Upsert("proposal", p.Id, new
-    {
-        p.Question,
-        p.DayId,
-        p.Deadline,
-        p.MultipleChoice,
-        p.ClosedAt,
-        p.WinnerOptionId,
-        p.StopId,
-        Options = p.Options.OrderBy(o => o.SortOrder).Select(o => new { o.Id, o.Text, o.Votes }),
-    });
+    private static void Record(TripMutation m, Proposal p) => m.Upsert("proposal", p.Id);
 
     private async Task<ValidationErrors> ApplyAsync(Guid tripId, Proposal proposal, ProposalInput input, CancellationToken ct)
     {

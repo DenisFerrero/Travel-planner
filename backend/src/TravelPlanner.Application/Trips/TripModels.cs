@@ -214,7 +214,7 @@ public record OpeningDto(string Status, string? Hours, int? OpensAt, int? Closes
 /// foto); senza conferma il server rifiuta.
 /// </summary>
 public record TripInput(string? Name, string? Description, DateOnly? StartDate, DateOnly? EndDate, string? TimeZone, string? Currency,
-    bool? ConfirmRemovedDays = null);
+    bool? ConfirmRemovedDays = null, long? BaseVersion = null);
 
 /// <summary>Link al gestore di spese esterno; null o vuoto lo toglie.</summary>
 
@@ -283,7 +283,7 @@ public record StopUpdateInput(string? Name, int? DurationMinutes, string? FixedT
     bool? Outdoor = null);
 
 /// <summary>Giornata dello stesso viaggio con cui scambiare il programma.</summary>
-public record DaySwapInput(Guid? OtherDayId);
+public record DaySwapInput(Guid? OtherDayId, long? BaseVersion = null);
 
 /// <summary>Sposta una tappa: <see cref="DayId"/> assente = stessa giornata, <see cref="Position"/> assente = in fondo.</summary>
 public record StopMoveInput(Guid? DayId, int? Position);
@@ -291,6 +291,6 @@ public record StopMoveInput(Guid? DayId, int? Position);
 /// <summary>Tutte le tappe della giornata nel nuovo ordine.</summary>
 public record DayOrderInput(List<Guid>? StopIds);
 
-public record TripChangeDto(long Version, string Entity, Guid EntityId, string Op, JsonElement? Data, Guid UserId, DateTimeOffset CreatedAt);
+public record TripChangeDto(long Version, string Entity, Guid EntityId, string Op, Guid UserId, DateTimeOffset CreatedAt);
 
 public record TripChangesDto(long Version, List<TripChangeDto> Changes, bool HasMore);

@@ -1308,5 +1308,30 @@
   "serverChangeAnyway": "Change anyway",
   "serverOldUnreachableTitle": "The current server isn't responding",
   "serverOldUnreachable": "You can change anyway. The phone forgets your access to {server} right away; on the server the session stays open until it expires on its own.",
-  "serverRestart": "To finish changing server, close the app and open it again."
+  "serverRestart": "To finish changing server, close the app and open it again.",
+  "loginSessionExpired": "Your session has expired: sign in again to continue.",
+  "loginSessionExpiredWaiting": "Your session has expired. {count, plural, =1{One change not sent yet is kept on this device: it will be sent} other{{count} changes not sent yet are kept on this device: they will be sent}} when you sign back in with the same account.",
+  "@loginSessionExpiredWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineServerOutdated": "The server does not support this feature yet: it needs an update. The change stays in the queue.",
+  "offlineFileMissing": "The file is no longer on the device.",
+  "offlineStuckShort": "Sending on hold",
+  "offlineStuck": "The server could not save some changes: the app keeps trying on its own.",
+  "offlineQueueTitle": "To send",
+  "offlineQueueEmpty": "Everything has been sent.",
+  "offlineDiscard": "Discard",
+  "offlineDiscardTitle": "Discard this change?",
+  "offlineDiscardMessage": "“{name}” will not be sent and will be lost. The others stay in the queue.",
+  "@offlineDiscardMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

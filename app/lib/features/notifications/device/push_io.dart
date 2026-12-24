@@ -137,6 +137,8 @@ class AndroidPushDevice implements PushDevice {
 
   @override
   Future<void> unsubscribe() async {
+    // Prima la chiave: anche se il resto non riesce (senza rete), i messaggi per chi è uscito non si leggono più.
+    await _storage.delete(key: _keyKey);
     await _storage.delete(key: _tokenKey);
     // Anche dopo un riavvio dell'app (uscita dall'account all'avvio): Firebase riparte dalle opzioni salvate.
     if (Firebase.apps.isEmpty) {

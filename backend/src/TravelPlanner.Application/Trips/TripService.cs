@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using TravelPlanner.Application.Abstractions;
@@ -11,7 +10,8 @@ using TravelPlanner.Domain.Trips;
 namespace TravelPlanner.Application.Trips;
 
 /// <summary>Viaggi dell'utente: creazione, dati generali, date e registro modifiche.</summary>
-public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoBuilder dtos, TimeProvider clock, ITripNotifier notifier, IFileStorage storage, NotificationWriter notifications)
+public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoBuilder dtos, TimeProvider clock, ITripNotifier notifier, IFileStorage storage, NotificationWriter notifications,
+    EditContext edit)
 {
     public const int MaxChangesPerPage = 500;
 
@@ -46,9 +46,13 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
         if (errors.Any)
             return ServiceResult<TripDto>.Invalid(errors.ToDictionary());
 
+        if (await AlreadyCreatedAsync(userId, ct) is { } created)
+            return created;
+
         var now = clock.GetUtcNow();
         var trip = new Trip
         {
+            Id = NewTripId(),
             Name = input.Name!.Trim(),
             Description = Text.Clean(input.Description),
             StartDate = input.StartDate!.Value,
@@ -81,6 +85,8 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
 
             var trip = await db.Trips.Include(t => t.Lodgings).Include(t => t.Journeys).ThenInclude(j => j.Legs).Include(t => t.Days).ThenInclude(d => d.Stops)
                 .FirstAsync(t => t.Id == tripId, ct);
+            if (await mutator.ConflictAsync(m, input.BaseVersion, "tripsettings", tripId, "i dati del viaggio", ct) is { } conflict)
+                return ServiceResult<bool>.Conflict(conflict);
             // Spese (con il loro cambio) e budget sono nella valuta del viaggio: cambiarla senza riconvertirli
             // sbaglierebbe tutti i conti. Si cambia solo finché non ci sono.
             var currency = input.Currency?.Trim().ToUpperInvariant() is { Length: > 0 } c ? c : trip.Currency;
@@ -174,7 +180,7 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
                 if (offset != 0 || nights != lodging.Nights)
                 {
                     lodging.Nights = nights;
-                    m.Upsert("lodging", lodging.Id, lodging.ToDto());
+                    m.Upsert("lodging", lodging.Id);
                 }
             }
 
@@ -196,14 +202,15 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
                 }
             }
 
-            m.Upsert("trip", trip.Id, new { trip.Name, trip.Description, trip.StartDate, trip.EndDate, trip.TimeZone, trip.Currency });
+            m.Upsert("trip", trip.Id);
+            m.Upsert("tripsettings", trip.Id);
             var plan = await dtos.PlanAsync(trip.Days.Where(d => d.Date >= startDate && d.Date <= endDate), trip.Lodgings,
                 await JourneyContext.ForTripAsync(db, trip, ct), trip.TimeZone, callProviders: false, ct);
             foreach (var day in plan.Days)
-                m.Upsert("day", day.Id, day);
+                m.Upsert("day", day.Id);
             if (offset != 0)
                 foreach (var journey in plan.Journeys)
-                    m.Upsert("journey", journey.Id, journey);
+                    m.Upsert("journey", journey.Id);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -220,17 +227,23 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
         var keys = await db.Attachments.Where(a => a.TripId == tripId).Select(a => a.StorageKey).ToListAsync(ct);
         await using (var transaction = await db.Database.BeginTransactionAsync(ct))
         {
+            // Il ruolo si rilegge quando è il proprio turno: chi ha appena ceduto il viaggio non lo elimina più.
+            if (await db.IncrementTripVersionAsync(tripId, clock.GetUtcNow(), ct) == 0 || await mutator.GetRoleAsync(tripId, userId, ct) is not { } current)
+                return ServiceResult<bool>.NotFound();
+            if (current < TripRole.Owner)
+                return ServiceResult<bool>.Forbidden();
             recipients = await notifications.TripDeletedAsync(tripId, userId, clock.GetUtcNow(), ct);
             await db.SaveChangesAsync(ct);
             await db.Trips.Where(t => t.Id == tripId).ExecuteDeleteAsync(ct);
             await transaction.CommitAsync(ct);
         }
+        // Il viaggio non c'è più: file e avvisi non dipendono da chi ha smesso di aspettare la risposta.
         foreach (var key in keys)
-            await storage.DeleteAsync(key, ct);
-        await storage.DeletePrefixAsync(TripFolders.FolderName(folder.Number, folder.Name) + "/", ct);
-        await notifier.TripDeletedAsync(tripId, userId, ct);
+            await storage.DeleteAsync(key, CancellationToken.None);
+        await storage.DeletePrefixAsync(TripFolders.FolderName(folder.Number, folder.Name) + "/", CancellationToken.None);
+        await notifier.TripDeletedAsync(tripId, userId, CancellationToken.None);
         if (recipients.Count > 0)
-            await notifier.NotificationsChangedAsync(recipients, ct);
+            await notifier.NotificationsChangedAsync(recipients, CancellationToken.None);
         return ServiceResult<bool>.Ok(true);
     }
 
@@ -249,17 +262,17 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
         var hasMore = changes.Count > MaxChangesPerPage;
         if (hasMore)
         {
-            // Non si spezza una versione a metà: la pagina finisce con l'ultima versione completa.
+            // Non si spezza una versione a metà: la pagina finisce con l'ultima versione completa, o ne contiene una sola
+            // se è più lunga di una pagina.
             var lastVersion = changes[MaxChangesPerPage].Version;
-            changes = changes.Take(MaxChangesPerPage).Where(c => c.Version < lastVersion).ToList();
+            var first = changes[0].Version;
+            changes = lastVersion == first
+                ? await db.TripChanges.Where(c => c.TripId == tripId && c.Version == first).OrderBy(c => c.Id).ToListAsync(ct)
+                : changes.Take(MaxChangesPerPage).Where(c => c.Version < lastVersion).ToList();
+            hasMore = version > changes[^1].Version;
         }
 
-        var dtos = changes
-            .Select(c => new TripChangeDto(
-                c.Version, c.Entity, c.EntityId, c.Op,
-                c.Data is null ? null : JsonDocument.Parse(c.Data).RootElement.Clone(),
-                c.UserId, c.CreatedAt))
-            .ToList();
+        var dtos = changes.Select(c => new TripChangeDto(c.Version, c.Entity, c.EntityId, c.Op, c.UserId, c.CreatedAt)).ToList();
         return ServiceResult<TripChangesDto>.Ok(new TripChangesDto(version, dtos, hasMore));
     }
 
@@ -270,7 +283,7 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
         Func<TripMutation, Task<ServiceResult<bool>>> action,
         CancellationToken ct)
     {
-        TripRole role = default;
+        TripRole? role = null;
         var result = await mutator.RunAsync(tripId, userId, requiredRole, m =>
         {
             role = m.Role;
@@ -280,9 +293,28 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             return new ServiceResult<TripDto>(null, result.Error, result.ValidationErrors, result.Message);
 
         db.ChangeTracker.Clear();
+        // Richiesta ripetuta: la modifica non si è rifatta e il ruolo va letto.
+        role ??= await mutator.GetRoleAsync(tripId, userId, ct);
         var trip = await LoadAsync(tripId, ct);
-        return trip is null ? ServiceResult<TripDto>.NotFound() : ServiceResult<TripDto>.Ok(await dtos.BuildAsync(trip, role, callProviders: true, ct, userId));
+        return trip is null || role is not { } current
+            ? ServiceResult<TripDto>.NotFound()
+            : ServiceResult<TripDto>.Ok(await dtos.BuildAsync(trip, current, callProviders: true, ct, userId));
     }
+
+    /// <summary>
+    /// Viaggio già creato dalla stessa richiesta (risposta persa e richiesta ripetuta): i viaggi nuovi hanno come
+    /// identificativo quello della richiesta. Null se non c'è ancora.
+    /// </summary>
+    internal async Task<ServiceResult<TripDto>?> AlreadyCreatedAsync(Guid userId, CancellationToken ct)
+    {
+        if (edit.RequestKey is not { } key || !await db.Trips.AnyAsync(t => t.Id == key, ct))
+            return null;
+        return await GetAsync(userId, key, ct) is { } trip
+            ? ServiceResult<TripDto>.Ok(trip)
+            : ServiceResult<TripDto>.Conflict("Esiste già un elemento con questo identificativo.");
+    }
+
+    internal Guid NewTripId() => edit.RequestKey ?? Guid.CreateVersion7();
 
     internal Task<Trip?> LoadAsync(Guid tripId, CancellationToken ct) =>
         db.Trips
@@ -305,7 +337,7 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
         {
             var trip = await db.Trips.FirstAsync(t => t.Id == tripId, ct);
             trip.PhotosByPerson = input.ByPerson;
-            m.Upsert("trip", trip.Id, new { trip.PhotosByPerson });
+            m.Upsert("trip", trip.Id);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -350,7 +382,7 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             if (trip.Budget is null)
                 m.Delete("budget", tripId);
             else
-                m.Upsert("budget", tripId, trip.Budget);
+                m.Upsert("budget", tripId);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 

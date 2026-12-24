@@ -66,6 +66,8 @@ public class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
     {
         builder.Property(t => t.TokenHash).HasMaxLength(128);
         builder.HasIndex(t => t.TokenHash).IsUnique();
+        builder.HasIndex(t => t.SessionId);
+        builder.HasIndex(t => t.ParentSessionId);
         builder.Property(t => t.Device).HasMaxLength(200);
         builder.HasOne(t => t.User).WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
     }

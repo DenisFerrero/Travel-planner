@@ -96,7 +96,7 @@ public class OtpTransitProvider(HttpClient http, TimeProvider clock) : ITransitR
             using var response = await http.PostAsJsonAsync("otp/gtfs/v1", request, ct);
             if (!response.IsSuccessStatusCode)
                 throw new RoutingUnavailableException($"OpenTripPlanner ha risposto {(int)response.StatusCode}.");
-            body = await response.Content.ReadFromJsonAsync<PlanResponse>(ct);
+            body = await RoutingResponse.ReadAsync<PlanResponse>(response, "OpenTripPlanner", ct);
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
         {

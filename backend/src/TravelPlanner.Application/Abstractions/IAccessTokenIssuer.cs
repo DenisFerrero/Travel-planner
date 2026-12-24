@@ -6,5 +6,5 @@ public record AccessToken(string Token, DateTimeOffset ExpiresAt);
 
 public interface IAccessTokenIssuer
 {
-    AccessToken Issue(User user);
+    AccessToken Issue(User user, Guid sessionId);
 }

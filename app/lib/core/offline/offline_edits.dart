@@ -15,6 +15,9 @@ class OfflineEdit {
 /// Copia modificabile di un JSON letto dall'archivio (che restituisce strutture immutabili).
 Map<String, dynamic> mutableJson(Object? json) => jsonDecode(jsonEncode(json)) as Map<String, dynamic>;
 
+/// Ora della modifica che si sta applicando ([applyOffline] è sincrona: ne vale una alla volta).
+var _now = '';
+
 final _stopPath = RegExp(r'^/api/trips/([^/]+)/stops/([^/]+)$');
 final _dayPath = RegExp(r'^/api/trips/([^/]+)/days/([^/]+)$');
 final _delayPath = RegExp(r'^/api/trips/([^/]+)/days/([^/]+)/delay$');
@@ -39,7 +42,10 @@ String? tripOfPath(String path) => RegExp(r'^/api/trips/([^/]+)/').firstMatch(pa
 /// "ci siamo stati",
 /// voti alle tappe, diario e promemoria dei conti.
 /// Restituisce null se la modifica richiede la connessione.
-OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String path, Map<String, dynamic>? body) {
+///
+/// [at] è quando la modifica è stata fatta (di solito adesso): riapplicandola più tardi le ore scritte non cambiano.
+OfflineEdit? applyOffline(Map<String, dynamic> cachedTrip, String method, String path, Map<String, dynamic>? body, {DateTime? at}) {
+  _now = (at ?? DateTime.now()).toUtc().toIso8601String();
   final trip = mutableJson(cachedTrip);
   final days = [for (final d in trip['days'] as List) d as Map<String, dynamic>];
 
@@ -185,9 +191,11 @@ OfflineEdit? _expenseOffline(Map<String, dynamic> trip, String method, String? e
     'stopId': body['stopId'],
     'journeyLegId': body['journeyLegId'],
     'notes': _clean(body['notes']),
-    'createdAt': previous?['createdAt'] ?? DateTime.now().toUtc().toIso8601String(),
+    'createdAt': previous?['createdAt'] ?? _now,
   };
   if (method == 'POST' && expenseId == null && expense['id'] != null) {
+    // Già sul server (risposta persa): resta una sola.
+    expenses.removeWhere((e) => (e as Map)['id'] == expense['id']);
     expenses.add(expense);
     return OfflineEdit(trip, l10n.offlineNewExpense('${expense['description']}'));
   }
@@ -241,7 +249,7 @@ OfflineEdit? _checklistOffline(Map<String, dynamic> trip, String method, String?
       'doneBy': samePerPerson ? previous['doneBy'] : null,
       'doneAt': samePerPerson ? previous['doneAt'] : null,
       'checkedBy': samePerPerson ? previous['checkedBy'] : const <dynamic>[],
-      'createdAt': previous?['createdAt'] ?? DateTime.now().toUtc().toIso8601String(),
+      'createdAt': previous?['createdAt'] ?? _now,
     };
   }
 
@@ -275,7 +283,7 @@ OfflineEdit? _checklistOffline(Map<String, dynamic> trip, String method, String?
       previous['checkedBy'] = [...checked, if (done) person(doneFor)];
     } else {
       previous['doneBy'] = done ? previous['doneBy'] ?? person(doneFor) : null;
-      previous['doneAt'] = done ? previous['doneAt'] ?? DateTime.now().toUtc().toIso8601String() : null;
+      previous['doneAt'] = done ? previous['doneAt'] ?? _now : null;
     }
     return OfflineEdit(trip, done ? l10n.offlineCheckItem('${previous['text']}') : l10n.offlineUncheckItem('${previous['text']}'));
   }
@@ -291,7 +299,7 @@ OfflineEdit? _checklistOffline(Map<String, dynamic> trip, String method, String?
   final kind = body['kind'] ?? previous?['kind'];
   final item = itemFrom(body, text, previous);
   if (method == 'POST' && itemId == null && item['id'] != null) {
-    items.add(item);
+    if (!items.any((i) => (i as Map)['id'] == item['id'])) items.add(item);
     return OfflineEdit(trip, l10n.offlineNewChecklistItem(text));
   }
   if (method == 'PUT' && previous != null) {
@@ -308,7 +316,7 @@ OfflineEdit? _proposalOffline(Map<String, dynamic> trip, String method, String? 
   final proposals = (trip['proposals'] as List?) ?? (trip['proposals'] = <dynamic>[]);
   final members = {for (final m in trip['members'] as List) (m as Map)['userId']: m['displayName']};
   Map<String, dynamic> person(Object? id) => {'userId': id, 'displayName': members[id] ?? l10n.formerMember, 'isMember': members.containsKey(id)};
-  final now = DateTime.now().toUtc().toIso8601String();
+  final now = _now;
   Map<String, dynamic>? option(Object? json, Object? author) {
     final o = json is Map ? json : null;
     final text = (o?['text'] as String?)?.trim();
@@ -443,7 +451,10 @@ OfflineEdit? _journeyLegOffline(Map<String, dynamic> trip, String journeyId, Str
     ..['bookingCode'] = _clean(body['bookingCode'])
     ..['seats'] = _clean(body['seats'])
     ..['terminal'] = _clean(body['terminal'])
-    ..['notes'] = _clean(body['notes']);
+    ..['notes'] = _clean(body['notes'])
+    ..['checkInHours'] = body['checkInHours']
+    ..['checkInUrl'] = _clean(body['checkInUrl'])
+    ..['baggageAllowance'] = _clean(body['baggageAllowance']);
   // Come sul server: tariffa e orari solo per parcheggi e noleggi, il posto dell'auto solo dove la si lascia, la sosta
   // dell'andata solo riprendendo l'auto o riconsegnando il noleggio (e se è nel viaggio).
   final kind = leg['kind'];
@@ -475,7 +486,7 @@ OfflineEdit? _progressOffline(Map<String, dynamic> trip, String journeyId, Strin
   if (passengers.isNotEmpty && !passengers.contains(userId)) return null;
   final doneBy = (leg['doneBy'] as Map?)?.cast<String, dynamic>() ?? <String, dynamic>{};
   if (body['done'] == true) {
-    doneBy.putIfAbsent(userId, () => body['at'] ?? DateTime.now().toUtc().toIso8601String());
+    doneBy.putIfAbsent(userId, () => body['at'] ?? _now);
   } else {
     doneBy.remove(userId);
   }
@@ -618,7 +629,7 @@ OfflineEdit? _visitOffline(Map<String, dynamic> trip, List<Map<String, dynamic>>
   final stop = _stopById(days, stopId);
   if (stop == null) return null;
   final visited = method == 'PUT';
-  stop['visit'] = visited ? stop['visit'] ?? {'userId': null, 'at': DateTime.now().toUtc().toIso8601String()} : null;
+  stop['visit'] = visited ? stop['visit'] ?? {'userId': null, 'at': _now} : null;
   return OfflineEdit(trip, visited ? l10n.offlineVisitStop('${stop['name']}') : l10n.offlineUnvisitStop('${stop['name']}'));
 }
 
@@ -639,7 +650,7 @@ OfflineEdit? _reviewOffline(Map<String, dynamic> trip, List<Map<String, dynamic>
     'user': _personOf(trip, userId),
     'rating': rating,
     'comment': _clean(body!['comment']),
-    'updatedAt': DateTime.now().toUtc().toIso8601String(),
+    'updatedAt': _now,
   };
   final index = reviews.indexWhere(mine);
   if (index >= 0) {
@@ -653,7 +664,7 @@ OfflineEdit? _reviewOffline(Map<String, dynamic> trip, List<Map<String, dynamic>
 /// Diario: voci nuove (id generato dal client, autore indicato dall'app), modificate ed eliminate.
 OfflineEdit? _diaryOffline(Map<String, dynamic> trip, List<Map<String, dynamic>> days, String method, String? entryId, Map<String, dynamic>? body) {
   final entries = (trip['diary'] as List?) ?? (trip['diary'] = <dynamic>[]);
-  final now = DateTime.now().toUtc().toIso8601String();
+  final now = _now;
   final text = _clean(body?['text']);
   if (method == 'POST' && entryId == null) {
     if (body == null || text == null || body['id'] == null || body['userId'] == null || !days.any((d) => d['id'] == body['dayId'])) return null;

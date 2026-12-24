@@ -28,7 +28,13 @@ class NeedsServer extends AuthState {
 }
 
 class Unauthenticated extends AuthState {
-  const Unauthenticated({this.error});
+  const Unauthenticated({this.error, this.expired = false, this.waiting = 0});
+
+  /// La sessione è finita senza che la persona sia uscita: le sue scelte e la sua coda l'aspettano.
+  final bool expired;
+
+  /// Modifiche e file non ancora inviati, conservati sul dispositivo per quando rientra.
+  final int waiting;
 
   /// Motivo dell'ultimo accesso non riuscito, mostrato nella schermata di accesso.
   final LoginError? error;
@@ -68,6 +74,15 @@ class AuthController extends Notifier<AuthState> {
 
   /// Utente dell'ultima sessione, per aprire l'app anche senza rete.
   static const _userKey = 'auth:user';
+
+  /// Chi è entrato per ultimo e non è uscito: resta anche dopo una sessione scaduta.
+  static const _lastUserKey = 'auth:last';
+
+  /// "Esci" che il server non ha ancora saputo: sul web il cookie della sessione lo toglie solo lui.
+  static const _logoutKey = 'auth:logout';
+
+  /// Cresce a ogni uscita: un rinnovo o un accesso cominciato prima non riporta dentro nessuno.
+  var _generation = 0;
 
   LoginBrowser get _browser => ref.read(loginBrowserProvider);
 
@@ -126,19 +141,40 @@ class AuthController extends Notifier<AuthState> {
 
   /// Rinnova la sessione con il refresh token. Richieste concorrenti condividono lo stesso rinnovo,
   /// perché il server ruota il token a ogni uso.
-  Future<bool> refreshSession() => _refreshing ??= _refresh().whenComplete(() => _refreshing = null);
+  Future<bool> refreshSession() {
+    if (_refreshing case final running?) return running;
+    late final Future<bool> running;
+    running = _refresh().whenComplete(() {
+      if (identical(_refreshing, running)) _refreshing = null;
+    });
+    return _refreshing = running;
+  }
 
+  /// Prima si chiude tutto sul dispositivo, poi si avvisa il server: ciò che è ancora in corso non trova più né la
+  /// sessione né la persona.
   Future<void> logout() async {
+    _generation++;
+    _refreshing = null;
+    final userId = _offline.owner;
     final refreshToken = await _storage.readRefreshToken();
+    await _storage.writeRefreshToken(null);
+    _accessToken = null;
+    _offline.useOwner(null);
+    if (kIsWeb) await _offline.setSetting(_logoutKey, '1');
+    await _offline.removeSetting(_lastUserKey);
+    // Su un dispositivo condiviso i viaggi non devono restare leggibili dopo l'uscita, nemmeno le zone nelle mappe.
+    if (userId == null) {
+      await _offline.clearCache();
+    } else {
+      await _offline.forget(userId);
+    }
+    await _deleteMaps();
     try {
       await _repository.logout(refreshToken);
+      await _offline.removeSetting(_logoutKey);
     } on ApiException {
-      // La sessione locale si chiude comunque; il token lato server scade da solo.
+      // Il token lato server scade da solo; sul web si riprova al prossimo avvio.
     }
-    await _storage.writeRefreshToken(null);
-    // Su un dispositivo condiviso i viaggi non devono restare leggibili dopo l'uscita, nemmeno le zone nelle mappe.
-    await _offline.clear();
-    await _deleteMaps();
     _signOutLocally();
   }
 
@@ -152,30 +188,55 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<bool> _refresh() async {
+    final generation = _generation;
     final stored = await _storage.readRefreshToken();
+    if (generation != _generation) return false;
     if (!kIsWeb && stored == null) {
-      _signOutLocally();
+      await _signOutExpired();
+      return false;
+    }
+    if (kIsWeb && await _offline.setting(_logoutKey) != null) {
+      try {
+        await _repository.logout(null);
+        await _offline.removeSetting(_logoutKey);
+      } on ApiException {
+        // Ancora senza server: si resta comunque fuori.
+      }
+      if (generation == _generation) _signOutLocally();
       return false;
     }
 
     try {
-      await _apply(await _repository.refresh(stored));
-      return true;
+      final session = await _repository.refresh(stored);
+      if (generation != _generation) {
+        // Uscita durante il rinnovo: la sessione nuova si chiude subito.
+        try {
+          await _repository.logout(session.refreshToken);
+        } on ApiException {
+          // Scade da sola.
+        }
+        return false;
+      }
+      return await _apply(session);
     } on ApiException catch (e) {
+      if (generation != _generation) return false;
       // Solo 401 vuol dire sessione non più valida: con l'API ferma (502/503/504), troppe richieste (429) o un errore
       // del server si continua come senza rete, senza perdere le modifiche in coda.
       if (e.statusCode == 401) {
-        // Sessione non più valida: si esce e si dimenticano i dati salvati.
+        // Sessione non più valida: si esce e i viaggi non si leggono più, ma ciò che non è ancora partito resta sul
+        // dispositivo e riparte quando la stessa persona rientra.
         await _storage.writeRefreshToken(null);
-        await _offline.clear();
-        _signOutLocally();
+        await _signOutExpired();
         return false;
       }
       // Errore di rete o temporaneo: il token resta salvato per riprovare e si continua con i dati sul dispositivo.
       if (state is! Authenticated) {
         final cached = await _offline.read(_userKey);
+        if (generation != _generation) return false;
         if (cached?.data case final Map<String, Object?> user) {
-          state = Authenticated(AppUser.fromJson(user.cast<String, dynamic>()));
+          final known = AppUser.fromJson(user.cast<String, dynamic>());
+          _offline.useOwner(known.id);
+          state = Authenticated(known);
         } else {
           _signOutLocally();
         }
@@ -184,17 +245,53 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
-  Future<void> _apply(AuthSession session) async {
-    final previous = await _offline.read(_userKey);
-    if (previous != null && (previous.data as Map?)?['id'] != session.user.id) await _offline.clear();
-    await _offline.write(_userKey, session.user.toJson());
-    _accessToken = session.accessToken;
+  /// Falso se nel frattempo si è usciti.
+  Future<bool> _apply(AuthSession session) async {
+    final generation = _generation;
+    // Il token per primo: il server ha già ruotato quello di prima, e perdere questo vorrebbe dire uscire.
     if (session.refreshToken != null) await _storage.writeRefreshToken(session.refreshToken);
+    final previous = await _offline.read(_userKey);
+    final last = await _offline.setting(_lastUserKey) ?? (previous?.data as Map?)?['id'];
+    if (last != null && last != session.user.id) {
+      // Entra un'altra persona dopo una sessione scaduta: niente di leggibile di chi c'era prima. La coda di quella
+      // persona resta, legata a lei.
+      _offline.useOwner(null);
+      await _offline.clearCache();
+      await _deleteMaps();
+    }
+    if (generation != _generation) {
+      await _storage.writeRefreshToken(null);
+      return false;
+    }
+    _offline.useOwner(session.user.id);
+    await _offline.write(_userKey, session.user.toJson());
+    await _offline.setSetting(_lastUserKey, session.user.id);
+    await _offline.removeSetting(_logoutKey);
+    if (generation != _generation) return false;
+    _accessToken = session.accessToken;
     state = Authenticated(session.user);
+    return true;
+  }
+
+  /// Fuori senza averlo chiesto: i dati leggibili si cancellano, la coda resta di chi l'ha fatta.
+  Future<void> _signOutExpired() async {
+    final generation = _generation;
+    _accessToken = null;
+    final last = await _offline.setting(_lastUserKey);
+    if (last == null) {
+      await _offline.clearCache();
+      if (generation == _generation) _signOutLocally();
+      return;
+    }
+    _offline.useOwner(null);
+    final waiting = await _offline.waitingOf(last);
+    await _offline.clearCache();
+    if (generation == _generation) state = Unauthenticated(expired: true, waiting: waiting);
   }
 
   void _signOutLocally() {
     _accessToken = null;
+    _offline.useOwner(null);
     state = const Unauthenticated();
   }
 }

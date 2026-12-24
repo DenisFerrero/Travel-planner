@@ -427,7 +427,7 @@ class _PendingPhotos extends ConsumerWidget {
                     dimension: 56,
                     child: _images.any((e) => u.fileName.toLowerCase().endsWith(e))
                         ? FutureBuilder<List<int>?>(
-                            future: store.uploadBytes(u.id),
+                            future: store.uploadBytes(u),
                             builder: (_, snapshot) => switch (snapshot.data) {
                               final bytes? => Image.memory(Uint8List.fromList(bytes), fit: BoxFit.cover, cacheWidth: 160,
                                   errorBuilder: (_, _, _) => const _PendingTile(icon: Icons.image_outlined)),

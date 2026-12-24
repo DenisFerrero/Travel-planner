@@ -76,7 +76,16 @@ public interface IAppDbContext
 
     ChangeTracker ChangeTracker { get; }
 
-    /// <summary>Incrementa atomicamente la versione del viaggio (bloccandone la riga fino alla fine della transazione) e la restituisce.</summary>
+    /// <summary>
+    /// Mette in fila, fino alla fine della transazione, chi rinnova, apre o chiude la stessa sessione: chi la chiude trova
+    /// così tutti i token già creati.
+    /// </summary>
+    Task LockSessionAsync(Guid sessionId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Incrementa atomicamente la versione del viaggio (bloccandone la riga fino alla fine della transazione) e la
+    /// restituisce; 0 se il viaggio non c'è più.
+    /// </summary>
     Task<long> IncrementTripVersionAsync(Guid tripId, DateTimeOffset now, CancellationToken cancellationToken = default);
 
     /// <summary>Salva un percorso calcolato; se un'altra richiesta l'ha già salvato non fa nulla.</summary>

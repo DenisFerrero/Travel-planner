@@ -6,19 +6,22 @@ import '../../core/offline/offline_store.dart';
 import '../../core/theme/app_theme.dart';
 
 /// Uscendo o cambiando server si cancellano i dati sul dispositivo: se ci sono modifiche fatte offline o foto
-/// (scontrini, album) non ancora inviate, si chiede conferma. Vero se si può procedere.
+/// (scontrini, album) non ancora inviate, si chiede conferma. Con [ofAnyone] contano anche quelle di chi non è dentro
+/// (sessione scaduta). Vero se si può procedere.
 Future<bool> confirmLosingPending(
   BuildContext context,
   WidgetRef ref, {
   required String title,
   required String Function(int count) message,
   required String action,
+  bool ofAnyone = false,
 }) async {
   final store = ref.read(offlineStoreProvider);
-  final pending = [...await store.pending(), ...await store.pendingUploads()];
-  if (pending.isEmpty) return true;
+  final owner = store.owner;
+  final waiting = ofAnyone ? await store.waitingOfAnyone() : (owner == null ? 0 : await store.waitingOf(owner));
+  if (waiting == 0) return true;
   if (!context.mounted) return false;
-  return confirmLoss(context, title: title, message: message(pending.length), action: action);
+  return confirmLoss(context, title: title, message: message(waiting), action: action);
 }
 
 Future<bool> confirmLoss(BuildContext context, {required String title, required String message, required String action}) async =>

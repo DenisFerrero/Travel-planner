@@ -18,6 +18,8 @@ using TravelPlanner.Application.Photos;
 using TravelPlanner.Application.ExchangeRates;
 
 using TravelPlanner.Application.Weather;
+using TravelPlanner.Application.Users;
+using TravelPlanner.Domain.Auth;
 using TravelPlanner.Domain.Users;
 using TravelPlanner.Infrastructure.Push;
 
@@ -134,15 +136,27 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         return email;
     }
 
-    /// <summary>Sessione per un account esistente, emessa direttamente dal servizio (senza passare da Authelia).</summary>
+    /// <summary>Sessione per un account esistente, scritta direttamente nel database (senza passare da Authelia).</summary>
     public async Task<AuthResponse> LoginAsync(HttpClient client, string email)
     {
         using var scope = Services.CreateScope();
         var normalized = email.Trim().ToLowerInvariant();
-        var user = await scope.ServiceProvider.GetRequiredService<IAppDbContext>().Users.SingleAsync(u => u.Email == normalized);
-        var result = await scope.ServiceProvider.GetRequiredService<AuthService>().IssueBackgroundSessionAsync(user.Id, "test");
-        var tokens = result.Tokens ?? throw new InvalidOperationException($"Accesso non riuscito per {email}: {result.Error}");
-        return new AuthResponse(tokens.AccessToken, tokens.AccessTokenExpiresAt, tokens.RefreshToken, tokens.RefreshTokenExpiresAt, tokens.User);
+        var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
+        var user = await db.Users.SingleAsync(u => u.Email == normalized);
+        var token = $"test-{Guid.NewGuid():N}";
+        var session = new RefreshToken
+        {
+            User = user,
+            TokenHash = scope.ServiceProvider.GetRequiredService<ISecretHasher>().Hash(token),
+            CreatedAt = Clock.GetUtcNow(),
+            ExpiresAt = Clock.GetUtcNow().AddDays(30),
+            Device = "test",
+            SessionId = Guid.CreateVersion7(),
+        };
+        db.RefreshTokens.Add(session);
+        await db.SaveChangesAsync();
+        var access = scope.ServiceProvider.GetRequiredService<IAccessTokenIssuer>().Issue(user, session.SessionId);
+        return new AuthResponse(access.Token, access.ExpiresAt, token, session.ExpiresAt, user.ToDto());
     }
 
     /// <summary>Client che non segue i redirect: per vedere dove l'API rimanda il browser.</summary>

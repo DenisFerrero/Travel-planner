@@ -57,7 +57,9 @@ void main() {
     addTearDown(container.dispose);
 
     final id = await store.enqueueUpload(tripId: 't-roma', fileName: 'VID_1.mp4', path: await picked(2048), kind: PendingUpload.photo);
-    expect(await store.uploadPath(id), isNotNull);
+    final upload = (await store.pendingUploads()).single;
+    expect(upload.id, id);
+    expect(await store.uploadPath(upload), isNotNull);
 
     await container.read(offlineSyncProvider.notifier).flush();
 

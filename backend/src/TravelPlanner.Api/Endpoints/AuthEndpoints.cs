@@ -121,7 +121,7 @@ public static class AuthEndpoints
 
     /// <summary>Refresh token separato per il lavoro in background dell'app (sempre nel body, mai in un cookie).</summary>
     private static async Task<IResult> Background(BackgroundSessionBody? body, ClaimsPrincipal user, AuthService auth, HttpContext http, CancellationToken ct) =>
-        ToResponse(await auth.IssueBackgroundSessionAsync(user.GetUserId(), body?.Device, ct), http, useCookie: false);
+        ToResponse(await auth.IssueBackgroundSessionAsync(user.GetUserId(), user.GetSessionId(), body?.Device, ct), http, useCookie: false);
 
     private static async Task<IResult> Logout(LogoutBody? body, AuthService auth, HttpContext http, CancellationToken ct)
     {

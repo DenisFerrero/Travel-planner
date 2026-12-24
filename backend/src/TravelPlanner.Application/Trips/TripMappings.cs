@@ -239,14 +239,19 @@ public class TripDtoBuilder(LegPlanner legs, JourneyPlanner journeys, IAppDbCont
         foreach (var day in after.Plan.Days)
         {
             if (reset.Contains(day.Id))
-                m.Upsert("day", day.Id, await DayAsync(trip.Days.First(d => d.Id == day.Id), trip.Lodgings, ctx, trip.TimeZone, callProviders: false, ct));
+                m.Upsert("day", day.Id);
             else if (previousDays.GetValueOrDefault(day.Id) != JsonSerializer.Serialize(day, TripMutation.Json))
-                m.Upsert("day", day.Id, day);
+                m.Upsert("day", day.Id);
         }
         var previousJourneys = before.Plan.Journeys.ToDictionary(j => j.Id, j => JsonSerializer.Serialize(j, TripMutation.Json));
+        // I dati generali (titolo, ritrovo, note) si registrano a parte: lo spostamento cambia anche per un passo segnato
+        // o un orario ricalcolato, che non sono in conflitto con chi sta scrivendo le note.
+        if (details is { } edited)
+            m.Upsert("journeysettings", edited);
         foreach (var journey in after.Plan.Journeys)
-            if (journey.Id == details || previousJourneys.GetValueOrDefault(journey.Id) != JsonSerializer.Serialize(journey, TripMutation.Json))
-                m.Upsert("journey", journey.Id, journey);        return after.Plan;
+            if (previousJourneys.GetValueOrDefault(journey.Id) != JsonSerializer.Serialize(journey, TripMutation.Json))
+                m.Upsert("journey", journey.Id);
+        return after.Plan;
     }
 
     /// <summary>

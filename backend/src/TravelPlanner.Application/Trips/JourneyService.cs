@@ -31,6 +31,9 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
                 return ServiceResult<bool>.Invalid(new() { ["id"] = [$"Un viaggio può avere al massimo {Journey.MaxPerTrip} spostamenti."] });
             if (input.Legs is { Count: > Journey.MaxLegs })
                 return ServiceResult<bool>.Invalid(new() { ["legs"] = [$"Uno spostamento può avere al massimo {Journey.MaxLegs} tratte."] });
+            var legIds = (input.Legs ?? []).Select(l => l.Id).OfType<Guid>().ToList();
+            if (legIds.Distinct().Count() != legIds.Count || trip.Journeys.SelectMany(j => j.Legs).Any(l => legIds.Contains(l.Id)))
+                return ServiceResult<bool>.Conflict("Esiste già una tratta con questo identificativo.");
 
             var journey = new Journey { Id = input.Id ?? Guid.CreateVersion7(), TripId = tripId };
             var context = await LegContextAsync(m, trip, ct);
@@ -59,7 +62,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
         {
             if (trip.Journeys.FirstOrDefault(j => j.Id == journeyId) is not { } journey)
                 return ServiceResult<bool>.NotFound();
-            if (await mutator.ConflictAsync(m, input.BaseVersion, "journey", journeyId, "questo spostamento", ct) is { } conflict)
+            if (await mutator.ConflictAsync(m, input.BaseVersion, "journeysettings", journeyId, "questo spostamento", ct) is { } conflict)
                 return ServiceResult<bool>.Conflict(conflict);
             var errors = ApplyJourney(trip, journey, input, creating: false);
             if (!errors.Any)
@@ -76,6 +79,10 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
             db.Journeys.Remove(journey);
             Unpair(trip, journey.Legs.Select(l => l.Id).ToHashSet());
             m.Delete("journey", journeyId);
+            // Dati generali e tratte: eliminando non si perde ciò che un altro ha appena cambiato lì dentro.
+            m.Delete("journeysettings", journeyId);
+            foreach (var leg in journey.Legs)
+                m.Delete("journeyleg", leg.Id);
             return Task.FromResult(ServiceResult<bool>.Ok(true));
         }, ct), ct);
 
@@ -115,7 +122,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
             if (errors.Any)
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
             DeriveDate(trip.Journeys.First(j => j.Id == journeyId), trip, errors);
-            m.Upsert("journeyleg", legId, LegRecord(leg));
+            m.Upsert("journeyleg", legId);
             delayed = leg.IsTicketed && leg.DelayMinutes != delay ? leg : null;
             return ServiceResult<bool>.Ok(true);
         }, ct, after: plan => delayed is { } d ? NotifyDelayAsync(m, journeyId, d, plan, ct) : Task.CompletedTask), ct);
@@ -141,7 +148,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
             if (leg.DelayMinutes == input.Minutes)
                 return Task.FromResult(ServiceResult<bool>.Ok(true));
             leg.DelayMinutes = input.Minutes!.Value;
-            m.Upsert("journeyleg", legId, LegRecord(leg));
+            m.Upsert("journeyleg", legId);
             m.QuietPlan = true;
             delayed = leg;
             return Task.FromResult(ServiceResult<bool>.Ok(true));
@@ -334,7 +341,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
             if (!defaults.IsValid())
                 return Task.FromResult(ServiceResult<bool>.Invalid(new() { ["defaults"] = [$"Gli anticipi devono essere tra 0 e {JourneyDefaults.MaxMinutes} minuti."] }));
             trip.JourneyDefaults = defaults == JourneyDefaults.Standard ? null : defaults;
-            m.Upsert("journeydefaults", tripId, defaults);
+            m.Upsert("journeydefaults", tripId);
             return Task.FromResult(ServiceResult<bool>.Ok(true));
         }, ct), ct);
 
@@ -454,13 +461,6 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
             errors.Add("date", "Senza biglietti né un'ora di partenza indica il giorno dello spostamento.");
     }
 
-    /// <summary>Campi della tratta che riconoscono le modifiche concorrenti.</summary>
-    private static object LegRecord(JourneyLeg l) => new
-    {
-        l.Kind, l.FromName, l.ToName, l.PassengerIds, l.DriverId, l.DepartureDate, l.DepartureTime, l.ArrivalDate, l.ArrivalTime, l.Carrier, l.Number,
-        l.BookingCode, l.Seats, l.Terminal, l.Notes, l.DelayMinutes, l.DurationMinutes, l.Rate, l.OpeningHours, l.ParkingLevel, l.ParkingSpot, l.ParkingTicket,
-        l.ParkingNote, l.PairedLegId, l.CheckInHours, l.CheckInUrl, l.BaggageAllowance,
-    };
 
     private ValidationErrors ApplyLeg(Trip trip, JourneyLeg leg, JourneyLegInput input, LegContext context)
     {

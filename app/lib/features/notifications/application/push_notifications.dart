@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/api_exception.dart';
 import '../../../core/l10n.dart';
+import '../../../core/offline/connectivity.dart';
 import '../../../core/offline/offline_store.dart';
 import '../../../core/router.dart';
 import '../../auth/application/auth_controller.dart';
@@ -78,6 +81,12 @@ final pushNotificationsProvider = NotifierProvider<PushNotificationsController, 
 class PushNotificationsController extends Notifier<PushView> {
   static const _choiceKey = 'push_notifications';
 
+  /// Di chi è la scelta: dopo una sessione scaduta vale ancora per la stessa persona, non per chi entra dopo.
+  static const _ownerKey = 'push_notifications_owner';
+
+  /// Dispositivi da togliere dal server, se uscendo non rispondeva.
+  static const _removalsKey = 'push_removals';
+
   final _subscriptions = <StreamSubscription<Object?>>[];
   AppLifecycleListener? _lifecycle;
   PushConfig? _config;
@@ -96,8 +105,11 @@ class PushNotificationsController extends Notifier<PushView> {
     if (auth is Authenticated) {
       Future.microtask(() => _start(auth.user.id));
     } else if (auth is Unauthenticated) {
-      Future.microtask(_signedOut);
+      Future.microtask(auth.expired ? _suspend : _signedOut);
     }
+    ref.listen(connectivityProvider, (_, next) {
+      if (next == NetworkStatus.online) unawaited(_sendRemovals());
+    });
     return stateOrNull ?? const PushView(available: true);
   }
 
@@ -119,6 +131,12 @@ class PushNotificationsController extends Notifier<PushView> {
         _resumed = resumed;
       },
     );
+    final settings = ref.read(offlineStoreProvider);
+    final owner = await settings.setting(_ownerKey);
+    if (owner != null && owner != userId) await _setWanted(false);
+    await settings.setSetting(_ownerKey, userId);
+    // Prima della registrazione nuova: lo stesso telefono risulterebbe ancora di chi c'era prima.
+    await _sendRemovals();
     await _sync();
   }
 
@@ -193,15 +211,54 @@ class PushNotificationsController extends Notifier<PushView> {
     _registered = null;
     final device = _device;
     try {
-      if (await device.current() case final registration?) await _api.remove(registration.removal);
-    } catch (_) {
-      // Offline: con l'iscrizione tolta il servizio push risponde "non esiste più" e il server lo toglie da solo.
+      if (await device.current() case final registration?) await _addRemoval(registration.removal);
+    } catch (e) {
+      debugPrint('Dispositivo da togliere non letto: $e');
     }
     try {
       await device.unsubscribe();
     } catch (e) {
       debugPrint('Iscrizione push non tolta: $e');
     }
+    await _sendRemovals();
+  }
+
+  Future<List<Map<String, dynamic>>> _removals() async => [
+    for (final r in jsonDecode(await ref.read(offlineStoreProvider).setting(_removalsKey) ?? '[]') as List) (r as Map).cast<String, dynamic>(),
+  ];
+
+  Future<void> _addRemoval(Map<String, dynamic> removal) async =>
+      ref.read(offlineStoreProvider).setSetting(_removalsKey, jsonEncode([...await _removals(), removal]));
+
+  Future<void>? _removing;
+
+  /// Toglie dal server i dispositivi di chi è uscito; senza rete ci riprova quando torna.
+  Future<void> _sendRemovals() => _removing ??= _doSendRemovals().whenComplete(() => _removing = null);
+
+  Future<void> _doSendRemovals() async {
+    if (!ref.mounted) return;
+    final store = ref.read(offlineStoreProvider);
+    final left = await _removals();
+    if (left.isEmpty) return;
+    while (left.isNotEmpty) {
+      try {
+        await _api.remove(left.first);
+      } on ApiException catch (e) {
+        // Un rifiuto vero (già tolto) non si ripete; il resto sì.
+        if (e.statusCode == null || e.statusCode == 429 || e.statusCode! >= 500) break;
+      } catch (_) {
+        break;
+      }
+      left.removeAt(0);
+    }
+    await store.setSetting(_removalsKey, jsonEncode(left));
+  }
+
+  /// Sessione scaduta: niente notifiche finché la persona non rientra, ma la sua scelta resta.
+  Future<void> _suspend() async {
+    _stop();
+    if (await _device.current() != null) await _remove();
+    if (ref.mounted) state = const PushView(available: true, ready: true);
   }
 
   Future<void>? _signingOut;

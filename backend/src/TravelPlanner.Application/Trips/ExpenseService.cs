@@ -102,21 +102,7 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
             m.Notify(userId, kind, e.Description, e.Amount, e.Currency);
     }
 
-    private static void Record(TripMutation m, Expense e) => m.Upsert("expense", e.Id, new
-    {
-        e.Description,
-        e.Category,
-        e.Amount,
-        e.Currency,
-        e.ExchangeRate,
-        e.PaidByUserId,
-        e.SplitBetween,
-        e.Date,
-        e.DayId,
-        e.StopId,
-        e.JourneyLegId,
-        e.Notes,
-    });
+    private static void Record(TripMutation m, Expense e) => m.Upsert("expense", e.Id);
 
     private async Task<ValidationErrors> ApplyAsync(Guid tripId, Expense expense, ExpenseInput input, CancellationToken ct)
     {

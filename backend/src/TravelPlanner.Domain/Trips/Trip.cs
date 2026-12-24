@@ -244,7 +244,7 @@ public class TripChange
     /// <summary>Versione del viaggio prodotta dalla modifica. Più voci possono condividere la stessa versione.</summary>
     public long Version { get; set; }
 
-    /// <summary>Tipo di entità: trip, member, day, daysettings, stop, lodging, journey, journeyleg, expense, attachment…</summary>
+    /// <summary>Tipo di entità: trip, tripsettings, member, day, daysettings, stop, lodging, journey, journeyleg, expense, attachment…</summary>
     public required string Entity { get; set; }
 
     public Guid EntityId { get; set; }
@@ -252,12 +252,18 @@ public class TripChange
     /// <summary>Operazione: upsert oppure delete.</summary>
     public required string Op { get; set; }
 
-    /// <summary>Stato dell'entità dopo la modifica (JSON), assente per le eliminazioni.</summary>
-    public string? Data { get; set; }
-
     public Guid UserId { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>
+    /// Quando la persona ha fatto la modifica: prima di <see cref="CreatedAt"/> se era in coda senza rete. Serve a
+    /// riconoscere quale di due modifiche della stessa persona è la più recente.
+    /// </summary>
+    public DateTimeOffset MadeAt { get; set; }
+
+    /// <summary>Richiesta che ha fatto la modifica: ripetuta dall'app (risposta persa) non si applica una seconda volta.</summary>
+    public Guid? RequestKey { get; set; }
 }
 
 /// <summary>Punto di passaggio di una tratta (WGS84).</summary>

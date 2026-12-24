@@ -5,7 +5,7 @@ import '../offline/offline_interceptor.dart';
 
 /// Errore restituito dall'API (ProblemDetails) o di rete, con un messaggio già pronto per l'utente.
 class ApiException implements Exception {
-  ApiException(this.message, {this.statusCode, this.fieldErrors = const {}, this.retryAfter});
+  ApiException(this.message, {this.statusCode, this.fieldErrors = const {}, this.retryAfter, this.unknownRoute = false});
 
   final String message;
   final int? statusCode;
@@ -13,6 +13,9 @@ class ApiException implements Exception {
 
   /// Quando riprovare, dall'intestazione `Retry-After` (in secondi) di un 429.
   final Duration? retryAfter;
+
+  /// Il server non conosce questa chiamata (è più vecchio dell'app): non è un elemento eliminato.
+  final bool unknownRoute;
 
   factory ApiException.fromDio(DioException error) {
     final response = error.response;
@@ -36,7 +39,8 @@ class ApiException implements Exception {
     }
     final retryAfter = int.tryParse(response.headers.value('retry-after') ?? '');
     return ApiException(message, statusCode: response.statusCode, fieldErrors: fieldErrors,
-        retryAfter: retryAfter == null ? null : Duration(seconds: retryAfter));
+        retryAfter: retryAfter == null ? null : Duration(seconds: retryAfter),
+        unknownRoute: response.statusCode == 405 || response.statusCode == 404 && data is Map && data['code'] == 'unknown-route');
   }
 
   @override

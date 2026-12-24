@@ -4045,5 +4045,30 @@
       }
     }
   },
-  "serverRestart": "Per completare il cambio di server chiudi l'app e riaprila."
+  "serverRestart": "Per completare il cambio di server chiudi l'app e riaprila.",
+  "loginSessionExpired": "La sessione è scaduta: accedi di nuovo per continuare.",
+  "loginSessionExpiredWaiting": "La sessione è scaduta. {count, plural, =1{Una modifica non ancora inviata è conservata su questo dispositivo: partirà} other{{count} modifiche non ancora inviate sono conservate su questo dispositivo: partiranno}} quando rientri con lo stesso account.",
+  "@loginSessionExpiredWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineServerOutdated": "Il server non conosce ancora questa funzione: va aggiornato. La modifica resta in attesa.",
+  "offlineFileMissing": "Il file non è più sul dispositivo.",
+  "offlineStuckShort": "Invio in attesa",
+  "offlineStuck": "Il server non è riuscito a salvare qualche modifica: l'app riprova da sola.",
+  "offlineQueueTitle": "Da inviare",
+  "offlineQueueEmpty": "È stato inviato tutto.",
+  "offlineDiscard": "Rinuncia",
+  "offlineDiscardTitle": "Rinunciare a questa modifica?",
+  "offlineDiscardMessage": "“{name}” non sarà inviata e andrà persa. Le altre restano in coda.",
+  "@offlineDiscardMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

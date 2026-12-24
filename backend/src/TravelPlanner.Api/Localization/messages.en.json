@@ -254,5 +254,12 @@
   "Puoi salvare al massimo {0} documenti.": "You can save at most {0} documents.",
   "Scegli il tipo di documento.": "Choose the document type.",
   "Scegli il paese del documento.": "Choose the country of the document.",
-  "Indica la scadenza del documento.": "Enter the expiry date of the document."
+  "Indica la scadenza del documento.": "Enter the expiry date of the document.",
+  "Il server non conosce questa funzione: va aggiornato.": "The server doesn't know this feature: it needs updating.",
+  "Dopo questa modifica ne hai fatta una più recente da un altro dispositivo: resta quella.": "You made a more recent change from another device after this one: that one stays.",
+  "Il server è tornato a una copia precedente del viaggio: controlla {0} e salva di nuovo.": "The server went back to an earlier copy of the trip: check {0} and save again.",
+  "Esiste già un elemento con questo identificativo.": "An item with this identifier already exists.",
+  "Una delle due giornate è appena cambiata, o lo scambio è già stato fatto: controlla i dati aggiornati.": "One of the two days has just changed, or the swap has already been made: check the updated data.",
+  "quello che vuoi eliminare": "what you want to delete",
+  "i dati del viaggio": "the trip details"
 }

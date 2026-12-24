@@ -82,7 +82,7 @@ class _ServerFormState extends ConsumerState<ServerForm> {
     final address = await ref.read(serverCheckerProvider)(parseServerAddress(typed));
     if (!mounted) return;
     if (address == current) return _back();
-    if (!await confirmLosingPending(context, ref, title: l10n.serverPendingTitle, message: l10n.serverPending, action: l10n.serverChangeAnyway)) return;
+    if (!await confirmLosingPending(context, ref, title: l10n.serverPendingTitle, message: l10n.serverPending, action: l10n.serverChangeAnyway, ofAnyone: true)) return;
     if (ref.read(authControllerProvider) is Authenticated && !await ref.read(serverProbeProvider)()) {
       if (!mounted) return;
       final confirmed = await confirmLoss(

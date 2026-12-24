@@ -56,8 +56,8 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
             // Partenza, arrivo e ora (uno spostamento può aprire o chiudere la giornata a seconda dell'ora d'inizio)
             // cambiano da dove arrivano le tappe.
             ResetLegsIfPreviousMoved(day, pointsBefore, await dtos.PreviousPointsAsync(day, lodgings, journeys, m.TimeZone, ct));
-            m.Upsert("daysettings", day.Id, new { day.Title, day.Notes, StartTime = Times.Format(day.StartTime), day.DefaultMode, day.StartAnchor, day.EndAnchor });
-            await RecordDayAsync(m, day, ct);
+            m.Upsert("daysettings", day.Id);
+            m.Upsert("day", day.Id);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -92,7 +92,7 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
                 day.DelayMinutes = input.Minutes!.Value;
                 day.DelayFromStopId = input.FromStopId;
             }
-            await RecordDayAsync(m, day, ct);
+            m.Upsert("day", day.Id);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -166,7 +166,7 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
         db.Stops.Add(stop);
         day.Stops.Add(stop);
 
-        await RecordDayAsync(m, day, ct);
+        m.Upsert("day", day.Id);
         return (stop, ServiceResult<bool>.Ok(true));
     }
 
@@ -203,7 +203,7 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
                 stop.Outdoor = outdoor == Stop.OutdoorByDefault(stop.Category) ? null : outdoor;
 
             RecordStop(m, stop);
-            await RecordDayAsync(m, day, ct);
+            m.Upsert("day", day.Id);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -224,6 +224,11 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
             var other = await LoadDayAsync(tripId, otherId, ct);
             if (other is null)
                 return ServiceResult<bool>.Invalid(new() { ["otherDayId"] = ["La giornata da scambiare non appartiene a questo viaggio."] });
+            // Anche una propria modifica: lo stesso scambio ripetuto dopo una risposta persa si annullerebbe da solo.
+            if (input.BaseVersion is { } since
+                && (since >= m.Version || await db.TripChanges.AnyAsync(c => c.TripId == tripId && c.Version > since && c.Entity == "day"
+                    && (c.EntityId == dayId || c.EntityId == otherId), ct)))
+                return ServiceResult<bool>.Conflict("Una delle due giornate è appena cambiata, o lo scambio è già stato fatto: controlla i dati aggiornati.");
 
             var (stopsA, stopsB) = (day.Stops.ToList(), other.Stops.ToList());
             day.Stops.Clear();
@@ -255,8 +260,8 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
                 // La prima tratta ora parte da un altro alloggio o punto di partenza.
                 if (d.Stops.MinBy(s => s.SortOrder) is { } first)
                     ResetLeg(first);
-                m.Upsert("daysettings", d.Id, new { d.Title, d.Notes, StartTime = Times.Format(d.StartTime), d.DefaultMode, d.StartAnchor, d.EndAnchor });
-                await RecordDayAsync(m, d, ct);
+                m.Upsert("daysettings", d.Id);
+                m.Upsert("day", d.Id);
             }
             return ServiceResult<bool>.Ok(true);
         }, ct);
@@ -300,9 +305,9 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
                 target.Stops.Add(stop);
                 stop.DayId = target.Id;
                 await FollowStopsAsync([stop.Id], target.Id, ct);
-                await RecordDayAsync(m, source, ct);
+                m.Upsert("day", source.Id);
             }
-            await RecordDayAsync(m, target, ct);
+            m.Upsert("day", target.Id);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -318,9 +323,10 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
             await KeepJourneysInPlaceAsync(tripId, stop.Id, before.GetValueOrDefault(stop.Id), ct);
             day.Stops.Remove(stop);
             db.Stops.Remove(stop);
+            m.Delete("stop", stopId);
             Renumber(day.Stops.OrderBy(s => s.SortOrder).ToList(), before);
 
-            await RecordDayAsync(m, day, ct);
+            m.Upsert("day", day.Id);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -338,7 +344,7 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
 
             var before = Predecessors(day.Stops.OrderBy(s => s.SortOrder).ToList());
             Renumber(ids.Select(id => byId[id]).ToList(), before);
-            await RecordDayAsync(m, day, ct);
+            m.Upsert("day", day.Id);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -369,23 +375,12 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
             stop.RouteOption = input.Option ?? (modeChanged || input.Via is not null ? 0 : stop.RouteOption);
 
             RecordStop(m, stop);
-            await RecordDayAsync(m, day, ct);
+            m.Upsert("day", day.Id);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
     /// <summary>Campi modificabili della tappa: servono a riconoscere le modifiche concorrenti alla stessa tappa.</summary>
-    private static void RecordStop(TripMutation m, Stop stop) => m.Upsert("stop", stop.Id, new
-    {
-        stop.Name,
-        stop.DurationMinutes,
-        FixedTime = stop.FixedTime is { } f ? Times.Format(f) : null,
-        stop.Notes,
-        stop.OpeningHours,
-        stop.Outdoor,
-        stop.ArrivalMode,
-        stop.RouteOption,
-        stop.Via,
-    });
+    private static void RecordStop(TripMutation m, Stop stop) => m.Upsert("stop", stop.Id);
 
     /// <summary>
     /// Spese, documenti e proposte collegati alle tappe passano alla loro nuova giornata: altrimenti il collegamento
@@ -403,9 +398,6 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.DayId, dayId), ct);
     }
 
-    private async Task RecordDayAsync(TripMutation m, TripDay day, CancellationToken ct) =>
-        m.Upsert("day", day.Id, await dtos.DayAsync(day, await LodgingsAsync(day.TripId, ct), await JourneyContext.LoadAsync(db, day.TripId, ct), m.TimeZone,
-            callProviders: false, ct));
 
     private Task<List<Lodging>> LodgingsAsync(Guid tripId, CancellationToken ct) =>
         db.Lodgings.AsNoTracking().Where(l => l.TripId == tripId).ToListAsync(ct);

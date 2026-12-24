@@ -23,13 +23,14 @@ class TripController extends AsyncNotifier<Trip> {
 
   /// Ricarica il viaggio dopo una modifica fatta da altri, senza mostrare il caricamento.
   /// Ricariche ravvicinate si accodano in una sola.
-  Future<void> reload() => _reloading ??= _reload().whenComplete(() => _reloading = null);
+  /// Con [force] vale anche una versione più bassa: dopo il ripristino di una copia del server le versioni tornano indietro.
+  Future<void> reload({bool force = false}) => _reloading ??= _reload(force).whenComplete(() => _reloading = null);
 
-  Future<void> _reload() async {
+  Future<void> _reload(bool force) async {
     try {
       final trip = await _repository.get(tripId);
       // Una risposta più vecchia di quanto già mostrato (es. arrivata dopo una propria modifica) si ignora.
-      if (ref.mounted && trip.version >= (state.value?.version ?? 0)) state = AsyncData(trip);
+      if (ref.mounted && (force || trip.version >= (state.value?.version ?? 0))) state = AsyncData(trip);
     } on ApiException {
       // Si riproverà al prossimo avviso; intanto resta il viaggio mostrato.
     }
@@ -45,7 +46,7 @@ class TripController extends AsyncNotifier<Trip> {
       ref.invalidate(tripWeatherProvider(tripId));
       return null;
     } on ApiException catch (e) {
-      if (e.statusCode == 409) await reload();
+      if (e.statusCode == 409) await reload(force: true);
       return e.message;
     }
   }

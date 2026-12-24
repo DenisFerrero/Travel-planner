@@ -78,7 +78,7 @@ Future<bool> swapDays(BuildContext context, Trip trip, TripDay day, TripDay othe
   if (confirmed != true || !context.mounted) return false;
   final error = await ProviderScope.containerOf(context)
       .read(tripControllerProvider(trip.id).notifier)
-      .mutate((r) => r.swapDays(trip.id, day.id, other.id));
+      .mutate((r) => r.swapDays(trip.id, day.id, other.id, baseVersion: trip.version));
   if (!context.mounted) return error == null;
   showMessage(context, error ?? l10n.daySwapDone);
   return error == null;

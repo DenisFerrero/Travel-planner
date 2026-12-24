@@ -168,7 +168,7 @@ public class AccountDeletionService(
                 {
                     var owner = await db.TripMembers.Include(x => x.User).FirstAsync(x => x.TripId == tripId && x.UserId == ownerId, ct);
                     owner.Role = TripRole.Owner;
-                    m.Upsert("member", ownerId, owner.ToDto());
+                    m.Upsert("member", ownerId);
                     m.Notify(ownerId, NotificationKind.RoleChanged, role: TripRole.Owner);
                 }
                 db.TripMembers.Remove(await db.TripMembers.FirstAsync(x => x.TripId == tripId && x.UserId == userId, ct));
