@@ -108,9 +108,26 @@ public static class AuthEndpoints
             && string.Equals(allowed.GetLeftPart(UriPartial.Authority), origin, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static async Task<IResult> Refresh(RefreshBody? body, AuthService auth, HttpContext http, CancellationToken ct)
+    /// <summary>
+    /// Richiesta partita da un'altra pagina: il cookie "Strict" arriva anche dagli altri sottodomini (altri servizi della
+    /// casa), che così potrebbero chiudere o rinnovare la sessione. Il browser dice sempre da dove viene; un'origine
+    /// ammessa (sviluppo, con app e API su porte diverse) va bene.
+    /// </summary>
+    private static bool FromAnotherSite(HttpContext http, IOptions<OidcOptions> oidc, IConfiguration configuration, IHostEnvironment environment)
+    {
+        var site = http.Request.Headers["Sec-Fetch-Site"].ToString();
+        if (site is "" or "same-origin")
+            return false;
+        var origin = http.Request.Headers.Origin.ToString();
+        return origin.Length == 0 || !IsAllowedReturnUrl(origin, oidc.Value, configuration, environment);
+    }
+
+    private static async Task<IResult> Refresh(RefreshBody? body, AuthService auth, HttpContext http, IOptions<OidcOptions> oidc, IConfiguration configuration,
+        IHostEnvironment environment, CancellationToken ct)
     {
         var fromCookie = string.IsNullOrEmpty(body?.RefreshToken);
+        if (fromCookie && FromAnotherSite(http, oidc, configuration, environment))
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
         var token = fromCookie ? http.Request.Cookies[RefreshCookieName] : body!.RefreshToken;
         var result = await auth.RefreshAsync(token, body?.Device, ct);
         // Con una rotazione contemporanea il cookie ha già il token nuovo: toglierlo chiuderebbe la sessione.
@@ -123,8 +140,11 @@ public static class AuthEndpoints
     private static async Task<IResult> Background(BackgroundSessionBody? body, ClaimsPrincipal user, AuthService auth, HttpContext http, CancellationToken ct) =>
         ToResponse(await auth.IssueBackgroundSessionAsync(user.GetUserId(), user.GetSessionId(), body?.Device, ct), http, useCookie: false);
 
-    private static async Task<IResult> Logout(LogoutBody? body, AuthService auth, HttpContext http, CancellationToken ct)
+    private static async Task<IResult> Logout(LogoutBody? body, AuthService auth, HttpContext http, IOptions<OidcOptions> oidc, IConfiguration configuration,
+        IHostEnvironment environment, CancellationToken ct)
     {
+        if (string.IsNullOrEmpty(body?.RefreshToken) && FromAnotherSite(http, oidc, configuration, environment))
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
         await auth.LogoutAsync(body?.RefreshToken ?? http.Request.Cookies[RefreshCookieName], ct);
         DeleteRefreshCookie(http);
         return Results.NoContent();

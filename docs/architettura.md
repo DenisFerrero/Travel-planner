@@ -181,7 +181,8 @@ non ci sono spese né budget (`PUT /api/trips/{id}` risponde 400 sul campo `curr
 c'è; si imposta con `PUT /api/trips/{id}/budget` (corpo vuoto = togliere) ed entra nel registro come entità
 `budget`, che non genera notifiche di programma. Il confronto con lo speso si calcola nell'app (`BudgetPlan`). Il
 server, salvando una spesa, confronta lo speso prima e dopo con il budget del gruppo (`TripBudget.GroupTotal`) e
-notifica tutti solo quando si supera una soglia (`BudgetAlmostReached` al 90%, `BudgetExceeded` al 100%).
+notifica tutti solo quando si passa una soglia (`BudgetAlmostReached` dal 90%, `BudgetExceeded` oltre il 100%);
+`trips.budget_alert` ricorda l'ultima annunciata (`BudgetAlerts`), così correggere una spesa non ripete l'avviso.
 
 **Liste.** `ChecklistItem` (`Kind` `Todo` o `Packing`) con `SortOrder` per lista; una voce del gruppo tiene chi
 l'ha fatta (`DoneByUserId`, `DoneAt`), una per ognuno l'elenco di chi l'ha spuntata (`CheckedBy`, `uuid[]`). Le

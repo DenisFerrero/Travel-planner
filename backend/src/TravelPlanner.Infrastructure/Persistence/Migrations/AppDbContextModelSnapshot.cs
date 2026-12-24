@@ -241,6 +241,10 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("detail");
 
+                    b.Property<Guid?>("EntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("entity_id");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -1598,6 +1602,14 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.Property<string>("Budget")
                         .HasColumnType("jsonb")
                         .HasColumnName("budget");
+
+                    b.Property<string>("BudgetAlert")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasDefaultValue("None")
+                        .HasColumnName("budget_alert");
 
                     b.Property<long>("ChangesPrunedVersion")
                         .HasColumnType("bigint")

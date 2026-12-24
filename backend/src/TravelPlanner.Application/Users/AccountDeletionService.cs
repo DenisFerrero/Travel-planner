@@ -69,6 +69,8 @@ public class AccountDeletionService(
     TimeProvider clock,
     ILogger<AccountDeletionService> logger)
 {
+    private const int MaxLeaveRounds = 5;
+
     private sealed record Membership(Trip Trip, TripRole Role, List<TripMember> Others)
     {
         public bool Shared => Others.Count > 0;
@@ -100,7 +102,7 @@ public class AccountDeletionService(
             user.Email,
             [.. memberships.Where(m => !m.Shared).Select(m => Summary(m.Trip))],
             [.. memberships.Where(m => m.Shared && m.SoleOwner).Select(m => new HandOverTripDto(m.Trip.Id, m.Trip.Name, m.Trip.StartDate,
-                [.. Candidates(m).Select(o => new HandOverCandidateDto(o.UserId, o.User.DisplayName, o.Role))], Candidates(m)[0].UserId))],
+                [.. Candidates(m.Others).Select(o => new HandOverCandidateDto(o.UserId, o.User.DisplayName, o.Role))], Candidates(m.Others)[0].UserId))],
             [.. memberships.Where(m => m.Shared && !m.SoleOwner).Select(m => Summary(m.Trip))],
             balances,
             sharedPhotos,
@@ -123,7 +125,7 @@ public class AccountDeletionService(
         var newOwners = new Dictionary<Guid, Guid>();
         foreach (var membership in memberships.Where(m => m.Shared && m.SoleOwner))
         {
-            var candidates = Candidates(membership);
+            var candidates = Candidates(membership.Others);
             var chosen = input.NewOwners?.GetValueOrDefault(membership.Trip.Id) is { } id && id != Guid.Empty ? id : candidates[0].UserId;
             if (candidates.All(c => c.UserId != chosen))
                 return ServiceResult<bool>.Invalid(new() { ["newOwners"] = ["Il nuovo proprietario deve partecipare al viaggio."] });
@@ -156,63 +158,91 @@ public class AccountDeletionService(
             }
         }
 
-        foreach (var membership in memberships.Where(m => !m.Shared))
-            await trips.DeleteAsync(userId, membership.Trip.Id, ct);
-
-        foreach (var membership in memberships.Where(m => m.Shared))
+        // I partecipanti possono cambiare mentre si elimina: ogni viaggio si guarda quando è il suo turno, e si ripassa
+        // finché non ne resta nessuno.
+        for (var round = 0; await db.TripMembers.Where(m => m.UserId == userId).Select(m => m.TripId).ToListAsync(ct) is { Count: > 0 } tripIds; round++)
         {
-            var tripId = membership.Trip.Id;
-            var left = await mutator.RunAsync(tripId, userId, TripRole.Viewer, async m =>
-            {
-                // Diario e voti alle tappe sono personali.
-                foreach (var entry in await db.DiaryEntries.Where(e => e.TripId == tripId && e.UserId == userId).ToListAsync(ct))
-                {
-                    db.DiaryEntries.Remove(entry);
-                    m.Delete("diary", entry.Id);
-                }
-                foreach (var review in await db.StopReviews.Where(r => r.TripId == tripId && r.UserId == userId).ToListAsync(ct))
-                {
-                    db.StopReviews.Remove(review);
-                    m.Delete("review", DiaryService.ReviewKey(review.StopId, userId));
-                }
-                if (newOwners.TryGetValue(tripId, out var ownerId))
-                {
-                    var owner = await db.TripMembers.Include(x => x.User).FirstAsync(x => x.TripId == tripId && x.UserId == ownerId, ct);
-                    owner.Role = TripRole.Owner;
-                    m.Upsert("member", ownerId);
-                    m.Notify(ownerId, NotificationKind.RoleChanged, role: TripRole.Owner);
-                }
-                await journeys.ForgetPersonAsync(m, userId, ct);
-                db.TripMembers.Remove(await db.TripMembers.FirstAsync(x => x.TripId == tripId && x.UserId == userId, ct));
-                m.Delete("member", userId);
-
-                var own = db.TripPhotos.Where(p => p.TripId == tripId && p.UploadedByUserId == userId);
-                if (deletePhotos)
-                    await own.ExecuteDeleteAsync(ct);
-                else
-                    // Restano al gruppo senza nome: il tag "Caricato da" sparisce al prossimo allineamento.
-                    await own.ExecuteUpdateAsync(s => s.SetProperty(p => p.UploadedByUserId, (Guid?)null), ct);
-                return ServiceResult<bool>.Ok(true);
-            }, ct);
-            if (left.Error is not null)
-                logger.LogWarning("Uscita dell'account {UserId} dal viaggio {TripId} non riuscita: {Error}", userId, tripId, left.Error);
-            await notifier.AccessRevokedAsync(tripId, userId, ct);
-            folders.Enqueue(tripId);
+            if (round == MaxLeaveRounds)
+                return ServiceResult<bool>.Conflict("I tuoi viaggi stanno cambiando proprio adesso: riprova tra poco.");
+            foreach (var tripId in tripIds)
+                await LeaveTripAsync(userId, tripId, newOwners, deletePhotos, ct);
         }
 
         if (!deletePhotos && photos.Count > 0)
             await DeleteUploaderTagsAsync(user, ct);
 
-        await EraseAccountAsync(userId, ct);
+        await EraseAccountAsync(user, ct);
         revoked.Revoke(userId);
         await notifier.UserRevokedAsync(userId, ct);
         logger.LogInformation("Account {UserId} eliminato", userId);
         return ServiceResult<bool>.Ok(true);
     }
 
-    /// <summary>Dati personali e riga dell'utente anonimizzata, in una transazione.</summary>
-    private async Task EraseAccountAsync(Guid userId, CancellationToken ct)
+    /// <summary>
+    /// Toglie la persona dal viaggio: se era l'unico proprietario lo passa a un altro (quello scelto, se partecipa
+    /// ancora), se non c'è nessun altro lo elimina.
+    /// </summary>
+    private async Task LeaveTripAsync(Guid userId, Guid tripId, Dictionary<Guid, Guid> newOwners, bool deletePhotos, CancellationToken ct)
     {
+        var alone = false;
+        var left = await mutator.RunAsync(tripId, userId, TripRole.Viewer, async m =>
+        {
+            var others = await db.TripMembers.Include(x => x.User).Where(x => x.TripId == tripId && x.UserId != userId).ToListAsync(ct);
+            if (others.Count == 0)
+            {
+                alone = true;
+                return ServiceResult<bool>.Conflict("Il viaggio non ha altri partecipanti.");
+            }
+            // Diario e voti alle tappe sono personali.
+            foreach (var entry in await db.DiaryEntries.Where(e => e.TripId == tripId && e.UserId == userId).ToListAsync(ct))
+            {
+                db.DiaryEntries.Remove(entry);
+                m.Delete("diary", entry.Id);
+            }
+            foreach (var review in await db.StopReviews.Where(r => r.TripId == tripId && r.UserId == userId).ToListAsync(ct))
+            {
+                db.StopReviews.Remove(review);
+                m.Delete("review", DiaryService.ReviewKey(review.StopId, userId));
+            }
+            if (m.Role == TripRole.Owner && others.All(o => o.Role != TripRole.Owner))
+            {
+                var owner = others.FirstOrDefault(o => newOwners.TryGetValue(tripId, out var chosen) && o.UserId == chosen) ?? Candidates(others)[0];
+                owner.Role = TripRole.Owner;
+                m.Upsert("member", owner.UserId);
+                m.Notify(owner.UserId, NotificationKind.RoleChanged, role: TripRole.Owner);
+            }
+            await journeys.ForgetPersonAsync(m, userId, ct);
+            db.TripMembers.Remove(await db.TripMembers.FirstAsync(x => x.TripId == tripId && x.UserId == userId, ct));
+            m.Delete("member", userId);
+
+            var own = db.TripPhotos.Where(p => p.TripId == tripId && p.UploadedByUserId == userId);
+            if (deletePhotos)
+                await own.ExecuteDeleteAsync(ct);
+            else
+                // Restano al gruppo senza nome: il tag "Caricato da" sparisce al prossimo allineamento.
+                await own.ExecuteUpdateAsync(s => s.SetProperty(p => p.UploadedByUserId, (Guid?)null), ct);
+            return ServiceResult<bool>.Ok(true);
+        }, ct);
+        db.ChangeTracker.Clear();
+        if (alone)
+        {
+            // Se intanto è entrato qualcuno il viaggio resta, e al prossimo giro se ne esce soltanto.
+            await trips.DeleteAsync(userId, tripId, ct, onlyIfAlone: true);
+            return;
+        }
+        if (left.Error is not null)
+        {
+            logger.LogWarning("Uscita dell'account {UserId} dal viaggio {TripId} non riuscita: {Error}", userId, tripId, left.Error);
+            return;
+        }
+        await notifier.AccessRevokedAsync(tripId, userId, ct);
+        folders.Enqueue(tripId);
+    }
+
+    /// <summary>Dati personali e riga dell'utente anonimizzata, in una transazione.</summary>
+    private async Task EraseAccountAsync(User user, CancellationToken ct)
+    {
+        var userId = user.Id;
         var now = clock.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await db.Places.Where(p => p.OwnerId == userId).ExecuteDeleteAsync(ct);
@@ -230,6 +260,10 @@ public class AccountDeletionService(
         await db.JourneyLegProgress.Where(p => p.UserId == userId).ExecuteDeleteAsync(ct);
         // Nelle notifiche degli altri il nome copiato sparisce: l'app scrive "Account eliminato".
         await db.Notifications.Where(n => n.ActorId == userId).ExecuteUpdateAsync(s => s.SetProperty(n => n.ActorName, ""), ct);
+        // I promemoria dei conti dicono solo il nome dell'altra persona: si tolgono, il prossimo la chiama "Account eliminato".
+        await db.Notifications.Where(n => n.Kind == NotificationKind.DebtReminder && n.Subject == user.DisplayName
+                && db.Expenses.Any(e => e.TripId == n.TripId && (e.PaidByUserId == userId || e.SplitBetween.Contains(userId))))
+            .ExecuteDeleteAsync(ct);
         await db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(s => s
             .SetProperty(u => u.Email, $"eliminato-{userId:N}@account.invalid")
             .SetProperty(u => u.DisplayName, User.DeletedName)
@@ -279,8 +313,8 @@ public class AccountDeletionService(
     }
 
     /// <summary>Chi può diventare proprietario: prima chi modifica, poi chi guarda, dal primo aggiunto.</summary>
-    private static List<TripMember> Candidates(Membership m) =>
-        [.. m.Others.OrderByDescending(o => o.Role).ThenBy(o => o.AddedAt)];
+    private static List<TripMember> Candidates(List<TripMember> others) =>
+        [.. others.OrderByDescending(o => o.Role).ThenBy(o => o.AddedAt)];
 
     private static DeletionTripDto Summary(Trip trip) => new(trip.Id, trip.Name, trip.StartDate);
 

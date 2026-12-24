@@ -1465,7 +1465,7 @@ class FakeTripsRepository implements TripsRepository {
   }
 
   @override
-  Future<Trip> createExpense(String tripId, ExpenseDraft draft, {String? id}) async {
+  Future<Trip> createExpense(String tripId, ExpenseDraft draft, {String? id, int? baseVersion}) async {
     expenses.add(_expense(id ?? 'e-new-${_nextId++}', draft, DateTime.now()));
     return _changed();
   }

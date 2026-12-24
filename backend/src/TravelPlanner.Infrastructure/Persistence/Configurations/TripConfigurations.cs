@@ -29,6 +29,7 @@ public class TripConfiguration : IEntityTypeConfiguration<Trip>
         builder.Property(t => t.TimeZone).HasMaxLength(64);
         builder.Property(t => t.Currency).HasMaxLength(3);
         builder.Property(t => t.PhotoAlbumId).HasMaxLength(64);
+        builder.Property(t => t.BudgetAlert).HasConversion<string>().HasMaxLength(10).HasDefaultValue(BudgetAlert.None).HasSentinel(BudgetAlert.None);
         builder.Property(t => t.Budget)
             .HasColumnType("jsonb")
             .HasConversion(

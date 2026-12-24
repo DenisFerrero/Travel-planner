@@ -62,6 +62,14 @@ public class PushService(IAppDbContext db, IPushTransport transport, IOptions<Pu
     public static readonly string[] WebPushHosts =
         ["fcm.googleapis.com", "updates.push.services.mozilla.com", "push.services.mozilla.com", "push.apple.com", "notify.windows.com"];
 
+    /// <summary>Firebase accetta 4096 byte: cifrato e in base64 questo ci sta. Con i browser il limite è più alto.</summary>
+    public const int MaxPayloadBytes = 2900;
+
+    /// <summary>Dispositivi per persona: oltre, si toglie quello che non si vede da più tempo.</summary>
+    public const int MaxDevices = 20;
+
+    private static readonly JsonSerializerOptions PayloadJson = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
     /// <summary>
     /// Attese prima di riprovare dopo un errore temporaneo (servizio push che non risponde, errore 5xx): dopo l'ultima
     /// si rinuncia. Si rinuncia comunque oltre <see cref="PushOptions.MaxDelay"/> dalla notifica, che resta nell'app.
@@ -126,6 +134,10 @@ public class PushService(IAppDbContext db, IPushTransport transport, IOptions<Pu
         target.Language = language!;
         target.SeenAt = now;
         await db.SaveChangesAsync(ct);
+        var extra = await db.PushTargets.Where(t => t.UserId == userId && t.Id != target.Id)
+            .OrderByDescending(t => t.SeenAt).ThenBy(t => t.Id).Skip(MaxDevices - 1).Select(t => t.Id).ToListAsync(ct);
+        if (extra.Count > 0)
+            await db.PushTargets.Where(t => extra.Contains(t.Id)).ExecuteDeleteAsync(ct);
         return ServiceResult<bool>.Ok(true);
     }
 
@@ -183,15 +195,7 @@ public class PushService(IAppDbContext db, IPushTransport transport, IOptions<Pu
             foreach (var n in notifications.Where(n => !n.PushedTo.Contains(target.Id)))
             {
                 var zone = n.TripId is { } id && zones.TryGetValue(id, out var name) && TimeZoneInfo.TryFindSystemTimeZoneById(name, out var z) ? z : null;
-                var payload = JsonSerializer.SerializeToUtf8Bytes(new
-                {
-                    id = n.Id,
-                    trip = n.TripId,
-                    title = n.TripName,
-                    body = PushTexts.Body(n, target.Language, zone),
-                    route = PushTexts.Route(n),
-                });
-                var result = await SendAsync(target, payload, ct);
+                var result = await SendAsync(target, Payload(n, PushTexts.Body(n, target.Language, zone)), ct);
                 if (result == PushResult.Invalid)
                 {
                     db.PushTargets.Remove(target);
@@ -203,8 +207,11 @@ public class PushService(IAppDbContext db, IPushTransport transport, IOptions<Pu
                     failed.UnionWith(notifications.Where(x => !x.PushedTo.Contains(target.Id)).Select(x => x.Id));
                     break;
                 }
+                if (result == PushResult.Rejected)
+                    logger.LogWarning("Notifica push {NotificationId} rifiutata ({Kind}): resta solo nell'app", n.Id, target.Kind);
+                else
+                    sent++;
                 n.PushedTo = [.. n.PushedTo, target.Id];
-                sent++;
             }
         }
         foreach (var n in notifications)
@@ -221,6 +228,21 @@ public class PushService(IAppDbContext db, IPushTransport transport, IOptions<Pu
         }
         await db.SaveChangesAsync(ct);
         return sent;
+    }
+
+    /// <summary>
+    /// Contenuto della notifica entro <see cref="MaxPayloadBytes"/>: il testo troppo lungo si accorcia. Accenti, cirillico
+    /// e ideogrammi restano come sono (in "\uXXXX" occuperebbero fino a sei byte l'uno); il messaggio parte cifrato.
+    /// </summary>
+    public static byte[] Payload(Notification n, string body)
+    {
+        while (true)
+        {
+            var payload = JsonSerializer.SerializeToUtf8Bytes(new { id = n.Id, trip = n.TripId, title = n.TripName, body, route = PushTexts.Route(n) }, PayloadJson);
+            if (payload.Length <= MaxPayloadBytes || body.Length <= 1)
+                return payload;
+            body = Text.Truncate(body, body.Length * 3 / 4) + "…";
+        }
     }
 
     /// <summary>
@@ -253,7 +275,7 @@ public class PushService(IAppDbContext db, IPushTransport transport, IOptions<Pu
     {
         if (!Uri.TryCreate(address, UriKind.Absolute, out var uri) || !string.IsNullOrEmpty(uri.UserInfo))
             return false;
-        if (uri.Scheme == Uri.UriSchemeHttps && WebPushHosts.Any(h => uri.Host == h || uri.Host.EndsWith("." + h, StringComparison.Ordinal)))
+        if (uri.Scheme == Uri.UriSchemeHttps && uri.IsDefaultPort && WebPushHosts.Any(h => uri.Host == h || uri.Host.EndsWith("." + h, StringComparison.Ordinal)))
             return true;
         // Sviluppo e test: un servizio push locale.
         return options.Value.AllowLocalEndpoints && uri.IsLoopback;

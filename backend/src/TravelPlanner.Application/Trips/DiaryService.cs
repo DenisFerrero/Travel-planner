@@ -92,8 +92,8 @@ public class DiaryService(IAppDbContext db, TripService trips)
             var text = ValidateText(input.Text, errors);
             if (errors.Any)
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
-            if (await db.DiaryEntries.CountAsync(e => e.DayId == input.DayId, ct) >= DiaryEntry.MaxEntriesPerDay)
-                return ServiceResult<bool>.Invalid(new() { ["text"] = [$"Il diario di una giornata può avere al massimo {DiaryEntry.MaxEntriesPerDay} voci."] });
+            if (await db.DiaryEntries.CountAsync(e => e.DayId == input.DayId && e.UserId == userId, ct) >= DiaryEntry.MaxEntriesPerPersonPerDay)
+                return ServiceResult<bool>.Invalid(new() { ["text"] = [$"Puoi scrivere al massimo {DiaryEntry.MaxEntriesPerPersonPerDay} voci al giorno nel diario."] });
 
             var entry = new DiaryEntry
             {
@@ -130,13 +130,15 @@ public class DiaryService(IAppDbContext db, TripService trips)
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
+    /// <summary>La propria voce; il proprietario del viaggio può togliere anche quelle di chi non partecipa più.</summary>
     public Task<ServiceResult<TripDto>> DeleteEntryAsync(Guid userId, Guid tripId, Guid entryId, CancellationToken ct = default) =>
         trips.MutateAndLoadAsync(userId, tripId, TripRole.Viewer, async m =>
         {
             var entry = await db.DiaryEntries.FirstOrDefaultAsync(e => e.Id == entryId && e.TripId == tripId, ct);
             if (entry is null)
                 return ServiceResult<bool>.Ok(true);
-            if (entry.UserId != userId)
+            if (entry.UserId != userId
+                && (m.Role < TripRole.Owner || await db.TripMembers.AnyAsync(x => x.TripId == tripId && x.UserId == entry.UserId, ct)))
                 return ServiceResult<bool>.Forbidden();
             db.DiaryEntries.Remove(entry);
             m.Delete("diary", entryId);

@@ -29,7 +29,8 @@ public class StopReview
 public class DiaryEntry
 {
     public const int MaxTextLength = 2000;
-    public const int MaxEntriesPerDay = 200;
+    /// <summary>Voci di una persona in una giornata: chi scrive tanto non toglie spazio agli altri.</summary>
+    public const int MaxEntriesPerPersonPerDay = 50;
 
     /// <summary>Può arrivare dal client (voci scritte offline): così un nuovo invio non la duplica.</summary>
     public Guid Id { get; set; } = Guid.CreateVersion7();

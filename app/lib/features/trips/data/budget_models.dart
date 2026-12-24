@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/formatting.dart';
 import '../../../core/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 
@@ -176,12 +177,15 @@ class ExpenseDraft {
     this.splitMode = SplitMode.equal,
     this.splitWeights = const [],
     this.exchangeRate,
+    this.date,
     this.dayId,
     this.stopId,
     this.notes,
     this.journeyLegId,
   });
 
+  /// Giorno della spesa senza giornata: l'app non lo fa scegliere, ma non deve perderlo.
+  final DateTime? date;
   final String description;
   final ExpenseCategory category;
   final int amountCents;
@@ -208,6 +212,7 @@ class ExpenseDraft {
         'splitBetween': splitBetween,
         'splitMode': splitMode.apiName,
         'splitWeights': splitMode == SplitMode.equal ? const <double>[] : splitWeights,
+        'date': ?(date == null ? null : Fmt.isoDate(date!)),
         'dayId': dayId,
         'stopId': stopId,
         'notes': notes,

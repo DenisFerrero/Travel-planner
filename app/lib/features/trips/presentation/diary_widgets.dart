@@ -285,7 +285,7 @@ class DayDiary extends ConsumerWidget {
               padding: const EdgeInsets.only(top: 4, right: 12),
               child: Text(l10n.diaryEmpty, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
             ),
-          for (final entry in entries) _DiaryEntryRow(tripId: trip.id, entry: entry, mine: entry.author.userId == me),
+          for (final entry in entries) _DiaryEntryRow(tripId: trip.id, entry: entry, mine: entry.author.userId == me, removable: trip.role.isOwner && !entry.author.isMember),
         ],
       ),
     );
@@ -293,11 +293,14 @@ class DayDiary extends ConsumerWidget {
 }
 
 class _DiaryEntryRow extends ConsumerWidget {
-  const _DiaryEntryRow({required this.tripId, required this.entry, required this.mine});
+  const _DiaryEntryRow({required this.tripId, required this.entry, required this.mine, required this.removable});
 
   final String tripId;
   final DiaryEntry entry;
   final bool mine;
+
+  /// Scritta da chi non partecipa più: il proprietario può toglierla, non cambiarla.
+  final bool removable;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -312,7 +315,7 @@ class _DiaryEntryRow extends ConsumerWidget {
         children: [
           Expanded(
             child: Padding(
-              padding: EdgeInsets.only(right: mine ? 0 : 12),
+              padding: EdgeInsets.only(right: mine || removable ? 0 : 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -323,7 +326,7 @@ class _DiaryEntryRow extends ConsumerWidget {
               ),
             ),
           ),
-          if (mine)
+          if (mine || removable)
             PopupMenuButton<bool>(
               tooltip: l10n.diaryEntryActions,
               icon: Icon(Icons.more_vert, size: 20, color: AppColors.muted),
@@ -333,7 +336,7 @@ class _DiaryEntryRow extends ConsumerWidget {
                 if (context.mounted) showMessage(context, error ?? l10n.diaryDeleted);
               },
               itemBuilder: (_) => [
-                PopupMenuItem(value: false, child: Text(l10n.diaryEdit)),
+                if (mine) PopupMenuItem(value: false, child: Text(l10n.diaryEdit)),
                 PopupMenuItem(value: true, child: Text(l10n.diaryDelete)),
               ],
             ),

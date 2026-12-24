@@ -216,7 +216,11 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
-    public async Task<ServiceResult<bool>> DeleteAsync(Guid userId, Guid tripId, CancellationToken ct = default)
+    /// <summary>
+    /// Elimina il viaggio, se si è proprietari. Con <paramref name="onlyIfAlone"/> solo se non partecipa nessun altro
+    /// (conflitto se nel frattempo è entrato qualcuno).
+    /// </summary>
+    public async Task<ServiceResult<bool>> DeleteAsync(Guid userId, Guid tripId, CancellationToken ct = default, bool onlyIfAlone = false)
     {
         var role = await mutator.GetRoleAsync(tripId, userId, ct);
         if (role is null)
@@ -234,6 +238,8 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
                 return ServiceResult<bool>.NotFound();
             if (current < TripRole.Owner)
                 return ServiceResult<bool>.Forbidden();
+            if (onlyIfAlone && await db.TripMembers.AnyAsync(x => x.TripId == tripId && x.UserId != userId, ct))
+                return ServiceResult<bool>.Conflict("Il viaggio ha altri partecipanti.");
             recipients = await notifications.TripDeletedAsync(tripId, userId, clock.GetUtcNow(), ct);
             await db.SaveChangesAsync(ct);
             await db.Trips.Where(t => t.Id == tripId).ExecuteDeleteAsync(ct);
@@ -367,13 +373,15 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             if (await mutator.ConflictAsync(m, input.BaseVersion, "budget", tripId, "il budget", ct) is { } conflict)
                 return ServiceResult<bool>.Conflict(conflict);
 
-            static bool Valid(decimal amount) => amount is > 0 and <= Expense.MaxAmount && decimal.Round(amount, 2) == amount;
+            static bool Valid(decimal amount) => amount > 0 && decimal.Round(amount, 2) == amount;
             var categories = input.Categories ?? [];
             var errors = new ValidationErrors();
             errors.Require(input.Total is null || Valid(input.Total.Value), "total", "Il budget deve essere maggiore di zero, con al massimo due decimali.");
             errors.Require(categories.All(c => c.Category != ExpenseCategory.Settlement) && categories.Select(c => c.Category).Distinct().Count() == categories.Count,
                 "categories", "Indica al massimo un budget per ogni categoria di spesa (i rimborsi non ne hanno).");
             errors.Require(categories.All(c => Valid(c.Amount)), "categories", "Il budget deve essere maggiore di zero, con al massimo due decimali.");
+            errors.Require(input.Total is not > TripBudget.MaxAmount, "total", "L'importo è troppo alto (al massimo un miliardo).");
+            errors.Require(categories.All(c => c.Amount <= TripBudget.MaxAmount), "categories", "L'importo è troppo alto (al massimo un miliardo).");
             if (errors.Any)
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
 
@@ -385,6 +393,7 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
                 m.Delete("budget", tripId);
             else
                 m.Upsert("budget", tripId);
+            await BudgetAlerts.CheckAsync(db, m, await BudgetAlerts.SpentAsync(db, tripId, ct), budgetChanged: true, ct);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 

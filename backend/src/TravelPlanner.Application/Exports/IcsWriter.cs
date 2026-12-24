@@ -107,6 +107,9 @@ public static class IcsWriter
         {
             if (journey.LeaveBy is null || journey.Origin is not { } origin)
                 continue;
+            // Gli spostamenti di cui questa persona non fa nessuna tratta non sono suoi.
+            if (person is { } traveller && journey.Legs.All(l => l.PassengerIds.Count > 0 && !l.PassengerIds.Contains(traveller)))
+                continue;
             var own = journey.People.FirstOrDefault(p => p.UserId == person) ?? journey.People.FirstOrDefault(p => p.UserId is null);
             var legs = own is null
                 ? journey.Legs

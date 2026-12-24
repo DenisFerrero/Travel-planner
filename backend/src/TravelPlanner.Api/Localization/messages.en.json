@@ -179,7 +179,6 @@
   "Il commento può avere al massimo 280 caratteri.": "The comment can be at most 280 characters long.",
   "Scegli una giornata del viaggio.": "Choose a day of the trip.",
   "Scrivi la voce del diario (massimo 2000 caratteri).": "Write the diary entry (at most 2000 characters).",
-  "Il diario di una giornata può avere al massimo {0} voci.": "A day's diary can have at most {0} entries.",
   "Categoria non prevista.": "Unknown category.",
   "Il raggio deve essere tra 100 m e 3 km.": "The radius must be between 100 m and 3 km.",
   "Indica giorno e ora insieme.": "Give the day and the time together.",
@@ -264,5 +263,10 @@
   "i dati del viaggio": "the trip details",
   "Partenza, arrivo e mezzo di questa tratta li può cambiare solo la persona dalla cui Casa passa.": "Only the person whose home this leg goes through can change its start, end and means of transport.",
   "Il file è troppo complesso: esporta solo i luoghi, senza tracce, o dividilo in più file.": "The file is too complex: export only the places, without tracks, or split it into several files.",
-  "Le date del viaggio devono essere tra il 1950 e il 2100.": "The trip dates must be between 1950 and 2100."
+  "Le date del viaggio devono essere tra il 1950 e il 2100.": "The trip dates must be between 1950 and 2100.",
+  "Puoi scrivere al massimo {0} voci al giorno nel diario.": "You can write at most {0} diary entries a day.",
+  "{0} ha appena segnato un rimborso tra le stesse persone: controlla i conti aggiornati.": "{0} has just recorded a payment between the same people: check the updated balances.",
+  "L'importo è troppo alto (al massimo un miliardo).": "The amount is too high (at most one billion).",
+  "Con questo cambio l'importo è troppo alto: controllalo.": "With this exchange rate the amount is too high: check it.",
+  "I tuoi viaggi stanno cambiando proprio adesso: riprova tra poco.": "Your trips are changing right now: try again shortly."
 }

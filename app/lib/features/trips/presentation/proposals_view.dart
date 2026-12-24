@@ -157,7 +157,7 @@ class _ProposalCardState extends ConsumerState<ProposalCard> {
     final textTheme = Theme.of(context).textTheme;
     final day = trip.days.where((d) => d.id == proposal.dayId).firstOrNull;
     final expired = proposal.expiredOn(DateTime.now());
-    final most = proposal.options.fold(0, (m, o) => o.votes.length > m ? o.votes.length : m);
+    final most = proposal.mostVotes;
     final winner = proposal.winnerOption;
     final canVote = proposal.isOpen && widget.me != null && !_busy;
 
@@ -293,12 +293,12 @@ class _OptionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final mine = option.votedBy(me);
-    final count = option.votes.length;
+    final count = option.validVotes.length;
     final color = winner ? AppColors.water : mine ? AppColors.trail : AppColors.contour;
     final details = [
       if (option.isPlace && option.address != null) option.address!,
       if (option.note != null) option.note!,
-      if (option.votes.isNotEmpty) option.votes.map((p) => p.firstName).join(', '),
+      if (count > 0) option.validVotes.map((p) => p.firstName).join(', '),
     ];
 
     final Widget marker = !proposal.isOpen
@@ -411,7 +411,7 @@ class _CloseDialogState extends State<_CloseDialog> {
                     value: o.id,
                     contentPadding: EdgeInsets.zero,
                     title: Text(o.text),
-                    subtitle: Text(l10n.proposalVotes(o.votes.length)),
+                    subtitle: Text(l10n.proposalVotes(o.validVotes.length)),
                   ),
               ],
             ),

@@ -182,7 +182,7 @@ OfflineEdit? _expenseOffline(Map<String, dynamic> trip, String method, String? e
     'amount': amount,
     'currency': currency,
     'exchangeRate': rate,
-    'amountInTripCurrency': (amount * rate * 100).round() / 100,
+    'amountInTripCurrency': _converted(amount, rate),
     'paidBy': person(body['paidByUserId']),
     'splitBetween': [for (final id in split.isEmpty ? members.keys : split) person(id)],
     'splitMode': split.isEmpty ? 'Equal' : body['splitMode'] ?? 'Equal',
@@ -660,6 +660,15 @@ OfflineEdit? _reviewOffline(Map<String, dynamic> trip, List<Map<String, dynamic>
     reviews.add(review);
   }
   return OfflineEdit(trip, l10n.offlineReviewStop('${stop['name']}'));
+}
+
+/// Importo nella valuta del viaggio, arrotondato come fa il server: sulle cifre decimali, non sui numeri binari (1,005
+/// sta in memoria come 1,00499… e perderebbe un centesimo).
+double _converted(double amount, double rate) {
+  const decimals = 12;
+  final scaled = BigInt.from((amount * 100).round()) * BigInt.parse(rate.toStringAsFixed(decimals).replaceFirst('.', ''));
+  final unit = BigInt.from(10).pow(decimals);
+  return ((scaled + unit ~/ BigInt.two) ~/ unit).toInt() / 100;
 }
 
 /// Diario: voci nuove (id generato dal client, autore indicato dall'app), modificate ed eliminate.

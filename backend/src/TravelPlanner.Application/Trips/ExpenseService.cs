@@ -24,11 +24,13 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
             var errors = await ApplyAsync(tripId, expense, input, ct);
             if (errors.Any)
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
-            var spentBefore = await SpentAsync(tripId, ct);
+            if (await SettledMeanwhileAsync(m, expense, input.BaseVersion, ct) is { } conflict)
+                return ServiceResult<bool>.Conflict(conflict);
+            var spentBefore = await BudgetAlerts.SpentAsync(db, tripId, ct);
             db.Expenses.Add(expense);
             Record(m, expense);
             NotifyInvolved(m, expense, expense.Category == ExpenseCategory.Settlement ? NotificationKind.SettlementAdded : NotificationKind.ExpenseAdded);
-            await NotifyBudgetAsync(m, spentBefore, spentBefore + Spent(expense), ct);
+            await BudgetAlerts.CheckAsync(db, m, spentBefore + BudgetAlerts.Spent(expense), budgetChanged: false, ct);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -41,14 +43,14 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
             if (await mutator.ConflictAsync(m, input.BaseVersion, "expense", expenseId, "questa spesa", ct) is { } conflict)
                 return ServiceResult<bool>.Conflict(conflict);
             var before = Involved(expense);
-            var spentBefore = await SpentAsync(tripId, ct);
-            var oldSpent = Spent(expense);
+            var spentBefore = await BudgetAlerts.SpentAsync(db, tripId, ct);
+            var oldSpent = BudgetAlerts.Spent(expense);
             var errors = await ApplyAsync(tripId, expense, input, ct);
             if (errors.Any)
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
             Record(m, expense);
             NotifyInvolved(m, expense, NotificationKind.ExpenseChanged, before);
-            await NotifyBudgetAsync(m, spentBefore, spentBefore - oldSpent + Spent(expense), ct);
+            await BudgetAlerts.CheckAsync(db, m, spentBefore - oldSpent + BudgetAlerts.Spent(expense), budgetChanged: false, ct);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -64,32 +66,26 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
-    /// <summary>Quanto la spesa conta nel totale speso, nella valuta del viaggio (i rimborsi no).</summary>
-    private static decimal Spent(Expense e) => e.Category == ExpenseCategory.Settlement ? 0 : e.AmountInTripCurrency;
-
-    /// <summary>Totale speso salvato nel database, prima della modifica in corso.</summary>
-    private async Task<decimal> SpentAsync(Guid tripId, CancellationToken ct) =>
-        (await db.Expenses.AsNoTracking().Where(e => e.TripId == tripId).ToListAsync(ct)).Sum(Spent);
-
     /// <summary>
-    /// Avvisa tutti i partecipanti quando la modifica fa superare il 90% o il totale del budget previsto: solo nel
-    /// momento in cui si supera la soglia, non a ogni spesa successiva.
+    /// Rimborso calcolato su conti che non lo sapevano: dopo la versione che si aveva davanti un altro ne ha segnato (o
+    /// cambiato) uno tra le stesse due persone. Capita quando chi paga e chi riceve toccano "Segna come pagato" insieme.
     /// </summary>
-    private async Task NotifyBudgetAsync(TripMutation m, decimal before, decimal after, CancellationToken ct)
+    private async Task<string?> SettledMeanwhileAsync(TripMutation m, Expense expense, long? baseVersion, CancellationToken ct)
     {
-        if (after <= before)
-            return;
-        var trip = await db.Trips.AsNoTracking().Where(t => t.Id == m.TripId).Select(t => new { t.Budget, t.Currency }).FirstAsync(ct);
-        var members = await db.TripMembers.Where(x => x.TripId == m.TripId).Select(x => x.UserId).ToListAsync(ct);
-        if (trip.Budget?.GroupTotal(members.Count) is not { } budget)
-            return;
-        NotificationKind? kind = before < budget && after >= budget ? NotificationKind.BudgetExceeded
-            : before < budget * TripBudget.WarningRatio && after >= budget * TripBudget.WarningRatio && after < budget ? NotificationKind.BudgetAlmostReached
-            : null;
-        if (kind is null)
-            return;
-        foreach (var member in members)
-            m.Notify(member, kind.Value, amount: budget, currency: trip.Currency);
+        if (baseVersion is not { } since || expense.Category != ExpenseCategory.Settlement)
+            return null;
+        var (from, to) = (expense.PaidByUserId, expense.SplitBetween[0]);
+        var other = await db.TripChanges
+            .Where(c => c.TripId == m.TripId && c.Entity == "expense" && c.Version > since && c.UserId != m.UserId
+                && db.Expenses.Any(e => e.Id == c.EntityId && e.TripId == m.TripId && e.Category == ExpenseCategory.Settlement
+                    && (e.PaidByUserId == from && e.SplitBetween.Contains(to) || e.PaidByUserId == to && e.SplitBetween.Contains(from))))
+            .OrderByDescending(c => c.Version)
+            .Select(c => (Guid?)c.UserId)
+            .FirstOrDefaultAsync(ct);
+        if (other is null)
+            return null;
+        var name = await db.Users.Where(u => u.Id == other).Select(u => u.DisplayName).FirstOrDefaultAsync(ct) ?? "Un altro partecipante";
+        return $"{name} ha appena segnato un rimborso tra le stesse persone: controlla i conti aggiornati.";
     }
 
     /// <summary>Chi ha pagato e chi divide la spesa.</summary>
@@ -113,8 +109,9 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
         var description = input.Description?.Trim();
         errors.Require(!string.IsNullOrEmpty(description) && description.Length <= 200, "description", "Indica a cosa si riferisce la spesa (massimo 200 caratteri).");
         errors.Require(input.Category is not null, "category", "Scegli una categoria.");
-        errors.Require(input.Amount is > 0 and <= Expense.MaxAmount && decimal.Round(input.Amount.Value, 2) == input.Amount, "amount",
+        errors.Require(input.Amount is > 0 && decimal.Round(input.Amount.Value, 2) == input.Amount, "amount",
             "L'importo deve essere maggiore di zero, con al massimo due decimali.");
+        errors.Require(input.Amount is not > Expense.MaxAmount, "amount", "L'importo è troppo alto (al massimo un miliardo).");
 
         var currency = string.IsNullOrWhiteSpace(input.Currency) ? trip.Currency : input.Currency.Trim().ToUpperInvariant();
         errors.Require(CurrencyCode().IsMatch(currency), "currency", "Valuta non valida: usa il codice di tre lettere, es. EUR.");
@@ -122,6 +119,8 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
         var rate = currency == trip.Currency ? 1m
             : input.ExchangeRate is { } r ? Math.Round(r, Expense.RateDecimals, MidpointRounding.AwayFromZero) : (decimal?)null;
         errors.Require(rate is > 0 and <= 1_000_000m, "exchangeRate", $"Indica il cambio: quanti {trip.Currency} vale 1 {currency}.");
+        errors.Require(!(input.Amount is > 0 and <= Expense.MaxAmount && rate is > 0 and <= 1_000_000m) || input.Amount * rate <= Expense.MaxConverted,
+            "exchangeRate", "Con questo cambio l'importo è troppo alto: controllalo.");
 
         // Chi non partecipa più resta valido solo se era già indicato nella spesa; in un rimborso anche se compare nelle
         // spese del viaggio, così i conti con lui si possono chiudere.

@@ -11,8 +11,11 @@ namespace TravelPlanner.Application.Auth;
 /// </summary>
 public class RevokedUsers(TimeProvider clock)
 {
-    /// <summary>Più lungo di qualunque access token (15 minuti, più la tolleranza sull'orologio).</summary>
-    public static readonly TimeSpan Memory = TimeSpan.FromHours(1);
+    /// <summary>
+    /// Più lungo di qualunque access token (15 minuti, più la tolleranza sull'orologio): se la durata dei token è
+    /// configurata più lunga, l'API allunga anche questo.
+    /// </summary>
+    public TimeSpan Memory { get; init; } = TimeSpan.FromHours(1);
 
     private readonly ConcurrentDictionary<Guid, DateTimeOffset> _revoked = new();
 
