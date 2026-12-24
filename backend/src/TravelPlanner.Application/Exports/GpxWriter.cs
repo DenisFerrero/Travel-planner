@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Xml;
+using TravelPlanner.Application.Common;
 using TravelPlanner.Application.Routing;
 using TravelPlanner.Application.Trips;
 
@@ -25,9 +26,9 @@ public static class GpxWriter
             xml.WriteAttributeString("creator", "Travel Planner");
 
             xml.WriteStartElement("metadata", Ns);
-            xml.WriteElementString("name", Ns, trip.Name);
+            xml.WriteElementString("name", Ns, Text.Printable(trip.Name));
             if (!string.IsNullOrWhiteSpace(trip.Description))
-                xml.WriteElementString("desc", Ns, trip.Description);
+                xml.WriteElementString("desc", Ns, Text.Printable(trip.Description));
             xml.WriteElementString("time", Ns, Time(now));
             xml.WriteEndElement();
 
@@ -49,7 +50,7 @@ public static class GpxWriter
                 if (legs.Count == 0)
                     continue;
                 xml.WriteStartElement("trk", Ns);
-                xml.WriteElementString("name", Ns, $"{texts.Day} {number} · {texts.ShortDate(day.Date)}" + (string.IsNullOrWhiteSpace(day.Title) ? "" : $" · {day.Title}"));
+                xml.WriteElementString("name", Ns, Text.Printable($"{texts.Day} {number} · {texts.ShortDate(day.Date)}" + (string.IsNullOrWhiteSpace(day.Title) ? "" : $" · {day.Title}")));
                 foreach (var path in legs)
                 {
                     xml.WriteStartElement("trkseg", Ns);
@@ -80,11 +81,11 @@ public static class GpxWriter
         WriteCoordinates(xml, lat, lon);
         if (time is not null)
             xml.WriteElementString("time", Ns, time);
-        xml.WriteElementString("name", Ns, name);
+        xml.WriteElementString("name", Ns, Text.Printable(name));
         if (comment is not null)
-            xml.WriteElementString("cmt", Ns, comment);
+            xml.WriteElementString("cmt", Ns, Text.Printable(comment));
         if (!string.IsNullOrWhiteSpace(notes))
-            xml.WriteElementString("desc", Ns, notes.Trim());
+            xml.WriteElementString("desc", Ns, Text.Printable(notes.Trim()));
         xml.WriteEndElement();
     }
 

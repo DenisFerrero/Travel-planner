@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Auth;
 using TravelPlanner.Application.Realtime;
+using TravelPlanner.Application.Trips;
 using TravelPlanner.Domain.Users;
 
 namespace TravelPlanner.Application.Users;
@@ -34,7 +35,8 @@ public record AdminResult(AdminUserDto? User, AdminError? Error = null);
 /// Account di Travel Planner. Utenti e gruppi si gestiscono in lldap: un account nasce al primo accesso con Authelia e
 /// il ruolo segue i gruppi. Qui l'amministratore vede chi è entrato e può bloccare subito qualcuno.
 /// </summary>
-public class UserAdminService(IAppDbContext db, IOptions<OidcOptions> oidcOptions, RevokedUsers revoked, ITripNotifier notifier, TimeProvider clock)
+public class UserAdminService(IAppDbContext db, IOptions<OidcOptions> oidcOptions, RevokedUsers revoked, ITripNotifier notifier, TripFolderQueue folders,
+    TimeProvider clock)
 {
     public async Task<AdminUserListDto> ListAsync(CancellationToken ct = default)
     {
@@ -75,6 +77,10 @@ public class UserAdminService(IAppDbContext db, IOptions<OidcOptions> oidcOption
         }
 
         await db.SaveChangesAsync(ct);
+        // Gli album di Immich dei suoi viaggi: bloccato non li vede più, sbloccato li ritrova.
+        if (request.IsActive is not null)
+            foreach (var tripId in await db.TripMembers.Where(m => m.UserId == userId && db.Trips.Any(t => t.Id == m.TripId && t.PhotoAlbumId != null)).Select(m => m.TripId).ToListAsync(ct))
+                folders.Enqueue(tripId);
         return new AdminResult(ToAdminDto(user));
     }
 

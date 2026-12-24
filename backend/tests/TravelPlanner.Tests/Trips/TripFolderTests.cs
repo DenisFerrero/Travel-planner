@@ -71,8 +71,8 @@ public class TripFolderTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public void AttachmentKey_KeepsTheNameAndAPieceOfTheId()
     {
         var id = Guid.Parse("0193ab12-0000-7000-8000-00000000c0de");
-        Assert.Equal("1 - Roma/Receipt/scontrino bar (0000c0de).jpg", TripFolders.AttachmentKey("1 - Roma", id, "scontrino: bar.JPG", isReceipt: true));
-        Assert.Equal("1 - Roma/Documents/0000c0de.pdf", TripFolders.AttachmentKey("1 - Roma", id, "???.pdf", isReceipt: false));
+        Assert.Equal("1 - Roma/Receipt/scontrino bar (0193ab1200007000800000000000c0de).jpg", TripFolders.AttachmentKey("1 - Roma", id, "scontrino: bar.JPG", isReceipt: true));
+        Assert.Equal("1 - Roma/Documents/0193ab1200007000800000000000c0de.pdf", TripFolders.AttachmentKey("1 - Roma", id, "???.pdf", isReceipt: false));
     }
 
     [Fact]

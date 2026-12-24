@@ -115,11 +115,11 @@ public class TripFolderService(IAppDbContext db, IFileStorage storage, PhotoServ
 
     /// <summary>
     /// Il file dell'allegato in un'altra cartella dello stesso viaggio ("12 - nome vecchio/...", o "trips/..." di prima
-    /// della M37), riconosciuto dal pezzo dell'id nel nome; null se non c'è o se ce n'è più di uno.
+    /// della M37), riconosciuto dall'id nel nome; null se non c'è o se ce n'è più di uno.
     /// </summary>
     private async Task<string?> FindAsync(Guid tripId, int tripNumber, Attachment attachment, CancellationToken ct)
     {
-        var id = attachment.Id.ToString("N")[^8..];
+        var id = attachment.Id.ToString("N");
         var extension = Path.GetExtension(attachment.FileName).ToLowerInvariant();
         var candidates = (await storage.FindAsync($"*({id}){extension}", ct))
             .Concat(await storage.FindAsync(id + extension, ct))

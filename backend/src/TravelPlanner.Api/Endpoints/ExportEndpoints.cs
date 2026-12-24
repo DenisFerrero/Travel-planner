@@ -19,9 +19,9 @@ public static class ExportEndpoints
             .RequireAuthorization();
 
         // Link temporaneo firmato: si apre nel browser o nell'app del calendario senza token.
-        app.MapGet("/api/trips/{id:guid}/export/{format}", async (Guid id, string format, string? lang, long expires, string? signature,
+        app.MapGet("/api/trips/{id:guid}/export/{format}", async (Guid id, string format, string? lang, Guid? user, long expires, string? signature,
                 HttpContext http, TripExportService service, CancellationToken ct) =>
-            (await service.OpenSignedAsync(id, format, lang, expires, signature, ct)).ToHttpResult(file =>
+            (await service.OpenSignedAsync(id, format, lang, user ?? Guid.Empty, expires, signature, ct)).ToHttpResult(file =>
             {
                 var disposition = new ContentDispositionHeaderValue("attachment");
                 disposition.SetHttpFileName(file.FileName);

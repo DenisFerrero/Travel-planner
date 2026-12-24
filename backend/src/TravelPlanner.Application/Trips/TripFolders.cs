@@ -36,15 +36,15 @@ public static class TripFolders
     public static string FolderName(Trip trip) => FolderName(trip.Number, trip.Name);
 
     /// <summary>
-    /// Chiave del file nell'archivio: "12 - Roma in primavera/Receipt/scontrino (0193ab12).jpg". Il pezzo dell'id
-    /// evita le collisioni tra file con lo stesso nome e resta uguale quando il file si sposta.
+    /// Chiave del file nell'archivio: "12 - Roma in primavera/Receipt/scontrino (0193ab12...).jpg". L'id, tutto intero
+    /// perché lo sceglie l'app, evita che un file prenda il posto di un altro e resta uguale quando il file si sposta.
     /// </summary>
     public static string AttachmentKey(string folder, Guid attachmentId, string fileName, bool isReceipt)
     {
         // Le estensioni ammesse sono poche e note (AttachmentService.AllowedTypes).
         var extension = Path.GetExtension(fileName).ToLowerInvariant();
         var stem = Clean(Path.GetFileNameWithoutExtension(fileName), MaxFileStemLength);
-        var id = attachmentId.ToString("N")[^8..];
+        var id = attachmentId.ToString("N");
         return $"{folder}/{(isReceipt ? Receipts : Documents)}/{(stem.Length == 0 ? id : $"{stem} ({id})")}{extension}";
     }
 

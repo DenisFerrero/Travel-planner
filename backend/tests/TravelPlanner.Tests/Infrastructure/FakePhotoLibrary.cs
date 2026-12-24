@@ -78,6 +78,14 @@ public class FakePhotoLibrary : IPhotoLibrary, IMediaMetadataReader
         return Task.CompletedTask;
     }
 
+    public Task RemoveFromAlbumAsync(string albumId, IReadOnlyCollection<string> photoIds, CancellationToken ct = default)
+    {
+        Check();
+        lock (Albums[albumId].Photos)
+            Albums[albumId].Photos.RemoveAll(p => photoIds.Contains(p.Id));
+        return Task.CompletedTask;
+    }
+
     public Task<IReadOnlyList<LibraryPhoto>> ListAsync(string albumId, CancellationToken ct = default)
     {
         Check();

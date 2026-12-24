@@ -43,8 +43,10 @@ public class MediaMetadataReader(ILogger<MediaMetadataReader> logger) : IMediaMe
             }
             return new MediaMetadata(null, false, latitude, longitude);
         }
-        catch (Exception e) when (e is ImageProcessingException or IOException or TimeZoneNotFoundException or ArgumentException)
+        catch (Exception e) when (e is not OutOfMemoryException)
         {
+            // Il lettore non promette quali errori lancia su un file rovinato (IndexOutOfRange, Overflow, formati...): la
+            // foto si carica lo stesso, senza data né posizione.
             logger.LogInformation("Metadati non leggibili da {FileName}: {Error}", fileName, e.Message);
             return MediaMetadata.None;
         }

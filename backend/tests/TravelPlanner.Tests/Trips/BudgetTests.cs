@@ -276,7 +276,7 @@ public class BudgetTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         // Nella cartella del viaggio ("<numero> - <nome>/Documents"), con il nome del file.
         var key = await StorageKeyAsync(ticket.Id);
-        Assert.Matches($@"^{System.Text.RegularExpressions.Regex.Escape(await FolderAsync(trip.Id))}/Documents/Biglietto Belém \([0-9a-f]{{8}}\)\.pdf$", key);
+        Assert.Matches($@"^{System.Text.RegularExpressions.Regex.Escape(await FolderAsync(trip.Id))}/Documents/Biglietto Belém \([0-9a-f]{{32}}\)\.pdf$", key);
         var file = Path.Combine(factory.StorageRoot, key);
         Assert.True(File.Exists(file));
         trip = await Read(await owner.DeleteAsync($"/api/trips/{trip.Id}/attachments/{ticket.Id}"));

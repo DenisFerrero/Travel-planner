@@ -49,16 +49,10 @@ public class PhotosOptions
 
     /// <summary>
     /// Validità dei link alle miniature: lunga, così il telefono e il browser le tengono in cache. Non dà accesso a
-    /// chi esce dal viaggio: a ogni apertura si ricontrolla che chi ha ricevuto il link partecipi ancora
-    /// (<see cref="MemberCheck"/>).
+    /// chi esce dal viaggio: a ogni apertura si ricontrolla che chi ha ricevuto il link partecipi ancora.
     /// </summary>
     public TimeSpan LinkLifetime { get; set; } = TimeSpan.FromHours(12);
 
-    /// <summary>
-    /// Per quanto si ricorda che chi ha ricevuto un link partecipa ancora al viaggio: una galleria apre decine di
-    /// miniature insieme, e chi viene tolto (o bloccato) perde le foto al più dopo questo tempo.
-    /// </summary>
-    public TimeSpan MemberCheck { get; set; } = TimeSpan.FromMinutes(1);
 
     /// <summary>Ogni quanto si ricontrolla con chi è condiviso l'album (partecipanti aggiunti nel frattempo).</summary>
     public TimeSpan ShareRefresh { get; set; } = TimeSpan.FromMinutes(10);
@@ -137,6 +131,9 @@ public interface IPhotoLibrary
 
     /// <summary>Sposta le foto nel cestino dell'utente di servizio (Immich lo svuota da sé dopo qualche giorno).</summary>
     Task DeleteAsync(IReadOnlyCollection<string> photoIds, CancellationToken ct = default);
+
+    /// <summary>Toglie le foto dall'album senza eliminarle.</summary>
+    Task RemoveFromAlbumAsync(string albumId, IReadOnlyCollection<string> photoIds, CancellationToken ct = default);
 
     /// <summary>Utenti Immich: id → email.</summary>
     Task<IReadOnlyDictionary<string, string>> UsersAsync(CancellationToken ct = default);
@@ -283,7 +280,7 @@ public class PhotoService(
                 // Arrivano con il file XMP. Metterli anche via API farebbe rileggere i metadati mentre Immich legge
                 // quelli del caricamento, e due letture insieme in Immich 3.4 possono perderli.
                 await RememberAppliedAsync(photo, details.Description, string.Join('\n', details.Tags), ct);
-            else if (created || !Settling(photo))
+            else if ((created || !Settling(photo)) && !await OthersFirstAsync(photo, ct))
                 // Immich l'aveva già e non legge il file XMP nuovo: descrizione e tag via API (il resto ai ricontrolli).
                 // Non se la stessa foto è appena stata caricata o modificata in questo viaggio: ci penseranno i giri.
                 await ApplyAsync(photo, details, ct);
@@ -352,6 +349,10 @@ public class PhotoService(
             return touched.Count > 0 ? settle : null;
         }
 
+        // Una foto che sta anche in un altro viaggio ha i metadati di quello in cui è arrivata prima.
+        var ids = photos.Select(p => p.AssetId).ToList();
+        var twins = await db.TripPhotos.AsNoTracking().Where(p => ids.Contains(p.AssetId) && p.TripId != tripId).ToListAsync(ct);
+        photos.RemoveAll(p => twins.Any(t => t.AssetId == p.AssetId && Before(t, p)));
         if (photos.Count == 0)
             return null;
         // Com'è davvero in Immich, che può aver perso quello che Travel Planner ha messo (vedi sopra).
@@ -403,7 +404,7 @@ public class PhotoService(
     {
         if (expires < clock.GetUtcNow().ToUnixTimeSeconds() || signature is null
             || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(Sign(tripId, userId, photoId, size, expires)), Encoding.UTF8.GetBytes(signature))
-            || !await StillMemberAsync(tripId, userId, ct))
+            || !await mutator.StillMemberAsync(tripId, userId, ct))
             return ServiceResult<LibraryFile>.NotFound();
         try
         {
@@ -415,18 +416,6 @@ public class PhotoService(
         }
     }
 
-    /// <summary>Partecipa ancora al viaggio, con l'account attivo; il sì si ricorda per <see cref="PhotosOptions.MemberCheck"/>.</summary>
-    private async Task<bool> StillMemberAsync(Guid tripId, Guid userId, CancellationToken ct)
-    {
-        var key = $"photos:member:{tripId:N}:{userId:N}";
-        if (cache.TryGetValue(key, out _))
-            return true;
-        var member = await db.TripMembers.AsNoTracking()
-            .AnyAsync(m => m.TripId == tripId && m.UserId == userId && m.User.IsActive && m.User.DeletedAt == null, ct);
-        if (member)
-            cache.Set(key, true, options.Value.MemberCheck);
-        return member;
-    }
 
     private async Task<string> AlbumAsync(Guid tripId, CancellationToken ct)
     {
@@ -440,7 +429,7 @@ public class PhotoService(
         var saved = await db.Trips.Where(t => t.Id == tripId && t.PhotoAlbumId == null)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.PhotoAlbumId, created).SetProperty(t => t.PhotoAlbumName, name), ct);
         var albumId = saved == 1 ? created : (await db.Trips.AsNoTracking().Where(t => t.Id == tripId).Select(t => t.PhotoAlbumId).FirstAsync(ct))!;
-        var emails = trip.Members.Select(m => m.User.Email).ToList();
+        var emails = trip.Members.Where(m => m.User.IsActive).Select(m => m.User.Email).ToList();
         await library.ShareAlbumAsync(albumId, emails, ct);
         cache.Set(ShareKey(tripId), SharedWith(emails), options.Value.ShareRefresh);
         return albumId;
@@ -448,12 +437,12 @@ public class PhotoService(
 
     /// <summary>
     /// I partecipanti aggiunti dopo la creazione dell'album lo ricevono alla prima lettura o al primo allineamento
-    /// successivo; a chi esce dal viaggio la condivisione si toglie allo stesso modo. Con gli stessi
+    /// successivo; a chi esce dal viaggio, o ha l'account bloccato, la condivisione si toglie allo stesso modo. Con gli stessi
     /// partecipanti si ricondivide solo ogni <see cref="PhotosOptions.ShareRefresh"/>, per chi crea l'account Immich dopo.
     /// </summary>
     private async Task ShareIfDueAsync(Guid tripId, string albumId, CancellationToken ct)
     {
-        var emails = await db.TripMembers.AsNoTracking().Where(m => m.TripId == tripId).Select(m => m.User.Email).ToListAsync(ct);
+        var emails = await db.TripMembers.AsNoTracking().Where(m => m.TripId == tripId && m.User.IsActive).Select(m => m.User.Email).ToListAsync(ct);
         if (cache.TryGetValue(ShareKey(tripId), out string? shared) && shared == SharedWith(emails))
             return;
         await library.ShareAlbumAsync(albumId, emails, ct);
@@ -539,6 +528,15 @@ public class PhotoService(
     }
 
     /// <summary>La riga della foto nel viaggio e se è nuova.</summary>
+    /// <summary>
+    /// La stessa foto (stesso contenuto, quindi una sola in Immich) è già in un altro viaggio: descrizione, tag e
+    /// posizione restano quelli di là, altrimenti chi la ricarica cambierebbe l'album di altri.
+    /// </summary>
+    private async Task<bool> OthersFirstAsync(TripPhoto photo, CancellationToken ct) =>
+        (await db.TripPhotos.AsNoTracking().Where(p => p.AssetId == photo.AssetId && p.TripId != photo.TripId).ToListAsync(ct)).Any(p => Before(p, photo));
+
+    private static bool Before(TripPhoto a, TripPhoto b) => a.CreatedAt != b.CreatedAt ? a.CreatedAt < b.CreatedAt : a.Id.CompareTo(b.Id) < 0;
+
     private async Task<(TripPhoto Photo, bool Created)> RememberAsync(Guid tripId, string assetId, Guid? userId, Placement placement, CancellationToken ct)
     {
         // Una foto già nell'album (stesso contenuto) resta di chi l'ha caricata per primo.

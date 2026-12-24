@@ -171,6 +171,9 @@ public class ImmichPhotoLibrary(HttpClient http, IOptions<PhotosOptions> options
     public Task DeleteAsync(IReadOnlyCollection<string> photoIds, CancellationToken ct = default) =>
         SendAsync<JsonElement>(HttpMethod.Delete, "assets", new { ids = photoIds, force = false }, ct);
 
+    public Task RemoveFromAlbumAsync(string albumId, IReadOnlyCollection<string> photoIds, CancellationToken ct = default) =>
+        SendAsync<JsonElement>(HttpMethod.Delete, $"albums/{albumId}/assets", new { ids = photoIds }, ct);
+
     public async Task<IReadOnlyDictionary<string, string>> UsersAsync(CancellationToken ct = default) =>
         (await SendAsync<List<User>>(HttpMethod.Get, "users", null, ct)).ToDictionary(u => u.Id, u => u.Email);
 
@@ -194,11 +197,14 @@ public class ImmichPhotoLibrary(HttpClient http, IOptions<PhotosOptions> options
             _ => $"assets/{Uri.EscapeDataString(photoId)}/thumbnail?size=thumbnail",
         };
         HttpResponseMessage response;
+        // Il limite vale fino alle intestazioni: il file poi arriva con i suoi tempi (un video grande, un telefono lento).
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(options.Value.Timeout);
         try
         {
-            response = await http.GetAsync(path, HttpCompletionOption.ResponseHeadersRead, ct);
+            response = await http.GetAsync(path, HttpCompletionOption.ResponseHeadersRead, limit.Token);
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+        catch (Exception e) when (e is HttpRequestException || (e is OperationCanceledException && !ct.IsCancellationRequested))
         {
             throw new PhotoLibraryUnavailableException("Immich non raggiungibile", e);
         }
