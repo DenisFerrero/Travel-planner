@@ -1,7 +1,8 @@
 name: images
 
 # Solo per i rilasci: test completi, poi immagini di API e app web su GitHub Container Registry (amd64 e arm64).
-#   tag vX.Y.Z → tag "X.Y.Z", "X.Y", "X", "latest" (non per le pre-release, es. v1.2.0-rc.1) e "sha-<commit>"
+#   tag vX.Y.Z → tag "X.Y.Z" e "sha-<commit>"; "X.Y", "X" e "latest" solo se è la versione più alta della sua serie
+#   (.github/scripts/image-tags.sh), mai per le pre-release (es. v1.2.0-rc.1)
 # Un push su main non pubblica nulla: i test li fanno backend.yml e app.yml.
 # In produzione Watchtower scarica la nuova immagine del tag scelto (IMAGE_TAG) e riavvia il servizio.
 # Avvio manuale: scegliere il tag (non un ramo) in "Use workflow from".
@@ -50,6 +51,19 @@ jobs:
       - id: owner
         run: echo "name=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
 
+      # Una correzione di una serie vecchia (o un tag vecchio rilanciato) non deve riportare indietro chi segue "latest",
+      # "1" o "1.2": Watchtower installerebbe un'API vecchia su un database già migrato.
+      - id: series
+        # "bash" scritto = anche pipefail: senza l'elenco dei tag ogni versione sembrerebbe la più alta.
+        shell: bash
+        run: |
+          TAGS="$(git ls-remote --tags --refs origin 'v*' | sed 's|.*refs/tags/||' | bash .github/scripts/image-tags.sh "$GITHUB_REF_NAME")"
+          {
+            echo "tags<<FINE"
+            [ -z "$TAGS" ] || sed 's/^/type=raw,value=/' <<< "$TAGS"
+            echo "FINE"
+          } >> "$GITHUB_OUTPUT"
+
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -63,12 +77,11 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ghcr.io/${{ steps.owner.outputs.name }}/${{ matrix.image }}
-          # "latest" lo aggiunge type=semver (flavor latest=auto): l'ultimo rilascio, mai una pre-release.
+          flavor: latest=false
           tags: |
             type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
             type=sha,prefix=sha-
+            ${{ steps.series.outputs.tags }}
 
       # Solo compilazione: il risultato resta nella cache del builder, da cui lo prende il passo dopo.
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0

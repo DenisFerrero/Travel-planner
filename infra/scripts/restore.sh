@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Ripristina gli allegati da un backup del servizio "backup": SOSTITUISCE i file attuali.
-# Uso: infra/scripts/restore.sh [--dump <dump del database>] [<attachments-AAAAMMGG-HHMMSS.tar.gz>]
+# Uso: infra/scripts/restore.sh [--no-copy] [--dump <dump del database>] [<attachments-AAAAMMGG-HHMMSS.tar.gz>]
 #   restore.sh --dump <dump>          propone l'archivio della stessa notte del dump di homelab-edge ripristinato
 #   restore.sh --dump <dump> <arch.>  confronta le date dei due e avvisa se sono di momenti diversi
 #   restore.sh <archivio>             cerca da solo il dump più vicino (se la sua cartella è leggibile)
 #   restore.sh                        elenca gli archivi disponibili
+# Prima di sostituirli salva gli allegati attuali con un backup (--no-copy per non farlo, es. senza spazio su disco).
 # Database e allegati vanno ripristinati dalla stessa notte (docs/backup.md#ripristino-coerente). Il database si
 # ripristina con homelab-edge, che ne fa il backup:
 #   python3 database/database.py restore travelplanner <dump>
@@ -17,9 +18,11 @@ COMPOSE=(docker compose -f "$ROOT/infra/docker-compose.yml" --env-file "$ENV_FIL
 
 dump=""
 archive=""
+copy=true
 while (( $# > 0 )); do
   case "$1" in
     --dump) dump="${2:?Indica il file del dump dopo --dump}"; shift ;;
+    --no-copy) copy=false ;;
     -*) echo "Opzione sconosciuta: $1" >&2; exit 2 ;;
     *) [[ -z "$archive" ]] || { echo "Un solo archivio alla volta." >&2; exit 2; }; archive="$1" ;;
   esac
@@ -139,6 +142,9 @@ if [[ -n "$dump" ]]; then
       echo
       echo "ATTENZIONE: gli allegati sono di $(span "$diff") prima del database. I file caricati in quel tempo"
       echo "mancheranno (le spese e i documenti restano, ma senza file): meglio un archivio fatto dopo il dump."
+      echo
+      echo "Se stai tornando indietro dopo un aggiornamento andato male, NON continuare: gli allegati che ci sono"
+      echo "adesso contengono già tutto quello che il dump cita. Basta aver ripristinato il database."
     elif (( diff > 6 * 3600 )); then
       echo
       echo "ATTENZIONE: gli allegati sono di $(span "$diff") dopo il database. I file caricati in quel tempo"
@@ -165,8 +171,22 @@ fi
 read -r -p "Gli allegati attuali di ${DOMAIN} verranno sostituiti. Scrivi RIPRISTINA per continuare: " answer
 [[ "$answer" == "RIPRISTINA" ]] || { echo "Annullato."; exit 1; }
 
+# Aperto adesso: il backup qui sotto toglie gli archivi scaduti, e potrebbe essere proprio questo.
+exec 3< "$archive"
+
 echo "Fermo l'API..."
+# "up" e non "start": riparte con la versione scritta adesso in IMAGE_TAG, non con quella del container di prima.
+start_api() { "${COMPOSE[@]}" up -d --no-build --no-deps api; }
+trap 'echo "Ripristino NON riuscito. Riavvio l'"'"'API con gli allegati che ci sono..." >&2; start_api || echo "L'"'"'API non riparte: infra/scripts/deploy.sh" >&2' EXIT
 "${COMPOSE[@]}" stop api
+
+if [[ "$copy" == true ]]; then
+  echo "Salvo gli allegati attuali in $backup_dir..."
+  if ! "${COMPOSE[@]}" run --rm --no-deps -T backup now < /dev/null; then
+    echo "Copia degli allegati attuali non riuscita: non sostituisco niente (--no-copy per farne a meno)." >&2
+    exit 1
+  fi
+fi
 
 echo "Ripristino gli allegati..."
 # L'archivio (cartella "attachments") arriva da stdin e si estrae a parte, nello stesso volume (.restore); solo se
@@ -181,9 +201,10 @@ echo "Ripristino gli allegati..."
   tar -xzf - -C .restore
   test -d .restore/attachments
   find . -mindepth 1 -maxdepth 1 ! -name .restore -exec rm -rf {} +
-  find .restore/attachments -mindepth 1 -maxdepth 1 -exec mv {} . \;' < "$archive"
+  find .restore/attachments -mindepth 1 -maxdepth 1 -exec mv {} . \;' <&3
+trap - EXIT
 
 echo "Riavvio l'API..."
-"${COMPOSE[@]}" start api
+start_api
 echo "Ripristino completato. Al riavvio l'API rimette nella cartella giusta i file che il database cerca altrove"
 echo "(viaggi rinominati tra i due backup)."

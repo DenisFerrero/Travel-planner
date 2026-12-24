@@ -4,16 +4,22 @@
 # Contesto di build: la radice del repository.
 #   docker build -f app/Dockerfile -t travel-planner-web .
 ARG FLUTTER_VERSION=3.50.1
+# Impronta dell'archivio (https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json): cambia
+# con la versione.
+ARG FLUTTER_SHA256=4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678
 
 # L'app web compilata non dipende dall'architettura: la build gira sempre sulla piattaforma di chi compila,
 # solo l'immagine finale di Caddy cambia tra amd64 e arm64.
 FROM --platform=$BUILDPLATFORM debian:bookworm-slim AS build
 ARG FLUTTER_VERSION
+ARG FLUTTER_SHA256
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl git unzip xz-utils \
  && rm -rf /var/lib/apt/lists/*
-RUN curl -fsSL "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" \
-    | tar -xJ -C /opt \
+RUN curl -fsSL -o /tmp/flutter.tar.xz "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" \
+ && echo "$FLUTTER_SHA256  /tmp/flutter.tar.xz" | sha256sum -c - \
+ && tar -xJf /tmp/flutter.tar.xz -C /opt \
+ && rm /tmp/flutter.tar.xz \
  && git config --global --add safe.directory /opt/flutter
 ENV PATH=/opt/flutter/bin:$PATH
 RUN flutter config --no-analytics && flutter precache --web
@@ -21,7 +27,7 @@ WORKDIR /src
 COPY app/ ./
 # API sullo stesso dominio. Sfondo della mappa e crediti li indica il server (/api/map), non la build:
 # la stessa immagine vale per ogni installazione.
-RUN flutter pub get && flutter build web --release --dart-define=API_BASE_URL=
+RUN flutter pub get --enforce-lockfile && flutter build web --release --dart-define=API_BASE_URL=
 
 FROM caddy:2.11
 # Utente senza privilegi (la porta 8080 non li chiede); /config e /data (configurazione salvata e stato di Caddy) sue.

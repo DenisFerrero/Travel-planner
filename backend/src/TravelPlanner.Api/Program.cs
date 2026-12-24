@@ -112,15 +112,19 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new PrintableStringConverter());
 });
 builder.Services.AddTravelPlannerRateLimiting(builder.Configuration);
-// In produzione (ASPNETCORE_FORWARDEDHEADERS_ENABLED) le richieste passano da Traefik e poi da Caddy: X-Forwarded-For
-// vale "client, traefik". Si risale la catena finché gli indirizzi sono della rete interna, così il primo esterno è il
-// client vero (limiti sulle richieste di accesso); Traefik scarta l'X-Forwarded-For mandato da fuori.
+// In produzione (ASPNETCORE_FORWARDEDHEADERS_ENABLED) le richieste passano da Traefik e poi da Caddy, che scrive in
+// X-Forwarded-For solo il client vero (limiti sulle richieste di accesso). Gli si crede solo se arriva dalla rete
+// interna del progetto (Proxy:TrustedNetworks nel compose): un altro container del server potrebbe scrivere qualsiasi
+// indirizzo. Senza l'impostazione valgono tutti gli indirizzi privati.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardLimit = null;
     options.KnownProxies.Clear();
     options.KnownIPNetworks.Clear();
-    foreach (var network in new[] { "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "::1/128", "fc00::/7" })
+    var trusted = builder.Configuration["Proxy:TrustedNetworks"] is { Length: > 0 } configured
+        ? configured
+        : "10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, ::1/128, fc00::/7";
+    foreach (var network in trusted.Split([',', ' '], StringSplitOptions.RemoveEmptyEntries))
         options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
 });
 // Pagina Stato del sistema: ogni controllo ha la sua attesa massima (Status:ProbeTimeout), il client solo un limite di sicurezza.

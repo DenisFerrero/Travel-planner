@@ -26,7 +26,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        // Definitivo: con un altro ID sarebbe un'altra app.
         applicationId = "io.github.denisferrero.travelplanner"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -53,8 +53,10 @@ android {
 
     buildTypes {
         release {
-            // Senza key.properties si firma con la chiave di debug: va bene per provare, non per distribuire.
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // Senza key.properties si firma con la chiave di debug: va bene per provare, non per distribuire. La pipeline
+            // compila senza firma (UNSIGNED_RELEASE) e firma in un job a parte, l'unico che vede la chiave.
+            signingConfig = if (System.getenv("UNSIGNED_RELEASE") == "true") null
+                else signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 

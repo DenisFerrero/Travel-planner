@@ -57,10 +57,13 @@ Il server di casa è condiviso con il PostgreSQL di homelab-edge e con Immich: o
 |---|---|---|---|
 | `caddy` (web) | 128 MB | utente 10001 dell'immagine, porta 8080, nessuna capability | sì (`/config` e `/data` in memoria) |
 | `api` | `API_MEMORY` (1 GB) | utente `app` dell'immagine, nessuna capability | sì (`/tmp` in memoria, 256 MB; i file caricati in attesa su disco, nel volume `uploads`) |
-| `backup` | 256 MB | root con la sola `DAC_OVERRIDE` (legge tutti gli allegati, scrive in `BACKUP_DIR`), senza rete | sì |
+| `backup` | 256 MB | root con `DAC_OVERRIDE` (legge tutti gli allegati, scrive in `BACKUP_DIR`) e `CHOWN` (dà gli archivi al proprietario della cartella), senza rete | sì |
 | `valhalla` | `VALHALLA_MEMORY` (2 GB), `VALHALLA_THREADS` (4) | root con `DAC_OVERRIDE` e `FOWNER` (scrive tile e permessi nella cartella dei dati) | sì |
 | `otp` | `OTP_MEMORY` (2 GB) | root senza capability, grafo in sola lettura | sì |
 | `otp-build` | `OTP_BUILD_MEMORY` (3 GB) | root con `DAC_OVERRIDE` (scrive il grafo) | sì |
+
+API, Valhalla e OpenTripPlanner hanno anche **metà del peso normale sul processore** (`cpu_shares`): usano tutto quello
+che è libero, ma quando è conteso cedono a database e accesso.
 
 Per OpenTripPlanner il valore è il limite del container: Java prende per l'heap il 75%, senza un secondo numero da
 tenere allineato. L'API .NET si regola da sola sul
@@ -139,6 +142,10 @@ cambiano più: una nuova chiave dei token chiuderebbe tutte le sessioni, un nuov
 calendario già dati. Nell'API ogni segreto `X` si legge dal file indicato da `XFile` (`Jwt__SigningKeyFile`,
 `Security__HashPepperFile`, `Photos__ApiKeyFile`, `Oidc__ClientSecretFile`, `Push__FcmServiceAccountFile`); `Database__PasswordFile` aggiunge la
 password alla stringa di connessione. Se un file indicato non c'è, l'API non parte e dice quale manca.
+
+**Per cambiare un segreto** si riscrive il suo file e si lancia `infra/scripts/deploy.sh`: riconosce che è cambiato
+dall'ultimo avvio (ne tiene l'impronta in `infra/secrets/.applied`) e ricrea l'API. Docker da solo non se ne accorge, e
+l'API andrebbe avanti con il valore letto all'avvio.
 
 La [copia fuori dal server](backup.md) di homelab-edge prende anche `infra/secrets` (cifrata con restic): su un server
 nuovo si rimettono lì prima del primo `deploy.sh`.
@@ -226,8 +233,12 @@ Se l'immagine dell'API è cambiata (all'avvio può applicare migrazioni del data
 (`backup.sh now travelplanner`, nella stessa cartella dei dump notturni e con la stessa conservazione). Se il
 servizio non è avviato o il dump non riesce, l'aggiornamento si ferma e l'API resta quella di prima;
 `deploy.sh --skip-db-backup` aggiorna lo stesso (solo con un backup recente fatto in altro modo). Alla prima
-installazione o con l'immagine invariata il dump non serve. Gli aggiornamenti notturni di Watchtower arrivano dopo i
-dump delle 03:30.
+installazione (non c'è ancora il volume degli allegati) o con l'immagine invariata il dump non serve.
+
+Gli aggiornamenti notturni di Watchtower arrivano dopo i dump delle 03:30. Se quello della notte non è riuscito, o ha
+più di 20 ore, l'API resta alla sua versione e Watchtower riprova la notte dopo: lo decide un'etichetta del container
+(`com.centurylinklabs.watchtower.lifecycle.pre-update`), che vuole `WATCHTOWER_LIFECYCLE_HOOKS` nel Watchtower di
+homelab-edge. L'app web intanto si aggiorna.
 
 !!! warning "Tornare a una versione precedente"
     Le migrazioni del database vanno solo avanti. Per tornare indietro: fissare `IMAGE_TAG` alla versione
@@ -322,15 +333,28 @@ homelab-edge.
 
 Le impostazioni della mappa arrivano all'app dall'API: si cambiano senza ricompilare l'app, né web né Android.
 
-L'API legge l'indirizzo vero del client da `X-Forwarded-For` risalendo i proxy della rete interna (Traefik e Caddy): i limiti
-sulle richieste di accesso valgono per chi le fa, non per Traefik.
+### Indirizzo vero dei client
 
-Limiti sulle richieste (oltre: 429 con `Retry-After`; l'app mette in coda e riprova): accesso 20 al minuto per
+I limiti sulle richieste di accesso valgono per chi le fa, quindi l'API deve conoscere l'indirizzo del client. Lo dice
+Traefik in `X-Forwarded-For`, ma sulla rete `edge` ci sono anche altri container, che potrebbero scrivere un indirizzo
+qualsiasi. Per questo:
+
+- Caddy crede solo a Traefik, dal suo indirizzo fisso sulla rete `edge` (`TRAEFIK_ADDRESS`, predefinito `10.213.0.2`,
+  uguale a quello nel `.env` di homelab-edge), e passa all'API il solo indirizzo del client;
+- l'API crede solo a chi chiama dalla rete interna del progetto, dove c'è Caddy (`INTERNAL_SUBNET`, predefinita
+  `10.213.1.0/24`).
+
+`deploy.sh` controlla che Traefik abbia quell'indirizzo e altrimenti si ferma. Se la rete `edge` è stata creata prima
+che l'indirizzo fosse fisso va rifatta una volta: guida di homelab-edge, "Indirizzo fisso di Traefik". I due valori si
+cambiano solo se `10.213.x.x` è già usato in casa o da una VPN; per `INTERNAL_SUBNET` serve poi `docker compose down`
+(senza `-v`) prima di `deploy.sh`.
+
+Limiti sulle richieste (oltre: 429 con `Retry-After`): accesso 20 al minuto per
 indirizzo IP (`RateLimiting:AuthPermitPerMinute`); per utente, al minuto, 20 ottimizzazioni dell'ordine
 (`RateLimiting:OptimizePerMinute`, ognuna può usare due secondi di CPU), 60 ricerche di luoghi, indirizzi e "cosa
 c'è qui vicino" (`RateLimiting:GeocodingPerMinute`: l'istanza pubblica di Photon blocca chi esagera) e 120 caricamenti
-di foto, documenti e file da importare (`RateLimiting:UploadsPerMinute`; oltre, l'app li mette in coda e riparte da
-sola quando il server dice di riprovare).
+di foto, documenti e file da importare (`RateLimiting:UploadsPerMinute`). Quello che è già nella coda dell'app (modifiche
+e file) riparte da solo quando il server dice di riprovare; ricerche e ottimizzazioni si ripetono a mano.
 Il [calendario in abbonamento](funzionalita.md#calendario-in-abbonamento) sta sotto `/api/calendar/` e si apre
 senza accesso: va lasciato raggiungibile da Internet (Google e Outlook lo scaricano dai loro server). La sua mappa
 usa i tile raster di `MAP_TILE_URL` o, se c'è solo il basemap PMTiles, quelli di OpenStreetMap.

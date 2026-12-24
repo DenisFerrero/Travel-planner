@@ -16,9 +16,10 @@
 	# Niente certificati qui: li ottiene Traefik.
 	auto_https off
 	servers {
-		# Le richieste arrivano da Traefik (rete Docker): il suo X-Forwarded-For porta l'IP vero del client, che
-		# Caddy passa all'API (limiti sulle richieste di accesso).
-		trusted_proxies static private_ranges
+		# Le richieste arrivano da Traefik: il suo X-Forwarded-For porta l'IP vero del client, che Caddy passa all'API
+		# (limiti sulle richieste di accesso). Si crede solo a lui, dal suo indirizzo fisso sulla rete edge: gli altri
+		# container di quella rete potrebbero scriverne uno qualsiasi.
+		trusted_proxies static {$TRAEFIK_ADDRESS:private_ranges}
 		client_ip_headers X-Forwarded-For
 	}
 	# Anche gli errori (es. API ferma) riportano la richiesta: stesso filtro del registro delle richieste.
@@ -41,7 +42,10 @@
 	handle @api {
 		# SignalR usa WebSocket: Caddy li inoltra senza configurazione aggiuntiva. Nome proprio dell'API sulla rete
 		# del progetto (alias nel compose), per non confondersi con servizi "api" di altri progetti sulla rete edge.
-		reverse_proxy travel-planner-api:8080
+		reverse_proxy travel-planner-api:8080 {
+			# Solo il client, non la catena: l'API si fida di Caddy e di nessun altro.
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 
 	# Basemap PMTiles: l'app ne legge solo i pezzi che servono (richieste "Range", gestite da file_server).
@@ -60,12 +64,11 @@
 		# linea; stili in linea sì (li crea Flutter). Immagini e connessioni anche verso altri siti HTTPS: i tile della
 		# mappa li sceglie il server (/api/map); font di riserva di Flutter da fonts.gstatic.com.
 		header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		# Tutta l'app va ricontrollata a ogni apertura (con l'ETag costa una risposta vuota): main.dart.js e gli assets
+		# hanno sempre lo stesso nome, e il browser potrebbe tenere per giorni quelli della versione vecchia.
+		header Cache-Control "no-cache"
 		file_server
 	}
-
-	# index.html e i service worker vanno sempre ricontrollati, altrimenti dopo un aggiornamento resta la versione vecchia.
-	@entry path / /index.html /flutter_service_worker.js /push-sw.js /flutter_bootstrap.js /version.json
-	header @entry Cache-Control "no-cache"
 
 	# HSTS, nosniff e Referrer-Policy li aggiunge Traefik (security-headers@file): qui solo quelle dell'app.
 	header {

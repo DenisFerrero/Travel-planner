@@ -130,9 +130,7 @@ per un'altra lingua l'API riprova senza (nomi locali).
 - **Riserva**: se l'istanza propria è ferma o non trova nulla, l'API prova `GEOCODING_FALLBACK_URL` (di base
   quella pubblica); vuota, nessuna riserva. Attenzione: per luoghi fuori dai paesi importati la ricerca locale
   può comunque trovare risultati simili per nome e la riserva non scatta.
-- **Da una versione precedente**: prima Photon era di Travel Planner (profilo `geocoding` di questo compose). I
-  dati sono gli stessi: si spostano in homelab-edge senza reimportarli (`docs/geocoding.md#da-travel-planner` di homelab-edge), poi `GEOCODING_URL=http://homelab-photon:2322` e `PHOTON_MEMORY` tolta dal
-  `.env.production` (ora `GEOCODING_MEMORY` di homelab-edge).
+
 
 In sviluppo: Photon di homelab-edge con `geocoding/geocoding.sh import --dev` (un paese piccolo basta) e l'API
 avviata con `Geocoding__PhotonBaseUrl=http://localhost:2322`.
