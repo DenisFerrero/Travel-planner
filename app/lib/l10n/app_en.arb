@@ -1341,5 +1341,13 @@
         "type": "int"
       }
     }
+  },
+  "legHomeLocked": "It goes through {name}’s home: only {name} can change the start, the end and the means of transport.",
+  "@legHomeLocked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

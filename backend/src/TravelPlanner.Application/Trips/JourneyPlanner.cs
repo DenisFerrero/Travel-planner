@@ -69,10 +69,14 @@ public sealed class JourneyContext(IReadOnlyList<Journey> journeys, JourneyDefau
     public static async Task<JourneyContext> CreateAsync(IAppDbContext db, IReadOnlyList<Journey> journeys, JourneyDefaults? defaults, string tripZone,
         CancellationToken ct = default)
     {
+        // Solo le Case di chi partecipa ancora: chi è uscito non deve più dire al gruppo dove abita.
         var ids = journeys.SelectMany(j => j.Legs).SelectMany(l => new[] { l.FromHomeUserId, l.ToHomeUserId }).OfType<Guid>().Distinct().ToList();
+        var trips = journeys.Select(j => j.TripId).Distinct().ToList();
         var homes = ids.Count == 0
             ? []
-            : (await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).Select(u => new { u.Id, u.Home }).ToListAsync(ct))
+            : (await db.Users.AsNoTracking()
+                .Where(u => ids.Contains(u.Id) && db.TripMembers.Any(m => trips.Contains(m.TripId) && m.UserId == u.Id))
+                .Select(u => new { u.Id, u.Home }).ToListAsync(ct))
                 .Where(u => u.Home is not null)
                 .ToDictionary(u => u.Id, u => u.Home!);
         return new JourneyContext(journeys, defaults ?? JourneyDefaults.Standard, homes, tripZone);
@@ -125,8 +129,8 @@ public class JourneyPlanner(LegPlanner legs)
     {
         var ordered = journey.Legs.OrderBy(l => l.SortOrder).ToList();
         var points = ordered.Select(l => (
-            From: Resolve(l.FromName, l.FromLocation, l.FromAddress, l.FromTimeZone, l.FromHomeUserId, ctx),
-            To: Resolve(l.ToName, l.ToLocation, l.ToAddress, l.ToTimeZone, l.ToHomeUserId, ctx))).ToList();
+            From: Resolve(l.FromName, l.FromLocation, l.FromAddress, l.FromTimeZone, l.FromHomeUserId, ctx, fixedTime: l.FixedDeparture is not null),
+            To: Resolve(l.ToName, l.ToLocation, l.ToAddress, l.ToTimeZone, l.ToHomeUserId, ctx, fixedTime: false))).ToList();
         var defaults = ctx.Defaults;
         var schedule = ordered.Select((l, i) => new ScheduleLeg(
             l.Id,
@@ -144,8 +148,9 @@ public class JourneyPlanner(LegPlanner legs)
         {
             var i = schedule.FindIndex(s => s.Id == leg.Id);
             var (from, to) = points[i];
-            var route = await legs.PlanJourneyLegAsync(leg.Kind.RoutingMode(), from.Geo!, to.Geo!, at, arriveBy, from.Zone, callProviders, ct);
-            routes[leg.Id] = from.HomeUserId is not null || to.HomeUserId is not null ? Private(route) : route;
+            var home = from.HomeUserId is not null || to.HomeUserId is not null;
+            var route = await legs.PlanJourneyLegAsync(leg.Kind.RoutingMode(), from.Geo!, to.Geo!, at, arriveBy, from.Zone, callProviders, home, ct);
+            routes[leg.Id] = home ? Private(route) : route;
             return route.DurationMinutes;
         }
 
@@ -213,12 +218,14 @@ public class JourneyPlanner(LegPlanner legs)
         return new JourneyTimeDto(DateOnly.FromDateTime(local.DateTime), Times.Format(TimeOnly.FromDateTime(local.DateTime)), zone, local);
     }
 
-    private static Point Resolve(string name, NetTopologySuite.Geometries.Point? location, string? address, string zone, Guid? homeUserId, JourneyContext ctx)
+    /// <param name="fixedTime">L'ora scritta a mano vale nel fuso salvato con la tratta, anche se poi la Casa cambia.</param>
+    private static Point Resolve(string name, NetTopologySuite.Geometries.Point? location, string? address, string zone, Guid? homeUserId, JourneyContext ctx,
+        bool fixedTime)
     {
         if (homeUserId is { } userId)
             return ctx.Homes.TryGetValue(userId, out var home)
-                ? new Point(JourneyLeg.HomeName, new GeoPoint(home.Latitude, home.Longitude), null, home.TimeZone, userId)
-                : new Point(JourneyLeg.HomeName, null, null, ctx.TripZone, userId);
+                ? new Point(JourneyLeg.HomeName, new GeoPoint(home.Latitude, home.Longitude), null, fixedTime ? zone : home.TimeZone, userId)
+                : new Point(JourneyLeg.HomeName, null, null, fixedTime ? zone : ctx.TripZone, userId);
         return new Point(name, location is null ? null : new GeoPoint(location.Y, location.X), address, zone, null);
     }
 
@@ -239,13 +246,17 @@ public class JourneyPlanner(LegPlanner legs)
         leg.Kind == JourneyLegKind.Flight && from.Geo is { } a && to.Geo is { } b
         && GeoMath.DistanceMeters(a.Latitude, a.Longitude, b.Latitude, b.Longitude) > JourneyDefaults.LongHaulKilometers * 1000;
 
-    /// <summary>Tratta che tocca la Casa di qualcuno: solo durata e mezzo, niente linea né distanza.</summary>
+    /// <summary>
+    /// Tratta che tocca la Casa di qualcuno: solo durata e mezzo. Niente linea né distanza, e nemmeno fermate, linee,
+    /// orari dei mezzi, nomi delle vie e altri itinerari, che direbbero quasi dove abita.
+    /// </summary>
     private static LegDto Private(LegDto leg) => leg with
     {
         DistanceMeters = 0,
         Path = [],
         Via = [],
-        Steps = leg.Steps?.Select(s => s with { Path = [], DistanceMeters = 0 }).ToList(),
-        Options = leg.Options.Select(o => o with { DistanceMeters = 0 }).ToList(),
+        Steps = null,
+        OptionIndex = 0,
+        Options = [new RouteOptionDto(leg.DurationMinutes, 0, null, null, null, 0)],
     };
 }

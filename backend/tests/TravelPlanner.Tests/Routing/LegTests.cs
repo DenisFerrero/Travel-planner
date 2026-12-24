@@ -466,6 +466,40 @@ public class CountingRoutingApiFactory : RoutingApiFactory
 
 public class LegCacheTests(CountingRoutingApiFactory factory) : IClassFixture<CountingRoutingApiFactory>
 {
+    [Theory]
+    [InlineData("Transit")]
+    [InlineData("Car")]
+    public async Task LegFromHome_HidesStopsAndStreets_AndNeverReachesTheDatabase(string kind)
+    {
+        // R2-02: fermata sotto casa e vie percorse erano nella risposta. R3-05: le coordinate della Casa nella tabella
+        // dei percorsi, anche dopo aver eliminato l'account.
+        static async Task<TripDto> Created(HttpResponseMessage r) => (await r.Content.ReadFromJsonAsync<TripDto>(ApiJson.Options))!;
+        var (anna, annaUser) = await factory.CreateUserAsync();
+        const double lat = 45.06251, lon = 7.67861;
+        await anna.PutAsJsonAsync("/api/me/home", new { name = "Casa", latitude = lat, longitude = lon });
+        var trip = await Created(await anna.PostAsJsonAsync("/api/trips", new { name = "T", startDate = "2027-04-10", endDate = "2027-04-11" }));
+        trip = await Created(await anna.PostAsJsonAsync($"/api/trips/{trip.Id}/journeys", new
+        {
+            date = "2027-04-10",
+            legs = new object[] { new { kind, from = new { homeUserId = annaUser.Id }, to = new { name = "Castello", latitude = 45.071, longitude = 7.6855 } } },
+        }));
+
+        var route = trip.Journeys[0].Legs[0].Route!;
+        Assert.NotEqual("estimate", route.Source);
+        Assert.True(route.DurationMinutes > 0);
+        Assert.Null(route.Steps);
+        Assert.Empty(route.Path);
+        var option = Assert.Single(route.Options);
+        Assert.Equal((null, null, null), (option.Summary, option.StartMinute, option.EndMinute));
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.False(await db.RouteCache.AnyAsync(e => e.Key.Contains("45.06251")));
+        // Le chiamate successive non richiedono di nuovo il percorso.
+        var again = await TripApi.ReadAsync(await anna.GetAsync($"/api/trips/{trip.Id}"));
+        Assert.Equal(route.DurationMinutes, again.Journeys[0].Legs[0].Route!.DurationMinutes);
+    }
+
     [Fact]
     public async Task Trip_ReadsTheRouteCacheInOneGo_NotOneQueryPerLeg()
     {

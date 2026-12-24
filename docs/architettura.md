@@ -273,7 +273,7 @@ durate delle tratte libere vengono da `LegPlanner.PlanJourneyLegAsync` (stessa c
 (`TripDtoBuilder.AssembleAsync`) è fatta di tratti separati dagli spostamenti (`DayJourneyDto`, posizione scelta in
 `Journey.Placement` come "dopo la tappa X"): le tappe prima finiscono all'origine (avviso se oltre l'ora in cui
 uscire), quelle dopo partono dalla destinazione, nel suo fuso (`StopDto.TimeZone`). Uno spostamento senza biglietti
-si calcola dentro la sua giornata, partendo quando finiscono le tappe prima. La Casa di un partecipante
+si calcola dentro la sua giornata, partendo quando finiscono le tappe prima. La Casa di un partecipante (solo finché partecipa)
 (`User.Home`) entra nei calcoli ma esce dalle risposte senza posizione, indirizzo né linea. Ogni modifica confronta
 le giornate calcolate prima e dopo e registra quelle cambiate. Un biglietto senza orari (`NeedsTimes`, es. il ritorno
 di `POST .../journeys/{id}/reverse` senza orari, che si possono dare solo se c'è un biglietto) entra nel calcolo come tratta di durata stimata dalla distanza. Le soste di
