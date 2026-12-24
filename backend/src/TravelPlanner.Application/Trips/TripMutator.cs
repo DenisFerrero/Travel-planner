@@ -83,6 +83,14 @@ public class TripMutation(Guid tripId, long version, Guid userId, TripRole role,
     /// </summary>
     internal bool QuietPlan { get; set; }
 
+    internal List<Func<Task>> SavedActions { get; } = [];
+
+    /// <summary>
+    /// Da fare appena la modifica è salvata (togliere un file, scollegare chi è uscito), anche se chi l'ha chiesta non
+    /// aspetta più la risposta o il calcolo dei percorsi non riesce: ripetendo la richiesta non si rifarebbe.
+    /// </summary>
+    public void WhenSaved(Func<Task> action) => SavedActions.Add(action);
+
     /// <summary>Avvisa tutti gli altri partecipanti con una notifica che conta le volte finché non viene letta.</summary>
     public void NotifyAll(NotificationKind kind) => GroupedNotifications.Add(kind);
 
@@ -197,6 +205,18 @@ public class TripMutator(IAppDbContext db, TimeProvider clock, ITripNotifier not
         // Da qui la modifica è salvata: se chi l'ha chiesta non aspetta più, gli altri vanno avvisati lo stesso.
         if (mutation.Changes.Any(c => FolderEntities.Contains(c.Entity)))
             folders.Enqueue(tripId);
+
+        foreach (var saved in mutation.SavedActions)
+        {
+            try
+            {
+                await saved();
+            }
+            catch (Exception e)
+            {
+                logger.LogError(e, "Modifica del viaggio {TripId} salvata, ma non quello che ne segue", tripId);
+            }
+        }
 
         try
         {

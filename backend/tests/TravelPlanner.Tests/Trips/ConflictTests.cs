@@ -248,6 +248,18 @@ public class ConflictTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task EmptyElementInAList_IsABadRequest()
+    {
+        // R2-07: [null] in un elenco dava 500.
+        var (anna, _, _, _, trip) = await SharedTripAsync();
+        var none = new object?[] { null };
+        Assert.Equal(HttpStatusCode.BadRequest, (await anna.PostAsJsonAsync($"/api/trips/{trip.Id}/journeys", new { date = "2027-04-10", legs = none })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await anna.PostAsJsonAsync($"/api/trips/{trip.Id}/checklist/batch", new { items = none })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await anna.PostAsJsonAsync($"/api/trips/{trip.Id}/proposals", new { title = "Cena", options = none })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await anna.PutAsJsonAsync("/api/me/documents", none)).StatusCode);
+    }
+
+    [Fact]
     public async Task JourneyDetails_AreNotInConflictWithSomeoneElsesProgress()
     {
         // R2-06: il passo segnato da un altro faceva rifiutare titolo, ritrovo e note.

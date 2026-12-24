@@ -306,6 +306,26 @@ void main() {
       expect([for (final u in await store.pendingUploads()) u.fileName], ['foto.jpg']);
     });
 
+    test('una modifica nuova non scavalca quella dello stesso viaggio rimasta in coda', () async {
+      await trips.get('t-1');
+      server.online = false;
+      await trips.updateStop('t-1', 's-1', name: 'Vecchia', durationMinutes: 90, baseVersion: 5);
+      server.online = true;
+      container.read(connectivityProvider.notifier).reportOnline();
+      server.handle = (_) => (500, {'title': 'Guasto'});
+      final sync = container.read(offlineSyncProvider.notifier);
+      await sync.flush();
+
+      server.handle = (_) => (200, tripJson(version: 6));
+      await trips.updateStop('t-1', 's-1', name: 'Nuova', durationMinutes: 60, baseVersion: 5);
+      for (var i = 0; i < 50 && (await store.pending()).isNotEmpty; i++) {
+        await sync.flush();
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(await store.pending(), isEmpty);
+      expect((server.requests.lastWhere((r) => r.$1 == 'PUT').$3 as Map)['name'], 'Nuova');
+    });
+
     test('la coda dice da quanto è fatta la modifica, con lo stesso identificativo a ogni tentativo', () async {
       await trips.get('t-1');
       server.online = false;

@@ -83,9 +83,9 @@ public class UserProfileService(IAppDbContext db)
         errors.Require(list.Count <= MaxDocuments, "documents", $"Puoi salvare al massimo {MaxDocuments} documenti.");
         foreach (var (d, i) in list.Select((d, i) => (d, i)))
         {
-            errors.Require(d.Kind is not null && Enum.IsDefined(d.Kind.Value), $"documents[{i}].kind", "Scegli il tipo di documento.");
-            errors.Require(d.Country is { Length: 2 } c && c.All(char.IsAsciiLetter), $"documents[{i}].country", "Scegli il paese del documento.");
-            errors.Require(d.ExpiresOn is { Year: >= 2000 and <= 2100 }, $"documents[{i}].expiresOn", "Indica la scadenza del documento.");
+            errors.Require(d?.Kind is { } kind && Enum.IsDefined(kind), $"documents[{i}].kind", "Scegli il tipo di documento.");
+            errors.Require(d?.Country is { Length: 2 } c && c.All(char.IsAsciiLetter), $"documents[{i}].country", "Scegli il paese del documento.");
+            errors.Require(d?.ExpiresOn is { Year: >= 2000 and <= 2100 }, $"documents[{i}].expiresOn", "Indica la scadenza del documento.");
         }
         if (errors.Any)
             return (null, errors.ToDictionary());
