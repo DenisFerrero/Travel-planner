@@ -43,8 +43,7 @@ public class ValhallaRoutingProvider(HttpClient http) : IStreetRoutingProvider
             if (!response.IsSuccessStatusCode)
                 throw new RoutingUnavailableException($"Valhalla ha risposto {(int)response.StatusCode}.");
 
-            var body = await response.Content.ReadFromJsonAsync<RouteResponse>(ct)
-                ?? throw new RoutingUnavailableException("Risposta di Valhalla vuota.");
+            var body = await RoutingResponse.ReadAsync<RouteResponse>(response, "Valhalla", ct);
             return new[] { body.Trip }
                 .Concat(body.Alternates?.Select(a => a.Trip) ?? [])
                 .Where(t => t is not null)
@@ -72,8 +71,8 @@ public class ValhallaRoutingProvider(HttpClient http) : IStreetRoutingProvider
         {
             if (!response.IsSuccessStatusCode)
                 throw new RoutingUnavailableException($"Valhalla ha risposto {(int)response.StatusCode} alla matrice dei tempi.");
-            var body = await response.Content.ReadFromJsonAsync<MatrixResponse>(ct);
-            if (body?.SourcesToTargets is not { } rows || rows.Count != points.Count)
+            var body = await RoutingResponse.ReadAsync<MatrixResponse>(response, "Valhalla", ct);
+            if (body.SourcesToTargets is not { } rows || rows.Count != points.Count)
                 throw new RoutingUnavailableException("Matrice dei tempi di Valhalla incompleta.");
             return rows.Select(row => row.Select(c => c.Time is { } t ? (int?)(int)Math.Round(t) : null).ToArray()).ToArray();
         }

@@ -15,9 +15,12 @@ public class AuthFlowTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private readonly HttpClient _client = factory.CreateClient();
 
     [Fact]
-    public async Task Refresh_RotatesToken_AndReuseRevokesAllSessions()
+    public async Task Refresh_RotatesToken_AndReuseRevokesOnlyThatSession()
     {
-        var auth = await factory.LoginAsync(_client, await factory.RegisterUserAsync());
+        var email = await factory.RegisterUserAsync();
+        var auth = await factory.LoginAsync(_client, email);
+        var otherDevice = await factory.LoginAsync(_client, email);
+        var background = await BackgroundAsync(auth.AccessToken);
 
         var rotated = await _client.PostAsJsonAsync("/api/auth/refresh", new { refreshToken = auth.RefreshToken });
         rotated.EnsureSuccessStatusCode();
@@ -30,6 +33,69 @@ public class AuthFlowTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var afterReuse = await _client.PostAsJsonAsync("/api/auth/refresh", new { refreshToken = newTokens.RefreshToken });
         Assert.Equal(HttpStatusCode.Unauthorized, afterReuse.StatusCode);
+        // Con lei la sessione in background che ne dipende; l'altro dispositivo resta dentro.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await RefreshAsync(background.RefreshToken)).StatusCode);
+        (await RefreshAsync(otherDevice.RefreshToken)).EnsureSuccessStatusCode();
+    }
+
+    private Task<HttpResponseMessage> RefreshAsync(string? token) => _client.PostAsJsonAsync("/api/auth/refresh", new { refreshToken = token });
+
+    private async Task<AuthResponse> BackgroundAsync(string accessToken)
+    {
+        var response = await factory.CreateAuthenticatedClient(accessToken).PostAsJsonAsync("/api/auth/background", new { device = "android-background" });
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<AuthResponse>())!;
+    }
+
+    [Fact]
+    public async Task Logout_WithAnAlreadyRotatedToken_ClosesTheSessionAndItsBackground()
+    {
+        // L'app esce con il token che ha: se la risposta dell'ultimo rinnovo si è persa, è già stato ruotato.
+        var email = await factory.RegisterUserAsync();
+        var auth = await factory.LoginAsync(_client, email);
+        var otherDevice = await factory.LoginAsync(_client, email);
+        var background = await BackgroundAsync(auth.AccessToken);
+        var rotated = (await (await RefreshAsync(auth.RefreshToken)).Content.ReadFromJsonAsync<AuthResponse>())!;
+
+        (await _client.PostAsJsonAsync("/api/auth/logout", new { refreshToken = auth.RefreshToken })).EnsureSuccessStatusCode();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await RefreshAsync(rotated.RefreshToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await RefreshAsync(background.RefreshToken)).StatusCode);
+        // L'access token vale ancora per qualche minuto, ma non apre una sessione nuova.
+        var again = await factory.CreateAuthenticatedClient(auth.AccessToken).PostAsJsonAsync("/api/auth/background", new { device = "android" });
+        Assert.Equal(HttpStatusCode.Unauthorized, again.StatusCode);
+        (await RefreshAsync(otherDevice.RefreshToken)).EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task Logout_DuringRotationsAndNewBackgroundSessions_LeavesNothingOpen()
+    {
+        for (var round = 0; round < 8; round++)
+        {
+            var auth = await factory.LoginAsync(_client, await factory.RegisterUserAsync());
+            var app = factory.CreateAuthenticatedClient(auth.AccessToken);
+            await Task.WhenAll(
+                RefreshAsync(auth.RefreshToken),
+                app.PostAsJsonAsync("/api/auth/background", new { device = "android" }),
+                _client.PostAsJsonAsync("/api/auth/logout", new { refreshToken = auth.RefreshToken }));
+
+            using var scope = factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
+            Assert.False(await db.RefreshTokens.AnyAsync(t => t.UserId == auth.User.Id && t.RevokedAt == null));
+        }
+    }
+
+    [Fact]
+    public async Task UnknownRoute_IsNotTheSameAsAMissingItem()
+    {
+        var client = await factory.CreateUserClientAsync();
+
+        var unknown = await client.PostAsJsonAsync("/api/trips/x/y/z/dal-futuro", new { });
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Contains("\"unknown-route\"", await unknown.Content.ReadAsStringAsync());
+        var missing = await client.GetAsync($"/api/trips/{Guid.NewGuid()}");
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        Assert.DoesNotContain("unknown-route", await missing.Content.ReadAsStringAsync());
     }
 
     [Fact]

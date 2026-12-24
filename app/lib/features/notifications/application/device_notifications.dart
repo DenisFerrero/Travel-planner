@@ -119,7 +119,7 @@ class DeviceNotificationsController extends Notifier<DeviceNotificationsView> {
     if (auth is Authenticated) {
       Future.microtask(_start);
     } else if (auth is Unauthenticated) {
-      Future.microtask(_signedOut);
+      Future.microtask(auth.expired ? _suspend : _signedOut);
     }
     return stateOrNull ?? const DeviceNotificationsView();
   }
@@ -132,6 +132,13 @@ class DeviceNotificationsController extends Notifier<DeviceNotificationsView> {
     if (_started || !ref.mounted) return;
     _started = true;
     tzdata.initializeTimeZones();
+    final auth = ref.read(authControllerProvider);
+    if (auth is Authenticated) {
+      // Scelte di un'altra persona, rimaste dopo la sua sessione scaduta: non valgono per chi entra adesso.
+      await _store.update((s) => s.owner == null || s.owner == auth.user.id
+          ? s.copyWith(owner: auth.user.id)
+          : DeviceNotificationsState(owner: auth.user.id, language: s.language, widgetActive: s.widgetActive));
+    }
     await _initChannels();
     await _heartbeat();
     await refreshPermissions();
@@ -190,8 +197,7 @@ class DeviceNotificationsController extends Notifier<DeviceNotificationsView> {
 
   /// Segno di vita (il controllo in background lascia fare all'app) e lingua per i testi scritti da lì.
   Future<void> _heartbeat() async {
-    final settings = await _store.load();
-    await _store.save(settings.copyWith(aliveAt: DateTime.now(), language: currentLanguage));
+    final settings = await _store.update((s) => s.copyWith(aliveAt: DateTime.now(), language: currentLanguage));
     if (ref.mounted) {
       state = DeviceNotificationsView(settings: settings, allowed: state.allowed, exactAllowed: state.exactAllowed, ready: true);
     }
@@ -223,12 +229,12 @@ class DeviceNotificationsController extends Notifier<DeviceNotificationsView> {
   }
 
   Future<void> setReminders(bool enabled) async {
-    await _save((await _store.load()).copyWith(remindersEnabled: enabled));
+    await _save((s) => s.copyWith(remindersEnabled: enabled));
     await syncReminders();
   }
 
   Future<void> setLead(int minutes) async {
-    await _save((await _store.load()).copyWith(leadMinutes: minutes));
+    await _save((s) => s.copyWith(leadMinutes: minutes));
     await syncReminders();
   }
 
@@ -243,8 +249,8 @@ class DeviceNotificationsController extends Notifier<DeviceNotificationsView> {
     await refreshPermissions();
   }
 
-  Future<void> _save(DeviceNotificationsState settings) async {
-    await _store.save(settings);
+  Future<void> _save(DeviceNotificationsState Function(DeviceNotificationsState) change) async {
+    final settings = await _store.update(change);
     if (settings.remindersEnabled && !await _notifications.notificationsAllowed()) await _notifications.requestNotifications();
     await refreshPermissions();
     await _applyBackground(settings);
@@ -255,8 +261,7 @@ class DeviceNotificationsController extends Notifier<DeviceNotificationsView> {
   Future<void> setWidgetActive(bool active) async {
     final settings = await _store.load();
     if (settings.widgetActive == active) return;
-    final updated = settings.copyWith(widgetActive: active);
-    await _store.save(updated);
+    final updated = await _store.update((s) => s.copyWith(widgetActive: active));
     await _applyBackground(updated);
   }
 
@@ -304,11 +309,26 @@ class DeviceNotificationsController extends Notifier<DeviceNotificationsView> {
     if (ref.read(deviceNotificationsSupportedProvider)) await _signedOut();
   }
 
-  Future<void> _forget() async {
+  /// Sessione scaduta: promemoria tolti e controllo in background fermo, ma le scelte aspettano che la persona rientri.
+  Future<void> _suspend() async {
     final settings = await _store.load();
     if (!settings.needsBackground && settings.reminderIds.isEmpty && settings.shownGroupIds.isEmpty) return;
     await _notifier.clearAll();
-    await _store.save(const DeviceNotificationsState());
+    try {
+      await ref.read(backgroundSchedulerProvider).cancel();
+      await _revokeSession();
+    } catch (_) {
+      // Senza sessione il controllo in background non chiama comunque nessuno.
+    }
+    if (ref.mounted) state = const DeviceNotificationsView(ready: true);
+  }
+
+  Future<void> _forget() async {
+    final settings = await _store.load();
+    if (!settings.needsBackground && settings.reminderIds.isEmpty && settings.shownGroupIds.isEmpty) return;
+    await _store.update((s) => s.copyWith(remindersEnabled: false));
+    await _notifier.clearAll();
+    await _store.update((_) => const DeviceNotificationsState());
     try {
       await ref.read(backgroundSchedulerProvider).cancel();
       await _revokeSession();

@@ -168,6 +168,8 @@ homelab-edge.
 - L'API raggiunge Authelia con l'indirizzo pubblico (deve coincidere con l'issuer dei token): sulla rete `edge` quel
   nome porta direttamente a Traefik (alias di rete di homelab-edge), con il certificato vero e senza passare dal
   router.
+- **Esci** chiude la sessione di quel dispositivo, compresa quella in background del telefono, e non le altre. Un
+  refresh token già usato e ripresentato (possibile furto) chiude solo la sessione a cui appartiene.
 - Authelia non ha un'uscita centralizzata: **Esci** nell'app chiude la sessione di Travel Planner, non quella di
   Authelia (che scade da sola: 12 ore di inattività, al massimo un giorno, un mese con "Ricordami").
 - Endpoint: `GET /api/auth/oidc/start?target=web|android&returnUrl=…&challenge=…`, `GET /api/auth/oidc/callback`,

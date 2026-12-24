@@ -19,7 +19,7 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
@@ -134,6 +134,10 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_at");
 
+                    b.Property<Guid?>("ParentSessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_session_id");
+
                     b.Property<Guid?>("ReplacedByTokenId")
                         .HasColumnType("uuid")
                         .HasColumnName("replaced_by_token_id");
@@ -141,6 +145,10 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("RevokedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("revoked_at");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
 
                     b.Property<string>("TokenHash")
                         .IsRequired()
@@ -154,6 +162,12 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_refresh_tokens");
+
+                    b.HasIndex("ParentSessionId")
+                        .HasDatabaseName("ix_refresh_tokens_parent_session_id");
+
+                    b.HasIndex("SessionId")
+                        .HasDatabaseName("ix_refresh_tokens_session_id");
 
                     b.HasIndex("TokenHash")
                         .IsUnique()
@@ -1679,10 +1693,6 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<string>("Data")
-                        .HasColumnType("jsonb")
-                        .HasColumnName("data");
-
                     b.Property<string>("Entity")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -1693,11 +1703,19 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("entity_id");
 
+                    b.Property<DateTimeOffset>("MadeAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("made_at");
+
                     b.Property<string>("Op")
                         .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)")
                         .HasColumnName("op");
+
+                    b.Property<Guid?>("RequestKey")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_key");
 
                     b.Property<Guid>("TripId")
                         .HasColumnType("uuid")
@@ -1713,6 +1731,10 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_trip_changes");
+
+                    b.HasIndex("TripId", "RequestKey")
+                        .HasDatabaseName("ix_trip_changes_trip_id_request_key")
+                        .HasFilter("request_key IS NOT NULL");
 
                     b.HasIndex("TripId", "Version")
                         .HasDatabaseName("ix_trip_changes_trip_id_version");

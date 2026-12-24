@@ -95,8 +95,13 @@ class HomeWidgetController extends Notifier<HomeWidgetSnapshot?> {
         Authenticated(:final user) => user.id,
         _ => null,
       };
-      final snapshot = await writeHomeWidget(ref.read(tripsRepositoryProvider), ref.read(homeWidgetStoreProvider), ref.read(tripClockProvider)(), me: me);
-      if (!ref.mounted) return;
+      bool stillIn() => ref.mounted && switch (ref.read(authControllerProvider)) {
+        Authenticated(:final user) => user.id == me,
+        _ => me == null,
+      };
+      final snapshot = await writeHomeWidget(ref.read(tripsRepositoryProvider), ref.read(homeWidgetStoreProvider), ref.read(tripClockProvider)(),
+          me: me, stillIn: stillIn);
+      if (!stillIn()) return;
       state = snapshot;
       await _refreshPlatform();
     } catch (_) {

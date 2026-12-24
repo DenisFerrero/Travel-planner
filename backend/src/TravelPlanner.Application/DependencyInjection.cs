@@ -47,6 +47,7 @@ public static class DependencyInjection
         services.Configure<PushOptions>(configuration.GetSection(PushOptions.SectionName));
         services.AddSingleton<PushQueue>();
         services.AddScoped<PushService>();
+        services.AddScoped<EditContext>();
         services.AddScoped<TripMutator>();
         services.AddScoped<TripService>();
         services.AddScoped<TripMemberService>();

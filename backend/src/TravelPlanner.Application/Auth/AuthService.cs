@@ -179,7 +179,7 @@ public class AuthService(
         if (user is null)
             return AuthResult.Failure(AuthError.InvalidLoginCode);
 
-        var tokens = IssueTokens(user, device, now, out _);
+        var tokens = IssueTokens(user, device, now, Guid.CreateVersion7(), null, out _);
         await db.SaveChangesAsync(ct);
         return AuthResult.Success(tokens);
     }
@@ -204,10 +204,9 @@ public class AuthService(
             // furto. Un token rubato non ne ottiene una sua: la rotazione l'ha già fatta l'altra richiesta.
             if (now - revokedAt < RotationGrace)
                 return AuthResult.Failure(AuthError.RefreshInProgress);
-            // Riuso di un token già ruotato: possibile furto, si revocano tutte le sessioni dell'utente.
-            await db.RefreshTokens
-                .Where(t => t.UserId == current.UserId && t.RevokedAt == null)
-                .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), ct);
+            // Riuso di un token già ruotato: possibile furto, si chiude la sua sessione (anche in chi l'ha ruotato) e
+            // quelle che ne dipendono. Gli altri dispositivi hanno token loro, che il furto non tocca.
+            await RevokeSessionAsync(current, now, ct);
             return AuthResult.Failure(AuthError.InvalidRefreshToken);
         }
 
@@ -216,7 +215,10 @@ public class AuthService(
 
         // Il token si rivendica con un aggiornamento condizionale: di due richieste contemporanee con lo stesso token
         // ne passa una sola, l'altra non crea una seconda sessione valida.
-        var tokens = IssueTokens(current.User, device ?? current.Device, now, out var replacement);
+        // Rivendicazione e token nuovo insieme: un errore a metà non deve lasciare la persona senza sessione.
+        var tokens = IssueTokens(current.User, device ?? current.Device, now, current.SessionId, current.ParentSessionId, out var replacement);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await db.LockSessionAsync(current.ParentSessionId ?? current.SessionId, ct);
         var claimed = await db.RefreshTokens
             .Where(t => t.Id == current.Id && t.RevokedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now).SetProperty(t => t.ReplacedByTokenId, replacement.Id), ct);
@@ -227,27 +229,40 @@ public class AuthService(
             return AuthResult.Failure(rotated ? AuthError.RefreshInProgress : AuthError.InvalidRefreshToken);
         }
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         return AuthResult.Success(tokens);
     }
 
     /// <summary>
     /// Sessione in più per il lavoro in background dell'app Android (notifiche e promemoria): ha un suo refresh token,
     /// che ruota per conto suo, così il controllo periodico e l'app aperta non usano mai lo stesso token (il riuso di
-    /// un token già ruotato chiuderebbe tutte le sessioni). Eredita il limite dell'ultimo passaggio da Authelia
+    /// un token già ruotato la chiuderebbe). Dipende dalla sessione dell'app: serve che sia ancora aperta e si chiude con
+    /// lei, altrimenti un access token preso prima dell'uscita ne aprirebbe una nuova. Eredita il limite dell'ultimo passaggio da Authelia
     /// (<see cref="AuthOptions.ReauthenticateAfter"/>) come la sessione dell'app: altrimenti chiederne una nuova con
     /// l'access token, prima che scada, terrebbe dentro per sempre anche chi è uscito dal gruppo in lldap.
     /// </summary>
-    public async Task<AuthResult> IssueBackgroundSessionAsync(Guid userId, string? device, CancellationToken ct = default)
+    public async Task<AuthResult> IssueBackgroundSessionAsync(Guid userId, Guid? sessionId, string? device, CancellationToken ct = default)
     {
+        if (sessionId is not { } session)
+            return AuthResult.Failure(AuthError.InvalidRefreshToken);
         var now = clock.GetUtcNow();
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.IsActive, ct);
         if (user is null || NeedsReauthentication(user, now))
             return AuthResult.Failure(AuthError.InvalidRefreshToken);
-        var tokens = IssueTokens(user, device, now, out _);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await db.LockSessionAsync(session, ct);
+        if (!await db.RefreshTokens.AnyAsync(t => t.SessionId == session && t.UserId == userId && t.ParentSessionId == null && t.RevokedAt == null && t.ExpiresAt > now, ct))
+            return AuthResult.Failure(AuthError.InvalidRefreshToken);
+        var tokens = IssueTokens(user, device, now, Guid.CreateVersion7(), session, out _);
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         return AuthResult.Success(tokens);
     }
 
+    /// <summary>
+    /// Uscita: chiude la sessione del token e quelle in background che ne dipendono, anche se il token presentato è già
+    /// stato ruotato (la risposta con quello nuovo può essersi persa).
+    /// </summary>
     public async Task LogoutAsync(string? refreshToken, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(refreshToken))
@@ -255,9 +270,20 @@ public class AuthService(
 
         var now = clock.GetUtcNow();
         var hash = hasher.Hash(refreshToken);
+        var token = await db.RefreshTokens.AsNoTracking().FirstOrDefaultAsync(t => t.TokenHash == hash, ct);
+        if (token is not null)
+            await RevokeSessionAsync(token, now, ct);
+    }
+
+    private async Task RevokeSessionAsync(RefreshToken token, DateTimeOffset now, CancellationToken ct)
+    {
+        var sessionId = token.SessionId;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await db.LockSessionAsync(token.ParentSessionId ?? sessionId, ct);
         await db.RefreshTokens
-            .Where(t => t.TokenHash == hash && t.RevokedAt == null)
+            .Where(t => (t.SessionId == sessionId || t.ParentSessionId == sessionId) && t.RevokedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), ct);
+        await transaction.CommitAsync(ct);
     }
 
     /// <summary>
@@ -362,7 +388,7 @@ public class AuthService(
         return path + (path.Contains('?') ? "&" : "?") + parameter + fragment;
     }
 
-    private AuthTokens IssueTokens(User user, string? device, DateTimeOffset now, out RefreshToken refresh)
+    private AuthTokens IssueTokens(User user, string? device, DateTimeOffset now, Guid sessionId, Guid? parentSessionId, out RefreshToken refresh)
     {
         var rawRefreshToken = RandomToken();
         refresh = new RefreshToken
@@ -372,10 +398,12 @@ public class AuthService(
             CreatedAt = now,
             ExpiresAt = RefreshTokenExpiry(user, now),
             Device = device is { Length: > 200 } ? device[..200] : device,
+            SessionId = sessionId,
+            ParentSessionId = parentSessionId,
         };
         db.RefreshTokens.Add(refresh);
 
-        var access = accessTokenIssuer.Issue(user);
+        var access = accessTokenIssuer.Issue(user, sessionId);
         return new AuthTokens(access.Token, access.ExpiresAt, rawRefreshToken, refresh.ExpiresAt, user.ToDto());
     }
 

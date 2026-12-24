@@ -2,12 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using NetTopologySuite.Geometries;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Common;
+using TravelPlanner.Application.Trips;
 using TravelPlanner.Domain.Places;
 
 namespace TravelPlanner.Application.Places;
 
 /// <summary>Punti di interesse dell'utente. Ogni operazione è limitata ai luoghi di cui l'utente è proprietario.</summary>
-public class PlaceService(IAppDbContext db, TimeProvider clock)
+public class PlaceService(IAppDbContext db, TimeProvider clock, EditContext edit)
 {
     public const int DefaultLimit = 200;
     public const int MaxLimit = 1000;
@@ -76,9 +77,16 @@ public class PlaceService(IAppDbContext db, TimeProvider clock)
         if (errors.Any)
             return ServiceResult<PlaceDto>.Invalid(errors.ToDictionary());
 
+        // Richiesta ripetuta dopo una risposta persa: il luogo c'è già, con l'identificativo della richiesta.
+        if (edit.RequestKey is { } key && await db.Places.AsNoTracking().Where(p => p.Id == key).Select(p => (Guid?)p.OwnerId).FirstOrDefaultAsync(ct) is { } owner)
+            return owner == ownerId && await GetAsync(ownerId, key, ct) is { } created
+                ? ServiceResult<PlaceDto>.Ok(created)
+                : ServiceResult<PlaceDto>.Conflict("Esiste già un elemento con questo identificativo.");
+
         var now = clock.GetUtcNow();
         var place = new Place
         {
+            Id = edit.RequestKey ?? Guid.CreateVersion7(),
             OwnerId = ownerId,
             Name = input.Name!.Trim(),
             Location = Geometry.CreatePoint(new Coordinate(input.Longitude!.Value, input.Latitude!.Value)),

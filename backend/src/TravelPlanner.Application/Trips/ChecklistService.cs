@@ -185,18 +185,7 @@ public class ChecklistService(IAppDbContext db, TripService trips, TripMutator m
             ordered[i].SortOrder = i;
     }
 
-    private static void Record(TripMutation m, ChecklistItem i) => m.Upsert("checklist", i.Id, new
-    {
-        i.Kind,
-        i.Text,
-        i.Notes,
-        i.AssigneeUserId,
-        i.DueDate,
-        i.PerPerson,
-        i.SortOrder,
-        i.DoneByUserId,
-        i.CheckedBy,
-    });
+    private static void Record(TripMutation m, ChecklistItem i) => m.Upsert("checklist", i.Id);
 
     /// <summary>Stessa lista e stesso testo, senza badare a maiuscole e spazi: la voce c'è già.</summary>
     private static (ChecklistKind, string) SameText(ChecklistItem i) => (i.Kind, i.Text.Trim().ToLowerInvariant());

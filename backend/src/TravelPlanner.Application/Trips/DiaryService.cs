@@ -31,7 +31,7 @@ public class DiaryService(IAppDbContext db, TripService trips)
                 stop.VisitedAt = null;
                 stop.VisitedByUserId = null;
             }
-            m.Upsert("visit", stop.Id, new { stop.VisitedAt, stop.VisitedByUserId });
+            m.Upsert("visit", stop.Id);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -58,7 +58,7 @@ public class DiaryService(IAppDbContext db, TripService trips)
             review.Rating = input.Rating!.Value;
             review.Comment = Text.Clean(input.Comment);
             review.UpdatedAt = m.Now;
-            m.Upsert("review", ReviewKey(stopId, userId), new { review.StopId, review.UserId, review.Rating, review.Comment });
+            m.Upsert("review", ReviewKey(stopId, userId));
             return ServiceResult<bool>.Ok(true);
         }, ct);
 
@@ -153,7 +153,7 @@ public class DiaryService(IAppDbContext db, TripService trips)
         return text;
     }
 
-    private static void Record(TripMutation m, DiaryEntry e) => m.Upsert("diary", e.Id, new { e.DayId, e.UserId, e.Text });
+    private static void Record(TripMutation m, DiaryEntry e) => m.Upsert("diary", e.Id);
 
     /// <summary>Chiave del registro per il voto di una persona a una tappa (il voto non ha un id proprio).</summary>
     internal static Guid ReviewKey(Guid stopId, Guid userId)

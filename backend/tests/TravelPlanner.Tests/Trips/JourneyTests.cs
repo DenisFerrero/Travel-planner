@@ -412,14 +412,6 @@ public class JourneyTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.True(Assert.Single(full.Journeys!).Inbound);
         Assert.Equal(journey.Id, full.Start!.JourneyId);
 
-        // Cambiando solo la seconda giornata si ricalcola lei sola: deve venire uguale a quella del viaggio intero.
-        var version = (await owner.GetFromJsonAsync<TripChangesDto>($"/api/trips/{trip.Id}/changes?since=0", ApiJson.Options))!.Version;
-        trip = await Read(await owner.PatchAsJsonAsync($"/api/trips/{trip.Id}/days/{full.Id}", new { title = "Madrid" }));
-        var changes = (await owner.GetFromJsonAsync<TripChangesDto>($"/api/trips/{trip.Id}/changes?since={version}", ApiJson.Options))!;
-        var recorded = changes.Changes.Last(c => c is { Entity: "day", Op: "upsert" } && c.EntityId == full.Id).Data!.Value.Deserialize<TripDayDto>(ApiJson.Options)!;
-        Assert.Equal(journey.Id, recorded.Start!.JourneyId);
-        Assert.True(Assert.Single(recorded.Journeys!).Inbound);
-        Assert.Equal(trip.Days[1].Stops[0].ArrivalMinute, recorded.Stops[0].ArrivalMinute);
     }
 
     [Fact]

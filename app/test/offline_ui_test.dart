@@ -74,8 +74,32 @@ void main() {
     await unmountApp(tester);
   });
 
+  testWidgets('una modifica che il server non riesce a salvare si vede e si può scartare', (tester) async {
+    final offline = memoryOfflineStore()..useOwner(adminUser.id);
+    await inFakeTime(tester, () => offline.enqueue(tripId: 't-roma', method: 'DELETE', path: '/api/trips/t-roma/expenses/e-9', label: 'Eliminazione della spesa “Cena”'));
+    final server = FakeServer()..handle = (o) => o.method == 'DELETE' ? (500, {'title': 'Errore del server.'}) : (200, tripJson());
+    await pumpApp(tester, size: mobileSize, storage: FakeTokenStorage('refresh'), offline: offline, overrides: [
+      apiClientProvider.overrideWith((ref) => Dio(BaseOptions(baseUrl: 'http://api.test'))
+        ..httpClientAdapter = server
+        ..interceptors.add(OfflineInterceptor(ref))),
+    ]);
+    await tester.tap(find.byKey(const Key('pending-changes')));
+    await tester.pumpAndSettle();
+    expect(find.text('Eliminazione della spesa “Cena”'), findsOneWidget);
+    expect(find.text('Errore del server.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Rinuncia'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Rinuncia'));
+    await tester.pumpAndSettle();
+    expect(find.text('È stato inviato tutto.'), findsOneWidget);
+    expect(await inFakeTime(tester, offline.pending), isEmpty);
+    await tester.tap(find.text('Ho capito'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pending-changes')), findsNothing);
+  });
+
   testWidgets('al ritorno della rete le modifiche partono; quelle rifiutate si spiegano', (tester) async {
-    final offline = memoryOfflineStore();
+    final offline = memoryOfflineStore()..useOwner(adminUser.id);
     await inFakeTime(tester, () => offline.enqueue(tripId: 't-roma', method: 'PATCH', path: '/api/trips/t-roma/days/d-1', body: {'title': 'Roma barocca', 'startTime': '09:00'},
         label: 'Modifica di sabato 10 aprile'));
     await inFakeTime(tester, () => offline.enqueue(tripId: 't-roma', method: 'PUT', path: '/api/trips/t-roma/stops/s-2', body: {'name': 'Foro Romano', 'durationMinutes': 60},

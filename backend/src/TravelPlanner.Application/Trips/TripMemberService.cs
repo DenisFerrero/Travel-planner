@@ -28,7 +28,7 @@ public class TripMemberService(IAppDbContext db, TripService trips, ITripNotifie
 
             var member = new TripMember { TripId = tripId, UserId = user.Id, User = user, Role = input.Role ?? TripRole.Editor, AddedAt = m.Now };
             db.TripMembers.Add(member);
-            m.Upsert("member", user.Id, member.ToDto());
+            m.Upsert("member", user.Id);
             m.Notify(user.Id, NotificationKind.MemberAdded, role: member.Role);
             return ServiceResult<bool>.Ok(true);
         }, ct);
@@ -47,7 +47,7 @@ public class TripMemberService(IAppDbContext db, TripService trips, ITripNotifie
 
             var changed = member.Role != role;
             member.Role = role;
-            m.Upsert("member", member.UserId, member.ToDto());
+            m.Upsert("member", member.UserId);
             if (changed)
                 m.Notify(member.UserId, NotificationKind.RoleChanged, role: role);
             return ServiceResult<bool>.Ok(true);

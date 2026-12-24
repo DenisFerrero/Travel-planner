@@ -50,7 +50,7 @@ void main() {
 
   testWidgets('la lingua scelta vince su quella del dispositivo', (tester) async {
     final offline = memoryOfflineStore();
-    await tester.runAsync(() => offline.setSetting('language', 'it'));
+    await inFakeTime(tester, () => offline.setSetting('language', 'it'));
     await pumpApp(tester, size: mobileSize, locale: const Locale('en'), offline: offline);
     // La preferenza si legge dal database in modo asincrono.
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));

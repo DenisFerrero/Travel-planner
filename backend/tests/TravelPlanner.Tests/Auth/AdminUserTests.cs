@@ -41,7 +41,8 @@ public class AdminUserTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var create = await admin.PostAsJsonAsync("/api/admin/users", new { email = "nuovo@example.com" });
 
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, create.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, create.StatusCode);
+        Assert.Contains("unknown-route", await create.Content.ReadAsStringAsync());
     }
 
     [Fact]

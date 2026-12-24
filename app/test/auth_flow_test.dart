@@ -1,16 +1,21 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:travel_planner/core/api/api_exception.dart';
+import 'package:travel_planner/core/map/offline_maps.dart';
+import 'package:travel_planner/core/offline/offline_store.dart';
 import 'package:travel_planner/features/admin/admin_users_screen.dart';
 import 'package:travel_planner/features/auth/application/auth_controller.dart';
+import 'package:travel_planner/features/auth/data/auth_models.dart';
 import 'package:travel_planner/features/auth/data/login_browser.dart';
 import 'package:travel_planner/features/auth/data/login_verifier.dart';
 import 'package:travel_planner/features/auth/presentation/login_screen.dart';
 import 'package:travel_planner/features/trips/presentation/trips_screen.dart';
 
+import 'fakes_maps.dart';
 import 'helpers.dart';
 
 void main() {
@@ -76,6 +81,76 @@ void main() {
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(storage.token, isNull);
     expect(await inFakeTime(tester, () => offline.read('auth:user')), isNull);
+  });
+
+  ProviderContainer session(FakeAuthRepository auth, FakeTokenStorage storage, OfflineStore offline) {
+    final container = ProviderContainer(overrides: [
+      authRepositoryProvider.overrideWithValue(auth),
+      tokenStorageProvider.overrideWithValue(storage),
+      offlineStoreProvider.overrideWithValue(offline),
+      offlineMapStoreProvider.overrideWithValue(MemoryOfflineMapStore()),
+      loginBrowserProvider.overrideWithValue(FakeLoginBrowser(back: Uri.parse('travelplanner://auth?login_code=424242'))),
+    ]);
+    addTearDown(container.dispose);
+    return container;
+  }
+
+  test('sessione scaduta con modifiche in coda: restano, e ripartono solo per la stessa persona', () async {
+    final offline = memoryOfflineStore();
+    final storage = FakeTokenStorage('refresh');
+    final auth = FakeAuthRepository();
+    var container = session(auth, storage, offline);
+    container.read(authControllerProvider);
+    await pumpEventQueue();
+    expect(container.read(authControllerProvider), isA<Authenticated>());
+    await offline.write('/api/trips/t-1', {'id': 't-1'});
+    await offline.enqueue(tripId: 't-1', method: 'DELETE', path: '/api/trips/t-1/expenses/e-1', label: 'Spesa');
+    await offline.enqueueUpload(tripId: 't-1', fileName: 'scontrino.jpg', bytes: [1]);
+
+    auth.refreshError = ApiException('Sessione non valida.', statusCode: 401);
+    await container.read(authControllerProvider.notifier).refreshSession();
+    final out = container.read(authControllerProvider) as Unauthenticated;
+    expect((out.expired, out.waiting), (true, 2));
+    expect(await offline.read('/api/trips/t-1'), isNull, reason: 'i viaggi non si leggono più');
+
+    // Entra un'altra persona: non vede niente, e uscendo non cancella la coda della prima.
+    container = session(FakeAuthRepository(user: plainUser), storage, offline);
+    container.read(authControllerProvider);
+    await pumpEventQueue();
+    await container.read(authControllerProvider.notifier).signIn();
+    expect((container.read(authControllerProvider) as Authenticated).user.id, plainUser.id);
+    expect(await offline.pending(), isEmpty);
+    await container.read(authControllerProvider.notifier).logout();
+    expect(await offline.waitingOf(adminUser.id), 2);
+
+    // Rientra la prima: ritrova tutto.
+    container = session(FakeAuthRepository(), storage, offline);
+    container.read(authControllerProvider);
+    await pumpEventQueue();
+    await container.read(authControllerProvider.notifier).signIn();
+    expect(await offline.pending(), hasLength(1));
+    expect(await offline.pendingUploads(), hasLength(1));
+  });
+
+  test('uscita durante un rinnovo: nessuno torna dentro e la sessione nuova si chiude', () async {
+    final offline = memoryOfflineStore();
+    final storage = FakeTokenStorage('refresh');
+    final auth = _SlowAuth();
+    final container = session(auth, storage, offline);
+    final controller = container.read(authControllerProvider.notifier);
+    auth.gate.complete();
+    await pumpEventQueue();
+    expect(container.read(authControllerProvider), isA<Authenticated>());
+
+    auth.gate = Completer();
+    final running = controller.refreshSession();
+    await pumpEventQueue();
+    await controller.logout();
+    auth.gate.complete();
+    expect(await running, isFalse);
+    expect(container.read(authControllerProvider), isA<Unauthenticated>());
+    expect(storage.token, isNull);
+    expect(auth.closed, hasLength(2), reason: 'la sessione di prima e quella appena rinnovata');
   });
 
   testWidgets('accesso con Authelia: si apre il browser e al ritorno si entra', (tester) async {
@@ -236,4 +311,19 @@ void main() {
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(storage.token, isNull);
   });
+}
+
+/// Rinnovo che risponde solo quando lo decide il test.
+class _SlowAuth extends FakeAuthRepository {
+  var gate = Completer<void>();
+  final closed = <String?>[];
+
+  @override
+  Future<AuthSession> refresh(String? refreshToken) async {
+    await gate.future;
+    return super.refresh(refreshToken);
+  }
+
+  @override
+  Future<void> logout(String? refreshToken) async => closed.add(refreshToken);
 }

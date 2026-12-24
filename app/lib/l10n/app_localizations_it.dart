@@ -5291,4 +5291,51 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get serverRestart =>
       'Per completare il cambio di server chiudi l\'app e riaprila.';
+
+  @override
+  String get loginSessionExpired =>
+      'La sessione è scaduta: accedi di nuovo per continuare.';
+
+  @override
+  String loginSessionExpiredWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count modifiche non ancora inviate sono conservate su questo dispositivo: partiranno',
+      one: 'Una modifica non ancora inviata è conservata su questo dispositivo: partirà',
+    );
+    return 'La sessione è scaduta. $_temp0 quando rientri con lo stesso account.';
+  }
+
+  @override
+  String get offlineServerOutdated =>
+      'Il server non conosce ancora questa funzione: va aggiornato. La modifica resta in attesa.';
+
+  @override
+  String get offlineFileMissing => 'Il file non è più sul dispositivo.';
+
+  @override
+  String get offlineStuckShort => 'Invio in attesa';
+
+  @override
+  String get offlineStuck =>
+      'Il server non è riuscito a salvare qualche modifica: l\'app riprova da sola.';
+
+  @override
+  String get offlineQueueTitle => 'Da inviare';
+
+  @override
+  String get offlineQueueEmpty => 'È stato inviato tutto.';
+
+  @override
+  String get offlineDiscard => 'Rinuncia';
+
+  @override
+  String get offlineDiscardTitle => 'Rinunciare a questa modifica?';
+
+  @override
+  String offlineDiscardMessage(String name) {
+    return '“$name” non sarà inviata e andrà persa. Le altre restano in coda.';
+  }
 }

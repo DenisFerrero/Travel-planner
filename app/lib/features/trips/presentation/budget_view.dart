@@ -948,6 +948,9 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
   String? _dayOf(DateTime date) =>
       widget.trip.days.where((d) => d.date.year == date.year && d.date.month == date.month && d.date.day == date.day).firstOrNull?.id;
 
+  /// Scelto aprendo la finestra: ripremendo "Salva" dopo un errore il server riconosce la stessa spesa.
+  final _id = newId();
+
   /// Tratta da cui nasce la spesa: resta anche modificandola.
   String? get _journeyLegId => widget.expense?.journeyLegId ?? widget.prefill?.journeyLegId;
 
@@ -1002,7 +1005,7 @@ class _ExpenseDialogState extends ConsumerState<_ExpenseDialog> {
 
     setState(() => _busy = true);
     final tripId = widget.trip.id;
-    final id = newId();
+    final id = _id;
     final draft = ExpenseDraft(
       description: _description.text.trim(),
       category: _category,

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using NetTopologySuite.Geometries;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Common;
+using TravelPlanner.Application.Trips;
 using TravelPlanner.Domain.Places;
 
 namespace TravelPlanner.Application.Places;
@@ -53,7 +54,7 @@ public record PlaceImportResult(int Imported, Guid? CollectionId);
 /// posizione e segna quelli già salvati; l'importazione salva solo i luoghi che l'app rimanda indietro. Il server
 /// non tiene nulla tra i due passi.
 /// </summary>
-public class PlaceImportService(IAppDbContext db, IGeocodingService geocoder, TimeProvider clock)
+public class PlaceImportService(IAppDbContext db, IGeocodingService geocoder, TimeProvider clock, EditContext edit)
 {
     /// <summary>Ricerche per nome in una sola anteprima: l'istanza pubblica di Photon va usata con misura.</summary>
     public const int MaxGeocoded = 50;
@@ -154,6 +155,12 @@ public class PlaceImportService(IAppDbContext db, IGeocodingService geocoder, Ti
         if (errors.Any)
             return ServiceResult<PlaceImportResult>.Invalid(errors.ToDictionary());
 
+        // Richiesta ripetuta dopo una risposta persa: il primo luogo ha l'identificativo della richiesta.
+        if (edit.RequestKey is { } key && await db.Places.AsNoTracking().Include(p => p.Collections).FirstOrDefaultAsync(p => p.Id == key, ct) is { } done)
+            return done.OwnerId == ownerId
+                ? ServiceResult<PlaceImportResult>.Ok(new PlaceImportResult(entries.Count, done.Collections.FirstOrDefault()?.Id))
+                : ServiceResult<PlaceImportResult>.Conflict("Esiste già un elemento con questo identificativo.");
+
         var now = clock.GetUtcNow();
         Collection? collection = null;
         if (input.CollectionId is { } collectionId)
@@ -177,10 +184,11 @@ public class PlaceImportService(IAppDbContext db, IGeocodingService geocoder, Ti
         var known = await db.Tags.Where(t => t.OwnerId == ownerId && allNames.Contains(t.Name)).ToDictionaryAsync(t => t.Name, ct);
         Tag TagFor(string name) => known.TryGetValue(name, out var tag) ? tag : known[name] = new Tag { OwnerId = ownerId, Name = name };
 
-        foreach (var entry in entries)
+        foreach (var (entry, i) in entries.Select((e, i) => (e, i)))
         {
             var place = new Place
             {
+                Id = i == 0 && edit.RequestKey is { } id ? id : Guid.CreateVersion7(),
                 OwnerId = ownerId,
                 Name = Truncate(entry.Name!.Trim(), 200),
                 Location = Geometry.CreatePoint(new Coordinate(entry.Longitude!.Value, entry.Latitude!.Value)),

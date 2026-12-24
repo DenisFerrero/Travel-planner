@@ -52,7 +52,13 @@ restano in memoria per la richiesta, invece di una query per tratta.
 viaggio, e tiene la presenza (chi guarda quale giornata). I conflitti si riconoscono dalla versione che l'utente
 aveva davanti (`baseVersion`): se nel frattempo un altro ha cambiato lo stesso elemento, la risposta è 409. Anche
 una `baseVersion` più vecchia della pulizia del registro (`trips.changes_pruned_version`, vedi sotto) è un 409: le
-modifiche degli altri in mezzo non si possono più controllare.
+modifiche degli altri in mezzo non si possono più controllare; lo stesso per una versione che il server non ha mai
+dato (database ripristinato da una copia precedente). Tra due modifiche della stessa persona allo stesso elemento, una
+senza rete e una dal web, vale l'ultima **fatta**, intera: quella della coda arrivata dopo ma più vecchia riceve 409.
+Queste regole stanno in `TripMutator`, che mette in fila le modifiche al viaggio bloccandone la riga e legge il ruolo
+solo quando è il proprio turno: chi è stato tolto mentre aspettava non modifica più niente. Nel registro i dati che si
+modificano hanno una voce loro (`tripsettings`, `daysettings`, `journeysettings`, `journeyleg`, `stop`…); `trip`, `day`
+e `journey` dicono solo che il risultato è cambiato e non contano per i conflitti.
 La connessione si chiude alla scadenza dell'access token (`CloseOnAuthenticationExpiration`; l'app si ricollega con
 uno rinnovato) e subito quando l'account viene bloccato o eliminato (`HubConnections`).
 
@@ -63,8 +69,11 @@ l'app scambia con i token dell'API: access token JWT di 15 minuti e refresh toke
 all'app che ha avviato l'accesso come in PKCE (challenge all'avvio in `LoginRequest.AppChallenge`, verificatore
 allo scambio). Il refresh token si rivendica con un aggiornamento condizionale (`RevokedAt` ancora vuoto): di due
 rinnovi contemporanei con lo stesso token ne passa uno, l'altro riceve 409 e riprova (sul web il cookie ha già il
-token nuovo); lo stesso token ripresentato oltre `AuthService.RotationGrace` (10 secondi) è un riuso e chiude tutte
-le sessioni dell'utente.
+token nuovo); lo stesso token ripresentato oltre `AuthService.RotationGrace` (10 secondi) è un riuso e chiude la sua
+sessione. Una sessione (`RefreshToken.SessionId`) nasce da un accesso e resta la stessa a ogni rotazione; quella in
+background del telefono ha come `ParentSessionId` quella dell'app, si apre solo finché l'app è dentro (claim `sid`
+dell'access token) e si chiude con lei. L'uscita chiude entrambe anche con un token già ruotato; gli altri dispositivi
+non si toccano. Rinnovi, aperture e uscite della stessa sessione vanno in fila (`LockSessionAsync`).
 Così SignalR, offline e sessione in background non dipendono da Authelia; Authelia si ripassa al più tardi ogni
 30 giorni. Authelia e lldap, con Traefik davanti a tutto, il database condiviso e Watchtower, sono di homelab-edge,
 in produzione e in sviluppo; Travel Planner si dichiara con `infra/edge/service.toml`. Dettagli in
@@ -83,9 +92,18 @@ calcoli degli orari) e vanno in una coda inviata al ritorno della rete, con la l
 503 senza JSON vuol dire API ferma dietro il proxy (riavvio, aggiornamento) e vale come rete assente
 (`isServerDown`); il 503 dell'API stessa (Immich, ricerca) ha un corpo JSON e resta un errore. Dalla coda si tolgono
 solo i rifiuti veri (dati non validi, conflitto, elemento eliminato, permessi): con 401, 408, 429 o 5xx la modifica
-resta per l'invio successivo. Il rinnovo della sessione chiude l'accesso e cancella i dati sul dispositivo solo con
-401. Gli elementi creati offline hanno un identificativo dato dall'app, così un invio ripetuto dopo una risposta
-persa non li duplica: spese, voci, proposte, diario e anche i file della coda (gli scontrini: campo `attachmentId`
+resta per l'invio successivo, e così se il server non conosce la chiamata (404 con `code: unknown-route`: è più
+vecchio dell'app). Una modifica che aspetta ferma solo quelle dopo dello stesso viaggio; l'invio si ripete da solo
+(da 5 secondi a 5 minuti) e dalla barra della coda si può rinunciare a una voce. Il viaggio salvato resta quello del
+server: la coda gli si riapplica sopra ogni volta che lo si mostra. Il rinnovo della sessione chiude l'accesso solo
+con 401: viaggi e mappe si cancellano, la coda resta sul telefono, legata alla persona (`owner`) e nascosta agli
+altri, e parte quando rientra. Con **Esci** si cancella anche quella, dopo un avviso.
+
+Ogni modifica porta un identificativo (`X-Request-Key`), uguale quando si ripete dopo una risposta persa: il server lo
+scrive nel registro e non la applica una seconda volta (viaggi e luoghi nuovi lo usano come identificativo). Quelle
+della coda dicono anche da quanti secondi sono state fatte (`X-Edit-Age`: l'età, non l'ora, che sul telefono può essere
+sbagliata) e le eliminazioni la versione che si aveva davanti (`X-Base-Version`). Gli elementi creati offline hanno
+inoltre un identificativo dato dall'app: spese, voci, proposte, diario e anche i file della coda (gli scontrini: campo `attachmentId`
 del caricamento, scelto quando il file entra in coda; le foto le riconosce Immich dal contenuto).
 
 **Mappe.** Il basemap è un file PMTiles letto a pezzi con richieste HTTP Range da un lettore scritto apposta
@@ -234,8 +252,8 @@ gruppo mostrate (tolte quando si apre l'app) e promemoria programmati, e `aliveA
 scrive ogni minuto: se è più recente di 3 minuti il lavoro in background non fa nulla. L'id Android di una
 notifica del gruppo deriva dal suo id, così una notifica aggregata del programma sostituisce la precedente; gruppo
 `trip:{id}` con una notifica riassuntiva. Il lavoro in background non usa la sessione dell'app: con la rotazione
-dei refresh token due isolate che rinnovano lo stesso token farebbero scattare il riuso e chiudere tutte le
-sessioni. Per questo `POST /api/auth/background` emette una famiglia di token a parte, salvata con
+dei refresh token due isolate che rinnovano lo stesso token farebbero scattare il riuso e chiudere la
+sessione. Per questo `POST /api/auth/background` emette una sessione a parte, dipendente da quella dell'app, salvata con
 `flutter_secure_storage`, che eredita il limite dell'ultimo accesso con Authelia (`Auth:ReauthenticateAfter`): oltre,
 l'endpoint e il rinnovo rispondono 401 come per la sessione dell'app.
 I promemoria (`computeReminders`) si calcolano dai viaggi in corso o in arrivo: inizio giornata − anticipo e,
@@ -341,5 +359,5 @@ italiano e tradotti al confine HTTP secondo `Accept-Language`. Vedi [Lingue](lin
 | `ChecklistItem` | voci delle liste da fare e bagagli, con incarico, scadenza e spunte |
 | `ChecklistTemplate` | liste modello personali, con le voci in `jsonb` e la scadenza in giorni prima della partenza |
 | `Proposal`, `ProposalOption` | proposte da votare, opzioni (testo o luogo) con chi le ha votate, opzione scelta e tappa nata dalla scelta |
-| `TripChange` | registro delle modifiche con versione |
+| `TripChange` | registro delle modifiche: che cosa, versione, autore, quando è stata fatta e identificativo della richiesta; mai il contenuto |
 | `RouteCacheEntry` | percorsi già calcolati |

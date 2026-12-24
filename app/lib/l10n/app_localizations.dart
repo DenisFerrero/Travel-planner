@@ -7875,6 +7875,72 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Per completare il cambio di server chiudi l\'app e riaprila.'**
   String get serverRestart;
+
+  /// No description provided for @loginSessionExpired.
+  ///
+  /// In it, this message translates to:
+  /// **'La sessione è scaduta: accedi di nuovo per continuare.'**
+  String get loginSessionExpired;
+
+  /// No description provided for @loginSessionExpiredWaiting.
+  ///
+  /// In it, this message translates to:
+  /// **'La sessione è scaduta. {count, plural, =1{Una modifica non ancora inviata è conservata su questo dispositivo: partirà} other{{count} modifiche non ancora inviate sono conservate su questo dispositivo: partiranno}} quando rientri con lo stesso account.'**
+  String loginSessionExpiredWaiting(int count);
+
+  /// No description provided for @offlineServerOutdated.
+  ///
+  /// In it, this message translates to:
+  /// **'Il server non conosce ancora questa funzione: va aggiornato. La modifica resta in attesa.'**
+  String get offlineServerOutdated;
+
+  /// No description provided for @offlineFileMissing.
+  ///
+  /// In it, this message translates to:
+  /// **'Il file non è più sul dispositivo.'**
+  String get offlineFileMissing;
+
+  /// No description provided for @offlineStuckShort.
+  ///
+  /// In it, this message translates to:
+  /// **'Invio in attesa'**
+  String get offlineStuckShort;
+
+  /// No description provided for @offlineStuck.
+  ///
+  /// In it, this message translates to:
+  /// **'Il server non è riuscito a salvare qualche modifica: l\'app riprova da sola.'**
+  String get offlineStuck;
+
+  /// No description provided for @offlineQueueTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Da inviare'**
+  String get offlineQueueTitle;
+
+  /// No description provided for @offlineQueueEmpty.
+  ///
+  /// In it, this message translates to:
+  /// **'È stato inviato tutto.'**
+  String get offlineQueueEmpty;
+
+  /// No description provided for @offlineDiscard.
+  ///
+  /// In it, this message translates to:
+  /// **'Rinuncia'**
+  String get offlineDiscard;
+
+  /// No description provided for @offlineDiscardTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Rinunciare a questa modifica?'**
+  String get offlineDiscardTitle;
+
+  /// No description provided for @offlineDiscardMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'“{name}” non sarà inviata e andrà persa. Le altre restano in coda.'**
+  String offlineDiscardMessage(String name);
 }
 
 class _AppLocalizationsDelegate

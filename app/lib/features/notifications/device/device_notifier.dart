@@ -33,9 +33,10 @@ class DeviceNotifier {
       ids.add(notificationIdOf('summary:$group'));
       await notifications.showGroupSummary(id: ids.last, group: group, title: message.title);
     }
-    final state = await store.load();
-    final shown = [...state.shownGroupIds.where((s) => !ids.contains(s)), ...ids];
-    await store.save(state.copyWith(shownGroupIds: shown.length > 100 ? shown.sublist(shown.length - 100) : shown));
+    await store.update((state) {
+      final shown = [...state.shownGroupIds.where((s) => !ids.contains(s)), ...ids];
+      return state.copyWith(shownGroupIds: shown.length > 100 ? shown.sublist(shown.length - 100) : shown);
+    });
   }
 
   /// Toglie dal telefono le notifiche del gruppo già mostrate (l'utente ha aperto l'app e le vede lì).
@@ -45,7 +46,7 @@ class DeviceNotifier {
     for (final id in state.shownGroupIds) {
       await notifications.cancel(id);
     }
-    await store.save(state.copyWith(shownGroupIds: const []));
+    await store.update((now) => now.copyWith(shownGroupIds: [for (final id in now.shownGroupIds) if (!state.shownGroupIds.contains(id)) id]));
   }
 
   /// Riprogramma i promemoria dai dati dei viaggi: toglie quelli futuri che non servono più (tappa spostata o eliminata,
@@ -68,7 +69,14 @@ class DeviceNotifier {
         await notifications.schedule(id: r.id, at: r.at, title: r.title, body: r.body, route: r.payload, exact: exact);
       }
     }
-    await store.save(state.copyWith(reminders: {for (final r in reminders) r.id: r.at}));
+    // Promemoria spenti (o uscita) mentre si programmava: quelli appena messi si tolgono.
+    final saved = await store.update((now) => now.copyWith(reminders: now.remindersEnabled ? {for (final r in reminders) r.id: r.at} : const {}));
+    if (!saved.remindersEnabled && reminders.isNotEmpty) {
+      for (final r in reminders) {
+        await notifications.cancel(r.id);
+      }
+      return 0;
+    }
     return reminders.length;
   }
 
@@ -85,7 +93,7 @@ class DeviceNotifier {
         await notifications.cancel(id);
       }
     }
-    await store.save(state.copyWith(shownGroupIds: group ? const [] : null, reminders: reminders ? const {} : null));
+    await store.update((now) => now.copyWith(shownGroupIds: group ? const [] : null, reminders: reminders ? const {} : null));
   }
 }
 

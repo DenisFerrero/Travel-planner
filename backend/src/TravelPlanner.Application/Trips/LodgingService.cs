@@ -24,7 +24,7 @@ public class LodgingService(IAppDbContext db, TripService trips, TripDtoBuilder 
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
             db.Lodgings.Add(lodging);
             trip.Lodgings.Add(lodging);
-            m.Upsert("lodging", lodging.Id, lodging.ToDto());
+            m.Upsert("lodging", lodging.Id);
             return ServiceResult<bool>.Ok(true);
         }, ct), ct);
 
@@ -38,7 +38,7 @@ public class LodgingService(IAppDbContext db, TripService trips, TripDtoBuilder 
             var errors = await ApplyAsync(userId, trip, lodging, input, ct);
             if (errors.Any)
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
-            m.Upsert("lodging", lodging.Id, lodging.ToDto());
+            m.Upsert("lodging", lodging.Id);
             return ServiceResult<bool>.Ok(true);
         }, ct), ct);
 

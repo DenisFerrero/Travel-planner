@@ -1680,7 +1680,7 @@ class FakeTripsRepository implements TripsRepository {
   final swaps = <(String, String)>[];
 
   @override
-  Future<Trip> swapDays(String tripId, String dayId, String otherDayId) async {
+  Future<Trip> swapDays(String tripId, String dayId, String otherDayId, {int? baseVersion}) async {
     swaps.add((dayId, otherDayId));
     final a = _days.firstWhere((d) => d.id == dayId);
     final b = _days.firstWhere((d) => d.id == otherDayId);

@@ -73,6 +73,18 @@ class _LoginFormState extends ConsumerState<LoginForm> {
           ),
           const SizedBox(height: 16),
         ],
+        if (auth case Unauthenticated(expired: true, :final waiting) when error == null) ...[
+          Row(
+            key: const Key('login-expired'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(waiting > 0 ? Icons.cloud_upload_outlined : Icons.lock_clock_outlined, size: 20, color: AppColors.water),
+              const SizedBox(width: 8),
+              Expanded(child: Text(waiting > 0 ? l10n.loginSessionExpiredWaiting(waiting) : l10n.loginSessionExpired, style: textTheme.bodyMedium)),
+            ],
+          ),
+          const SizedBox(height: 16),
+        ],
         SizedBox(
           width: double.infinity,
           child: FilledButton.icon(

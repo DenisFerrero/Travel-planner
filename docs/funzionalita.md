@@ -695,7 +695,8 @@ L'app conserva sul dispositivo i viaggi aperti e quelli in programma. Senza rete
 
 - viaggi, luoghi e tratte già calcolate restano consultabili;
 - i dettagli di tappe, giornate, spostamenti e tratte, il ritardo del gruppo, spese e budget si modificano e partono al
-  ritorno della rete; i conflitti con le modifiche degli altri vengono elencati;
+  ritorno della rete; i conflitti con le modifiche degli altri vengono elencati. Se la stessa cosa l'hai cambiata anche
+  dal web o da un altro dispositivo, resta la modifica fatta per ultima, e l'app avvisa di quella scartata;
 - liste (anche da una [lista modello](#liste-modello) già aperta una volta), proposte e voti, "ci siamo stati",
   voti alle tappe e voci del diario si aggiungono e si cambiano anche offline;
 - le foto scelte restano in coda sul telefono e si caricano al ritorno della rete;
@@ -703,8 +704,12 @@ L'app conserva sul dispositivo i viaggi aperti e quelli in programma. Senza rete
 - la foto di uno scontrino resta sul telefono e si allega alla spesa al ritorno della rete.
 
 Se il server di casa si riavvia o si sta aggiornando, l'app si comporta come senza rete: si continua con i dati sul
-dispositivo e le modifiche restano in coda finché il server non torna. Uscendo dall'account si cancellano viaggi e mappe
-salvati sul dispositivo; con modifiche o foto ancora da inviare l'app chiede prima conferma.
+dispositivo e le modifiche restano in coda finché il server non torna. Toccando la barra della coda si vede che cosa
+aspetta e perché; una modifica che non riesce a partire si può scartare con **Rinuncia**.
+
+Uscendo dall'account si cancellano viaggi e mappe salvati sul dispositivo, con le modifiche o foto ancora da inviare:
+l'app chiede prima conferma. Se invece la **sessione scade** da sola, quello che aspettava resta sul telefono, nascosto
+a chi entra con un altro account, e parte quando rientri tu.
 
 <div class="phones" markdown>
 <figure markdown>

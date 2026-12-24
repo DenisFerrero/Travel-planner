@@ -407,8 +407,8 @@ class TripsRepository {
           })));
 
   /// Scambia il programma di due giornate (tappe, titolo, note, ora di partenza): serve il server.
-  Future<Trip> swapDays(String tripId, String dayId, String otherDayId) async =>
-      _trip(await callApi(() => _dio.post('/api/trips/$tripId/days/$dayId/swap', data: {'otherDayId': otherDayId})));
+  Future<Trip> swapDays(String tripId, String dayId, String otherDayId, {int? baseVersion}) async =>
+      _trip(await callApi(() => _dio.post('/api/trips/$tripId/days/$dayId/swap', data: {'otherDayId': otherDayId, 'baseVersion': ?baseVersion})));
 
   Future<Trip> moveStop(String tripId, String stopId, {String? dayId, int? position}) async =>
       _trip(await callApi(() => _dio.post('/api/trips/$tripId/stops/$stopId/move', data: {

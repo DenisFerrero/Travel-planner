@@ -13,7 +13,12 @@
     <!-- Promemoria all'ora esatta: da Android 14 lo concede l'utente; senza, arrivano con qualche minuto di tolleranza.
          Non USE_EXACT_ALARM, riservato alle app di sveglie e calendari. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+    <!-- Niente copie nel cloud né passaggio a un altro telefono: qui ci sono i viaggi del gruppo e una coda che, tornando
+         da una copia vecchia, rimanderebbe modifiche già fatte. Tutto si riscarica dal server. -->
     <application
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="Travel Planner"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

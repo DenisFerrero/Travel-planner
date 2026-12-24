@@ -166,6 +166,7 @@ app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
+app.UseEditContext();
 
 app.MapHealthChecks("/health");
 // Per orchestratori e monitoraggio: "live" = il processo risponde, "ready" = anche il database è raggiungibile.
@@ -197,6 +198,13 @@ app.MapRegionEndpoints();
 // La connessione si chiude alla scadenza dell'access token (l'app si ricollega con uno nuovo): chi è stato bloccato
 // o ha perso la sessione non resta collegato. Il blocco dalla pagina Utenti la chiude subito (HubConnections).
 app.MapHub<TripHub>("/hubs/trips", options => options.CloseOnAuthenticationExpiration = true);
+
+// Indirizzo che questa versione non conosce (app più nuova del server): si riconosce da "code", così l'app tiene in coda
+// la modifica invece di scartarla come se l'elemento non ci fosse più.
+app.MapFallback("/api/{**path}", () => Results.Problem(
+    title: "Il server non conosce questa funzione: va aggiornato.",
+    statusCode: StatusCodes.Status404NotFound,
+    extensions: new Dictionary<string, object?> { ["code"] = "unknown-route" }));
 
 app.Run();
 

@@ -254,5 +254,12 @@
   "Puoi salvare al massimo {0} documenti.": "Puedes guardar como máximo {0} documentos.",
   "Scegli il tipo di documento.": "Elige el tipo de documento.",
   "Scegli il paese del documento.": "Elige el país del documento.",
-  "Indica la scadenza del documento.": "Indica la fecha de caducidad del documento."
+  "Indica la scadenza del documento.": "Indica la fecha de caducidad del documento.",
+  "Il server non conosce questa funzione: va aggiornato.": "El servidor no conoce esta función: hay que actualizarlo.",
+  "Dopo questa modifica ne hai fatta una più recente da un altro dispositivo: resta quella.": "Después de este cambio hiciste otro más reciente desde otro dispositivo: se queda ese.",
+  "Il server è tornato a una copia precedente del viaggio: controlla {0} e salva di nuovo.": "El servidor ha vuelto a una copia anterior del viaje: comprueba {0} y guarda de nuevo.",
+  "Esiste già un elemento con questo identificativo.": "Ya existe un elemento con este identificador.",
+  "Una delle due giornate è appena cambiata, o lo scambio è già stato fatto: controlla i dati aggiornati.": "Uno de los dos días acaba de cambiar, o el intercambio ya está hecho: comprueba los datos actualizados.",
+  "quello che vuoi eliminare": "lo que quieres eliminar",
+  "i dati del viaggio": "los datos del viaje"
 }

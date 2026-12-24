@@ -308,9 +308,9 @@ public class TripChangeConfiguration : IEntityTypeConfiguration<TripChange>
     public void Configure(EntityTypeBuilder<TripChange> builder)
     {
         builder.HasIndex(c => new { c.TripId, c.Version });
+        builder.HasIndex(c => new { c.TripId, c.RequestKey }).HasFilter("request_key IS NOT NULL");
         builder.Property(c => c.Entity).HasMaxLength(20);
         builder.Property(c => c.Op).HasMaxLength(10);
-        builder.Property(c => c.Data).HasColumnType("jsonb");
         builder.HasOne<Trip>().WithMany().HasForeignKey(c => c.TripId).OnDelete(DeleteBehavior.Cascade);
     }
 }

@@ -12,6 +12,7 @@ const reminderLeadChoices = [15, 30, 60];
 /// piccolo file JSON nella cartella privata dell'app.
 class DeviceNotificationsState {
   const DeviceNotificationsState({
+    this.owner,
     this.remindersEnabled = false,
     this.leadMinutes = 30,
     this.language = 'it',
@@ -20,6 +21,9 @@ class DeviceNotificationsState {
     this.reminders = const {},
     this.widgetActive = false,
   });
+
+  /// Di chi sono le scelte: dopo una sessione scaduta valgono ancora per la stessa persona, non per chi entra dopo.
+  final String? owner;
 
   /// Promemoria prima della partenza delle giornate e delle tappe a orario fisso.
   final bool remindersEnabled;
@@ -47,6 +51,7 @@ class DeviceNotificationsState {
   bool get needsBackground => remindersEnabled || widgetActive;
 
   DeviceNotificationsState copyWith({
+    String? owner,
     bool? remindersEnabled,
     int? leadMinutes,
     String? language,
@@ -55,6 +60,7 @@ class DeviceNotificationsState {
     Map<int, DateTime>? reminders,
     bool? widgetActive,
   }) => DeviceNotificationsState(
+    owner: owner ?? this.owner,
     remindersEnabled: remindersEnabled ?? this.remindersEnabled,
     leadMinutes: leadMinutes ?? this.leadMinutes,
     language: language ?? this.language,
@@ -65,6 +71,7 @@ class DeviceNotificationsState {
   );
 
   Map<String, dynamic> toJson() => {
+    'owner': owner,
     'remindersEnabled': remindersEnabled,
     'leadMinutes': leadMinutes,
     'language': language,
@@ -75,6 +82,7 @@ class DeviceNotificationsState {
   };
 
   factory DeviceNotificationsState.fromJson(Map<String, dynamic> json) => DeviceNotificationsState(
+    owner: json['owner'] as String?,
     remindersEnabled: json['remindersEnabled'] as bool? ?? false,
     leadMinutes: reminderLeadChoices.contains(json['leadMinutes']) ? json['leadMinutes'] as int : 30,
     language: json['language'] as String? ?? 'it',
@@ -91,6 +99,10 @@ class DeviceNotificationsState {
 abstract interface class DeviceNotificationsStore {
   Future<DeviceNotificationsState> load();
   Future<void> save(DeviceNotificationsState state);
+
+  /// Cambia lo stato partendo da quello salvato in quel momento: chi scrive nel frattempo (un ricalcolo dei promemoria
+  /// mentre si spegne l'interruttore, l'altro isolate) non si perde.
+  Future<DeviceNotificationsState> update(DeviceNotificationsState Function(DeviceNotificationsState current) change);
 }
 
 class FileDeviceNotificationsStore implements DeviceNotificationsStore {
@@ -106,6 +118,28 @@ class FileDeviceNotificationsStore implements DeviceNotificationsStore {
       // File illeggibile: si riparte dalle scelte predefinite (tutto spento).
       return const DeviceNotificationsState();
     }
+  }
+
+  /// Una scrittura alla volta nello stesso isolate; tra isolate diversi ci pensa il blocco del file.
+  static Future<void> _turn = Future.value();
+
+  @override
+  Future<DeviceNotificationsState> update(DeviceNotificationsState Function(DeviceNotificationsState current) change) {
+    final result = _turn.then((_) async {
+      final file = await _file;
+      await file.parent.create(recursive: true);
+      final lock = await File('${file.path}.lock').open(mode: FileMode.write);
+      try {
+        await lock.lock(FileLock.blockingExclusive);
+        final updated = change(await load());
+        await save(updated);
+        return updated;
+      } finally {
+        await lock.close();
+      }
+    });
+    _turn = result.then((_) {}, onError: (_) {});
+    return result;
   }
 
   @override
@@ -128,6 +162,9 @@ class MemoryDeviceNotificationsStore implements DeviceNotificationsStore {
 
   @override
   Future<void> save(DeviceNotificationsState state) async => this.state = state;
+
+  @override
+  Future<DeviceNotificationsState> update(DeviceNotificationsState Function(DeviceNotificationsState current) change) async => state = change(state);
 }
 
 /// Identificativo numerico stabile per una notifica di Android (FNV-1a a 31 bit).

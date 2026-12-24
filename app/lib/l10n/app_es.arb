@@ -1295,5 +1295,30 @@
   "serverChangeAnyway": "Cambiar de todos modos",
   "serverOldUnreachableTitle": "El servidor actual no responde",
   "serverOldUnreachable": "Puedes cambiar igualmente. El teléfono olvida enseguida tu acceso a {server}; en el servidor la sesión sigue abierta hasta que caduque.",
-  "serverRestart": "Para terminar el cambio de servidor, cierra la app y vuelve a abrirla."
+  "serverRestart": "Para terminar el cambio de servidor, cierra la app y vuelve a abrirla.",
+  "loginSessionExpired": "La sesión ha caducado: vuelve a acceder para continuar.",
+  "loginSessionExpiredWaiting": "La sesión ha caducado. {count, plural, =1{Un cambio aún sin enviar se conserva en este dispositivo: se enviará} other{{count} cambios aún sin enviar se conservan en este dispositivo: se enviarán}} cuando vuelvas a entrar con la misma cuenta.",
+  "@loginSessionExpiredWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineServerOutdated": "El servidor aún no conoce esta función: hay que actualizarlo. El cambio queda en espera.",
+  "offlineFileMissing": "El archivo ya no está en el dispositivo.",
+  "offlineStuckShort": "Envío en espera",
+  "offlineStuck": "El servidor no ha podido guardar algún cambio: la app lo reintenta sola.",
+  "offlineQueueTitle": "Por enviar",
+  "offlineQueueEmpty": "Se ha enviado todo.",
+  "offlineDiscard": "Descartar",
+  "offlineDiscardTitle": "¿Descartar este cambio?",
+  "offlineDiscardMessage": "«{name}» no se enviará y se perderá. Los demás siguen en la cola.",
+  "@offlineDiscardMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

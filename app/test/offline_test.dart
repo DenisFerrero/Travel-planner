@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_planner/core/api/api_client.dart';
@@ -8,6 +9,7 @@ import 'package:travel_planner/core/offline/offline_interceptor.dart';
 import 'package:travel_planner/core/offline/offline_store.dart';
 import 'package:travel_planner/features/auth/application/auth_controller.dart';
 import 'package:travel_planner/features/trips/application/offline_sync.dart';
+import 'package:travel_planner/features/trips/data/trip_models.dart';
 import 'package:travel_planner/features/trips/data/trips_repository.dart';
 
 import 'fake_server.dart';
@@ -207,6 +209,203 @@ void main() {
       expect(container.read(offlineSyncProvider)?.sent, 2);
       final writes = server.requests.where((r) => r.$1 != 'GET').toList();
       expect(writes.skip(writes.length - 2).map((r) => r.$1), ['PUT', 'DELETE']);
+    });
+
+    /// Sessione da rinnovare: il server accetta solo il token nuovo, poi risponde con [then].
+    void expiredThen((int, Object?) Function(RequestOptions) then) => server.handle =
+        (o) => o.headers['Authorization'] == 'Bearer access' ? then(o) : (401, {'title': 'Sessione scaduta.'});
+
+    test('un errore subito dopo il rinnovo della sessione arriva a chi ha chiesto, e l’app continua', () async {
+      for (final status in [404, 409, 500]) {
+        container.dispose();
+        container = ProviderContainer(overrides: [
+          offlineStoreProvider.overrideWithValue(store),
+          serverProbeProvider.overrideWithValue(() async => server.online),
+          authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+          tokenStorageProvider.overrideWithValue(FakeTokenStorage('vecchio')),
+        ]);
+        container.read(apiClientProvider).httpClientAdapter = server;
+        trips = TripsRepository(container.read(apiClientProvider));
+        expiredThen((_) => (status, {'title': 'Rifiutata'}));
+        await expectLater(trips.get('t-1').timeout(const Duration(seconds: 5)),
+            throwsA(isA<ApiException>().having((e) => e.statusCode, 'statusCode', status)));
+        expiredThen((_) => (200, tripJson()));
+        expect((await trips.get('t-1').timeout(const Duration(seconds: 5))).id, 't-1');
+      }
+    });
+
+    test('un allegato con la sessione da rinnovare parte lo stesso', () async {
+      container.dispose();
+      container = ProviderContainer(overrides: [
+        offlineStoreProvider.overrideWithValue(store),
+        serverProbeProvider.overrideWithValue(() async => server.online),
+        authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+        tokenStorageProvider.overrideWithValue(FakeTokenStorage('vecchio')),
+      ]);
+      container.read(apiClientProvider).httpClientAdapter = server;
+      trips = TripsRepository(container.read(apiClientProvider));
+      expiredThen((_) => (200, tripJson()));
+      await trips.uploadAttachment('t-1', bytes: [1, 2, 3], fileName: 'a.jpg').timeout(const Duration(seconds: 5));
+      expect(server.requests.where((r) => r.$1 == 'POST'), hasLength(2));
+    });
+
+    test('dopo un errore passeggero la coda riparte da sola', () async {
+      final sync = container.read(offlineSyncProvider.notifier);
+      await pumpEventQueue();
+      for (final status in [429, 500, 503]) {
+        await store.enqueue(tripId: 't-1', method: 'DELETE', path: '/api/trips/t-1/expenses/e-1', label: 'Spesa');
+        server.handle = (_) => (status, {'title': 'Riprova'});
+        await sync.flush();
+        expect(await store.pending(), hasLength(1), reason: '$status');
+        expect(container.read(queueProblemsProvider).changes.values, ['Riprova']);
+        server.handle = (_) => (200, tripJson());
+        sync.retryAfter(const Duration(milliseconds: 10));
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+        expect(await store.pending(), isEmpty, reason: '$status');
+      }
+    });
+
+    test('una modifica che non riesce ferma quelle dello stesso viaggio, non le altre né le foto; si può scartare', () async {
+      await store.enqueue(tripId: 't-1', method: 'DELETE', path: '/api/trips/t-1/expenses/rotta', label: 'Rotta');
+      await store.enqueue(tripId: 't-1', method: 'DELETE', path: '/api/trips/t-1/expenses/dopo', label: 'Dopo');
+      await store.enqueue(tripId: 't-2', method: 'DELETE', path: '/api/trips/t-2/expenses/altra', label: 'Altra');
+      await store.enqueueUpload(tripId: 't-1', fileName: 'scontrino.jpg', bytes: [1], links: {'expenseId': 'dopo'});
+      await store.enqueueUpload(tripId: 't-1', fileName: 'foto.jpg', bytes: [1], kind: PendingUpload.photo);
+      await store.enqueueUpload(tripId: 't-2', fileName: 'scontrino2.jpg', bytes: [1]);
+      server.handle = (o) => o.path.endsWith('/rotta') || o.path.endsWith('/photos') ? (500, {'title': 'Guasto'}) : (200, tripJson());
+      final sync = container.read(offlineSyncProvider.notifier);
+      await sync.flush();
+      expect([for (final c in await store.pending()) c.label], ['Rotta', 'Dopo']);
+      expect([for (final u in await store.pendingUploads()) u.fileName], ['scontrino.jpg', 'foto.jpg'], reason: 'lo scontrino aspetta la sua spesa');
+
+      await sync.discard((await store.pending()).first);
+      await sync.flush();
+      // L'invio chiesto mentre un altro è in corso si ripete da solo alla fine.
+      for (var i = 0; i < 50 && (await store.pendingUploads()).length > 1; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(await store.pending(), isEmpty);
+      expect([for (final u in await store.pendingUploads()) u.fileName], ['foto.jpg']);
+    });
+
+    test('la coda dice da quanto è fatta la modifica, con lo stesso identificativo a ogni tentativo', () async {
+      await trips.get('t-1');
+      server.online = false;
+      await trips.deleteStop('t-1', 's-3');
+      server.online = true;
+      final sent = <Map<String, dynamic>>[];
+      server.handle = (o) {
+        if (o.method == 'DELETE') sent.add(Map.of(o.headers));
+        return o.method == 'DELETE' && sent.length == 1 ? (500, {'title': 'Guasto'}) : (200, tripJson());
+      };
+      container.read(connectivityProvider.notifier).reportOnline();
+      await container.read(offlineSyncProvider.notifier).flush();
+      await container.read(offlineSyncProvider.notifier).flush();
+      expect(sent, hasLength(2));
+      expect(sent.first[requestKeyHeader], isNotNull);
+      expect(sent.last[requestKeyHeader], sent.first[requestKeyHeader]);
+      expect(int.parse('${sent.last[editAgeHeader]}'), inInclusiveRange(0, 5));
+      expect(sent.last[baseVersionHeader], '${tripJson()['version']}', reason: 'l’eliminazione dice che cosa aveva davanti');
+    });
+
+    test('risposta persa: ripremere «Salva» manda lo stesso identificativo, una modifica diversa no', () async {
+      final keys = <Object?>[];
+      var answer = false;
+      server.handle = (o) {
+        keys.add(o.headers[requestKeyHeader]);
+        return answer ? (200, tripJson()) : (502, null);
+      };
+      Future<void> add(String place) async {
+        // Un 502 porta l'app offline: per ripetere la persona aspetta che torni la rete.
+        container.read(connectivityProvider.notifier).reportOnline();
+        try {
+          await trips.addStopFromPlace('t-1', 'd-1', place);
+        } on ApiException {
+          // Attesa.
+        }
+      }
+
+      await add('p-1');
+      await add('p-1');
+      await add('p-2');
+      answer = true;
+      await add('p-1');
+      await add('p-1');
+      expect(keys[1], keys[0]);
+      expect(keys[2], isNot(keys[0]));
+      expect(keys[3], keys[0]);
+      expect(keys[4], isNot(keys[0]), reason: 'dopo una risposta è un’aggiunta nuova');
+    });
+
+    test('server più vecchio dell’app: la modifica aspetta; elemento eliminato: si scarta', () async {
+      final sync = container.read(offlineSyncProvider.notifier);
+      await store.enqueue(tripId: 't-1', method: 'PUT', path: '/api/trips/t-1/nuova', label: 'Nuova');
+      server.handle = (_) => (404, {'title': 'Chiamata non disponibile.', 'code': 'unknown-route'});
+      await sync.flush();
+      expect(await store.pending(), hasLength(1));
+      server.handle = (_) => (404, null);
+      await sync.flush();
+      expect(await store.pending(), isEmpty);
+      expect(container.read(offlineSyncProvider)!.rejected.single.$1, 'Nuova');
+    });
+
+    test('la coda resta sullo schermo finché non è partita, anche a metà invio', () async {
+      await trips.get('t-1');
+      server.online = false;
+      await trips.updateStop('t-1', 's-1', name: 'Anfiteatro', durationMinutes: 60);
+      await Future.wait([
+        trips.updateStop('t-1', 's-2', name: 'Foro', durationMinutes: 30, fixedTime: '11:00'),
+        trips.updateStop('t-1', 's-3', name: 'Rotonda', durationMinutes: 45),
+      ]);
+      List<String> names(Trip t) => [for (final s in t.days.single.stops) s.name];
+      expect(names(await trips.get('t-1')), ['Anfiteatro', 'Foro', 'Rotonda'], reason: 'modifiche ravvicinate');
+
+      server
+        ..online = true
+        ..handle = (o) {
+          if (o.method == 'GET' || !o.path.endsWith('s-1')) return o.method == 'GET' ? (200, tripJson()) : (500, {'title': 'Guasto'});
+          return (200, tripJson(version: 6));
+        };
+      container.read(connectivityProvider.notifier).reportOnline();
+      await container.read(offlineSyncProvider.notifier).flush();
+      expect(await store.pending(), hasLength(2));
+      expect(names(await trips.get('t-1')).skip(1), ['Foro', 'Rotonda']);
+
+      // Una modifica nuova si mette in fila dietro a quelle che aspettano.
+      final edited = await trips.updateStop('t-1', 's-3', name: 'Pantheon di Agrippa', durationMinutes: 45);
+      expect(names(edited).last, 'Pantheon di Agrippa');
+      expect(await store.pending(), hasLength(3));
+    });
+
+    test('check-in e bagagli cambiati offline si vedono, e la modifica dopo non li cancella', () {
+      final trip = tripJson()
+        ..['journeys'] = [
+          {
+            'id': 'j-1',
+            'legs': [
+              {'id': 'l-1', 'kind': 'Flight', 'from': {'name': 'A', 'latitude': 1.0, 'longitude': 1.0}, 'to': {'name': 'B', 'latitude': 2.0, 'longitude': 2.0}, 'passengerIds': <String>[]},
+            ],
+          },
+        ];
+      final leg = (((trip['journeys'] as List).single as Map)['legs'] as List).single as Map;
+      final edit = applyOffline(trip, 'PUT', '/api/trips/t-1/journeys/j-1/legs/l-1',
+          {...leg.cast<String, dynamic>(), 'checkInHours': 24, 'checkInUrl': 'https://volo.example', 'baggageAllowance': '10 kg'})!;
+      final after = (((edit.trip['journeys'] as List).single as Map)['legs'] as List).single as Map;
+      expect((after['checkInHours'], after['checkInUrl'], after['baggageAllowance']), (24, 'https://volo.example', '10 kg'));
+    });
+
+    test('la coda è di chi l’ha fatta: chi entra dopo non la vede e non la invia', () async {
+      store.useOwner('anna');
+      await store.enqueue(tripId: 't-1', method: 'DELETE', path: '/api/trips/t-1/expenses/e-1', label: 'Di Anna');
+      store.useOwner('bruno');
+      await container.read(offlineSyncProvider.notifier).flush();
+      expect(server.requests, isEmpty);
+      expect(await store.pending(), isEmpty);
+      await store.forget('bruno');
+      expect(await store.waitingOf('anna'), 1);
+      store.useOwner('anna');
+      await container.read(offlineSyncProvider.notifier).flush();
+      expect(server.requests.where((r) => r.$1 == 'DELETE'), hasLength(1));
     });
 
     test('da offline le modifiche che servono i percorsi non si fanno e lo si dice', () async {

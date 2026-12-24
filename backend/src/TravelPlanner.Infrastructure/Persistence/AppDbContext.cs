@@ -74,12 +74,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             ON CONFLICT (key) DO NOTHING
             """, cancellationToken);
 
+    public Task LockSessionAsync(Guid sessionId, CancellationToken cancellationToken = default) =>
+        Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({sessionId.ToString()}, 0))", cancellationToken);
+
     public async Task<long> IncrementTripVersionAsync(Guid tripId, DateTimeOffset now, CancellationToken cancellationToken = default)
     {
         var versions = await Database
             .SqlQuery<long>($"UPDATE trips SET version = version + 1, updated_at = {now} WHERE id = {tripId} RETURNING version AS \"Value\"")
             .ToListAsync(cancellationToken);
-        return versions.Single();
+        // Viaggio eliminato mentre si aspettava il proprio turno: nessuna versione.
+        return versions.SingleOrDefault();
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

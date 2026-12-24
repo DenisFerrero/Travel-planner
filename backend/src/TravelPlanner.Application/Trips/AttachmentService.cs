@@ -149,7 +149,7 @@ public class AttachmentService(
         }, ct);
         // Il file si toglie solo dopo che la modifica è salvata.
         if (result.Error is null && key is not null)
-            await storage.DeleteAsync(key, ct);
+            await storage.DeleteAsync(key, CancellationToken.None);
         return result;
     }
 
@@ -194,7 +194,7 @@ public class AttachmentService(
     }
 
     private static void Record(TripMutation m, Attachment a) =>
-        m.Upsert("attachment", a.Id, new { a.FileName, a.ContentType, a.Size, a.DayId, a.StopId, a.LodgingId, a.ExpenseId, a.JourneyLegId });
+        m.Upsert("attachment", a.Id);
 
     private async Task<ValidationErrors> ValidateLinksAsync(Guid tripId, AttachmentLinks links, CancellationToken ct)
     {

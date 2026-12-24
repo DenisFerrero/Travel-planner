@@ -34,7 +34,7 @@ public class JwtAccessTokenIssuer(IOptions<JwtOptions> options, TimeProvider clo
     private readonly JwtOptions _options = options.Value;
     private readonly JsonWebTokenHandler _handler = new();
 
-    public AccessToken Issue(User user)
+    public AccessToken Issue(User user, Guid sessionId)
     {
         var now = clock.GetUtcNow();
         var expiresAt = now + _options.AccessTokenLifetime;
@@ -51,6 +51,7 @@ public class JwtAccessTokenIssuer(IOptions<JwtOptions> options, TimeProvider clo
                 new Claim(JwtRegisteredClaimNames.Email, user.Email),
                 new Claim(JwtRegisteredClaimNames.Name, user.DisplayName),
                 new Claim(AuthPolicies.RoleClaim, user.Role.ToString()),
+                new Claim(JwtRegisteredClaimNames.Sid, sessionId.ToString()),
             ]),
             SigningCredentials = new SigningCredentials(_options.GetSecurityKey(), SecurityAlgorithms.HmacSha256),
         });
@@ -63,4 +64,8 @@ public static class ClaimsPrincipalExtensions
     public static Guid GetUserId(this ClaimsPrincipal principal) =>
         Guid.Parse(principal.FindFirstValue(JwtRegisteredClaimNames.Sub)
             ?? throw new InvalidOperationException("Claim 'sub' mancante."));
+
+    /// <summary>Sessione che ha emesso l'access token (<see cref="Domain.Auth.RefreshToken.SessionId"/>).</summary>
+    public static Guid? GetSessionId(this ClaimsPrincipal principal) =>
+        Guid.TryParse(principal.FindFirstValue(JwtRegisteredClaimNames.Sid), out var id) ? id : null;
 }

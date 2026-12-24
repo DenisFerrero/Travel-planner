@@ -39,11 +39,15 @@ public class TripCopyService(IAppDbContext db, TripService trips, TripMutator mu
         if (errors.Any)
             return ServiceResult<TripDto>.Invalid(errors.ToDictionary());
 
+        if (await trips.AlreadyCreatedAsync(userId, ct) is { } created)
+            return created;
+
         var offset = input.StartDate!.Value.DayNumber - source.StartDate.DayNumber;
         var ownPlaces = await OwnPlacesAsync(userId, source.Days.SelectMany(d => d.Stops).Select(s => s.PlaceId).Concat(source.Lodgings.Select(l => l.PlaceId)), ct);
         var now = clock.GetUtcNow();
         var trip = new Trip
         {
+            Id = trips.NewTripId(),
             Name = name,
             Description = source.Description,
             StartDate = source.StartDate.AddDays(offset),
@@ -209,7 +213,7 @@ public class TripCopyService(IAppDbContext db, TripService trips, TripMutator mu
                 target.Notes ??= source.Notes;
                 target.StartTime = source.StartTime;
                 target.DefaultMode = source.DefaultMode;
-                m.Upsert("daysettings", target.Id, new { target.Title, target.Notes, StartTime = Times.Format(target.StartTime), target.DefaultMode, target.StartAnchor, target.EndAnchor });
+                m.Upsert("daysettings", target.Id);
             }
 
             // Tra le tappe copiate le tratte scelte restano; la prima segue ora l'ultima tappa della destinazione.
@@ -228,8 +232,7 @@ public class TripCopyService(IAppDbContext db, TripService trips, TripMutator mu
             }
             TripPlanService.Renumber(ordered, before);
 
-            var lodgings = await db.Lodgings.AsNoTracking().Where(l => l.TripId == targetTripId).ToListAsync(ct);
-            m.Upsert("day", target.Id, await dtos.DayAsync(target, lodgings, await JourneyContext.LoadAsync(db, targetTripId, ct), m.TimeZone, callProviders: false, ct));
+            m.Upsert("day", target.Id);
             return ServiceResult<bool>.Ok(true);
         }, ct);
     }

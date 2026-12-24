@@ -64,6 +64,20 @@ public class RoutingProviderTests
         await Assert.ThrowsAsync<RoutingUnavailableException>(() => broken.RouteAsync(TravelMode.Car, [PortaNuova, PiazzaCastello]));
     }
 
+    [Theory]
+    [InlineData("<html>Bad gateway</html>")]
+    [InlineData("")]
+    [InlineData("null")]
+    [InlineData("{\"trip\":")]
+    public async Task UnreadableAnswer_IsAnUnavailableService_NotAnError(string body)
+    {
+        // R4-13: diventava un errore 500 dell'API invece di una stima.
+        HttpClient Client() => new(new StubHandler(HttpStatusCode.OK, body)) { BaseAddress = new Uri("http://v/") };
+        var valhalla = new ValhallaRoutingProvider(Client());
+        await Assert.ThrowsAsync<RoutingUnavailableException>(() => valhalla.RouteAsync(TravelMode.Walk, [PortaNuova, PiazzaCastello]));
+        await Assert.ThrowsAsync<RoutingUnavailableException>(() => valhalla.MatrixAsync(TravelMode.Walk, [PortaNuova, PiazzaCastello]));
+    }
+
     [Fact]
     public async Task Valhalla_Matrix_MapsSecondsAndUnreachableCells()
     {
