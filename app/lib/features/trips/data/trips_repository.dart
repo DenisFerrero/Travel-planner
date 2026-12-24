@@ -8,6 +8,7 @@ import '../../../core/formatting.dart';
 import '../../../core/ids.dart';
 import '../../../core/map/basemap.dart';
 import '../../../core/map/regions.dart';
+import '../../../core/offline/offline_interceptor.dart';
 import 'exchange_rate_models.dart';
 import 'photo_models.dart';
 import 'trip_models.dart';
@@ -68,7 +69,7 @@ class TripsRepository {
 
   /// [confirmRemovedDays]: chi accorcia il viaggio ha visto cosa si perde con le giornate tolte; senza, il server
   /// rifiuta se hanno diario, note o collegamenti (campo `confirmRemovedDays`).
-  Future<Trip> update(Trip trip, {required String name, required DateTime startDate, required DateTime endDate, bool confirmRemovedDays = false}) async =>
+  Future<Trip> update(Trip trip, {required String name, required DateTime startDate, required DateTime endDate, bool confirmRemovedDays = false, int? baseVersion}) async =>
       _trip(await callApi(() => _dio.put('/api/trips/${trip.id}', data: {
             'name': name,
             'description': trip.description,
@@ -77,6 +78,7 @@ class TripsRepository {
             'timeZone': trip.timeZone,
             'currency': trip.currency,
             if (confirmRemovedDays) 'confirmRemovedDays': true,
+            'baseVersion': ?baseVersion,
           })));
 
   Future<void> delete(String id) => callApi(() => _dio.delete('/api/trips/$id'));
@@ -206,8 +208,9 @@ class TripsRepository {
   Future<Trip> updateExpense(String tripId, String expenseId, ExpenseDraft draft, {int? baseVersion}) async =>
       _trip(await callApi(() => _dio.put('/api/trips/$tripId/expenses/$expenseId', data: {...draft.toJson(), 'baseVersion': ?baseVersion})));
 
-  Future<Trip> deleteExpense(String tripId, String expenseId) async =>
-      _trip(await callApi(() => _dio.delete('/api/trips/$tripId/expenses/$expenseId')));
+  Future<Trip> deleteExpense(String tripId, String expenseId, {int? baseVersion}) async => _trip(await callApi(() => _dio.delete(
+      '/api/trips/$tripId/expenses/$expenseId',
+      options: baseVersion == null ? null : Options(headers: {baseVersionHeader: '$baseVersion'}))));
 
   /// Nuova voce delle liste con un id generato qui: se la richiesta parte di nuovo (es. dalla coda offline) non si duplica.
   Future<Trip> createChecklistItem(String tripId, ChecklistDraft draft, {String? id}) async =>

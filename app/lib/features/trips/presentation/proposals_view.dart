@@ -581,11 +581,17 @@ class _ProposalDialogState extends ConsumerState<_ProposalDialog> {
   late DateTime? _deadline = widget.proposal?.deadline;
   late var _multiple = widget.proposal?.multipleChoice ?? false;
   final _options = [_OptionField(), _OptionField()];
-  late int? _baseVersion = ref.read(tripControllerProvider(widget.trip.id).notifier).baseVersion;
+  late final EditBase _base;
   var _busy = false;
   String? _error;
 
   bool get _isNew => widget.proposal == null;
+
+  @override
+  void initState() {
+    super.initState();
+    _base = EditBase(ref, widget.trip.id, version: widget.trip.version);
+  }
 
   @override
   void dispose() {
@@ -650,12 +656,10 @@ class _ProposalDialogState extends ConsumerState<_ProposalDialog> {
       ],
     );
     final tripId = widget.trip.id;
-    final controller = ref.read(tripControllerProvider(tripId).notifier);
-    final failure = await controller.mutate((r) => _isNew
+    final failure = await _base.mutate((r, baseVersion) => _isNew
         ? r.createProposal(tripId, draft)
-        : r.updateProposal(tripId, widget.proposal!.id, draft, baseVersion: _baseVersion));
+        : r.updateProposal(tripId, widget.proposal!.id, draft, baseVersion: baseVersion));
     if (!mounted) return;
-    _baseVersion = controller.baseVersion;
     if (failure == null) {
       Navigator.of(context).pop();
     } else {

@@ -7941,6 +7941,12 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'“{name}” non sarà inviata e andrà persa. Le altre restano in coda.'**
   String offlineDiscardMessage(String name);
+
+  /// No description provided for @tripShortenNights.
+  ///
+  /// In it, this message translates to:
+  /// **'le ultime notti di {count, plural, =1{1 pernottamento} other{{count} pernottamenti}}'**
+  String tripShortenNights(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -5338,4 +5338,15 @@ class AppLocalizationsIt extends AppLocalizations {
   String offlineDiscardMessage(String name) {
     return '“$name” non sarà inviata e andrà persa. Le altre restano in coda.';
   }
+
+  @override
+  String tripShortenNights(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pernottamenti',
+      one: '1 pernottamento',
+    );
+    return 'le ultime notti di $_temp0';
+  }
 }

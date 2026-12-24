@@ -113,7 +113,8 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             {
                 var content = diary.Count > 0 || linkedExpenses.Count > 0
                     || outside.Any(x => x.Day.Title is not null || x.Day.Notes is not null)
-                    || trip.Lodgings.Any(l => l.CheckIn.AddDays(offset) > endDate)
+                    // Anche le notti tagliate: la prenotazione dell'alloggio dice altro.
+                    || trip.Lodgings.Any(l => l.CheckIn.AddDays(offset + l.Nights) > endDate.AddDays(1))
                     || trip.Journeys.Any(j => j.Date.AddDays(offset) > endDate)
                     || await db.Attachments.AnyAsync(a => a.DayId != null && removedIds.Contains(a.DayId.Value), ct)
                     || await db.Proposals.AnyAsync(p => p.DayId != null && removedIds.Contains(p.DayId.Value), ct)

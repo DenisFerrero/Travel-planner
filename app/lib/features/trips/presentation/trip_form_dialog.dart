@@ -16,6 +16,7 @@ import '../data/trips_repository.dart';
 class RemovedDays {
   RemovedDays._(this.days, this.trip, int offset, int end)
       : lodgings = trip.lodgings.where((l) => _dayNumber(l.checkIn) + offset > end).length,
+        cutLodgings = trip.lodgings.where((l) => _dayNumber(l.checkIn) + offset <= end && _dayNumber(l.checkOut) + offset > end + 1).length,
         transfers = trip.journeys.where((j) => _dayNumber(j.date) + offset > end).length;
 
   factory RemovedDays.of(Trip trip, DateTime start, DateTime end) {
@@ -29,6 +30,9 @@ class RemovedDays {
   final Trip trip;
   final List<TripDay> days;
   final int lodgings;
+
+  /// Pernottamenti che restano ma perdono le ultime notti.
+  final int cutLodgings;
   final int transfers;
 
   Set<String> get _ids => {for (final d in days) d.id};
@@ -42,7 +46,7 @@ class RemovedDays {
   int get documents => trip.attachments.where((a) => _ids.contains(a.dayId)).length;
   int get proposals => trip.proposals.where((p) => _ids.contains(p.dayId)).length;
 
-  bool get hasLosses => diary > 0 || notes || lodgings > 0 || transfers > 0;
+  bool get hasLosses => diary > 0 || notes || lodgings > 0 || cutLodgings > 0 || transfers > 0;
   bool get hasUnlinked => expenses > 0 || documents > 0 || proposals > 0;
   bool get hasContent => hasLosses || hasUnlinked;
 }
@@ -66,6 +70,9 @@ class _TripFormDialogState extends ConsumerState<TripFormDialog> {
   var _busy = false;
   String? _nameError;
   String? _datesError;
+
+  /// Il viaggio com'era all'apertura; dopo un conflitto segnalato si riparte da quello che c'è adesso.
+  late Trip? _trip = widget.trip;
 
   bool get _isEdit => widget.trip != null;
 
@@ -101,7 +108,7 @@ class _TripFormDialogState extends ConsumerState<TripFormDialog> {
       final repository = ref.read(tripsRepositoryProvider);
       final Trip saved;
       if (_isEdit) {
-        final trip = widget.trip!;
+        final trip = _trip!;
         final removed = RemovedDays.of(trip, _dates!.start, _dates!.end);
         // Con le tappe risponde il server (vanno spostate prima); altrimenti si dice prima cosa si perde.
         var confirmed = false;
@@ -110,7 +117,7 @@ class _TripFormDialogState extends ConsumerState<TripFormDialog> {
           confirmed = true;
         }
         Future<Trip> update(bool confirm) =>
-            repository.update(trip, name: name, startDate: _dates!.start, endDate: _dates!.end, confirmRemovedDays: confirm);
+            repository.update(trip, name: name, startDate: _dates!.start, endDate: _dates!.end, confirmRemovedDays: confirm, baseVersion: trip.version);
         Trip result;
         try {
           result = await update(confirmed);
@@ -128,6 +135,15 @@ class _TripFormDialogState extends ConsumerState<TripFormDialog> {
       ref.invalidate(tripsProvider);
       if (mounted) Navigator.of(context).pop(saved);
     } on ApiException catch (e) {
+      if (_isEdit && e.statusCode == 409) {
+        try {
+          _trip = await ref.read(tripsRepositoryProvider).get(_trip!.id);
+        } on ApiException {
+          // Resta la versione di prima: salvando di nuovo il conflitto si ripresenta.
+        }
+        if (mounted) ref.invalidate(tripControllerProvider(_trip!.id));
+      }
+      if (!mounted) return;
       setState(() {
         _nameError = e.fieldErrors['name']?.first;
         _datesError = e.fieldErrors['enddate']?.first ?? e.fieldErrors['startdate']?.first ?? (_nameError == null ? e.message : null);
@@ -160,6 +176,7 @@ class _TripFormDialogState extends ConsumerState<TripFormDialog> {
                 if (removed.diary > 0) bullet(l10n.tripShortenDiary(removed.diary)),
                 if (removed.notes) bullet(l10n.tripShortenNotes),
                 if (removed.lodgings > 0) bullet(l10n.tripShortenLodgings(removed.lodgings)),
+                if (removed.cutLodgings > 0) bullet(l10n.tripShortenNights(removed.cutLodgings)),
                 if (removed.transfers > 0) bullet(l10n.tripShortenTransfers(removed.transfers)),
               ],
               if (removed.hasUnlinked) ...[
