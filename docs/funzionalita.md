@@ -157,7 +157,8 @@ di date richiede la connessione. Le tappe nascono dai luoghi salvati o da una ri
 trascinandole e si spostano tra giornate: spese, documenti e proposte collegati a una tappa la seguono. Gli orari si calcolano dall'ora di partenza: durata della visita più
 tempo della tratta. L'app segnala:
 
-- le tappe con **orario fisso** (visite prenotate) che non si riescono a rispettare;
+- le tappe con **orario fisso** (visite prenotate) che non si riescono a rispettare. Un'ora prima delle 5 in fondo alla
+  giornata (il concerto delle 00:30 dopo la cena) è quella della notte dopo;
 - quelle in cui si arriva **fuori dall'orario di apertura** (formato OpenStreetMap, es. `Tu-Su 09:00-19:00`).
 
 Con i **pernottamenti** la giornata parte dall'alloggio della notte prima e torna a quello della sera; si può
@@ -191,7 +192,8 @@ il ritorno, anche diversi tra loro.
 
 - **con biglietto**: volo, treno, bus, traghetto. Si indicano luoghi, giorno e ora di partenza e di arrivo come sul
   biglietto e, se servono, compagnia, numero, terminal, prenotazione, posti, bagaglio da stiva, **franchigia
-  bagagli** (come testo) e **check-in online** (quante ore prima apre e il link);
+  bagagli** (come testo) e **check-in online** (quante ore prima apre e il link, che deve cominciare con `https://`).
+  L'arrivo può essere anche il giorno prima, attraversando la linea del cambio di data verso est;
 - **libere**: a piedi, in auto, in taxi, con i mezzi pubblici, in bici, "ci accompagnano". La durata si calcola dal
   percorso (o si scrive a mano); in auto si può dire chi guida. Si può fissare un'ora di partenza;
 - **soste**: lasciare o riprendere l'auto al parcheggio (con la navetta per il terminal), ritirare o riconsegnare
@@ -229,6 +231,7 @@ calcola dai biglietti:
 - senza biglietti (un viaggio in auto) si parte all'ora fissata o, se manca, quando finiscono le tappe prima nella
   giornata dello spostamento;
 - un **ritardo** annunciato su una tratta con biglietto sposta partenza e arrivo, e con loro le tratte collegate.
+  Se poi si cambiano gli orari del biglietto (volo riprogrammato) il ritardo di prima si toglie.
 
 **Ritardo.** Dal menu di una tratta con biglietto, **Indica un ritardo** (+15, +30, +60 minuti o un valore a scelta;
 negativo se si è in anticipo; **In orario** lo toglie). Il resto dello spostamento e le tappe dopo nella giornata si
@@ -309,7 +312,7 @@ Le regole sono indicative: per un viaggio fuori dall'Europa conviene controllare
 In **Oggi** lo spostamento si segue **passo per passo**: ognuno vede i propri passi e li spunta come **fatti** (anche
 senza rete). Il primo non fatto è il passo attuale, con **Naviga** (verso la destinazione di una tratta libera, verso
 la partenza di biglietti e soste) e, per un biglietto, **Indica un ritardo** (chi può modificare). Prima di
-cominciare resta l'indicazione per il punto di partenza. Il **check-in online** compare quando è aperto, con il link;
+cominciare resta l'indicazione per il punto di partenza. Il **check-in online** compare quando è aperto, con il link e il sito a cui porta;
 sotto il biglietto c'è la franchigia bagagli. Lo **stato del ritrovo** dice chi è già arrivato ("Anna: al ritrovo
 dalle 15:40") e chi è in arrivo, dai passi spuntati.
 
@@ -621,7 +624,7 @@ il programma compare un avviso con i luoghi fuori zona: lì i tempi sono stimati
 
 ## Ottimizzazione dell'ordine
 
-"Ottimizza l'ordine" propone l'ordine di visita che riduce gli spostamenti, rispettando orari fissi, orari di
+"Ottimizza l'ordine" propone l'ordine di visita che riduce gli spostamenti, rispettando l'ora del treno o del volo con cui finisce la giornata, orari fissi, orari di
 apertura e punti di partenza e arrivo. Mostra il confronto con l'ordine attuale e cambia il viaggio solo se si
 applica.
 

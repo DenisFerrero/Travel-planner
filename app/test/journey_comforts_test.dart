@@ -376,7 +376,9 @@ void main() {
       await tester.tap(arrivalDate);
       await tester.pumpAndSettle();
       // C-544: niente giorni prima della partenza (la vigilia del viaggio).
-      expect(find.text(Fmt.shortDate(DateTime(2027, 4, 9))), findsNothing);
+      // Anche il giorno prima (la linea del cambio di data), non quello ancora prima.
+      expect(find.text(Fmt.shortDate(DateTime(2027, 4, 9))), findsOneWidget);
+      expect(find.text(Fmt.shortDate(DateTime(2027, 4, 8))), findsNothing);
       final day2 = Fmt.shortDate(DateTime(2027, 4, 11));
       await tester.tap(find.text(day2).last);
       await tester.pumpAndSettle();

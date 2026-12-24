@@ -97,12 +97,13 @@ public class DayOptimizer(
             travel,
             stops.Select(s => s.DurationMinutes).ToArray(),
             start,
-            stops.Select(s => s.FixedTime is { } f ? (int?)(f.Hour * 60 + f.Minute) : null).ToArray(),
+            stops.Select(s => s.FixedTime is { } f ? (int?)DaySchedule.FixedMinute(start, f.Hour * 60 + f.Minute) : null).ToArray(),
             hours.Select(h => Window(h, day.Date.DayOfWeek)).ToArray(),
             input.KeepFirst ?? origin is null,
             input.KeepLast ?? false,
             originIndex is { } o ? Enumerable.Range(0, n).Select(j => full[o, j]).ToArray() : null,
-            destinationIndex is { } d ? Enumerable.Range(0, n).Select(i => full[i, d]).ToArray() : null);
+            destinationIndex is { } d ? Enumerable.Range(0, n).Select(i => full[i, d]).ToArray() : null,
+            trace.EndBy);
 
         var identity = Enumerable.Range(0, stops.Count).ToArray();
         var order = await Task.Run(() => solver.Solve(problem, options.Value.TimeLimit, ct), ct);
@@ -130,8 +131,7 @@ public class DayOptimizer(
         var travel = order.Zip(order.Skip(1), (a, b) => problem.Travel[a, b]).ToList();
         var startTravel = problem.FromStart?[order[0]] ?? 0;
         var endTravel = problem.ToEnd?[order[^1]] ?? 0;
-        var startTime = new TimeOnly(problem.StartMinute / 60 % 24, problem.StartMinute % 60);
-        var schedule = DaySchedule.Compute(startTime, order.Select(i => (stops[i].DurationMinutes, stops[i].FixedTime)).ToList(), travel, startTravel);
+        var schedule = DaySchedule.Compute(problem.StartMinute, order.Select(i => (stops[i].DurationMinutes, stops[i].FixedTime)).ToList(), travel, startTravel);
         var result = new List<OptimizedStopDto>();
         var issues = 0;
         for (var k = 0; k < order.Length; k++)
@@ -144,7 +144,10 @@ public class DayOptimizer(
             result.Add(new OptimizedStopDto(stops[i].Id, stops[i].Name, schedule[k].ArrivalMinute, schedule[k].DepartureMinute,
                 k == 0 ? startTravel : travel[k - 1], schedule[k].LateMinutes, opening));
         }
-        return new TourSummaryDto(result, startTravel + travel.Sum() + endTravel, schedule[^1].DepartureMinute + endTravel, schedule.Sum(s => s.LateMinutes), issues, endTravel);
+        // Arrivare tardi alla partenza del biglietto conta come il ritardo a una tappa.
+        var end = schedule[^1].DepartureMinute + endTravel;
+        var late = schedule.Sum(s => s.LateMinutes) + (problem.EndBy is { } by ? Math.Max(0, end - by) : 0);
+        return new TourSummaryDto(result, startTravel + travel.Sum() + endTravel, end, late, issues, endTravel);
     }
 
     /// <summary>Matrice dei tempi in minuti: Valhalla o OpenTripPlanner se disponibili, altrimenti stima.</summary>

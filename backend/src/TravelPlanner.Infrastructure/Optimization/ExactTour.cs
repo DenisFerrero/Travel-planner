@@ -40,7 +40,7 @@ internal static class ExactTour
                 if (depth == n - 1)
                 {
                     var back = problem.ToEnd?[i] ?? 0;
-                    var total = spent + back + (end + back - problem.StartMinute);
+                    var total = spent + back + (end + back - problem.StartMinute) + OrToolsTourSolver.EndPenalty(problem, end + back);
                     if (total < bestCost)
                     {
                         bestCost = total;

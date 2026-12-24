@@ -23,6 +23,11 @@ public enum TravelMode
 
 public class Trip
 {
+    /// <summary>
+    /// Date ammesse: larghe, ma lontane dai limiti del calendario, dove i conti sui giorni prima e dopo fallirebbero.
+    /// </summary>
+    public static bool AllowsDates(DateOnly start, DateOnly end) => start.Year >= 1950 && end.Year <= 2100;
+
     public const int MaxDays = 60;
 
     public Guid Id { get; set; } = Guid.CreateVersion7();

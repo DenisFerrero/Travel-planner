@@ -263,5 +263,6 @@
   "quello che vuoi eliminare": "lo que quieres eliminar",
   "i dati del viaggio": "los datos del viaje",
   "Partenza, arrivo e mezzo di questa tratta li può cambiare solo la persona dalla cui Casa passa.": "La salida, la llegada y el medio de este tramo solo los puede cambiar la persona por cuya casa pasa.",
-  "Il file è troppo complesso: esporta solo i luoghi, senza tracce, o dividilo in più file.": "El archivo es demasiado complejo: exporta solo los lugares, sin recorridos, o divídelo en varios archivos."
+  "Il file è troppo complesso: esporta solo i luoghi, senza tracce, o dividilo in più file.": "El archivo es demasiado complejo: exporta solo los lugares, sin recorridos, o divídelo en varios archivos.",
+  "Le date del viaggio devono essere tra il 1950 e il 2100.": "Las fechas del viaje deben estar entre 1950 y 2100."
 }

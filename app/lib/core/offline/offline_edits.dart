@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../dates.dart';
 import '../l10n.dart';
 import '../formatting.dart';
 
@@ -547,7 +548,7 @@ bool reschedule(Map<String, dynamic> day, [Map<String, dynamic>? trip]) {
         j['lateMinutes'] = (arrival - (j['leaveByMinute'] as int)).clamp(0, 1 << 30);
       }
       final ready = j['readyMinute'] as int;
-      clock = index == 0 ? (clock > ready ? clock : ready) : ready;
+      clock = index == 0 ? (clock > ready ? clock : ready) : (ready < 0 ? _startMinute(day) : ready);
     }
   }
 
@@ -563,7 +564,7 @@ bool reschedule(Map<String, dynamic> day, [Map<String, dynamic>? trip]) {
 
     var wait = 0, late = 0;
     if (stop['fixedTime'] case final String fixed) {
-      final fixedMinute = clock ~/ 1440 * 1440 + _minutes(fixed);
+      final fixedMinute = fixedMinuteOf(clock, _minutes(fixed));
       if (clock <= fixedMinute) {
         wait = fixedMinute - clock;
       } else {

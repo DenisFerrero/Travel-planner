@@ -36,6 +36,7 @@ public class TripCopyService(IAppDbContext db, TripService trips, TripMutator mu
         var errors = new ValidationErrors();
         errors.Require(name.Length <= 120, "name", "Il nome è obbligatorio (massimo 120 caratteri).");
         errors.Require(input.StartDate is not null, "startDate", "Indica la data di inizio.");
+        errors.Require(input.StartDate is not { } first || Trip.AllowsDates(first, first), "startDate", "Le date del viaggio devono essere tra il 1950 e il 2100.");
         if (errors.Any)
             return ServiceResult<TripDto>.Invalid(errors.ToDictionary());
 

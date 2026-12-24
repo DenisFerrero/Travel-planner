@@ -101,13 +101,7 @@ public sealed partial class OpeningHours
         var departure = departureMinute - offset * 1440;
 
         var today = _days[index];
-        // Un'apertura serale del giorno prima può proseguire dopo la mezzanotte.
-        var intervals = _days[(index + 6) % 7]
-            .Where(i => i.Close > 1440)
-            .Select(i => (Open: 0, Close: i.Close - 1440))
-            .Concat(today)
-            .OrderBy(i => i.Open)
-            .ToList();
+        var intervals = Around(index);
         var hours = today.Count == 0 ? null : string.Join(", ", today.Select(i => $"{Clock(i.Open)}–{Clock(i.Close)}"));
 
         if (intervals.Count == 0)
@@ -123,8 +117,27 @@ public sealed partial class OpeningHours
             : new OpeningCheck(OpeningStatus.AfterClosing, hours);
     }
 
-    /// <summary>Intervalli di un giorno, utili all'ottimizzazione (finestre orarie).</summary>
-    public IReadOnlyList<(int Open, int Close)> On(DayOfWeek day) => _days[((int)day + 6) % 7];
+    /// <summary>
+    /// Aperture del giorno, contando quella serale del giorno prima e unendo quelle che si toccano a mezzanotte: un luogo
+    /// sempre aperto non chiude alle 24.
+    /// </summary>
+    private List<(int Open, int Close)> Around(int index)
+    {
+        var merged = new List<(int Open, int Close)>();
+        foreach (var (open, close) in Enumerable.Range(-1, 4)
+                     .SelectMany(d => _days[(index + d + 7) % 7].Select(i => (Open: i.Open + d * 1440, Close: i.Close + d * 1440)))
+                     .OrderBy(i => i.Open))
+        {
+            if (merged.Count > 0 && open <= merged[^1].Close)
+                merged[^1] = (merged[^1].Open, Math.Max(merged[^1].Close, close));
+            else
+                merged.Add((open, close));
+        }
+        return [.. merged.Where(i => i.Close > 0 && i.Open < 1440).Select(i => (Math.Max(0, i.Open), i.Close))];
+    }
+
+    /// <summary>Aperture di un giorno, utili all'ottimizzazione (finestre orarie); vuoto se quel giorno è chiuso.</summary>
+    public IReadOnlyList<(int Open, int Close)> On(DayOfWeek day) => _days[((int)day + 6) % 7].Count == 0 ? [] : Around(((int)day + 6) % 7);
 
     private static List<int>? ParseDays(string value)
     {

@@ -45,8 +45,7 @@ public static class DaySchedule
             int wait = 0, late = 0;
             if (fixedTime is { } fixedAt)
             {
-                // Le ore fisse si confrontano nello stesso giorno della tappa (anche oltre la mezzanotte).
-                var fixedMinute = clock / 1440 * 1440 + fixedAt.Hour * 60 + fixedAt.Minute;
+                var fixedMinute = FixedMinute(clock, fixedAt.Hour * 60 + fixedAt.Minute);
                 if (clock <= fixedMinute)
                     wait = fixedMinute - clock;
                 else
@@ -59,4 +58,16 @@ public static class DaySchedule
         }
         return result;
     }
+
+    /// <summary>
+    /// Il minuto di un'ora fissa arrivando al minuto <paramref name="clock"/>: nello stesso giorno (anche oltre la
+    /// mezzanotte), oppure la notte dopo per un'ora prima delle 5 a cui si arriva dopo le 6 (il concerto delle 00:30 dopo
+    /// la cena). Come nell'app (<c>fixedMinuteOf</c>).
+    /// </summary>
+    public static int FixedMinute(int clock, int fixedAt) =>
+        clock / 1440 * 1440 + fixedAt + (fixedAt < NightEnd && clock % 1440 >= MorningStart ? 1440 : 0);
+
+    private const int NightEnd = 5 * 60;
+
+    private const int MorningStart = 6 * 60;
 }

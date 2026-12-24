@@ -11,11 +11,11 @@ import 'plan_dialogs.dart';
 const maxArrivalDays = 3;
 
 /// Giorni da proporre per un biglietto: dalla vigilia del viaggio al giorno dopo la fine; per l'arrivo ([departure])
-/// solo dal giorno di partenza a [maxArrivalDays] dopo. [value] resta tra le scelte anche se fuori.
+/// solo dal giorno prima della partenza (volando verso est si può attraversare la linea del cambio di data) a [maxArrivalDays] dopo. [value] resta tra le scelte anche se fuori.
 List<DateTime> ticketDays(Trip trip, DateTime value, {DateTime? departure}) {
   final days = [
     for (var d = addDays(trip.startDate, -1); !d.isAfter(addDays(trip.endDate, 1)); d = addDays(d, 1))
-      if (departure == null || (!d.isBefore(departure) && daysBetween(departure, d) <= maxArrivalDays)) d,
+      if (departure == null || (!d.isBefore(addDays(departure, -1)) && daysBetween(departure, d) <= maxArrivalDays)) d,
   ];
   return days.contains(value) ? days : [value, ...days];
 }
@@ -36,8 +36,9 @@ class TicketTimesController extends ChangeNotifier {
   DateTime get departureDate => _departureDate;
 
   set departureDate(DateTime d) {
+    // Restano gli stessi giorni di viaggio.
+    _arrivalDate = addDays(d, daysBetween(_departureDate, _arrivalDate));
     _departureDate = d;
-    if (_arrivalDate.isBefore(d) || daysBetween(d, _arrivalDate) > maxArrivalDays) _arrivalDate = d;
     notifyListeners();
   }
 

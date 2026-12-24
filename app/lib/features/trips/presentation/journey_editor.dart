@@ -936,8 +936,8 @@ class _LegDialogState extends ConsumerState<_LegDialog> {
                 ],
                 pair(
                   _dateField('leg-departure-date', l10n.transferDepartureDay, _departureDate, (d) {
+                    _arrivalDate = addDays(d, daysBetween(_departureDate, _arrivalDate));
                     _departureDate = d;
-                    if (_arrivalDate.isBefore(d) || daysBetween(d, _arrivalDate) > maxArrivalDays) _arrivalDate = d;
                   }),
                   _timeField('leg-departure-time', l10n.transferDepartureTime, _departureTime, (t) => _departureTime = t),
                   flexA: 3,
