@@ -118,10 +118,13 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
             if (await mutator.ConflictAsync(m, input.BaseVersion, "journeyleg", legId, "questa tratta", ct) is { } conflict)
                 return ServiceResult<bool>.Conflict(conflict);
             var delay = leg.DelayMinutes;
+            var kind = leg.Kind;
             var errors = ApplyLeg(trip, leg, input, await LegContextAsync(m, trip, ct));
             if (errors.Any)
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
             DeriveDate(trip.Journeys.First(j => j.Id == journeyId), trip, errors);
+            if (leg.Kind != kind)
+                Unpair(trip, [legId]);
             m.Upsert("journeyleg", legId);
             delayed = leg.IsTicketed && leg.DelayMinutes != delay ? leg : null;
             return ServiceResult<bool>.Ok(true);
@@ -267,7 +270,8 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
         {
             errors.Require(Times.TryParse(input.DepartureTime, out departureTime), "departureTime", "Indica l'ora di partenza nel formato HH:mm.");
             errors.Require(Times.TryParse(input.ArrivalTime, out arrivalTime), "arrivalTime", "Indica l'ora di arrivo nel formato HH:mm.");
-            errors.Require(arrivalDate >= date && arrivalDate <= trip.EndDate.AddDays(1), "arrivalDate",
+            // Il giorno prima attraversando la linea del cambio di data verso est (es. Auckland → Honolulu).
+            errors.Require(arrivalDate >= date.AddDays(-1) && arrivalDate <= trip.EndDate.AddDays(1), "arrivalDate",
                 $"L'arrivo deve essere tra il giorno del ritorno e il {trip.EndDate.AddDays(1):dd/MM}.");
         }
         if (errors.Any)
@@ -304,6 +308,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
             db.JourneyLegs.Remove(leg);
             Unpair(trip, [legId]);
             Renumber(journey.Legs.OrderBy(l => l.SortOrder).ToList());
+            DeriveDate(journey, trip, new ValidationErrors());
             m.Delete("journeyleg", legId);
             return Task.FromResult(ServiceResult<bool>.Ok(true));
         }, ct), ct);
@@ -338,6 +343,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
                 if (journey.Legs.Count > 0)
                 {
                     Renumber(journey.Legs.OrderBy(l => l.SortOrder).ToList());
+                    DeriveDate(journey, trip, new ValidationErrors());
                     continue;
                 }
                 trip.Journeys.Remove(journey);
@@ -434,7 +440,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
     }
 
     /// <summary>Le soste di ritorno che rimandavano a tratte eliminate non rimandano più a niente.</summary>
-    private static void Unpair(Trip trip, HashSet<Guid> removed)
+    internal static void Unpair(Trip trip, HashSet<Guid> removed)
     {
         foreach (var leg in trip.Journeys.SelectMany(j => j.Legs))
             if (leg.PairedLegId is { } paired && removed.Contains(paired))
@@ -543,7 +549,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
         errors.Require(input.ParkingNote is not { Length: > 500 }, "parkingNote", "Le indicazioni per ritrovare l'auto possono avere al massimo 500 caratteri.");
         errors.Require(input.CheckInHours is null or (>= 1 and <= 720), "checkInHours", "Il check-in online deve aprire tra 1 e 720 ore prima.");
         errors.Require(input.CheckInUrl is null || input.CheckInUrl.Length <= 500 && Uri.TryCreate(input.CheckInUrl.Trim(), UriKind.Absolute, out var checkIn)
-            && (checkIn.Scheme == Uri.UriSchemeHttps || checkIn.Scheme == Uri.UriSchemeHttp), "checkInUrl", "Il link del check-in deve essere un indirizzo web (https://...).");
+            && checkIn.Scheme == Uri.UriSchemeHttps, "checkInUrl", "Il link del check-in deve essere un indirizzo web (https://...).");
         errors.Require(input.BaggageAllowance is not { Length: > 200 }, "baggageAllowance", "La franchigia bagagli può avere al massimo 200 caratteri.");
         var paired = kind.PairedKind() is not null ? input.PairedLegId : null;
         if (paired is { } pairedId)
@@ -596,6 +602,12 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
                 return errors;
         }
 
+        // Il ritardo annunciato era quello degli orari di prima: riprogrammato il biglietto non vale più, a meno che non se ne
+        // indichi uno diverso nella stessa modifica (l'app rimanda quello che aveva).
+        var rescheduled = leg.DepartureDate is not null
+            && (leg.DepartureDate, leg.DepartureTime, leg.ArrivalDate, leg.ArrivalTime) != (departureDate, departureTime, arrivalDate, arrivalTime);
+        var announced = rescheduled && (input.DelayMinutes ?? leg.DelayMinutes) == leg.DelayMinutes ? 0 : input.DelayMinutes ?? leg.DelayMinutes;
+
         leg.Kind = kind;
         (leg.FromName, leg.FromLocation, leg.FromAddress, leg.FromHomeUserId) = Store(from.Value);
         leg.FromTimeZone = fromZone;
@@ -618,7 +630,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
         leg.ExitMinutes = family == JourneyLegFamily.Ticketed ? input.ExitMinutes : null;
         leg.MinConnectionMinutes = family == JourneyLegFamily.Ticketed ? input.MinConnectionMinutes : null;
         leg.CheckedBaggage = family == JourneyLegFamily.Ticketed && input.CheckedBaggage == true;
-        leg.DelayMinutes = family == JourneyLegFamily.Ticketed && !draftTicket ? input.DelayMinutes ?? leg.DelayMinutes : 0;
+        leg.DelayMinutes = family == JourneyLegFamily.Ticketed && !draftTicket ? announced : 0;
         leg.DurationMinutes = family == JourneyLegFamily.Ticketed ? null : input.DurationMinutes;
         leg.Shuttle = kind.IsParking() && input.Shuttle == true;
         leg.ShuttleMinutes = leg.Shuttle ? input.ShuttleMinutes : null;

@@ -118,17 +118,18 @@ void main() {
       expect(trip.days.single.journeysAt(3).single.journeyId, 'j-1');
     });
 
-    test('C-543: il giorno di arrivo si sceglie dalla partenza a tre giorni dopo, dentro il viaggio', () {
+    test('C-543: il giorno di arrivo si sceglie dalla vigilia della partenza a tre giorni dopo, dentro il viaggio', () {
       final trip = Trip.fromJson(tripWithFlight());
       final days = [for (var d = addDays(trip.startDate, -1); !d.isAfter(addDays(trip.endDate, 1)); d = addDays(d, 1)) d];
       expect(ticketDays(trip, trip.startDate), days);
       final departure = trip.startDate;
       final arrivals = ticketDays(trip, departure, departure: departure);
-      expect(arrivals.first, departure);
-      expect(arrivals.every((d) => !d.isBefore(departure) && daysBetween(departure, d) <= maxArrivalDays), isTrue);
+      // La vigilia serve attraversando la linea del cambio di data verso est.
+      expect(arrivals.first, addDays(departure, -1));
+      expect(arrivals.every((d) => !d.isBefore(addDays(departure, -1)) && daysBetween(departure, d) <= maxArrivalDays), isTrue);
       expect(arrivals, contains(addDays(departure, 1)));
       // Un arrivo già salvato fuori dai giorni resta tra le scelte.
-      expect(ticketDays(trip, addDays(departure, -1), departure: departure).first, addDays(departure, -1));
+      expect(ticketDays(trip, addDays(departure, -2), departure: departure).first, addDays(departure, -2));
     });
 
     test('offline si cambiano i dettagli della tratta, non orari né chi viaggia', () {

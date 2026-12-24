@@ -159,7 +159,10 @@ public class JourneyPlanner(LegPlanner legs)
         if (plan is { MeetingLegId: { } meetingId, MeetingAt: { } computed } && journey.MeetingTime is { } chosen)
         {
             var zone = points[schedule.FindIndex(s => s.Id == meetingId)].From.Zone;
-            plan = await JourneySchedule.ComputeAsync(schedule, hint, Duration, JourneyLeg.Zoned(TimeZones.DateOf(computed, zone), chosen, zone));
+            // L'ora scelta, nel giorno in cui è più vicina al ritrovo calcolato: intorno a mezzanotte può essere quello prima o dopo.
+            var day = TimeZones.DateOf(computed, zone);
+            var meeting = new[] { -1, 0, 1 }.Select(d => JourneyLeg.Zoned(day.AddDays(d), chosen, zone)).MinBy(at => (at - computed).Duration());
+            plan = await JourneySchedule.ComputeAsync(schedule, hint, Duration, meeting);
         }
 
         var legDtos = ordered.Select((l, i) =>

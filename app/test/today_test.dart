@@ -4,8 +4,11 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
+import 'package:travel_planner/core/dates.dart';
 import 'package:travel_planner/core/offline/offline_edits.dart';
 import 'package:travel_planner/features/home_widget/home_widget_data.dart';
+import 'package:travel_planner/features/notifications/device/device_state.dart';
+import 'package:travel_planner/features/notifications/device/reminders.dart';
 import 'package:travel_planner/features/places/data/place_models.dart';
 import 'package:travel_planner/features/trips/application/navigation.dart';
 import 'package:travel_planner/features/trips/application/trip_today.dart';
@@ -138,6 +141,31 @@ void main() {
       expect(isTripInProgress(trip, newYork(12, 23)), isTrue);
       expect(isTripInProgress(trip, newYork(13, 0)), isFalse);
       expect(homeWidgetEntryAt(const [], [trip], newYork(10, 19)).title, 'Tappa del 10');
+    });
+
+    test('promemoria di una tappa a orario fisso dopo mezzanotte: la notte dopo, non quella prima', () {
+      Trip withSecond(String fixed, int arrival) {
+        final json = _savedJson('viaggio-new-york');
+        final stops = ((json['days'] as List).first as Map)['stops'] as List;
+        stops.add({
+          ...stops.first as Map<String, dynamic>, 'id': 's2', 'name': 'Concerto', 'fixedTime': fixed, 'arrivalMinute': arrival, 'departureMinute': arrival + 60,
+          'leg': {'mode': 'Walk', 'isDefaultMode': true, 'source': 'estimate', 'durationMinutes': 10, 'distanceMeters': 600, 'optionIndex': 0, 'options': [], 'path': []},
+        });
+        return Trip.fromJson(json);
+      }
+
+      DateTime newYork(int hour, int minute) => tz.TZDateTime(zoneLocation('America/New_York'), 2027, 4, 10, hour, minute).toUtc();
+      DateTime? at(Trip trip) => computeReminders([trip], now: DateTime.utc(2027, 4, 9, 12), leadMinutes: 30)
+          .where((r) => r.id == notificationIdOf('reminder:stop:s2')).firstOrNull?.at.toUtc();
+      expect(at(withSecond('22:30', 1350)), newYork(21, 50));
+      expect(at(withSecond('00:30', 1470)), newYork(23, 50));
+    });
+
+    test('ora fissa dopo mezzanotte come sul server', () {
+      expect(fixedMinuteOf(1382, 30), 1470);
+      expect(fixedMinuteOf(1450, 30), 1470);
+      expect(fixedMinuteOf(1300, 1260), 1260);
+      expect(fixedMinuteOf(330, 270), 270);
     });
 
     test('nel vuoto tra due fusi resta la giornata cominciata', () {

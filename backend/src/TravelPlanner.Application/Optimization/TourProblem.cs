@@ -12,6 +12,7 @@ namespace TravelPlanner.Application.Optimization;
 /// <param name="KeepLast">L'ultima tappa attuale resta l'ultima.</param>
 /// <param name="FromStart">Tempo dal punto di partenza (es. l'hotel) a ciascuna tappa; null = nessun punto di partenza.</param>
 /// <param name="ToEnd">Tempo da ciascuna tappa al punto di arrivo; null = nessun punto di arrivo.</param>
+/// <param name="EndBy">Entro quando finire (es. l'ora in cui essere in stazione): dopo è penalizzato come un ritardo.</param>
 public record TourProblem(
     int[,] Travel,
     int[] Service,
@@ -21,7 +22,8 @@ public record TourProblem(
     bool KeepFirst,
     bool KeepLast,
     int[]? FromStart = null,
-    int[]? ToEnd = null)
+    int[]? ToEnd = null,
+    int? EndBy = null)
 {
     public int Count => Service.Length;
 }

@@ -409,6 +409,9 @@ class FakeChecklistItem {
 }
 
 class FakeTripsRepository implements TripsRepository {
+  /// Tappe aggiunte: ne fa identificativi sempre diversi (l'orologio può dare due volte lo stesso istante).
+  int _added = 0;
+
   /// Basemap pubblicato dal server finto (nullo = solo tile raster, come nei test che non riguardano le mappe).
   final BasemapConfig? basemapConfig;
 
@@ -1656,7 +1659,7 @@ class FakeTripsRepository implements TripsRepository {
   Future<Trip> addStopFromPlace(String tripId, String dayId, String placeId, {int? position}) async {
     final place = samplePlaces.firstWhere((p) => p.id == placeId, orElse: () => Place(id: placeId, name: 'Nuovo luogo', latitude: 41.9, longitude: 12.48, category: PlaceCategory.sight));
     final stops = _days.firstWhere((d) => d.id == dayId).stops;
-    stops.insert((position ?? stops.length).clamp(0, stops.length), _Stop('s-${DateTime.now().microsecondsSinceEpoch}', place, place.defaultVisitMinutes ?? 60));
+    stops.insert((position ?? stops.length).clamp(0, stops.length), _Stop('s-nuova-${++_added}', place, place.defaultVisitMinutes ?? 60));
     return _changed();
   }
 

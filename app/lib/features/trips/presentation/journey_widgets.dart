@@ -489,6 +489,12 @@ List<(String, DateTime?)> meetingStatus(Journey journey) {
   ];
 }
 
+/// Il sito di un link, senza "www."; null se non si riconosce.
+String? _hostOf(String url) {
+  final host = Uri.tryParse(url)?.host ?? '';
+  return host.isEmpty ? null : host.replaceFirst('www.', '');
+}
+
 class _TodayStep extends StatelessWidget {
   const _TodayStep({
     required this.leg,
@@ -564,7 +570,8 @@ class _TodayStep extends StatelessWidget {
                       key: ValueKey('step-checkin-${leg.id}'),
                       onPressed: () => onCheckIn!(leg.checkInUrl!),
                       icon: const Icon(Icons.how_to_reg_outlined, size: 18),
-                      label: Text(l10n.todayCheckIn),
+                      // Il link l'ha scritto qualcuno del gruppo: si vede dove porta prima di aprirlo.
+                      label: Text([l10n.todayCheckIn, ?_hostOf(leg.checkInUrl!)].join(' · ')),
                     ),
                   if (current && leg.isTicketed && !leg.needsTimes && onDelay != null)
                     TextButton.icon(

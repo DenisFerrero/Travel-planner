@@ -273,6 +273,9 @@ public class TripDtoBuilder(LegPlanner legs, JourneyPlanner journeys, IAppDbCont
 
         public string Zone { get; set; } = "";
 
+        /// <summary>Entro quando essere alla partenza del biglietto che chiude la giornata.</summary>
+        public int? EndBy { get; set; }
+
         public bool Split { get; set; }
     }
 
@@ -456,7 +459,10 @@ public class TripDtoBuilder(LegPlanner legs, JourneyPlanner journeys, IAppDbCont
                     if (position == 0)
                         (trace.Origin, trace.OriginName, trace.StartMinute, trace.Zone) = (point, pointName, clock, zone);
                     if (b.Position == stops.Count)
+                    {
                         (trace.Destination, trace.DestinationName) = (target, anchored ? b.Planned!.OriginName : null);
+                        trace.EndBy = anchored ? TimeZones.MinuteOf(b.Planned!.Plan!.LeaveBy, b.Planned.OriginZone, day.Date) : null;
+                    }
                 }
                 var planned = await legs.PlanDayAsync(day, segment, point, target, zone, callProviders, ct, clock, segmentDelay);
                 Fill(stopDtos, position, segment, planned, point, clock, segmentDelay, day.Date, zone, dayZone, previous);
@@ -490,7 +496,8 @@ public class TripDtoBuilder(LegPlanner legs, JourneyPlanner journeys, IAppDbCont
                 }
             }
             else
-                clock = ready;
+                // Arrivando "il giorno prima" (la linea del cambio di data) questa giornata, là, deve ancora cominciare.
+                clock = ready < 0 ? dayStart : ready;
             point = p.Destination;
             pointName = p.DestinationName;
             zone = p.DestinationZone;

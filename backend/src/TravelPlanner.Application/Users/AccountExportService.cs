@@ -5,6 +5,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Common;
 using TravelPlanner.Application.Exports;
@@ -31,7 +32,8 @@ public class AccountExportService(
     CollectionService collections,
     ChecklistTemplateService templates,
     IFileStorage storage,
-    TimeProvider clock)
+    TimeProvider clock,
+    ILogger<AccountExportService> logger)
 {
     public static readonly TimeSpan LinkLifetime = TimeSpan.FromMinutes(30);
 
@@ -119,7 +121,20 @@ public class AccountExportService(
             if (await trips.LoadAsync(membership.TripId, ct) is not { } trip)
                 continue;
             var folder = TripFolders.FolderName(trip);
-            await WriteJson($"{folder}/trip.json", await dtos.BuildAsync(trip, membership.Role, callProviders: false, ct, userId));
+            var file = $"{folder}/trip.json";
+            TripDto? dto = null;
+            try
+            {
+                dto = await dtos.BuildAsync(trip, membership.Role, callProviders: false, ct, userId);
+            }
+            catch (Exception e) when (!ct.IsCancellationRequested)
+            {
+                // Un viaggio che non si riesce a calcolare non impedisce di avere gli altri dati.
+                logger.LogError(e, "Viaggio {Trip} non esportato", trip.Id);
+                missing.Add(file);
+            }
+            if (dto is not null)
+                await WriteJson(file, dto);
             foreach (var attachment in trip.Attachments.Where(a => a.UploadedByUserId == userId).OrderBy(a => a.CreatedAt))
             {
                 var name = TripFolders.AttachmentKey(folder, attachment);

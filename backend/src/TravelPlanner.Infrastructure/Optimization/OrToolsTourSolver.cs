@@ -47,6 +47,9 @@ public class OrToolsTourSolver : ITourSolver
         return (earliest, null, 0);
     }
 
+    /// <summary>Costo di finire la giornata dopo l'ora in cui essere alla partenza.</summary>
+    internal static long EndPenalty(TourProblem problem, long end) => problem.EndBy is { } by ? Math.Max(0, end - by) * LatePenalty : 0;
+
     /// <summary>Ricerca di OR-Tools; null se il tempo scade prima di una soluzione.</summary>
     internal static int[]? Search(TourProblem problem, TimeSpan timeLimit, CancellationToken ct = default)
     {
@@ -87,6 +90,9 @@ public class OrToolsTourSolver : ITourSolver
                 time.SetCumulVarSoftUpperBound(index, bound, penalty);
             time.CumulVar(index).SetMin(earliest);
         }
+
+        if (problem.EndBy is { } endBy)
+            time.SetCumulVarSoftUpperBound(routing.End(0), endBy, LatePenalty);
 
         if (problem.KeepFirst)
             routing.NextVar(routing.Start(0)).SetValues([manager.NodeToIndex(0)]);

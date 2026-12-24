@@ -163,7 +163,7 @@ List<int> plannedReadyMinutes(Trip trip, TripDay day) {
     var leaves = result[i - 1];
     if (before.fixedTime case final fixed?) {
       final f = fixed.split(':').map(int.parse).toList();
-      final fixedMinute = leaves ~/ 1440 * 1440 + f[0] * 60 + f[1];
+      final fixedMinute = fixedMinuteOf(leaves, f[0] * 60 + f[1]);
       if (leaves < fixedMinute) leaves = fixedMinute;
     }
     result[i] = leaves + before.durationMinutes + (_readyMinute(stops[i]) - before.departureMinute);

@@ -193,6 +193,7 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
                 {
                     db.Journeys.Remove(journey);
                     trip.Journeys.Remove(journey);
+                    JourneyService.Unpair(trip, journey.Legs.Select(l => l.Id).ToHashSet());
                     m.Delete("journey", journey.Id);
                     continue;
                 }
@@ -398,6 +399,7 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
         if (input is { StartDate: { } start, EndDate: { } end })
         {
             errors.Require(end >= start, "endDate", "La data di fine non può precedere quella di inizio.");
+            errors.Require(Trip.AllowsDates(start, end), "startDate", "Le date del viaggio devono essere tra il 1950 e il 2100.");
             errors.Require(end.DayNumber - start.DayNumber < Trip.MaxDays, "endDate", $"Un viaggio può durare al massimo {Trip.MaxDays} giorni.");
         }
         errors.Require(string.IsNullOrWhiteSpace(input.TimeZone) || TimeZoneInfo.TryFindSystemTimeZoneById(input.TimeZone.Trim(), out _),

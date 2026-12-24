@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Auth;
@@ -27,7 +28,8 @@ public class CalendarFeedService(
     TripDtoBuilder dtos,
     ISecretHasher signer,
     IOptions<AuthOptions> options,
-    TimeProvider clock)
+    TimeProvider clock,
+    ILogger<CalendarFeedService> logger)
 {
     /// <summary>Ogni quanto chiediamo ai calendari di riscaricarlo (Google decide comunque da sé, di solito ogni poche ore).</summary>
     public static readonly TimeSpan RefreshInterval = TimeSpan.FromHours(1);
@@ -82,10 +84,18 @@ public class CalendarFeedService(
         var entries = new List<(TripDto, DateTimeOffset)>();
         foreach (var id in tripIds)
         {
-            if (await trips.LoadAsync(id, ct) is not { } trip)
-                continue;
-            // Il ruolo non conta: il calendario contiene solo ciò che ogni partecipante vede.
-            entries.Add((await dtos.BuildAsync(trip, TripRole.Viewer, callProviders: true, ct), trip.UpdatedAt));
+            try
+            {
+                if (await trips.LoadAsync(id, ct) is not { } trip)
+                    continue;
+                // Il ruolo non conta: il calendario contiene solo ciò che ogni partecipante vede.
+                entries.Add((await dtos.BuildAsync(trip, TripRole.Viewer, callProviders: true, ct), trip.UpdatedAt));
+            }
+            catch (Exception e) when (!ct.IsCancellationRequested)
+            {
+                // Un viaggio che non si riesce a calcolare non toglie dal calendario tutti gli altri.
+                logger.LogError(e, "Viaggio {Trip} escluso dal calendario in abbonamento", id);
+            }
         }
 
         var content = IcsWriter.WriteFeed("Travel Planner", entries, ExportTexts.For(user!.Locale), RefreshInterval, user.Id);

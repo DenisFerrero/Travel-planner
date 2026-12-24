@@ -30,7 +30,7 @@ internal static class LocalSearchTour
             minute = start + problem.Service[i];
         }
         var back = problem.ToEnd?[order[^1]] ?? 0;
-        return cost + back + (minute + back - problem.StartMinute);
+        return cost + back + (minute + back - problem.StartMinute) + OrToolsTourSolver.EndPenalty(problem, minute + back);
     }
 
     private static int[] Nearest(TourProblem problem)

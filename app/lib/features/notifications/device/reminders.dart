@@ -70,7 +70,8 @@ List<Reminder> computeReminders(
         // La prima tappa (senza tratta) è coperta dal promemoria della partenza.
         if (fixed == null || stop.leg == null) continue;
         final leg = stop.leg!;
-        final arrival = _minutes(fixed);
+        // Come sul programma: l'ora fissa può cadere dopo la mezzanotte della giornata.
+        final arrival = _minutes(fixed) + ((stop.arrivalMinute - stop.lateMinutes - _minutes(fixed)) / 1440).round() * 1440;
         // Dopo uno spostamento verso un altro fuso la tappa ha il suo.
         final stopLocation = zoneLocation(trip.zoneOfStop(day, stop));
         reminders.add(

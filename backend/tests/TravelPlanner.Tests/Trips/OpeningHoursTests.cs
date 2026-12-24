@@ -4,6 +4,15 @@ namespace TravelPlanner.Tests.Trips;
 
 public class OpeningHoursTests
 {
+    [Theory]
+    [InlineData("24/7", 23 * 60 + 30, 24 * 60 + 30, OpeningStatus.Open)]
+    [InlineData("24/7", 24 * 60 + 30, 25 * 60, OpeningStatus.Open)]
+    [InlineData("Mo-Su 18:00-24:00", 23 * 60 + 30, 24 * 60 + 30, OpeningStatus.ClosesDuringVisit)]
+    [InlineData("Mo-Su 20:00-02:00", 23 * 60, 25 * 60, OpeningStatus.Open)]
+    [InlineData("Mo-Su 20:00-02:00", 24 * 60 + 60, 26 * 60 + 30, OpeningStatus.ClosesDuringVisit)]
+    public void Midnight_IsAClosureOnlyIfThePlaceCloses(string hours, int arrival, int departure, OpeningStatus expected) =>
+        Assert.Equal(expected, OpeningHours.Parse(hours)!.Check(DayOfWeek.Saturday, arrival, departure).Status);
+
     private static int At(int h, int m = 0) => h * 60 + m;
 
     [Theory]

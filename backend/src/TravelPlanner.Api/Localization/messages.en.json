@@ -263,5 +263,6 @@
   "quello che vuoi eliminare": "what you want to delete",
   "i dati del viaggio": "the trip details",
   "Partenza, arrivo e mezzo di questa tratta li può cambiare solo la persona dalla cui Casa passa.": "Only the person whose home this leg goes through can change its start, end and means of transport.",
-  "Il file è troppo complesso: esporta solo i luoghi, senza tracce, o dividilo in più file.": "The file is too complex: export only the places, without tracks, or split it into several files."
+  "Il file è troppo complesso: esporta solo i luoghi, senza tracce, o dividilo in più file.": "The file is too complex: export only the places, without tracks, or split it into several files.",
+  "Le date del viaggio devono essere tra il 1950 e il 2100.": "The trip dates must be between 1950 and 2100."
 }
