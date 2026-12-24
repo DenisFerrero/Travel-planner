@@ -62,6 +62,11 @@ public class RoutingProviderTests
 
         var broken = new ValhallaRoutingProvider(new HttpClient(new StubHandler(HttpStatusCode.ServiceUnavailable, "")) { BaseAddress = new Uri("http://v/") });
         await Assert.ThrowsAsync<RoutingUnavailableException>(() => broken.RouteAsync(TravelMode.Car, [PortaNuova, PiazzaCastello]));
+
+        // Una pagina al posto dei dati (proxy, riavvio) vale come servizio fermo: si stima, non un errore 500.
+        var page = new ValhallaRoutingProvider(new HttpClient(new StubHandler(HttpStatusCode.OK, "<html>Manutenzione</html>")) { BaseAddress = new Uri("http://v/") });
+        await Assert.ThrowsAsync<RoutingUnavailableException>(() => page.RouteAsync(TravelMode.Car, [PortaNuova, PiazzaCastello]));
+        await Assert.ThrowsAsync<RoutingUnavailableException>(() => page.MatrixAsync(TravelMode.Car, [PortaNuova, PiazzaCastello]));
     }
 
     private sealed class SilentHandler : HttpMessageHandler

@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
+import 'dart:io';
 
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -17,6 +19,7 @@ import 'package:travel_planner/features/notifications/device/device_notifier.dar
 import 'package:travel_planner/features/notifications/device/device_state.dart';
 import 'package:travel_planner/features/notifications/device/local_notifications.dart';
 import 'package:travel_planner/features/notifications/device/push.dart';
+import 'package:travel_planner/features/notifications/device/push_io.dart' show AndroidPushDevice;
 import 'package:travel_planner/features/notifications/device/reminders.dart';
 import 'package:travel_planner/features/notifications/presentation/notifications_screen.dart';
 import 'package:travel_planner/features/trips/data/trip_models.dart';
@@ -93,6 +96,26 @@ class FakeLocalNotifications implements LocalNotifications {
 }
 
 /// Telefono o browser finto per le notifiche push: registra iscrizioni e disiscrizioni.
+/// Come il telefono vero: programmare un promemoria è una chiamata che dura.
+class _SlowNotifications extends FakeLocalNotifications {
+  final first = Completer<void>();
+  final go = Completer<void>();
+
+  @override
+  Future<void> schedule({
+    required int id,
+    required tz.TZDateTime at,
+    required String title,
+    required String body,
+    required String route,
+    required bool exact,
+  }) async {
+    if (!first.isCompleted) first.complete();
+    await go.future;
+    await super.schedule(id: id, at: at, title: title, body: body, route: route, exact: exact);
+  }
+}
+
 class FakePushDevice implements PushDevice {
   FakePushDevice({this.kind = 'Fcm', this.allow = true});
 
@@ -284,6 +307,49 @@ void main() {
       await notifier.syncReminders([trip]);
       expect(local.scheduled, isEmpty);
       expect(store.state.reminderIds, isEmpty);
+    });
+
+    test('spegnere i promemoria durante un ricalcolo: restano spenti e senza notifiche', () async {
+      final trip = await FakeTripsRepository(withHotel: true).get('t-roma');
+      final local = _SlowNotifications();
+      final store = MemoryDeviceNotificationsStore(const DeviceNotificationsState(remindersEnabled: true));
+      final notifier = DeviceNotifier(notifications: local, store: store, clock: () => DateTime.utc(2027, 4, 9, 18));
+
+      final running = notifier.syncReminders([trip]);
+      await local.first.future;
+      await store.update((s) => s.copyWith(remindersEnabled: false));
+      await notifier.syncReminders(const []);
+      local.go.complete();
+
+      expect(await running, 0);
+      expect(store.state.remindersEnabled, isFalse);
+      expect(store.state.reminderIds, isEmpty);
+      expect(local.scheduled, isEmpty);
+    });
+
+    test('app e ricezione push scrivono insieme lo stesso file: non si perde niente', () async {
+      final dir = await Directory.systemTemp.createTemp('device_state_test');
+      addTearDown(() => dir.delete(recursive: true));
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/path_provider'), (_) async => dir.path);
+      final app = FileDeviceNotificationsStore(), push = FileDeviceNotificationsStore();
+      await Future.wait([
+        for (var i = 0; i < 20; i++) (i.isEven ? app : push).update((s) => s.copyWith(shownGroupIds: [...s.shownGroupIds, i])),
+      ]);
+      expect((await app.load()).shownGroupIds, unorderedEquals([for (var i = 0; i < 20; i++) i]));
+    });
+
+    test('uscendo senza rete il telefono dimentica subito la chiave delle push', () async {
+      FlutterSecureStorage.setMockInitialValues({
+        'push_token': 'token-fcm',
+        'push_key': base64.encode(Uint8List(32)),
+        'push_firebase': jsonEncode({'apiKey': 'a', 'appId': 'b', 'senderId': 'c', 'projectId': 'd'}),
+      });
+      final device = AndroidPushDevice();
+      expect(await device.current(), isNotNull);
+      // Firebase non risponde, come senza rete: i messaggi che arrivano ancora non si possono più aprire.
+      await expectLater(device.unsubscribe(), throwsA(anything));
+      expect(await const FlutterSecureStorage().read(key: 'push_key'), isNull);
     });
 
     test('riprogrammare non toglie quelli già scattati o in arrivo', () async {

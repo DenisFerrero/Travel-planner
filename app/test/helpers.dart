@@ -15,6 +15,7 @@ import 'package:travel_planner/core/theme/app_theme.dart';
 import 'package:travel_planner/core/api/api_exception.dart';
 import 'package:travel_planner/core/map/offline_maps.dart';
 import 'package:travel_planner/core/offline/connectivity.dart';
+import 'package:travel_planner/core/offline/offline_files.dart';
 import 'package:travel_planner/core/offline/offline_store.dart';
 import 'package:travel_planner/core/widgets/language.dart';
 import 'package:travel_planner/features/trips/presentation/map_background.dart';
@@ -318,9 +319,10 @@ class FakeCalendarFeedRepository implements CalendarFeedRepository {
 }
 
 /// Archivio offline in memoria, nuovo per ogni test.
-OfflineStore memoryOfflineStore() {
+OfflineStore memoryOfflineStore({OfflineFiles? files}) {
   final factory = newDatabaseFactoryMemory();
-  return OfflineStore(() => factory.openDatabase('offline.db'));
+  Future<Database> open() => factory.openDatabase('offline.db');
+  return files == null ? OfflineStore(open) : OfflineStore(open, files: files);
 }
 
 /// Esegue un'operazione sull'archivio offline dentro il tempo finto del test, facendolo avanzare finché finisce

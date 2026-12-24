@@ -85,6 +85,24 @@ public class RainTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Empty(weather.Days.Single(d => d.Date == today).Rain!);
     }
 
+    /// <summary>Open-Meteo prevede 16 giorni, oggi compreso: una data in più farebbe rifiutare tutta la richiesta.</summary>
+    [Fact]
+    public async Task LongTrip_NeverAsksBeyondTheForecast()
+    {
+        var (owner, _) = await factory.CreateUserAsync();
+        var today = RainTrips.Today(factory);
+        var last = today.AddDays(15);
+        var trip = await RainTrips.Read(await owner.PostAsJsonAsync("/api/trips", new { name = "Un mese in Sardegna", startDate = RainTrips.Iso(today), endDate = RainTrips.Iso(today.AddDays(29)) }));
+        foreach (var date in new[] { today.AddDays(1), last })
+            await RainTrips.AddStop(owner, trip, trip.Days.Single(d => d.Date == date).Id, "Spiaggia", 39.2, 9.1, "Park", 60);
+
+        var weather = await Weather(owner, trip.Id);
+
+        Assert.NotNull(weather.Days.Single(d => d.Date == last).Rain);
+        var call = Assert.Single(factory.Weather.HourlyCalls, c => c.Lat == 39.2);
+        Assert.Equal(last, call.To);
+    }
+
     [Fact]
     public async Task WithoutTheHourlyForecast_RainIsUnknown_ButTheDayKeepsItsForecast()
     {
@@ -164,6 +182,35 @@ public class RainTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(
             "https://meteo.example/v1/forecast?latitude=45.0625&longitude=7.6781&hourly=precipitation_probability,precipitation,weather_code&timezone=Europe%2FRome&start_date=2027-01-15&end_date=2027-01-16",
             handler.LastUri!.ToString());
+    }
+
+    /// <summary>Connessione chiusa a metà risposta: il meteo manca, la richiesta non va in errore.</summary>
+    [Fact]
+    public async Task InterruptedAnswer_IsAFailureOfTheService()
+    {
+        var error = await Record.ExceptionAsync(() => new OpenMeteoWeatherProvider(new HttpClient(new CutHandler()) { BaseAddress = new Uri("https://meteo.example/") })
+            .HourlyAsync(45, 7, new DateOnly(2027, 1, 15), new DateOnly(2027, 1, 16), "Europe/Rome"));
+        Assert.NotNull(error);
+        Assert.True(TravelPlanner.Application.Common.ExternalCalls.IsFailure(error, CancellationToken.None), error.ToString());
+    }
+
+    private sealed class CutHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var content = new StreamContent(new CutStream());
+            content.Headers.ContentType = new("application/json");
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+        }
+    }
+
+    private sealed class CutStream : MemoryStream
+    {
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            throw new HttpIOException(HttpRequestError.ResponseEnded);
+
+        public override Task CopyToAsync(Stream destination, int bufferSize, CancellationToken cancellationToken) =>
+            throw new HttpIOException(HttpRequestError.ResponseEnded);
     }
 
     private sealed class StubHandler(string json) : HttpMessageHandler
