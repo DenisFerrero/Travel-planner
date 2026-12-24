@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using TravelPlanner.Application.Common;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Trips;
 using TravelPlanner.Domain.Notifications;
@@ -124,6 +125,5 @@ public class NotificationWriter(IAppDbContext db)
     private async Task<string> ActorNameAsync(Guid userId, CancellationToken ct) =>
         await db.Users.Where(u => u.Id == userId).Select(u => u.DisplayName).FirstOrDefaultAsync(ct) ?? "";
 
-    private static string? Trim(string? text) =>
-        text is null ? null : text.Length <= Notification.SubjectMaxLength ? text : text[..Notification.SubjectMaxLength];
+    private static string? Trim(string? text) => text is null ? null : Text.Truncate(text, Notification.SubjectMaxLength);
 }

@@ -20,6 +20,7 @@ public class FakeStreetRouting : IStreetRoutingProvider
 {
     public int Calls;
     public bool Fail { get; set; }
+    public bool NoRoute { get; set; }
     public IReadOnlyList<GeoPoint>? LastLocations;
 
     public Task<IReadOnlyList<RouteOption>> RouteAsync(TravelMode mode, IReadOnlyList<GeoPoint> locations, CancellationToken ct = default)
@@ -34,6 +35,8 @@ public class FakeStreetRouting : IStreetRoutingProvider
         }
         if (Fail)
             throw new RoutingUnavailableException("spento");
+        if (NoRoute)
+            return Task.FromResult<IReadOnlyList<RouteOption>>([]);
         IReadOnlyList<RouteOption> options =
         [
             new(mode == TravelMode.Bike ? 300 : 720, 950, [[from.Latitude, from.Longitude], [45.066, 7.682], [to.Latitude, to.Longitude]], "Via Roma"),
@@ -138,6 +141,73 @@ internal static class TripApi
     {
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<TripDto>(ApiJson.Options))!;
+    }
+}
+
+/// <summary>I percorsi salvati si richiedono di nuovo quando possono essere cambiati (R4-12, R2-21).</summary>
+public class RouteCacheAgeTests(RoutingApiFactory factory) : IClassFixture<RoutingApiFactory>
+{
+    private async Task AgeAsync(int days)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.RouteCache.ExecuteUpdateAsync(s => s.SetProperty(e => e.CreatedAt, e => e.CreatedAt.AddDays(-days)));
+    }
+
+    [Fact]
+    public async Task NoRoute_IsAskedAgainTheDayAfter_AndAnOldRouteSurvivesAFailure()
+    {
+        var client = await factory.CreateUserClientAsync();
+        factory.Street.NoRoute = true;
+        var trip = await TripApi.CreateTorinoDayAsync(client);
+        Assert.Equal("noRoute", trip.Days[0].Stops[1].Leg!.EstimateReason);
+
+        // La zona è stata aggiunta: finché il risultato è fresco non si richiede.
+        factory.Street.NoRoute = false;
+        var calls = factory.Street.Calls;
+        trip = await TripApi.ReadAsync(await client.GetAsync($"/api/trips/{trip.Id}"));
+        Assert.Equal(calls, factory.Street.Calls);
+
+        await AgeAsync(2);
+        trip = await TripApi.ReadAsync(await client.GetAsync($"/api/trips/{trip.Id}"));
+        Assert.Equal("valhalla", trip.Days[0].Stops[1].Leg!.Source);
+
+        // Il risultato nuovo sostituisce il vecchio: alla lettura dopo non si chiede più.
+        calls = factory.Street.Calls;
+        await TripApi.ReadAsync(await client.GetAsync($"/api/trips/{trip.Id}"));
+        Assert.Equal(calls, factory.Street.Calls);
+
+        // Vecchio, ma il servizio non risponde: resta il percorso che c'era, non una stima.
+        await AgeAsync(200);
+        factory.Street.Fail = true;
+        try
+        {
+            trip = await TripApi.ReadAsync(await client.GetAsync($"/api/trips/{trip.Id}"));
+            Assert.Equal("valhalla", trip.Days[0].Stops[1].Leg!.Source);
+            Assert.Null(trip.Days[0].Stops[1].Leg!.EstimateReason);
+        }
+        finally
+        {
+            factory.Street.Fail = false;
+            factory.Services.GetRequiredService<RoutingAvailability>().ReportSuccess(RoutingService.Valhalla);
+        }
+    }
+
+    [Theory]
+    [InlineData(TravelMode.Walk, false, 30, 100, false)]
+    [InlineData(TravelMode.Walk, false, 30, 181, true)]
+    [InlineData(TravelMode.Transit, false, 60, 6, false)]
+    [InlineData(TravelMode.Transit, false, 60, 8, true)]
+    [InlineData(TravelMode.Transit, false, 5, 2, true)]
+    [InlineData(TravelMode.Transit, false, -1, 400, false)]
+    [InlineData(TravelMode.Transit, true, 200, 2, true)]
+    [InlineData(TravelMode.Transit, true, 200, 0, false)]
+    public void IsStale_DependsOnModeAndDate(TravelMode mode, bool indicative, int daysToTrip, int age, bool expected)
+    {
+        var now = new DateTimeOffset(2027, 3, 1, 12, 0, 0, TimeSpan.Zero);
+        var entry = new Domain.Routing.RouteCacheEntry { Key = "k", Mode = mode, Provider = "otp", Options = "[]", CreatedAt = now.AddDays(-age), UsedAt = now };
+        RouteOption[] options = [new(600, 1000, [], Indicative: indicative)];
+        Assert.Equal(expected, LegPlanner.IsStale(entry, options, new DateOnly(2027, 3, 1).AddDays(daysToTrip), now));
     }
 }
 

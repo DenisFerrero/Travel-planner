@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Places;
 using TravelPlanner.Application.Trips;
@@ -51,6 +53,7 @@ public class LegPlanner(
     ITransitRoutingProvider transit,
     RoutingAvailability availability,
     IMemoryCache memory,
+    IOptions<RoutingOptions> routing,
     TimeProvider clock,
     ILogger<LegPlanner> logger)
 {
@@ -66,6 +69,27 @@ public class LegPlanner(
     public const int MaxPrefetchRounds = 4;
 
     private static readonly JsonSerializerOptions Json = TripMutation.Json;
+
+    /// <summary>Tempo passato ad aspettare i servizi di percorso in questa richiesta (<see cref="RoutingOptions.MaxWait"/>).</summary>
+    private TimeSpan _waited;
+
+    /// <summary>
+    /// Il percorso salvato va richiesto di nuovo: senza risultato o con orari indicativi (la zona o il calendario possono
+    /// essersi aggiunti dopo), oppure mezzi pubblici di una data vicina, di cui l'azienda può aver cambiato le corse.
+    /// Le strade cambiano di rado e una data passata non serve più.
+    /// </summary>
+    public static bool IsStale(RouteCacheEntry entry, IReadOnlyList<RouteOption> options, DateOnly date, DateTimeOffset now)
+    {
+        var age = now - entry.CreatedAt;
+        var today = DateOnly.FromDateTime(now.UtcDateTime);
+        if (options.Count == 0 || options.Any(o => o.Indicative))
+            return age > TimeSpan.FromDays(1);
+        if (entry.Mode != TravelMode.Transit)
+            return age > TimeSpan.FromDays(180);
+        if (date < today)
+            return false;
+        return age > TimeSpan.FromDays(date <= today.AddDays(14) ? 1 : 7);
+    }
 
     /// <summary>Percorsi già cercati nella cache in questa richiesta (null = non c'è).</summary>
     private readonly Dictionary<string, RouteCacheEntry?> _cache = new(StringComparer.Ordinal);
@@ -218,13 +242,19 @@ public class LegPlanner(
                 cached = _cache[key];
             }
         }
-        if (cached is not null)
+        var saved = cached is null ? null : JsonSerializer.Deserialize<List<RouteOption>>(cached.Options, Json) ?? [];
+        var inTime = _waited < routing.Value.MaxWait;
+        var ask = (saved is null || IsStale(cached!, saved, date, clock.GetUtcNow())) && _collecting is null && callProviders && inTime
+            && availability.IsUsable(service);
+        if (saved is not null && !ask)
         {
-            options = JsonSerializer.Deserialize<List<RouteOption>>(cached.Options, Json) ?? [];
-            source = cached.Provider;
+            // Anche vecchio: vale più di una stima.
+            options = saved;
+            source = cached!.Provider;
         }
-        else if (_collecting is null && callProviders && availability.IsUsable(service))
+        else if (ask)
         {
+            var started = Stopwatch.GetTimestamp();
             source = service == RoutingService.Transit ? "otp" : "valhalla";
             try
             {
@@ -253,15 +283,19 @@ public class LegPlanner(
             {
                 logger.LogWarning(e, "Servizio di percorso {Service} non disponibile, uso la stima", service);
                 availability.ReportFailure(service);
-                options = [];
+                options = saved ?? [];
                 reason = "unavailable";
+            }
+            finally
+            {
+                _waited += Stopwatch.GetElapsedTime(started);
             }
         }
         else
         {
             options = [];
             source = SourceEstimate;
-            reason = !availability.IsEnabled(service) ? "disabled" : callProviders ? "unavailable" : "pending";
+            reason = !availability.IsEnabled(service) ? "disabled" : callProviders && inTime ? "unavailable" : "pending";
         }
 
         if (options.Count == 0)
@@ -270,6 +304,8 @@ public class LegPlanner(
             source = SourceEstimate;
             options = [RouteEstimator.Estimate(mode, locations)];
         }
+        else
+            reason = null;
 
         // Arrivando entro un'ora: l'itinerario che parte più tardi e arriva in tempo, se nessuno ne ha scelto un altro.
         if (arriveBy && routeOption == 0 && options.Select((o, i) => (Option: o, Index: i))

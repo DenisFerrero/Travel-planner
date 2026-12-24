@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
+using TravelPlanner.Application.Common;
 using TravelPlanner.Application.Routing;
 using TravelPlanner.Domain.Trips;
 
@@ -30,7 +31,7 @@ public class ValhallaRoutingProvider(HttpClient http) : IStreetRoutingProvider
         {
             response = await http.PostAsJsonAsync("route", request, ct);
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+        catch (Exception e) when (ExternalCalls.IsFailure(e, ct))
         {
             throw new RoutingUnavailableException("Valhalla non risponde.", e);
         }
@@ -62,7 +63,7 @@ public class ValhallaRoutingProvider(HttpClient http) : IStreetRoutingProvider
         {
             response = await http.PostAsJsonAsync("sources_to_targets", request, ct);
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+        catch (Exception e) when (ExternalCalls.IsFailure(e, ct))
         {
             throw new RoutingUnavailableException("Valhalla non risponde.", e);
         }
@@ -92,7 +93,7 @@ public class ValhallaRoutingProvider(HttpClient http) : IStreetRoutingProvider
             using var response = await http.GetAsync("status", ct);
             return response.IsSuccessStatusCode;
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+        catch (Exception e) when (ExternalCalls.IsFailure(e, ct))
         {
             return false;
         }

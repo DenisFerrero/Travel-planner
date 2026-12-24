@@ -4,6 +4,7 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using TravelPlanner.Application.Common;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Users;
 using TravelPlanner.Domain.Auth;
@@ -343,11 +344,11 @@ public class AuthService(
             return byEmail;
         }
 
-        var name = identity.Name?.Trim();
+        var name = Text.Clean(identity.Name);
         var user = new User
         {
             Email = email,
-            DisplayName = string.IsNullOrEmpty(name) ? email.Split('@')[0] : name.Length > 80 ? name[..80] : name,
+            DisplayName = Text.Truncate(name ?? email.Split('@')[0], 80),
             ExternalSubject = identity.Subject,
             ExternalUsername = username,
             CreatedAt = now,
@@ -397,7 +398,7 @@ public class AuthService(
             TokenHash = hasher.Hash(rawRefreshToken),
             CreatedAt = now,
             ExpiresAt = RefreshTokenExpiry(user, now),
-            Device = device is { Length: > 200 } ? device[..200] : device,
+            Device = Text.Clean(device) is { } name ? Text.Truncate(name, 200) : null,
             SessionId = sessionId,
             ParentSessionId = parentSessionId,
         };

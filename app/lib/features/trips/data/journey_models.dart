@@ -328,7 +328,7 @@ class JourneyLeg {
       connectionMinutes: json['connectionMinutes'] as int?,
       shortConnection: json['shortConnection'] as bool? ?? false,
       routeSource: route?['source'] as String?,
-      routeEstimated: route?['source'] == 'estimate',
+      routeEstimated: route?['source'] == 'estimate' || route?['indicative'] == true,
       rate: json['rate'] as String?,
       openingHours: json['openingHours'] as String?,
       parkingLevel: json['parkingLevel'] as String?,

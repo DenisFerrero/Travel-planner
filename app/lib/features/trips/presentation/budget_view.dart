@@ -454,7 +454,8 @@ class _DebtReminders extends ConsumerWidget {
       _ => null,
     };
     final days = trip.debtReminderDays;
-    final ended = tripLocalNow(trip.timeZone, ref.watch(tripClockProvider)()).date.isAfter(trip.endDate);
+    final last = trip.days.lastOrNull;
+    final ended = last != null && tripDayMinute(trip, last, ref.watch(tripClockProvider)()) >= 1440;
     // Come sul server: i promemoria riguardano solo i rimborsi tra partecipanti attuali.
     final involved = summary.remindable.any((s) => s.from.userId == me || s.to.userId == me);
     if (days == null || !ended || !involved) return const SizedBox.shrink();

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
+using TravelPlanner.Application.Common;
 using TravelPlanner.Application.Places;
 using TravelPlanner.Application.Routing;
 
@@ -59,7 +60,7 @@ public class OtpTransitProvider(HttpClient http, TimeProvider clock) : ITransitR
             using var response = await http.PostAsJsonAsync("otp/gtfs/v1", new { query = "{ feeds { feedId } }" }, ct);
             return response.IsSuccessStatusCode;
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+        catch (Exception e) when (ExternalCalls.IsFailure(e, ct))
         {
             return false;
         }
@@ -98,7 +99,7 @@ public class OtpTransitProvider(HttpClient http, TimeProvider clock) : ITransitR
                 throw new RoutingUnavailableException($"OpenTripPlanner ha risposto {(int)response.StatusCode}.");
             body = await RoutingResponse.ReadAsync<PlanResponse>(response, "OpenTripPlanner", ct);
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+        catch (Exception e) when (ExternalCalls.IsFailure(e, ct))
         {
             throw new RoutingUnavailableException("OpenTripPlanner non risponde.", e);
         }

@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using TravelPlanner.Application.Common;
 using TravelPlanner.Application.Routing;
 
 namespace TravelPlanner.Infrastructure.Routing;
@@ -16,8 +17,7 @@ internal static class RoutingResponse
         {
             return await response.Content.ReadFromJsonAsync<T>(ct) ?? throw new RoutingUnavailableException($"Risposta di {service} vuota.");
         }
-        catch (Exception e) when (e is JsonException or IOException or HttpRequestException or NotSupportedException
-            || (e is OperationCanceledException && !ct.IsCancellationRequested))
+        catch (Exception e) when (ExternalCalls.IsFailure(e, ct))
         {
             throw new RoutingUnavailableException($"Risposta di {service} non leggibile.", e);
         }

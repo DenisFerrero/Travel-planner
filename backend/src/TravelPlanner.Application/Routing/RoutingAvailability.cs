@@ -31,6 +31,12 @@ public class RoutingOptions
     /// ricontrolla una sonda in background, non la richiesta di un utente.
     /// </summary>
     public TimeSpan RetryAfter { get; set; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// Tempo per i percorsi in una sola risposta: oltre, le tratte che mancano si stimano e si calcolano alla lettura
+    /// successiva. L'app aspetta 20 secondi, poi direbbe che la modifica (già salvata) non è riuscita.
+    /// </summary>
+    public TimeSpan MaxWait { get; set; } = TimeSpan.FromSeconds(8);
 }
 
 public enum RoutingService

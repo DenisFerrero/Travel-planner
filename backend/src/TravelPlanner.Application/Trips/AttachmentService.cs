@@ -232,13 +232,13 @@ public class AttachmentService(
     public static string CleanFileName(string fileName)
     {
         var name = Path.GetFileName(fileName.Replace('\\', '/')).Trim();
-        name = new string(name.Where(c => !char.IsControl(c) && c is not ('/' or '"')).ToArray());
+        name = new string(Text.Printable(name).Where(c => !char.IsControl(c) && c is not ('/' or '"')).ToArray());
         if (string.IsNullOrEmpty(name))
             name = "documento";
         if (name.Length > 255)
         {
             var extension = Path.GetExtension(name);
-            name = name[..(255 - extension.Length)] + extension;
+            name = Text.Truncate(name, Math.Max(1, 255 - extension.Length)) + extension;
         }
         return name;
     }

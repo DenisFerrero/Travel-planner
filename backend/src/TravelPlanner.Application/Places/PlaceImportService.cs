@@ -62,6 +62,8 @@ public class PlaceImportService(IAppDbContext db, IGeocodingService geocoder, Ti
     /// <summary>Distanza entro cui due luoghi con lo stesso nome sono lo stesso luogo.</summary>
     public const double DuplicateMeters = 100;
 
+    private static readonly SemaphoreSlim Reading = new(2);
+
     private static readonly GeometryFactory Geometry = new(new PrecisionModel(), 4326);
 
     /// <summary>Anteprima dal file caricato: lo stream deve poter tornare all'inizio (quello di un modulo lo è).</summary>
@@ -70,18 +72,27 @@ public class PlaceImportService(IAppDbContext db, IGeocodingService geocoder, Ti
         if (content.Length > PlaceFileReader.MaxFileBytes)
             return Invalid<PlaceImportPreview>("file", "Il file è troppo grande (massimo 10 MB).");
         ImportedFile file;
+        // Leggere un file grande occupa un processore e decine di MB: pochi insieme, gli altri aspettano il turno.
+        await Reading.WaitAsync(ct);
         try
         {
-            file = PlaceFileReader.Read(content, fileName);
+            file = PlaceFileReader.Read(content, fileName, ct);
         }
         catch (PlaceImportException e)
         {
             return Invalid<PlaceImportPreview>("file", e.Message);
         }
+        finally
+        {
+            Reading.Release();
+        }
 
         var saved = await db.Places.Where(p => p.OwnerId == ownerId)
             .Select(p => new { p.Id, p.Name, p.Address, p.Location })
             .ToListAsync(ct);
+        var savedByName = saved.ToLookup(s => Normalize(s.Name));
+        var savedByAddress = saved.Where(s => s.Address is not null).ToLookup(s => Normalize(s.Address!));
+        var seen = new Dictionary<string, List<(double Lat, double Lon)>>();
 
         var items = new List<PlaceImportItem>();
         var geocoded = 0;
@@ -121,14 +132,15 @@ public class PlaceImportService(IAppDbContext db, IGeocodingService geocoder, Ti
             if (lat is { } la && lon is { } lo)
             {
                 var name = Normalize(place.Name);
-                var match = saved.FirstOrDefault(s =>
-                    (Normalize(s.Name) == name && GeoMath.DistanceMeters(la, lo, s.Location.Y, s.Location.X) <= DuplicateMeters)
-                    || (address is not null && s.Address is not null && Normalize(s.Address) == Normalize(address)));
+                var match = savedByName[name].FirstOrDefault(s => GeoMath.DistanceMeters(la, lo, s.Location.Y, s.Location.X) <= DuplicateMeters)
+                    ?? (address is null ? null : savedByAddress[Normalize(address)].FirstOrDefault());
+                if (!seen.TryGetValue(name, out var others))
+                    seen[name] = others = [];
                 if (match is not null)
                     (existing, status) = (match.Id, PlaceImportStatus.Duplicate);
-                else if (items.Any(i => i.Latitude is { } ila && i.Longitude is { } ilo && Normalize(i.Name) == name
-                    && GeoMath.DistanceMeters(la, lo, ila, ilo) <= DuplicateMeters))
+                else if (others.Any(o => GeoMath.DistanceMeters(la, lo, o.Lat, o.Lon) <= DuplicateMeters))
                     status = PlaceImportStatus.Duplicate;
+                others.Add((la, lo));
             }
             items.Add(new PlaceImportItem(place.Name, lat, lon, address, place.Notes, place.Group, category, status, existing));
         }
@@ -210,5 +222,5 @@ public class PlaceImportService(IAppDbContext db, IGeocodingService geocoder, Ti
 
     private static string Normalize(string value) => string.Join(' ', value.Trim().ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
-    private static string Truncate(string value, int max) => value.Length <= max ? value : value[..max].TrimEnd();
+    private static string Truncate(string value, int max) => Text.Truncate(value, max);
 }

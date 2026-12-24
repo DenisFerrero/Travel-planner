@@ -237,7 +237,7 @@ public class WeatherService(
             cache.Set(key, forecast, options.Value.CacheDuration);
             return forecast;
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException or System.Text.Json.JsonException)
+        catch (Exception e) when (ExternalCalls.IsFailure(e, ct))
         {
             // Il meteo è un di più: senza risposta le giornate restano senza previsione.
             logger.LogWarning(e, "Previsioni non disponibili per {Lat},{Lon}", lat, lon);
@@ -257,7 +257,7 @@ public class WeatherService(
             cache.Set(key, forecast, options.Value.CacheDuration);
             return forecast;
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException or System.Text.Json.JsonException)
+        catch (Exception e) when (ExternalCalls.IsFailure(e, ct))
         {
             logger.LogWarning(e, "Previsioni orarie non disponibili per {Lat},{Lon}", lat, lon);
             return null;

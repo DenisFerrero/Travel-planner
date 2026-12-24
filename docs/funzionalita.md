@@ -134,7 +134,8 @@ c'è già) e i tag da aggiungere. Nulla si salva finché non si tocca **Importa*
 - **Senza posizione**: né coordinate né un risultato della ricerca; non si può importare.
 - Le note del file finiscono nelle note del luogo; le cartelle (KML) o i tipi (GPX) diventano tag e, se il nome
   lo suggerisce ("Ristoranti", "Musei"…), la categoria.
-- File fino a 10 MB e 2000 luoghi. Serve la connessione.
+- File fino a 10 MB e 2000 luoghi; con tracce molto lunghe può essere troppo complesso: conviene esportare solo i
+  luoghi. Serve la connessione.
 
 | Da dove | Come esportare | File |
 |---|---|---|
@@ -379,7 +380,7 @@ chi viaggia, aggiunte ed eliminazioni richiedono la connessione.
 
 ## In viaggio
 
-Nei giorni del viaggio (secondo il fuso del viaggio, non quello del telefono) la schermata del viaggio si apre
+Nei giorni del viaggio (secondo l'ora dei luoghi in cui siete, non quella del telefono) la schermata del viaggio si apre
 sulla scheda **Oggi**, e nell'elenco dei viaggi quello in corso è segnato **In corso**. "Adesso" è l'ora del luogo
 in cui si è quel giorno (dopo un volo per Lisbona, quella di Lisbona). La scheda mostra:
 

@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using TravelPlanner.Application.Common;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Domain.Places;
 
@@ -72,7 +73,8 @@ public class PhotonGeocodingService(HttpClient http, IOptions<GeocodingOptions> 
         }
         catch (Exception e) when (IsUnavailable(e, ct))
         {
-            logger.LogWarning(e, "Ricerca Photon non riuscita: {Url}", relativeUrl);
+            // Senza la ricerca né la posizione, che stanno nell'indirizzo: nei log non devono restare.
+            logger.LogWarning("Ricerca Photon non riuscita ({Path}): {Error}", PathOf(relativeUrl), e.Message);
             if (fallback is null)
                 throw new GeocodingUnavailableException("La ricerca dei luoghi non è al momento disponibile. Riprova tra poco.", e);
         }
@@ -83,7 +85,7 @@ public class PhotonGeocodingService(HttpClient http, IOptions<GeocodingOptions> 
         }
         catch (Exception e) when (IsUnavailable(e, ct))
         {
-            logger.LogWarning(e, "Ricerca Photon di riserva non riuscita: {Url}", relativeUrl);
+            logger.LogWarning("Ricerca Photon di riserva non riuscita ({Path}): {Error}", PathOf(relativeUrl), e.Message);
             throw new GeocodingUnavailableException("La ricerca dei luoghi non è al momento disponibile. Riprova tra poco.", e);
         }
     }
@@ -118,8 +120,10 @@ public class PhotonGeocodingService(HttpClient http, IOptions<GeocodingOptions> 
         return fallback == http.BaseAddress ? null : fallback;
     }
 
+    private static string PathOf(string url) => url.Split('?')[0];
+
     private static bool IsUnavailable(Exception e, CancellationToken ct) =>
-        e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException && !ct.IsCancellationRequested;
+        ExternalCalls.IsFailure(e, ct);
 
     internal static GeocodingResult? ToResult(PhotonFeature feature)
     {

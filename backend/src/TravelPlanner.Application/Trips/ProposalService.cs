@@ -302,7 +302,7 @@ public class ProposalService(IAppDbContext db, TripService trips, TripPlanServic
                 errors.Add("options", "Luogo non trovato tra i tuoi luoghi salvati.");
                 return null;
             }
-            option.Text = place.Name.Length <= ProposalOption.MaxTextLength ? place.Name : place.Name[..ProposalOption.MaxTextLength];
+            option.Text = Text.Truncate(place.Name, ProposalOption.MaxTextLength);
             option.Latitude = place.Location.Y;
             option.Longitude = place.Location.X;
             option.Address = place.Address;

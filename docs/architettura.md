@@ -112,6 +112,12 @@ del caricamento, scelto quando il file entra in coda; le foto le riconosce Immic
 **Servizi esterni facoltativi.** Valhalla, OpenTripPlanner e Photon possono mancare o non rispondere: l'API
 passa a stime dichiarate come tali e, dopo un errore, li lascia in pausa per `Routing:RetryAfter` (un minuto) e
 li ricontrolla con una sonda in background (`RoutingAvailability`), mai con la richiesta di un utente; la ricerca dei luoghi ripiega su un'istanza di riserva.
+Guasto è solo il servizio che non risponde: chi chiude l'app a metà non lo spegne per gli altri (`ExternalCalls`).
+In una risposta i percorsi hanno al più `Routing:MaxWait` (8 secondi, più l'ultima chiamata): le tratte che mancano sono stimate e si
+calcolano alla lettura dopo. I percorsi salvati in `route_cache` si richiedono quando possono essere cambiati
+(`LegPlanner.IsStale`): dopo un giorno se non c'era un percorso o gli orari erano indicativi, dopo un giorno o una
+settimana i mezzi pubblici (viaggio entro 14 giorni o più lontano), dopo sei mesi le strade; se il servizio non
+risponde resta il percorso di prima.
 
 **Meteo.** `WeatherService` sceglie un punto per giornata (prima tappa, partenza, altrimenti la prima tappa del
 viaggio), raggruppa le giornate per zona e chiede a `IWeatherProvider` (Open-Meteo) un intervallo di date per
@@ -294,7 +300,9 @@ vanno con l'account eliminato.
 fuso (`timeZone` nella risposta, `DayZones.For`): quello della partenza della giornata (pernottamento o arrivo di uno
 spostamento), altrimenti della prima tappa, altrimenti il fuso del viaggio. Lo usano il calendario .ics e il GPX
 (orari in UTC), la ricerca dei mezzi pubblici, la previsione oraria della pioggia e, nell'app, la scheda Oggi, il
-widget e i promemoria. Il fuso del viaggio decide solo quale giornata è "oggi".
+widget e i promemoria. Anche la giornata di oggi (`todayOf`) si sceglie così: ognuna va da mezzanotte a mezzanotte
+nel suo fuso, e nel vuoto che resta volando verso ovest vale ancora quella cominciata. Il fuso del viaggio conta solo
+per le giornate senza luoghi.
 
 **Esportazione.** PDF (QuestPDF, licenza Community, con il font Overpass incluso nell'assembly), calendario
 iCalendar e GPX si generano sul server dal viaggio già calcolato. L'app chiede un link firmato

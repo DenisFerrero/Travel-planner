@@ -64,6 +64,32 @@ public class RoutingProviderTests
         await Assert.ThrowsAsync<RoutingUnavailableException>(() => broken.RouteAsync(TravelMode.Car, [PortaNuova, PiazzaCastello]));
     }
 
+    private sealed class SilentHandler : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            await Task.Delay(Timeout.Infinite, ct);
+            throw new InvalidOperationException();
+        }
+    }
+
+    [Fact]
+    public async Task AbandonedRequest_IsNotAFailureOfTheService_ButATimeoutIs()
+    {
+        // R4-11: chi chiudeva l'app mentre si calcolava un percorso spegneva i percorsi per tutti.
+        HttpClient Client(TimeSpan timeout) => new(new SilentHandler()) { BaseAddress = new Uri("http://v/"), Timeout = timeout };
+        var day = new DateOnly(2027, 4, 10);
+        var at = new DateTime(2027, 4, 10, 9, 0, 0);
+
+        using var gone = new CancellationTokenSource(50);
+        var patient = Client(TimeSpan.FromMinutes(1));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new ValhallaRoutingProvider(patient).RouteAsync(TravelMode.Car, [PortaNuova, PiazzaCastello], gone.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new ValhallaRoutingProvider(patient).MatrixAsync(TravelMode.Car, [PortaNuova, PiazzaCastello], gone.Token));
+
+        var slow = Client(TimeSpan.FromMilliseconds(50));
+        await Assert.ThrowsAsync<RoutingUnavailableException>(() => new ValhallaRoutingProvider(slow).RouteAsync(TravelMode.Car, [PortaNuova, PiazzaCastello], CancellationToken.None));
+    }
+
     [Theory]
     [InlineData("<html>Bad gateway</html>")]
     [InlineData("")]

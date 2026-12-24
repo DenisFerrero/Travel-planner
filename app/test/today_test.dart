@@ -1,6 +1,11 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:timezone/timezone.dart' as tz;
 import 'package:travel_planner/core/offline/offline_edits.dart';
+import 'package:travel_planner/features/home_widget/home_widget_data.dart';
 import 'package:travel_planner/features/places/data/place_models.dart';
 import 'package:travel_planner/features/trips/application/navigation.dart';
 import 'package:travel_planner/features/trips/application/trip_today.dart';
@@ -36,6 +41,14 @@ TripDay _day({List<TripStop>? stops}) => TripDay(
       id: 'd-1', date: DateTime(2027, 4, 10), startTime: '09:00',
       stops: stops ?? [_stop('A', 540, 60), _stop('B', 620, 60, leg: 20), _stop('C', 720, 60, wait: 30, leg: 10, fixedTime: '12:00')],
     );
+
+Map<String, dynamic> _savedJson(String name) => jsonDecode(File('test/fixtures/$name.json').readAsStringSync()) as Map<String, dynamic>;
+
+/// Una risposta vera dell'API con dati inventati.
+Trip _saved(String name) => Trip.fromJson(_savedJson(name));
+
+/// Un viaggio qualunque, per i conti su una giornata senza spostamenti.
+final _trip = _saved('viaggio-new-york');
 
 /// Le 9:30 del 10 aprile 2027 a Roma (UTC+2): Colosseo, prima tappa della giornata d'esempio.
 final _romeMorning = DateTime.utc(2027, 4, 10, 7, 30);
@@ -82,9 +95,9 @@ void main() {
 
     test('ritardo da aggiungere e "partiamo adesso"', () {
       final day = _day();
-      expect(plannedReadyMinutes(day), [540, 620, 690]);
-      expect(delayAdding(day, 1, 20), 20);
-      expect(delayLeavingNow(day, 1, 650), 50);
+      expect(plannedReadyMinutes(_trip, day), [540, 620, 690]);
+      expect(delayAdding(_trip, day, 1, 20), 20);
+      expect(delayLeavingNow(_trip, day, 1, 650), 50);
 
       // Già 20 minuti di ritardo da B: C (orario fisso) è pronta alle 11:50; 15 minuti in più la fanno arrivare alle 12:05.
       final late = TripDay(
@@ -92,7 +105,48 @@ void main() {
         stops: [_stop('A', 540, 60), _stop('B', 640, 60, leg: 20), _stop('C', 720, 60, wait: 10, leg: 10, fixedTime: '12:00')],
       );
       expect(late.delayIndex, 1);
-      expect(delayAdding(late, 2, 15), 35);
+      expect(delayAdding(_trip, late, 2, 15), 35);
+    });
+
+    test('ritardo dopo un treno: si conta dagli orari del server, non dall\'inizio della giornata', () {
+      // R2-11: "+15" dopo il treno salvava anche le ore del viaggio.
+      final trip = _saved('viaggio-spezzato');
+      final day = trip.days.first;
+      expect(plannedReadyMinutes(trip, day), [540, 885, 957]);
+      expect(delayAdding(trip, day, 1, 15), 15);
+      expect(delayAdding(trip, day, 2, 15), 15);
+
+      // Con 30 minuti di ritardo già salvati dalla prima tappa il treno parte lo stesso: dopo si è in orario.
+      final json = _savedJson('viaggio-spezzato');
+      final first = (json['days'] as List).first as Map<String, dynamic>;
+      final stops = first['stops'] as List;
+      first['delay'] = {'fromStopId': (stops.first as Map)['id'], 'minutes': 30};
+      stops[0] = {...stops[0] as Map<String, dynamic>, 'arrivalMinute': 570, 'departureMinute': 630};
+      final late = Trip.fromJson(json);
+      expect(plannedReadyMinutes(late, late.days.first), [540, 885, 957]);
+      expect(delayAdding(late, late.days.first, 1, 15), 15);
+    });
+
+    test('la giornata di oggi è quella del luogo in cui si è', () {
+      // R2-12: il viaggio è creato in Italia, le giornate sono a New York.
+      final trip = _saved('viaggio-new-york');
+      DateTime newYork(int day, int hour) => tz.TZDateTime(zoneLocation('America/New_York'), 2027, 4, day, hour).toUtc();
+      expect(todayOf(trip, newYork(9, 23)), isNull);
+      expect(todayOf(trip, newYork(10, 0))?.date, DateTime(2027, 4, 10));
+      expect(todayOf(trip, newYork(10, 19))?.date, DateTime(2027, 4, 10));
+      expect(todayOf(trip, newYork(11, 0))?.date, DateTime(2027, 4, 11));
+      expect(isTripInProgress(trip, newYork(12, 23)), isTrue);
+      expect(isTripInProgress(trip, newYork(13, 0)), isFalse);
+      expect(homeWidgetEntryAt(const [], [trip], newYork(10, 19)).title, 'Tappa del 10');
+    });
+
+    test('nel vuoto tra due fusi resta la giornata cominciata', () {
+      // Roma il 10, New York l'11: tra le due mezzanotti passano sei ore in cui si è ancora in viaggio.
+      final json = _savedJson('viaggio-new-york');
+      ((json['days'] as List).first as Map<String, dynamic>)['timeZone'] = 'Europe/Rome';
+      final trip = Trip.fromJson(json);
+      expect(todayOf(trip, DateTime.utc(2027, 4, 11, 1))?.date, DateTime(2027, 4, 10));
+      expect(todayOf(trip, DateTime.utc(2027, 4, 11, 4))?.date, DateTime(2027, 4, 11));
     });
 
     test('indicazioni', () {
