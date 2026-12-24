@@ -5349,4 +5349,9 @@ class AppLocalizationsIt extends AppLocalizations {
     );
     return 'le ultime notti di $_temp0';
   }
+
+  @override
+  String legHomeLocked(String name) {
+    return 'Passa dalla Casa di $name: partenza, arrivo e mezzo li cambia solo $name.';
+  }
 }

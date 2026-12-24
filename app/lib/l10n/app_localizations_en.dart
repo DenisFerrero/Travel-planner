@@ -5336,4 +5336,9 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'the last nights of $_temp0';
   }
+
+  @override
+  String legHomeLocked(String name) {
+    return 'It goes through $name’s home: only $name can change the start, the end and the means of transport.';
+  }
 }

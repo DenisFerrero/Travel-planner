@@ -309,6 +309,47 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
         }, ct), ct);
 
     /// <summary>
+    /// Chi esce dal viaggio sparisce dagli spostamenti: via le tratte che faceva da solo (e gli spostamenti che restano
+    /// vuoti), i passi segnati e il posto tra passeggeri e guidatori. Un elenco di passeggeri non resta mai vuoto, perché
+    /// vorrebbe dire "tutti". Va chiamata nella stessa modifica che toglie il partecipante.
+    /// </summary>
+    internal async Task ForgetPersonAsync(TripMutation m, Guid personId, CancellationToken ct) =>
+        await ChangeAsync(m, trip =>
+        {
+            foreach (var journey in trip.Journeys.Where(j => j.Legs.Count > 0).ToList())
+            {
+                foreach (var leg in journey.Legs.ToList())
+                {
+                    if (leg.PassengerIds is [var only] && only == personId)
+                    {
+                        journey.Legs.Remove(leg);
+                        db.JourneyLegs.Remove(leg);
+                        Unpair(trip, [leg.Id]);
+                        m.Delete("journeyleg", leg.Id);
+                        continue;
+                    }
+                    if (leg.PassengerIds.Contains(personId))
+                        leg.PassengerIds = [.. leg.PassengerIds.Where(p => p != personId)];
+                    if (leg.DriverId == personId)
+                        leg.DriverId = null;
+                    if (leg.Progress.FirstOrDefault(p => p.UserId == personId) is { } done)
+                        leg.Progress.Remove(done);
+                }
+                if (journey.Legs.Count > 0)
+                {
+                    Renumber(journey.Legs.OrderBy(l => l.SortOrder).ToList());
+                    continue;
+                }
+                trip.Journeys.Remove(journey);
+                db.Journeys.Remove(journey);
+                m.Delete("journey", journey.Id);
+                m.Delete("journeysettings", journey.Id);
+            }
+            m.QuietPlan = true;
+            return Task.FromResult(ServiceResult<bool>.Ok(true));
+        }, ct);
+
+    /// <summary>
     /// Posizione del blocco nella giornata in cui parte: dopo una tappa o prima di tutte. Senza giornata torna alla
     /// posizione predefinita.
     /// </summary>
@@ -473,6 +514,12 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
         var from = Point("from", input.From, leg.FromHomeUserId, family, context, errors, "Indica da dove si parte.");
         var to = family == JourneyLegFamily.Stop ? from : Point("to", input.To, leg.ToHomeUserId, family, context, errors, "Indica dove si arriva.");
 
+        // La durata dice quanto dista la Casa: provando altre destinazioni o altri mezzi se ne ricava la posizione. Li
+        // cambia solo chi ci abita, finché partecipa al viaggio (dopo la posizione non si usa più).
+        if (!errors.Any && new[] { leg.FromHomeUserId, leg.ToHomeUserId }.Any(h => h is { } owner && owner != context.UserId && context.Members.Contains(owner))
+            && (kind != leg.Kind || !Same(from!.Value, leg.FromHomeUserId, leg.FromLocation) || !Same(to!.Value, leg.ToHomeUserId, leg.ToLocation)))
+            errors.Add("from", "Partenza, arrivo e mezzo di questa tratta li può cambiare solo la persona dalla cui Casa passa.");
+
         errors.Require(input.Carrier is not { Length: > 100 }, "carrier", "La compagnia può avere al massimo 100 caratteri.");
         errors.Require(input.Number is not { Length: > 30 }, "number", "Il numero può avere al massimo 30 caratteri.");
         errors.Require(input.BookingCode is not { Length: > 50 }, "bookingCode", "Il codice di prenotazione può avere al massimo 50 caratteri.");
@@ -535,8 +582,8 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
         if (errors.Any)
             return errors;
 
-        var fromZone = from!.Value.HomeUserId is { } fromHome ? HomeZone(fromHome, context, trip) : TimeZones.At(from.Value.Latitude, from.Value.Longitude, trip.TimeZone);
-        var toZone = to!.Value.HomeUserId is { } toHome ? HomeZone(toHome, context, trip) : TimeZones.At(to.Value.Latitude, to.Value.Longitude, trip.TimeZone);
+        var fromZone = from!.Value.HomeUserId is { } fromHome ? HomeZone(fromHome, context, leg.FromHomeUserId == fromHome ? leg.FromTimeZone : trip.TimeZone) : TimeZones.At(from.Value.Latitude, from.Value.Longitude, trip.TimeZone);
+        var toZone = to!.Value.HomeUserId is { } toHome ? HomeZone(toHome, context, leg.ToHomeUserId == toHome ? leg.ToTimeZone : trip.TimeZone) : TimeZones.At(to.Value.Latitude, to.Value.Longitude, trip.TimeZone);
         if (family == JourneyLegFamily.Ticketed && !draftTicket)
         {
             var departure = JourneyLeg.Zoned(departureDate!.Value, departureTime, fromZone);
@@ -620,6 +667,11 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
         ? (JourneyLeg.HomeName, null, null, home)
         : (p.Name, Geometry.CreatePoint(new Coordinate(p.Longitude, p.Latitude)), p.Address, null);
 
-    private static string HomeZone(Guid userId, LegContext context, Trip trip) =>
-        userId == context.UserId && context.Home is { } home ? home.TimeZone : trip.TimeZone;
+    /// <summary>Fuso della Casa: di quella di un altro resta quello già salvato, chiunque salvi la tratta.</summary>
+    private static string HomeZone(Guid userId, LegContext context, string saved) =>
+        userId == context.UserId && context.Home is { } home ? home.TimeZone : saved;
+
+    private static bool Same(PointValue point, Guid? home, Point? location) => point.HomeUserId is { } id
+        ? id == home
+        : home is null && location is not null && Math.Abs(location.Y - point.Latitude) < 1e-6 && Math.Abs(location.X - point.Longitude) < 1e-6;
 }

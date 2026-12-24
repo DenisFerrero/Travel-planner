@@ -342,6 +342,24 @@ void main() {
       expect((journey.legs.last.$2.kind, journey.legs.last.$2.from.name), (JourneyLegKind.parkingDrop, 'Terrazza del Pincio'));
     });
 
+    testWidgets('tratta dalla Casa di un altro: partenza, arrivo e mezzo sono bloccati, il resto si cambia', (tester) async {
+      final trips = FakeTripsRepository(withJourneys: true);
+      await openRomeTrip(tester, trips: trips);
+      await openJourneys(tester);
+      await tester.tap(find.byKey(const ValueKey('journey-tile-j-2')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('journey-step-jl-4')));
+      await tester.tap(find.byKey(const ValueKey('journey-step-jl-4')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('leg-home-locked')), findsOneWidget);
+      expect(tester.widget<OutlinedButton>(find.byKey(const Key('leg-from'))).onPressed, isNull);
+      expect(tester.widget<OutlinedButton>(find.byKey(const Key('leg-to'))).onPressed, isNull);
+      expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('leg-kind-Taxi'))).onSelected, isNull);
+      await tester.tap(find.byKey(const Key('leg-save')));
+      await tester.pumpAndSettle();
+      expect(trips.legUpdates.single.$2.from.homeUserId, 'u-3');
+    });
+
     testWidgets('modificando una tratta, la versione vista va al server per i conflitti', (tester) async {
       final trips = FakeTripsRepository(withJourneys: true);
       await openRomeTrip(tester, trips: trips);

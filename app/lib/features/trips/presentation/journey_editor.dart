@@ -620,6 +620,18 @@ class _LegDialogState extends ConsumerState<_LegDialog> {
 
   JourneyLegFamily get _family => _kind.family;
 
+  /// Chi abita nella Casa di un altro da cui passa la tratta: partenza, arrivo e mezzo li cambia solo quella persona
+  /// (dalle durate se ne ricaverebbe la posizione). Null se si può cambiare tutto.
+  String? get _homeOwner {
+    final me = currentUserId(ref);
+    for (final point in [?widget.leg?.from, ?widget.leg?.to]) {
+      if (point.homeUserId case final owner? when owner != me) {
+        if (widget.trip.memberName(owner) case final name?) return name;
+      }
+    }
+    return null;
+  }
+
   /// Soste dell'andata tra cui scegliere per il tipo attuale (vuoto se non è una sosta di ritorno).
   List<(Journey, JourneyLeg)> get _pairable {
     final kind = _kind.pairedKind;
@@ -776,7 +788,7 @@ class _LegDialogState extends ConsumerState<_LegDialog> {
         OutlinedButton(
           key: Key(from ? 'leg-from' : 'leg-to'),
           style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft, padding: const EdgeInsets.all(12)),
-          onPressed: _busy ? null : () => _pickPlace(from),
+          onPressed: _busy || _homeOwner != null ? null : () => _pickPlace(from),
           child: Row(
             children: [
               Icon(point?.isHome == true ? Icons.home_outlined : from ? Icons.trip_origin : Icons.place_outlined, color: AppColors.water),
@@ -796,7 +808,7 @@ class _LegDialogState extends ConsumerState<_LegDialog> {
             ],
           ),
         ),
-        if (suggestions.isNotEmpty)
+        if (suggestions.isNotEmpty && _homeOwner == null)
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Wrap(
@@ -891,7 +903,7 @@ class _LegDialogState extends ConsumerState<_LegDialog> {
                   ButtonSegment(value: JourneyLegFamily.stop, label: Text(l10n.legFamilyStop), icon: narrow ? null : const Icon(Icons.pause_circle_outline)),
                 ],
                 selected: {_family},
-                onSelectionChanged: _busy ? null : (s) => setState(() => _kind = JourneyLegKind.values.firstWhere((k) => k.family == s.first)),
+                onSelectionChanged: _busy || _homeOwner != null ? null : (s) => setState(() => _kind = JourneyLegKind.values.firstWhere((k) => k.family == s.first)),
               ),
               const SizedBox(height: 8),
               Wrap(
@@ -905,11 +917,15 @@ class _LegDialogState extends ConsumerState<_LegDialog> {
                         avatar: Icon(k.icon, size: 18),
                         label: Text(k.label),
                         selected: _kind == k,
-                        onSelected: _busy ? null : (_) => setState(() => _kind = k),
+                        onSelected: _busy || _homeOwner != null ? null : (_) => setState(() => _kind = k),
                       ),
                 ],
               ),
               const SizedBox(height: 12),
+              if (_homeOwner case final owner?) ...[
+                InfoChip(key: const Key('leg-home-locked'), icon: Icons.home_outlined, label: l10n.legHomeLocked(owner), color: AppColors.muted, wrap: true),
+                const SizedBox(height: 12),
+              ],
               _placeButton(true, me, home),
               if (_family != JourneyLegFamily.stop) ...[const SizedBox(height: 8), _placeButton(false, me, home)],
               const SizedBox(height: 12),

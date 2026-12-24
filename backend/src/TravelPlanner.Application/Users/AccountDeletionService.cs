@@ -58,6 +58,7 @@ public record AccountDeletionInput(string? Confirmation, Dictionary<Guid, Guid>?
 public class AccountDeletionService(
     IAppDbContext db,
     TripService trips,
+    JourneyService journeys,
     TripMutator mutator,
     TripFolderQueue folders,
     IPhotoLibrary photoLibrary,
@@ -171,6 +172,7 @@ public class AccountDeletionService(
                     m.Upsert("member", ownerId);
                     m.Notify(ownerId, NotificationKind.RoleChanged, role: TripRole.Owner);
                 }
+                await journeys.ForgetPersonAsync(m, userId, ct);
                 db.TripMembers.Remove(await db.TripMembers.FirstAsync(x => x.TripId == tripId && x.UserId == userId, ct));
                 m.Delete("member", userId);
 

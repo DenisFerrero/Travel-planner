@@ -261,5 +261,6 @@
   "Esiste già un elemento con questo identificativo.": "An item with this identifier already exists.",
   "Una delle due giornate è appena cambiata, o lo scambio è già stato fatto: controlla i dati aggiornati.": "One of the two days has just changed, or the swap has already been made: check the updated data.",
   "quello che vuoi eliminare": "what you want to delete",
-  "i dati del viaggio": "the trip details"
+  "i dati del viaggio": "the trip details",
+  "Partenza, arrivo e mezzo di questa tratta li può cambiare solo la persona dalla cui Casa passa.": "Only the person whose home this leg goes through can change its start, end and means of transport."
 }

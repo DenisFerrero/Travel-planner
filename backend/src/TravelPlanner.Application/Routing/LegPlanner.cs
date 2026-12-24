@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Places;
@@ -49,6 +50,7 @@ public class LegPlanner(
     IStreetRoutingProvider street,
     ITransitRoutingProvider transit,
     RoutingAvailability availability,
+    IMemoryCache memory,
     TimeProvider clock,
     ILogger<LegPlanner> logger)
 {
@@ -56,6 +58,9 @@ public class LegPlanner(
 
     /// <summary>Ogni quanto si aggiorna <see cref="RouteCacheEntry.UsedAt"/> di un percorso letto dalla cache.</summary>
     public static readonly TimeSpan UsedAtResolution = TimeSpan.FromDays(1);
+
+    /// <summary>Per quanto un percorso da o verso una Casa resta in memoria: nel database non si scrive mai.</summary>
+    public static readonly TimeSpan PrivateRouteAge = TimeSpan.FromHours(24);
 
     /// <summary>Giri di lettura in blocco al più: ognuno scopre gli orari giusti di un'altra tratta coi mezzi pubblici.</summary>
     public const int MaxPrefetchRounds = 4;
@@ -165,12 +170,13 @@ public class LegPlanner(
     /// con <paramref name="arriveBy"/> (prima di un treno o di un volo). I minuti si contano dalla mezzanotte della data
     /// locale di <paramref name="at"/> nel fuso <paramref name="timeZone"/>.
     /// </summary>
+    /// <param name="isPrivate">Da o verso la Casa di qualcuno: il percorso non va nella tabella dei percorsi (né nei backup).</param>
     public Task<LegDto> PlanJourneyLegAsync(TravelMode mode, GeoPoint from, GeoPoint to, DateTimeOffset at, bool arriveBy, string timeZone, bool callProviders,
-        CancellationToken ct = default)
+        bool isPrivate = false, CancellationToken ct = default)
     {
         var local = JourneyLeg.ToZone(at, timeZone);
         var date = DateOnly.FromDateTime(local.DateTime);
-        return PlanLegAsync(mode, false, date, from, to, 0, [], local.Hour * 60 + local.Minute, arriveBy, timeZone, callProviders, ct);
+        return PlanLegAsync(mode, false, date, from, to, 0, [], local.Hour * 60 + local.Minute, arriveBy, timeZone, callProviders, ct, isPrivate);
     }
 
     private async Task<LegDto> PlanLegAsync(
@@ -185,7 +191,8 @@ public class LegPlanner(
         bool arriveBy,
         string timeZone,
         bool callProviders,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool isPrivate = false)
     {
         var service = mode == TravelMode.Transit ? RoutingService.Transit : RoutingService.Valhalla;
         // OpenTripPlanner non usa i punti di passaggio: restano salvati ma valgono solo per piedi, bici e auto.
@@ -197,7 +204,11 @@ public class LegPlanner(
         string? reason = null;
         IReadOnlyList<RouteOption> options;
 
-        if (!_cache.TryGetValue(key, out var cached))
+        var memoryKey = "home-route|" + key;
+        RouteCacheEntry? cached = null;
+        if (isPrivate)
+            memory.TryGetValue(memoryKey, out cached);
+        else if (!_cache.TryGetValue(key, out cached))
         {
             if (_collecting is not null)
                 _collecting.Add(key);
@@ -230,8 +241,13 @@ public class LegPlanner(
                     CreatedAt = clock.GetUtcNow(),
                     UsedAt = clock.GetUtcNow(),
                 };
-                await db.UpsertRouteCacheAsync(entry, ct);
-                _cache[key] = entry;
+                if (isPrivate)
+                    memory.Set(memoryKey, entry, PrivateRouteAge);
+                else
+                {
+                    await db.UpsertRouteCacheAsync(entry, ct);
+                    _cache[key] = entry;
+                }
             }
             catch (RoutingUnavailableException e)
             {

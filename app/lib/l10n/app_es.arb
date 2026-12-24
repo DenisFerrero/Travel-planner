@@ -1328,5 +1328,13 @@
         "type": "int"
       }
     }
+  },
+  "legHomeLocked": "Pasa por la casa de {name}: la salida, la llegada y el medio solo los cambia {name}.",
+  "@legHomeLocked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

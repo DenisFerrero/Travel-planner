@@ -278,6 +278,67 @@ public class JourneyTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task HomeOfSomeoneElse_CannotBeMeasured_AndItsTimeStays()
+    {
+        // R2-01: cambiando destinazione o mezzo la durata diceva quanto dista la Casa di Anna. R2-04: salvando una nota
+        // Bruno spostava la partenza fissa nel fuso del viaggio.
+        var (anna, annaUser, bruno, _, trip) = await TripAsync();
+        await Read<UserDto>(await anna.PutAsJsonAsync("/api/me/home", new { name = "Casa", latitude = 40.75, longitude = -73.98 }));
+        var home = new { homeUserId = annaUser.Id };
+        object Car(object from, object to, string kind = "Car", string? notes = null) =>
+            new { kind, from, to, passengerIds = new[] { annaUser.Id }, departureDate = "2027-04-11", departureTime = "06:00", notes };
+        trip = await Read(await Create(anna, trip, Car(home, ElPrat), Flight()));
+        var leg = trip.Journeys[0].Legs[0];
+        Assert.Equal(("06:00", "America/New_York"), (leg.Departure!.Time, leg.Departure.TimeZone));
+        var url = $"/api/trips/{trip.Id}/journeys/{trip.Journeys[0].Id}/legs/{leg.Id}";
+
+        foreach (var probe in new[] { Car(home, HotelMadrid), Car(home, ElPrat, "Walk"), Car(HotelBarcelona, ElPrat) })
+            Assert.Equal(HttpStatusCode.BadRequest, (await bruno.PutAsJsonAsync(url, probe)).StatusCode);
+        trip = await Read(await bruno.PutAsJsonAsync(url, Car(home, ElPrat, notes: "Passa dal casello")));
+        leg = trip.Journeys[0].Legs[0];
+        Assert.Equal(("Passa dal casello", "06:00", "America/New_York"), (leg.Notes, leg.Departure!.Time, leg.Departure.TimeZone));
+
+        // Anna può; e dopo un trasloco l'ora scritta resta quella.
+        trip = await Read(await anna.PutAsJsonAsync(url, Car(home, HotelBarcelona, "Taxi")));
+        Assert.Equal("Hotel Gòtic", trip.Journeys[0].Legs[0].To.Name);
+        await Read<UserDto>(await anna.PutAsJsonAsync("/api/me/home", new { name = "Casa", latitude = 45.07, longitude = 7.68 }));
+        trip = await Read(await bruno.GetAsync($"/api/trips/{trip.Id}"));
+        Assert.Equal("06:00", trip.Journeys[0].Legs[0].Departure!.Time);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // elimina l'account
+    public async Task LeavingTheTrip_RemovesThePersonFromTheJourneys(bool deleteAccount)
+    {
+        // R2-03 e R2-13: le tratte di chi usciva restavano, con la sua Casa attuale.
+        var (anna, annaUser, bruno, brunoUser, trip) = await TripAsync();
+        await Read<UserDto>(await bruno.PutAsJsonAsync("/api/me/home", new { name = "Casa", latitude = 41.45, longitude = 2.2 }));
+        var home = new { homeUserId = brunoUser.Id };
+        trip = await Read(await Create(bruno, trip,
+            new { kind = "Car", from = home, to = ElPrat, passengerIds = new[] { brunoUser.Id } },
+            new { kind = "Car", from = home, to = ElPrat, driverId = brunoUser.Id },
+            Flight()));
+        trip = await Read(await Create(bruno, trip, new { kind = "Car", from = home, to = ElPrat, passengerIds = new[] { brunoUser.Id }, departureDate = "2027-04-10", departureTime = "08:00" }));
+        Assert.Equal(2, trip.Journeys.Count);
+
+        var left = deleteAccount
+            ? await bruno.PostAsJsonAsync("/api/me/delete", new { confirmation = brunoUser.DisplayName })
+            : await bruno.DeleteAsync($"/api/trips/{trip.Id}/members/{brunoUser.Id}");
+        Assert.True(left.IsSuccessStatusCode, await left.Content.ReadAsStringAsync());
+
+        trip = await Read(await anna.GetAsync($"/api/trips/{trip.Id}"));
+        var journey = Assert.Single(trip.Journeys);
+        Assert.Equal(2, journey.Legs.Count);
+        var shared = journey.Legs[0];
+        Assert.Equal((0, (Guid?)null, JourneyPlanner.UnknownLegMinutes), (shared.PassengerIds.Count, shared.DriverId, shared.ScheduledMinutes));
+        Assert.DoesNotContain(trip.Journeys.SelectMany(j => j.Legs), l => l.PassengerIds.Contains(brunoUser.Id));
+        // Ora la può sistemare chi resta.
+        trip = await Read(await anna.PutAsJsonAsync($"/api/trips/{trip.Id}/journeys/{journey.Id}/legs/{shared.Id}", Taxi));
+        Assert.Equal("Hotel Gòtic", trip.Journeys[0].Legs[0].From.Name);
+    }
+
+    [Fact]
     public async Task Permissions_Retries_Conflicts_AndValidation()
     {
         var (owner, _, viewer, _, trip) = await TripAsync("Viewer");

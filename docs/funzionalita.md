@@ -280,8 +280,13 @@ Con uno spostamento tra le tappe l'ordine non si ottimizza: prima va messo all'i
 
 In **Account** → **Casa** ognuno indica da dove parte (un luogo salvato o una ricerca). La posizione la vedono
 solo la persona e il server: negli spostamenti gli altri leggono "Casa di Anna" e "Anna parte da casa alle 13:35",
-senza indirizzo né linea sulla mappa. La Casa si può scegliere solo come propria; chi modifica una tratta di un altro
-la lascia com'è. Togliendo la Casa le tratte restano, con la durata scritta a mano o 30 minuti.
+senza indirizzo, linea sulla mappa, fermate né vie. La Casa si può scegliere solo come propria. In una tratta che
+passa dalla Casa di un altro si possono cambiare gli orari, le note e chi viaggia, ma partenza, arrivo e mezzo li
+cambia solo chi ci abita: dalla durata, provando altre destinazioni, si ricaverebbe la posizione. Togliendo la Casa le
+tratte restano, con la durata scritta a mano o 30 minuti.
+
+Chi esce dal viaggio sparisce anche dagli spostamenti: le tratte che faceva da solo si tolgono, dalle altre si toglie
+la persona, e la sua Casa non si usa più.
 
 ### Documenti per viaggiare
 

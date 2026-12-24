@@ -7947,6 +7947,12 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'le ultime notti di {count, plural, =1{1 pernottamento} other{{count} pernottamenti}}'**
   String tripShortenNights(int count);
+
+  /// No description provided for @legHomeLocked.
+  ///
+  /// In it, this message translates to:
+  /// **'Passa dalla Casa di {name}: partenza, arrivo e mezzo li cambia solo {name}.'**
+  String legHomeLocked(String name);
 }
 
 class _AppLocalizationsDelegate

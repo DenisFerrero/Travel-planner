@@ -12,7 +12,7 @@ namespace TravelPlanner.Application.Trips;
 /// Partecipanti di un viaggio. Si possono aggiungere solo persone che hanno già un account
 /// (gli account li crea l'amministratore). Il viaggio deve avere sempre almeno un proprietario.
 /// </summary>
-public class TripMemberService(IAppDbContext db, TripService trips, ITripNotifier notifier)
+public class TripMemberService(IAppDbContext db, TripService trips, JourneyService journeys, ITripNotifier notifier)
 {
     public Task<ServiceResult<TripDto>> AddAsync(Guid userId, Guid tripId, MemberInput input, CancellationToken ct = default) =>
         trips.MutateAndLoadAsync(userId, tripId, TripRole.Owner, async m =>
@@ -67,6 +67,7 @@ public class TripMemberService(IAppDbContext db, TripService trips, ITripNotifie
             if (member.Role == TripRole.Owner && await IsLastOwnerAsync(tripId, ct))
                 return ServiceResult<bool>.Conflict("Il viaggio deve avere almeno un proprietario: nomina un altro proprietario prima di uscire.");
 
+            await journeys.ForgetPersonAsync(m, memberId, ct);
             db.TripMembers.Remove(member);
             m.Delete("member", memberId);
             m.Notify(memberId, NotificationKind.MemberRemoved);
