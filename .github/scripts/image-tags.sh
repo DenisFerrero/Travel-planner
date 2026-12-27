@@ -5,7 +5,8 @@
 set -euo pipefail
 tag="${1:?Indica il tag}"
 number='(0|[1-9][0-9]*)'
-if [[ "$tag" =~ ^v$number\.$number\.$number-rc\.[1-9][0-9]?$ ]]; then exit 0; fi
+# L'elenco si legge anche se non serve: uscendo prima, chi lo scrive trova la pipe chiusa e con pipefail il passo fallisce.
+if [[ "$tag" =~ ^v$number\.$number\.$number-rc\.[1-9][0-9]?$ ]]; then cat > /dev/null; exit 0; fi
 if ! [[ "$tag" =~ ^v$number\.$number\.$number$ ]]; then
   echo "::error::$tag non è vMAGGIORE.MINORE.PATCH né vMAGGIORE.MINORE.PATCH-rc.N" >&2
   exit 1
