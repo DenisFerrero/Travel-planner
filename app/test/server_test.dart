@@ -377,7 +377,7 @@ void main() {
       await openFromAccount(tester);
       problem = ServerProblem.notTravelPlanner;
       await submit(tester, 'nuovo.example.com');
-      expect(find.textContaining('non c\'è un server Travel Planner'), findsOneWidget);
+      expect(find.textContaining('non c’è un server Travel Planner'), findsOneWidget);
       expect(log, ['controlla $_new']);
       expect(storage.token, 'refresh');
       expect(maps.areas, isNotEmpty);
@@ -426,7 +426,7 @@ void main() {
       await pumpApp(tester, size: mobileSize, maps: maps, storage: FakeTokenStorage('refresh'), overrides: overrides(restarts: false));
       await openFromAccount(tester);
       await submit(tester, 'nuovo.example.com');
-      expect(find.textContaining('chiudi l\'app e riaprila'), findsOneWidget);
+      expect(find.textContaining('chiudi l’app e riaprila'), findsOneWidget);
       expect(store.server.cleanupPending, isTrue);
     });
 

@@ -88,7 +88,7 @@ void main() {
       expect(proposal.options.last.votes, isEmpty);
 
       edit = applyOffline(edit.trip, 'DELETE', '$path/pr-1/options/o-3', null)!;
-      expect(edit.label, "Eliminazione dell'opzione “Roscioli”");
+      expect(edit.label, "Eliminazione dell’opzione “Roscioli”");
       // Restano almeno due opzioni.
       expect(applyOffline(edit.trip, 'DELETE', '$path/pr-1/options/o-2', null), isNull);
     });

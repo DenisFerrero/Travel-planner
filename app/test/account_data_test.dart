@@ -68,7 +68,7 @@ void main() {
     await openAccount(tester);
 
     await tapVisible(tester, find.byKey(const Key('account-delete')));
-    expect(find.text('Eliminare l\'account?'), findsOneWidget);
+    expect(find.text('Eliminare l’account?'), findsOneWidget);
     expect(find.text('•  Weekend a Torino'), findsOneWidget);
     expect(find.text('•  Roma in primavera'), findsOneWidget);
     expect(find.text('a Marco Rossi'), findsOneWidget);
@@ -76,7 +76,7 @@ void main() {
     expect(find.text('•  Roma in primavera: 43,20 €'), findsOneWidget);
     expect(find.textContaining('le 12 foto caricate'), findsOneWidget);
     expect(find.textContaining('I 7 luoghi salvati'), findsOneWidget);
-    expect(find.textContaining('L\'utente di Authelia non si elimina'), findsOneWidget);
+    expect(find.textContaining('L’utente di Authelia non si elimina'), findsOneWidget);
 
     // Il viaggio passa ad Anna invece che a Marco; le foto si eliminano.
     await tapVisible(tester, find.byKey(const Key('new-owner-t-roma')));
@@ -109,7 +109,7 @@ void main() {
 
     expect(find.byKey(const Key('delete-u-admin')), findsNothing);
     await tapVisible(tester, find.byKey(const Key('delete-u-2')));
-    expect(find.text('Eliminare l\'account di Marco Rossi?'), findsOneWidget);
+    expect(find.text('Eliminare l’account di Marco Rossi?'), findsOneWidget);
     expect(find.textContaining('Account marco.rossi@example.com'), findsOneWidget);
     expect(find.textContaining('toglilo dal gruppo travel-planner'), findsOneWidget);
     // Niente viaggi né foto: solo i dati personali.

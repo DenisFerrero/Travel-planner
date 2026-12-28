@@ -192,6 +192,7 @@ class _PlacePickerSheetState extends ConsumerState<PlacePickerSheet> {
                       avatar: CircleAvatar(backgroundColor: c.color, radius: 6),
                       label: Text(c.name),
                       selected: _collectionId == c.id,
+                      showCheckmark: false,
                       onSelected: (selected) => setState(() => _collectionId = selected ? c.id : null),
                     ),
                   ),

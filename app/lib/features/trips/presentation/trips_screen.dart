@@ -32,6 +32,7 @@ class TripsScreen extends ConsumerWidget {
 
     return PageScaffold(
       title: l10n.tripsTitle,
+      maxContentWidth: 760,
       action: trips.value?.isNotEmpty == true
           ? (compact
               ? IconButton.filled(tooltip: l10n.tripsNew, onPressed: () => _create(context), icon: const Icon(Icons.add))
@@ -51,13 +52,7 @@ class TripsScreen extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: 32),
                 itemCount: list.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 12),
-                itemBuilder: (context, index) => Align(
-                  alignment: Alignment.topLeft,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 760),
-                    child: _TripCard(trip: list[index], offline: offlineIds.contains(list[index].id), today: today),
-                  ),
-                ),
+                itemBuilder: (context, index) => _TripCard(trip: list[index], offline: offlineIds.contains(list[index].id), today: today),
               ),
       ),
     );

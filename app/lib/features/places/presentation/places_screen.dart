@@ -116,6 +116,7 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
                     avatar: CircleAvatar(backgroundColor: c.color, radius: 6),
                     label: Text('${c.name} (${c.placeCount})'),
                     selected: _collectionId == c.id,
+                    showCheckmark: false,
                     onSelected: (selected) => setState(() => _collectionId = selected ? c.id : null),
                   ),
               ],

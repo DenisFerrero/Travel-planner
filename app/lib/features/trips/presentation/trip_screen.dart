@@ -520,7 +520,7 @@ class _DayList extends ConsumerWidget {
                   children: [
                     SizedBox(
                       width: 36,
-                      child: Text('${index + 1}', style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: isSelected ? AppColors.ink : AppColors.contour)),
+                      child: Text('${index + 1}', style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: isSelected ? AppColors.ink : AppColors.muted)),
                     ),
                     Expanded(
                       child: Column(

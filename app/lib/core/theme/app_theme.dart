@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// Colori di un tema. Il chiaro è la palette cartografica: inchiostro e carta come una mappa stampata, il sentiero
 /// come evidenziatore; lo scuro è la stessa mappa di notte (fondi verde-petrolio, mai nero puro, testi chiari con
-/// contrasto almeno AA).
+/// contrasto almeno AA). I colori dei testi superano 4,5:1 su tutti i fondi della palette (theme_test.dart).
 class AppPalette {
   const AppPalette({
     required this.ink,
@@ -57,10 +57,10 @@ class AppPalette {
     tint: Color(0xFFDDE8E4),
     contour: Color(0xFFB9CBC4),
     highlight: Color(0xFFFBE3B0),
-    water: Color(0xFF2F7F8A),
+    water: Color(0xFF256D77),
     error: Color(0xFFB3261E),
-    attention: Color(0xFF8C5E14),
-    success: Color(0xFF2E7D4F),
+    attention: Color(0xFF8A5C13),
+    success: Color(0xFF2A7346),
     muted: Color(0xFF55696D),
   );
 
@@ -140,6 +140,19 @@ ThemeData buildAppTheme([Brightness brightness = Brightness.light]) {
     error: p.error,
     surface: p.surface,
     onSurface: p.ink,
+    // Anche i ruoli che Material ricaverebbe da solo dal colore di partenza (azzurri e grigi fuori palette): scelte
+    // selezionate, schede, menu, fogli, icone e bordi.
+    secondaryContainer: p.highlight,
+    onSecondaryContainer: p.ink,
+    onSurfaceVariant: p.muted,
+    outline: p.muted,
+    outlineVariant: p.contour,
+    surfaceTint: Colors.transparent,
+    surfaceContainerLowest: p.surface,
+    surfaceContainerLow: p.surface,
+    surfaceContainer: p.surface,
+    surfaceContainerHigh: p.surface,
+    surfaceContainerHighest: p.tint,
   );
 
   // Scala tipografica modulare (rapporto ~1,25) su base 16.
@@ -158,6 +171,7 @@ ThemeData buildAppTheme([Brightness brightness = Brightness.light]) {
   final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: fontFamily);
   return base.copyWith(
     scaffoldBackgroundColor: p.paper,
+    popupMenuTheme: PopupMenuThemeData(iconColor: p.ink),
     textTheme: base.textTheme.merge(textTheme).apply(bodyColor: p.ink, displayColor: p.ink),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -174,7 +188,7 @@ ThemeData buildAppTheme([Brightness brightness = Brightness.light]) {
       style: FilledButton.styleFrom(
         backgroundColor: p.inkFill,
         foregroundColor: Colors.white,
-        minimumSize: const Size(64, 52),
+        minimumSize: const Size(64, 48),
         padding: const EdgeInsets.symmetric(horizontal: 24),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         textStyle: const TextStyle(fontFamily: fontFamily, fontSize: 16, fontWeight: FontWeight.w600),
@@ -214,6 +228,16 @@ ThemeData buildAppTheme([Brightness brightness = Brightness.light]) {
         textStyle: const TextStyle(fontFamily: fontFamily, fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
+    // La scelta selezionata si riconosce anche dal bordo, non solo dal colore di fondo.
+    chipTheme: ChipThemeData(
+      side: WidgetStateBorderSide.resolveWith((states) => BorderSide(color: states.contains(WidgetState.selected) ? p.ink : p.contour)),
+    ),
+    cardTheme: CardThemeData(
+      color: p.surface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(side: BorderSide(color: p.contour), borderRadius: BorderRadius.circular(8)),
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(linearTrackColor: p.contour.withValues(alpha: 0.5)),
     dividerTheme: DividerThemeData(color: p.contour, space: 1, thickness: 1),
     dialogTheme: DialogThemeData(
       backgroundColor: p.surface,

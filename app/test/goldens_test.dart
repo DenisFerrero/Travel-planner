@@ -1287,6 +1287,20 @@ void main() {
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_trips_$name.png'));
     });
 
+    goldenTest('tratta con i mezzi, scuro - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), brightness: dark);
+      await tester.tap(find.text('Roma in primavera'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.textContaining('Tram 8'),
+        200,
+        scrollable: find.descendant(of: find.byType(ReorderableListView), matching: find.byType(Scrollable)).first,
+      );
+      await tester.tap(find.textContaining('Tram 8'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_leg_transit_$name.png'));
+    });
+
     goldenTest('giornata scuro - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(withHotel: true), brightness: dark);
       await tester.tap(find.text('Roma in primavera'));

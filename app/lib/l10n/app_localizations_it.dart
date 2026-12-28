@@ -189,18 +189,18 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get loginInviteOnly =>
-      'Se non hai ancora un account, chiedi all\'amministratore di crearlo.';
+      'Se non hai ancora un account, chiedi all’amministratore di crearlo.';
 
   @override
   String get loginErrorUnauthorized =>
-      'Il tuo account non è abilitato a Travel Planner. Chiedi all\'amministratore di aggiungerti.';
+      'Il tuo account non è abilitato a Travel Planner. Chiedi all’amministratore di aggiungerti.';
 
   @override
-  String get loginErrorExpired => 'L\'accesso è scaduto. Riprova.';
+  String get loginErrorExpired => 'L’accesso è scaduto. Riprova.';
 
   @override
   String get loginErrorDisabled =>
-      'Il tuo account è stato bloccato dall\'amministratore.';
+      'Il tuo account è stato bloccato dall’amministratore.';
 
   @override
   String get loginErrorUnavailable =>
@@ -2182,7 +2182,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get coverageMap =>
-      'lì la mappa è meno dettagliata e non si scarica per l\'uso offline.';
+      'lì la mappa è meno dettagliata e non si scarica per l’uso offline.';
 
   @override
   String get coverageBoth =>
@@ -2351,11 +2351,11 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get checklistEmptyTodo =>
-      'Prenotazioni, biglietti, assicurazione: scrivi qui cosa c\'è da fare e dividetevi i compiti.';
+      'Prenotazioni, biglietti, assicurazione: scrivi qui cosa c’è da fare e dividetevi i compiti.';
 
   @override
   String get checklistEmptyPacking =>
-      'Ancora niente in valigia. Una voce “per ognuno”, come il documento d\'identità, la spunta ciascuno per sé.';
+      'Ancora niente in valigia. Una voce “per ognuno”, come il documento d’identità, la spunta ciascuno per sé.';
 
   @override
   String get checklistEmptyReadOnly => 'La lista è ancora vuota.';
@@ -2365,7 +2365,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get checklistPerPersonHint =>
-      'Ognuno la spunta per sé, come il documento d\'identità.';
+      'Ognuno la spunta per sé, come il documento d’identità.';
 
   @override
   String checklistPerPersonCount(int done, int total) {
@@ -2605,7 +2605,7 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get proposalAddOption => 'Aggiungi un\'opzione';
+  String get proposalAddOption => 'Aggiungi un’opzione';
 
   @override
   String get proposalClose => 'Chiudi';
@@ -2615,7 +2615,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get proposalCloseHint =>
-      'Scegli l\'opzione decisa: gli altri ricevono una notifica.';
+      'Scegli l’opzione decisa: gli altri ricevono una notifica.';
 
   @override
   String get proposalTie => 'Parità: scegli tu tra le più votate.';
@@ -2660,7 +2660,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get proposalPickDay => 'In quale giornata?';
 
   @override
-  String get proposalRemoveOption => 'Togli l\'opzione';
+  String get proposalRemoveOption => 'Togli l’opzione';
 
   @override
   String get proposalEditTitle => 'Modifica la proposta';
@@ -2755,7 +2755,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String offlineDeleteOption(String name) {
-    return 'Eliminazione dell\'opzione “$name”';
+    return 'Eliminazione dell’opzione “$name”';
   }
 
   @override
@@ -2841,7 +2841,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get deviceGroupBody =>
-      'Modifiche, spese e proposte dei compagni di viaggio, appena succedono, anche con l\'app chiusa.';
+      'Modifiche, spese e proposte dei compagni di viaggio, appena succedono, anche con l’app chiusa.';
 
   @override
   String get deviceSectionBrowser => 'Notifiche nel browser';
@@ -2852,7 +2852,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get pushUnavailable =>
-      'Non attive su questo server: le notifiche restano nell\'elenco dell\'app.';
+      'Non attive su questo server: le notifiche restano nell’elenco dell’app.';
 
   @override
   String get pushRefused =>
@@ -2875,7 +2875,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get devicePermissionDenied =>
-      'Android non permette all\'app di mostrare notifiche.';
+      'Android non permette all’app di mostrare notifiche.';
 
   @override
   String get devicePermissionAllow => 'Consenti';
@@ -2916,7 +2916,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String todayFinishedBody(String name) {
-    return 'L\'ultima era $name.';
+    return 'L’ultima era $name.';
   }
 
   @override
@@ -3012,7 +3012,7 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get navigateFailed => 'Non c\'è un\'app per le indicazioni.';
+  String get navigateFailed => 'Non c’è un’app per le indicazioni.';
 
   @override
   String offlineDelaySet(String duration) {
@@ -3027,7 +3027,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get transfersIntro =>
-      'Spostamenti porta a porta: dall\'alloggio (o da casa) all\'arrivo, con taxi, voli, treni, auto e parcheggi. Nel programma ogni spostamento sta tra le tappe della sua giornata.';
+      'Spostamenti porta a porta: dall’alloggio (o da casa) all’arrivo, con taxi, voli, treni, auto e parcheggi. Nel programma ogni spostamento sta tra le tappe della sua giornata.';
 
   @override
   String get transfersNone => 'Ancora nessuno spostamento';
@@ -3133,7 +3133,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String transferLate(String duration) {
-    return 'Si arriva $duration dopo l\'ora consigliata per lo spostamento';
+    return 'Si arriva $duration dopo l’ora consigliata per lo spostamento';
   }
 
   @override
@@ -3153,7 +3153,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String dayStartsAfterArrival(String time) {
-    return 'Si comincia alle $time, dopo l\'arrivo';
+    return 'Si comincia alle $time, dopo l’arrivo';
   }
 
   @override
@@ -3222,7 +3222,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get placesImportToCheckHint =>
-      '\"Da controllare\": posizione trovata cercando il nome, verificala dopo l\'importazione.';
+      '\"Da controllare\": posizione trovata cercando il nome, verificala dopo l’importazione.';
 
   @override
   String get placesImportStatusNew => 'Nuovo';
@@ -3354,7 +3354,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get diaryWrite => 'Scrivi nel diario';
 
   @override
-  String get diaryEmpty => 'Ancora niente: com\'è andata?';
+  String get diaryEmpty => 'Ancora niente: com’è andata?';
 
   @override
   String get diaryNew => 'Nuova voce del diario';
@@ -3363,7 +3363,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get diaryEdit => 'Modifica la voce';
 
   @override
-  String get diaryText => 'Com\'è andata?';
+  String get diaryText => 'Com’è andata?';
 
   @override
   String get diaryDelete => 'Elimina la voce';
@@ -3440,7 +3440,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get widgetSignedOut => 'Accedi per vedere i tuoi viaggi';
 
   @override
-  String get widgetOpenApp => 'Tocca per aprire l\'app';
+  String get widgetOpenApp => 'Tocca per aprire l’app';
 
   @override
   String get widgetNextTrip => 'Prossimo viaggio';
@@ -3742,7 +3742,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get calendarFeedHowGoogle =>
-      'Google Calendar: dal computer, Altri calendari > + > Da URL, poi incolla il link. Dall\'app per Android non si può aggiungere, ma poi il calendario compare anche lì. Google lo aggiorna ogni qualche ora.';
+      'Google Calendar: dal computer, Altri calendari > + > Da URL, poi incolla il link. Dall’app per Android non si può aggiungere, ma poi il calendario compare anche lì. Google lo aggiorna ogni qualche ora.';
 
   @override
   String get calendarFeedHowApple =>
@@ -3754,15 +3754,15 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get calendarFeedPrivacy =>
-      'Chi ha il link vede i tuoi viaggi senza entrare: tienilo per te e, se finisce in mani sbagliate, fai un nuovo link. Smette di aggiornarsi se l\'account viene bloccato o se non entri nell\'app per tre mesi.';
+      'Chi ha il link vede i tuoi viaggi senza entrare: tienilo per te e, se finisce in mani sbagliate, fai un nuovo link. Smette di aggiornarsi se l’account viene bloccato o se non entri nell’app per tre mesi.';
 
   @override
   String get calendarFeedRegenerateConfirm =>
-      'Fare un nuovo link? Quello di prima smette di funzionare: andrà sostituito in ogni calendario in cui l\'hai aggiunto.';
+      'Fare un nuovo link? Quello di prima smette di funzionare: andrà sostituito in ogni calendario in cui l’hai aggiunto.';
 
   @override
   String get calendarFeedRevokeConfirm =>
-      'Ritirare il link? I calendari in cui l\'hai aggiunto smetteranno di aggiornarsi.';
+      'Ritirare il link? I calendari in cui l’hai aggiunto smetteranno di aggiornarsi.';
 
   @override
   String get calendarFeedOffline =>
@@ -3873,7 +3873,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String templatesDeleteConfirm(String name) {
-    return 'Eliminare la lista modello “$name”? I viaggi in cui l\'hai usata non cambiano.';
+    return 'Eliminare la lista modello “$name”? I viaggi in cui l’hai usata non cambiano.';
   }
 
   @override
@@ -4129,29 +4129,29 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get accountExportBody =>
-      'Un archivio ZIP con il profilo, i luoghi salvati, le liste modello, le notifiche e i viaggi a cui partecipi (giornate, tappe, spese, liste, diario), in file JSON leggibili. Ci sono anche gli scontrini, i documenti e le foto originali che hai caricato tu. Con molte foto l\'archivio è grande e lo scaricamento può durare qualche minuto.';
+      'Un archivio ZIP con il profilo, i luoghi salvati, le liste modello, le notifiche e i viaggi a cui partecipi (giornate, tappe, spese, liste, diario), in file JSON leggibili. Ci sono anche gli scontrini, i documenti e le foto originali che hai caricato tu. Con molte foto l’archivio è grande e lo scaricamento può durare qualche minuto.';
 
   @override
   String get accountExportDownload => 'Scarica';
 
   @override
-  String get accountDeleteButton => 'Elimina l\'account';
+  String get accountDeleteButton => 'Elimina l’account';
 
   @override
-  String get accountDeleteTitle => 'Eliminare l\'account?';
+  String get accountDeleteTitle => 'Eliminare l’account?';
 
   @override
   String accountDeleteTitleOf(String name) {
-    return 'Eliminare l\'account di $name?';
+    return 'Eliminare l’account di $name?';
   }
 
   @override
   String get accountDeleteIntroSelf =>
-      'L\'eliminazione non si può annullare. Se ti servono, prima esporta i tuoi dati.';
+      'L’eliminazione non si può annullare. Se ti servono, prima esporta i tuoi dati.';
 
   @override
   String accountDeleteIntroAdmin(String name, String email) {
-    return 'Account $email. L\'eliminazione non si può annullare: se servono, $name può prima esportare i suoi dati dalla pagina Account.';
+    return 'Account $email. L’eliminazione non si può annullare: se servono, $name può prima esportare i suoi dati dalla pagina Account.';
   }
 
   @override
@@ -4191,7 +4191,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get accountDeletePhotosKept =>
-      'Se non le elimini restano nell\'album del viaggio, senza il nome di chi le ha caricate.';
+      'Se non le elimini restano nell’album del viaggio, senza il nome di chi le ha caricate.';
 
   @override
   String get accountDeletePhotosTrash =>
@@ -4214,16 +4214,16 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get accountDeleteLldapSelf =>
-      'L\'utente di Authelia non si elimina: entrando di nuovo troveresti un account vuoto. Per togliere anche l\'accesso chiedi all\'amministratore.';
+      'L’utente di Authelia non si elimina: entrando di nuovo troveresti un account vuoto. Per togliere anche l’accesso chiedi all’amministratore.';
 
   @override
   String accountDeleteLldapAdmin(String group) {
-    return 'L\'utente in lldap resta: per togliere anche l\'accesso toglilo dal gruppo $group (Gestisci utenti), altrimenti entrando di nuovo troverà un account vuoto.';
+    return 'L’utente in lldap resta: per togliere anche l’accesso toglilo dal gruppo $group (Gestisci utenti), altrimenti entrando di nuovo troverà un account vuoto.';
   }
 
   @override
   String get accountDeleteLldapBlocked =>
-      'L\'account è bloccato e resta bloccato: con lo stesso utente di Authelia non si potrà più entrare, nemmeno con un account nuovo. Per riammettere la persona serve un nuovo utente in lldap.';
+      'L’account è bloccato e resta bloccato: con lo stesso utente di Authelia non si potrà più entrare, nemmeno con un account nuovo. Per riammettere la persona serve un nuovo utente in lldap.';
 
   @override
   String accountDeleteConfirm(String name) {
@@ -4232,7 +4232,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get accountDeleteOffline =>
-      'Per eliminare l\'account serve la connessione.';
+      'Per eliminare l’account serve la connessione.';
 
   @override
   String accountDeleted(String name) {
@@ -4312,10 +4312,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get legKindLift => 'Ci accompagnano';
 
   @override
-  String get legKindParkingDrop => 'Lascia l\'auto al parcheggio';
+  String get legKindParkingDrop => 'Lascia l’auto al parcheggio';
 
   @override
-  String get legKindParkingPickup => 'Riprendi l\'auto';
+  String get legKindParkingPickup => 'Riprendi l’auto';
 
   @override
   String get legKindRentalPickup => 'Ritiro auto a noleggio';
@@ -4445,7 +4445,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get journeyDateHint =>
-      'Serve senza biglietti né un\'ora di partenza fissa: si parte quando finiscono le tappe prima.';
+      'Serve senza biglietti né un’ora di partenza fissa: si parte quando finiscono le tappe prima.';
 
   @override
   String get journeyLegsTitle => 'Tratte';
@@ -4512,7 +4512,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get defaultsFerryAdvance => 'Al porto prima di un traghetto';
 
   @override
-  String get defaultsFlightExit => 'Per uscire dall\'aeroporto';
+  String get defaultsFlightExit => 'Per uscire dall’aeroporto';
 
   @override
   String get defaultsBaggageExit => 'In più con il bagaglio da stiva';
@@ -4540,7 +4540,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get legTimesRequired =>
-      'Indica l\'ora di partenza e di arrivo del biglietto.';
+      'Indica l’ora di partenza e di arrivo del biglietto.';
 
   @override
   String get legTerminal => 'Terminal';
@@ -4592,7 +4592,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get legDurationStopHint => 'Vuoto = la durata tipica della sosta';
 
   @override
-  String get legFixedDeparture => 'Partenza a un\'ora fissa';
+  String get legFixedDeparture => 'Partenza a un’ora fissa';
 
   @override
   String get legFixedDepartureHint =>
@@ -4776,16 +4776,16 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get parkedCarUnknown => 'Non è stato segnato dove è rimasta l\'auto.';
+  String get parkedCarUnknown => 'Non è stato segnato dove è rimasta l’auto.';
 
   @override
-  String get parkedCarAddPhoto => 'Foto dell\'auto';
+  String get parkedCarAddPhoto => 'Foto dell’auto';
 
   @override
-  String get parkedCarPhotoQueued => 'Foto aggiunta: parte appena c\'è rete.';
+  String get parkedCarPhotoQueued => 'Foto aggiunta: parte appena c’è rete.';
 
   @override
-  String get parkedCarTitle => 'Dove ho lasciato l\'auto';
+  String get parkedCarTitle => 'Dove ho lasciato l’auto';
 
   @override
   String get parkedCarHint =>
@@ -4804,11 +4804,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get parkedNoteField => 'Indicazioni';
 
   @override
-  String get parkedNoteHint => 'Es. vicino all\'ascensore blu';
+  String get parkedNoteHint => 'Es. vicino all’ascensore blu';
 
   @override
   String get parkedCarPhotoLater =>
-      'Salvata la sosta, potrai aggiungere le foto dell\'auto.';
+      'Salvata la sosta, potrai aggiungere le foto dell’auto.';
 
   @override
   String get legRate => 'Tariffa';
@@ -4833,21 +4833,21 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get legPairedParking => 'Dove l\'hai lasciata';
+  String get legPairedParking => 'Dove l’hai lasciata';
 
   @override
-  String get legPairedRental => 'Dove l\'hai ritirata';
+  String get legPairedRental => 'Dove l’hai ritirata';
 
   @override
   String get legPairedNone => 'Nessuna';
 
   @override
   String get legPairedNoneParking =>
-      'Nel viaggio non c\'è ancora una sosta in cui si lascia l\'auto.';
+      'Nel viaggio non c’è ancora una sosta in cui si lascia l’auto.';
 
   @override
   String get legPairedNoneRental =>
-      'Nel viaggio non c\'è ancora il ritiro di un\'auto a noleggio.';
+      'Nel viaggio non c’è ancora il ritiro di un’auto a noleggio.';
 
   @override
   String get legNeedsTimes => 'Orari da completare';
@@ -4873,7 +4873,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get legDelayIntro =>
-      'Il resto dello spostamento si sposta e chi fa la tratta riceve un avviso con l\'ora d\'arrivo.';
+      'Il resto dello spostamento si sposta e chi fa la tratta riceve un avviso con l’ora d’arrivo.';
 
   @override
   String get legDelayOnTime => 'In orario';
@@ -5042,7 +5042,7 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get docKindIdCard => 'Carta d\'identità';
+  String get docKindIdCard => 'Carta d’identità';
 
   @override
   String get docKindPassport => 'Passaporto';
@@ -5227,7 +5227,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get serverChangeHint =>
-      'Uscirai dal tuo account e l\'app si riavvierà. Viaggi e mappe salvati sul telefono si cancellano; quelli sul server restano.';
+      'Uscirai dal tuo account e l’app si riavvierà. Viaggi e mappe salvati sul telefono si cancellano; quelli sul server restano.';
 
   @override
   String serverCurrent(String server) {
@@ -5247,7 +5247,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get serverErrorUnreachable =>
-      'Il server non risponde. Controlla l\'indirizzo e la connessione.';
+      'Il server non risponde. Controlla l’indirizzo e la connessione.';
 
   @override
   String get serverErrorCertificate =>
@@ -5255,11 +5255,11 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get serverErrorOther =>
-      'A questo indirizzo non c\'è un server Travel Planner.';
+      'A questo indirizzo non c’è un server Travel Planner.';
 
   @override
   String get serverErrorSave =>
-      'Non è stato possibile salvare l\'indirizzo. Riprova.';
+      'Non è stato possibile salvare l’indirizzo. Riprova.';
 
   @override
   String get serverPendingTitle =>
@@ -5290,7 +5290,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get serverRestart =>
-      'Per completare il cambio di server chiudi l\'app e riaprila.';
+      'Per completare il cambio di server chiudi l’app e riaprila.';
 
   @override
   String get loginSessionExpired =>
@@ -5320,7 +5320,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get offlineStuck =>
-      'Il server non è riuscito a salvare qualche modifica: l\'app riprova da sola.';
+      'Il server non è riuscito a salvare qualche modifica: l’app riprova da sola.';
 
   @override
   String get offlineQueueTitle => 'Da inviare';

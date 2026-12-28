@@ -53,7 +53,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationsEmptyBody =>
-      'Here you\'ll find other people\'s changes to your trips and the expenses that involve you.';
+      'Here you’ll find other people’s changes to your trips and the expenses that involve you.';
 
   @override
   String get notificationsLoadMore => 'Show older';
@@ -129,7 +129,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorNoServer =>
-      'Can\'t reach the server. Check your connection and try again.';
+      'Can’t reach the server. Check your connection and try again.';
 
   @override
   String errorGeneric(int code) {
@@ -138,11 +138,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineNotSaved =>
-      'You\'re offline and this data isn\'t saved on the device. Try again when you\'re back online.';
+      'You’re offline and this data isn’t saved on the device. Try again when you’re back online.';
 
   @override
   String get offlineNeedsConnection =>
-      'You\'re offline: this change needs a connection. While offline you can edit the details of stops, days and journeys, not ticket times.';
+      'You’re offline: this change needs a connection. While offline you can edit the details of stops, days and journeys, not ticket times.';
 
   @override
   String offlineEditStop(String name) {
@@ -189,11 +189,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginInviteOnly =>
-      'If you don\'t have an account yet, ask the administrator to create one.';
+      'If you don’t have an account yet, ask the administrator to create one.';
 
   @override
   String get loginErrorUnauthorized =>
-      'Your account isn\'t enabled for Travel Planner. Ask the administrator to add you.';
+      'Your account isn’t enabled for Travel Planner. Ask the administrator to add you.';
 
   @override
   String get loginErrorExpired => 'The sign-in expired. Try again.';
@@ -204,7 +204,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginErrorUnavailable =>
-      'The sign-in service isn\'t responding. Try again in a few minutes.';
+      'The sign-in service isn’t responding. Try again in a few minutes.';
 
   @override
   String get loginErrorFailed => 'Sign-in failed. Try again.';
@@ -260,8 +260,8 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'There are $count changes made offline that haven\'t been sent: signing out will lose them. Go back online to send them.',
-      one: 'There\'s one change made offline that hasn\'t been sent: signing out will lose it. Go back online to send it.',
+          'There are $count changes made offline that haven’t been sent: signing out will lose them. Go back online to send them.',
+      one: 'There’s one change made offline that hasn’t been sent: signing out will lose it. Go back online to send it.',
     );
     return '$_temp0';
   }
@@ -342,7 +342,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placesEmptyBody =>
-      'Save the museums, restaurants and viewpoints you want to see: you\'ll find them here when you plan the days of a trip.';
+      'Save the museums, restaurants and viewpoints you want to see: you’ll find them here when you plan the days of a trip.';
 
   @override
   String get placesNoMatch => 'No places match your search.';
@@ -640,7 +640,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get membersIntro =>
-      'Everyone on the trip can see it. Editors add and move stops; the owner also manages who\'s on the trip.';
+      'Everyone on the trip can see it. Editors add and move stops; the owner also manages who’s on the trip.';
 
   @override
   String get membersAddPerson => 'Add someone';
@@ -683,7 +683,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tripDeletedTitle => 'This trip was deleted';
 
   @override
-  String get tripRevokedTitle => 'You\'re no longer on this trip';
+  String get tripRevokedTitle => 'You’re no longer on this trip';
 
   @override
   String get tripDeletedBody =>
@@ -984,17 +984,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportOffline => 'You need a connection to export.';
 
   @override
-  String get exportFailed => 'Couldn\'t open the exported file.';
+  String get exportFailed => 'Couldn’t open the exported file.';
 
   @override
   String get tripReadOnly => 'View only';
 
   @override
   String get tripSavedCopyHint =>
-      'Copy saved on this device: other people\'s changes will arrive when you\'re back online.';
+      'Copy saved on this device: other people’s changes will arrive when you’re back online.';
 
   @override
-  String get tripLodgingsSet => 'Add where you\'re staying';
+  String get tripLodgingsSet => 'Add where you’re staying';
 
   @override
   String get tripLodgingsManage => 'Manage';
@@ -1007,7 +1007,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tripMapEmpty =>
-      'The day\'s stops will appear here, with the routes between them.';
+      'The day’s stops will appear here, with the routes between them.';
 
   @override
   String offlineToSendShort(int count) {
@@ -1026,11 +1026,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get offlineBarShort => 'You\'re offline';
+  String get offlineBarShort => 'You’re offline';
 
   @override
   String get offlineBar =>
-      'You\'re offline. You\'re using the data saved on this device; changes to stop and day details will be sent when you\'re back online.';
+      'You’re offline. You’re using the data saved on this device; changes to stop and day details will be sent when you’re back online.';
 
   @override
   String get offlineSendingShort => 'Sending changes…';
@@ -1039,7 +1039,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offlineSending => 'Sending changes made offline…';
 
   @override
-  String get offlineServerUnreachable => 'The server still can\'t be reached.';
+  String get offlineServerUnreachable => 'The server still can’t be reached.';
 
   @override
   String offlineSent(int count) {
@@ -1057,8 +1057,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count changes made offline weren\'t applied',
-      one: 'A change made offline wasn\'t applied',
+      other: '$count changes made offline weren’t applied',
+      one: 'A change made offline wasn’t applied',
     );
     return '$_temp0';
   }
@@ -1101,7 +1101,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get liveOffHint =>
-      'Other people\'s changes will appear when the connection is back. Yours are saved as usual.';
+      'Other people’s changes will appear when the connection is back. Yours are saved as usual.';
 
   @override
   String get liveOff => 'Live updates off';
@@ -1150,7 +1150,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get omIntro =>
-      'Download the map of the trip\'s places to your phone so you can use it offline: the streets around stops and accommodation and, with less detail, the rest of the area.';
+      'Download the map of the trip’s places to your phone so you can use it offline: the streets around stops and accommodation and, with less detail, the rest of the area.';
 
   @override
   String get omNoPlaces =>
@@ -1224,7 +1224,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addStopNoSaved =>
-      'You don\'t have any saved places yet. Switch to “Find new” to find one on OpenStreetMap.';
+      'You don’t have any saved places yet. Switch to “Find new” to find one on OpenStreetMap.';
 
   @override
   String get addStopNoMatch => 'No saved place matches. Try “Find new”.';
@@ -1453,11 +1453,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get estimateDisabled =>
-      'Routing isn\'t enabled on the server: time estimated from the straight-line distance.';
+      'Routing isn’t enabled on the server: time estimated from the straight-line distance.';
 
   @override
   String get estimateUnavailable =>
-      'The routing service isn\'t responding: time estimated from the straight-line distance. Open it again later for the real route.';
+      'The routing service isn’t responding: time estimated from the straight-line distance. Open it again later for the real route.';
 
   @override
   String get estimateNoRoute =>
@@ -1480,12 +1480,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String legUseDayMode(String mode) {
-    return 'Use the day\'s mode ($mode)';
+    return 'Use the day’s mode ($mode)';
   }
 
   @override
   String get legBeyondCalendar =>
-      'Approximate times: the date is beyond the operator\'s published timetable, so services from the same weekday are used.';
+      'Approximate times: the date is beyond the operator’s published timetable, so services from the same weekday are used.';
 
   @override
   String get legPickStreets => 'Choose streets on the map';
@@ -1576,7 +1576,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get optEstimated =>
-      'Times estimated from the straight-line distance: the routing service isn\'t available.';
+      'Times estimated from the straight-line distance: the routing service isn’t available.';
 
   @override
   String get optKeepCurrent => 'Keep the current order';
@@ -1753,7 +1753,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stopFixedTimeHelp =>
-      'For booked visits or appointments: the stop won\'t start before this time.';
+      'For booked visits or appointments: the stop won’t start before this time.';
 
   @override
   String get stopArrivalTime => 'Arrival time';
@@ -1830,7 +1830,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String docOpenFailed(String name) {
-    return 'Couldn\'t open “$name”.';
+    return 'Couldn’t open “$name”.';
   }
 
   @override
@@ -1879,7 +1879,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get docLinkedToHelp =>
-      'You\'ll find it next to the day, stop or expense';
+      'You’ll find it next to the day, stop or expense';
 
   @override
   String get docUploading => 'Uploading…';
@@ -1895,11 +1895,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get expenseEmptyBodyEdit =>
-      'Record accommodation, tickets and meals as you go: you\'ll see what the trip costs and who owes whom.';
+      'Record accommodation, tickets and meals as you go: you’ll see what the trip costs and who owes whom.';
 
   @override
   String get expenseEmptyBody =>
-      'When people on the trip record expenses, you\'ll find the total and who owes whom here.';
+      'When people on the trip record expenses, you’ll find the total and who owes whom here.';
 
   @override
   String get expenseFab => 'Expense';
@@ -2057,7 +2057,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get formerSuffix => ' (former)';
 
   @override
-  String get expenseErrDescription => 'Say what it\'s for.';
+  String get expenseErrDescription => 'Say what it’s for.';
 
   @override
   String get expenseErrAmount => 'Invalid amount, e.g. 12.50.';
@@ -2176,7 +2176,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coverageMap =>
-      'the map there is less detailed and can\'t be downloaded for offline use.';
+      'the map there is less detailed and can’t be downloaded for offline use.';
 
   @override
   String get coverageBoth =>
@@ -2209,7 +2209,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get receiptTakeFailed =>
-      'The photo couldn\'t be taken: enter the expense by hand.';
+      'The photo couldn’t be taken: enter the expense by hand.';
 
   @override
   String get receiptPhoto => 'Receipt photo';
@@ -2278,9 +2278,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          '$count photos queued: they will be sent when you\'re back online.',
-      one: '1 photo queued: it will be sent when you\'re back online.',
+      other: '$count photos queued: they will be sent when you’re back online.',
+      one: '1 photo queued: it will be sent when you’re back online.',
     );
     return '$_temp0';
   }
@@ -2392,7 +2391,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checklistText => 'Item';
 
   @override
-  String get checklistAssigneeLabel => 'Who\'s on it';
+  String get checklistAssigneeLabel => 'Who’s on it';
 
   @override
   String get checklistNobody => 'Nobody in particular';
@@ -2613,7 +2612,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose the option you decided on: the others get a notification.';
 
   @override
-  String get proposalTie => 'It\'s a tie: choose among the most voted.';
+  String get proposalTie => 'It’s a tie: choose among the most voted.';
 
   @override
   String get proposalReopen => 'Reopen';
@@ -2849,11 +2848,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pushUnavailable =>
-      'Not enabled on this server: notifications stay in the app\'s list.';
+      'Not enabled on this server: notifications stay in the app’s list.';
 
   @override
   String get pushRefused =>
-      'The browser doesn\'t allow this site to show notifications: allow them in the site settings.';
+      'The browser doesn’t allow this site to show notifications: allow them in the site settings.';
 
   @override
   String get deviceRemindersTitle => 'Stop and journey reminders';
@@ -2872,7 +2871,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get devicePermissionDenied =>
-      'Android doesn\'t allow the app to show notifications.';
+      'Android doesn’t allow the app to show notifications.';
 
   @override
   String get devicePermissionAllow => 'Allow';
@@ -2896,7 +2895,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get todayNotInProgressTitle => 'The trip isn\'t under way';
+  String get todayNotInProgressTitle => 'The trip isn’t under way';
 
   @override
   String get todayNotInProgressBody => 'This view is for the days of the trip.';
@@ -2908,7 +2907,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get todayFreeBody => 'There are no stops planned for today.';
 
   @override
-  String get todayFinishedTitle => 'Today\'s stops are done';
+  String get todayFinishedTitle => 'Today’s stops are done';
 
   @override
   String todayFinishedBody(String name) {
@@ -2916,7 +2915,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get todayYouAreAt => 'You\'re here';
+  String get todayYouAreAt => 'You’re here';
 
   @override
   String todayUntil(String time) {
@@ -2956,10 +2955,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get todayNavigate => 'Navigate';
 
   @override
-  String get todayLeavingNow => 'We\'re leaving now';
+  String get todayLeavingNow => 'We’re leaving now';
 
   @override
-  String get todayLate => 'We\'re running late';
+  String get todayLate => 'We’re running late';
 
   @override
   String todayLateBy(int minutes) {
@@ -2976,7 +2975,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get todayLateDialogLabel => 'Minutes late';
 
   @override
-  String get todayOnTime => 'We\'re on time';
+  String get todayOnTime => 'We’re on time';
 
   @override
   String get todayDelayUpdated => 'Times updated for the whole group.';
@@ -3008,7 +3007,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get navigateFailed => 'There\'s no app for directions.';
+  String get navigateFailed => 'There’s no app for directions.';
 
   @override
   String offlineDelaySet(String duration) {
@@ -3166,7 +3165,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get todayTransfers => 'Today\'s journeys';
+  String get todayTransfers => 'Today’s journeys';
 
   @override
   String todayTransferDirections(String place) {
@@ -3209,7 +3208,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placesImportGeocodingUnavailable =>
-      'Place search isn\'t responding: places without a position can\'t be imported right now.';
+      'Place search isn’t responding: places without a position can’t be imported right now.';
 
   @override
   String get placesImportGeocodingLimit =>
@@ -3247,7 +3246,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placesImportTags => 'Tags to add (comma separated)';
 
   @override
-  String get placesImportGroupsHint => 'The file\'s folders become tags.';
+  String get placesImportGroupsHint => 'The file’s folders become tags.';
 
   @override
   String get placesImportAll => 'All';
@@ -3377,7 +3376,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String placeVisitedIn(String when, String trip) {
-    return 'You\'ve been here: $when, $trip';
+    return 'You’ve been here: $when, $trip';
   }
 
   @override
@@ -3498,7 +3497,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nearbyLocationOff => 'Location is turned off on this device.';
 
   @override
-  String get nearbyLocationFailed => 'Couldn\'t find your location.';
+  String get nearbyLocationFailed => 'Couldn’t find your location.';
 
   @override
   String get nearbyLocationNote =>
@@ -3509,7 +3508,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nearbyOffline =>
-      'You\'re offline: searching for nearby places needs a connection.';
+      'You’re offline: searching for nearby places needs a connection.';
 
   @override
   String nearbyNone(String distance) {
@@ -3784,11 +3783,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get templatesUseHint =>
-      'Items already in the lists aren\'t added again.';
+      'Items already in the lists aren’t added again.';
 
   @override
   String get templatesEmpty =>
-      'You have no template lists yet. From a trip\'s lists choose “Save as template list”, or create a new one.';
+      'You have no template lists yet. From a trip’s lists choose “Save as template list”, or create a new one.';
 
   @override
   String get templatesIntro =>
@@ -3868,7 +3867,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String templatesDeleteConfirm(String name) {
-    return 'Delete the template list “$name”? Trips where you used it don\'t change.';
+    return 'Delete the template list “$name”? Trips where you used it don’t change.';
   }
 
   @override
@@ -3925,7 +3924,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get templatesErrDays => 'Enter a number of days from -60 to 365.';
 
   @override
-  String get templatesLoadFailed => 'The template lists couldn\'t be loaded.';
+  String get templatesLoadFailed => 'The template lists couldn’t be loaded.';
 
   @override
   String offlineAddChecklistItems(int count) {
@@ -4134,7 +4133,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String accountDeleteTitleOf(String name) {
-    return 'Delete $name\'s account?';
+    return 'Delete $name’s account?';
   }
 
   @override
@@ -4182,7 +4181,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountDeletePhotosKept =>
-      'If you don\'t delete them they stay in the trip album, without the uploader\'s name.';
+      'If you don’t delete them they stay in the trip album, without the uploader’s name.';
 
   @override
   String get accountDeletePhotosTrash =>
@@ -4226,7 +4225,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String accountDeleted(String name) {
-    return '$name\'s account deleted.';
+    return '$name’s account deleted.';
   }
 
   @override
@@ -4339,7 +4338,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String journeyHomeOf(String name) {
-    return '$name\'s home';
+    return '$name’s home';
   }
 
   @override
@@ -4895,7 +4894,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get journeyReverseIntroTicket =>
-      'The legs are reversed. You can already enter the ticket\'s times and number; booking and seats are added later.';
+      'The legs are reversed. You can already enter the ticket’s times and number; booking and seats are added later.';
 
   @override
   String get journeyReverseCreatedTimed =>
@@ -4955,7 +4954,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardTimesLater =>
-      'Local times, as on the ticket. If you don\'t know them yet, leave them empty: you can add them later in the leg, with booking and seats.';
+      'Local times, as on the ticket. If you don’t know them yet, leave them empty: you can add them later in the leg, with booking and seats.';
 
   @override
   String wizardApproachQuestion(String place) {
@@ -4995,7 +4994,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wizardCarParking => 'Car and parking';
 
   @override
-  String get wizardAlreadyThere => 'I\'m already there';
+  String get wizardAlreadyThere => 'I’m already there';
 
   @override
   String get wizardShuttle => 'Shuttle';
@@ -5138,7 +5137,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get todayCheckIn => 'Online check-in';
 
   @override
-  String get todayCheckInFailed => 'Can\'t open the check-in.';
+  String get todayCheckInFailed => 'Can’t open the check-in.';
 
   @override
   String zoneShift(String shift) {
@@ -5198,7 +5197,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serverHint =>
-      'Travel Planner works with your group\'s server. Enter its address: whoever runs it can give it to you.';
+      'Travel Planner works with your group’s server. Enter its address: whoever runs it can give it to you.';
 
   @override
   String get serverLabel => 'Server address';
@@ -5214,7 +5213,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serverChangeHint =>
-      'You\'ll be signed out and the app will restart. Trips and maps saved on this phone are deleted; those on the server stay.';
+      'You’ll be signed out and the app will restart. Trips and maps saved on this phone are deleted; those on the server stay.';
 
   @override
   String serverCurrent(String server) {
@@ -5226,7 +5225,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serverErrorInvalid =>
-      'This doesn\'t look like an address. Write it like trips.example.com.';
+      'This doesn’t look like an address. Write it like trips.example.com.';
 
   @override
   String get serverErrorInsecure =>
@@ -5234,18 +5233,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serverErrorUnreachable =>
-      'The server isn\'t responding. Check the address and your connection.';
+      'The server isn’t responding. Check the address and your connection.';
 
   @override
   String get serverErrorCertificate =>
-      'This server\'s certificate isn\'t valid. Let whoever runs it know.';
+      'This server’s certificate isn’t valid. Let whoever runs it know.';
 
   @override
   String get serverErrorOther =>
-      'There\'s no Travel Planner server at this address.';
+      'There’s no Travel Planner server at this address.';
 
   @override
-  String get serverErrorSave => 'The address couldn\'t be saved. Try again.';
+  String get serverErrorSave => 'The address couldn’t be saved. Try again.';
 
   @override
   String get serverPendingTitle =>
@@ -5257,8 +5256,8 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'There are $count changes made offline that haven\'t been sent: changing server will lose them. Go back online to send them.',
-      one: 'There\'s one change made offline that hasn\'t been sent: changing server will lose it. Go back online to send it.',
+          'There are $count changes made offline that haven’t been sent: changing server will lose them. Go back online to send them.',
+      one: 'There’s one change made offline that hasn’t been sent: changing server will lose it. Go back online to send it.',
     );
     return '$_temp0';
   }
@@ -5267,8 +5266,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverChangeAnyway => 'Change anyway';
 
   @override
-  String get serverOldUnreachableTitle =>
-      'The current server isn\'t responding';
+  String get serverOldUnreachableTitle => 'The current server isn’t responding';
 
   @override
   String serverOldUnreachable(String server) {

@@ -23,6 +23,23 @@ void main() {
     expect(AppColors.errorFill, const Color(0xFFB3261E));
   });
 
+  test('Colori dei testi leggibili (almeno 4,5:1) su tutti i fondi, nei due temi', () {
+    double contrast(Color a, Color b) {
+      final (x, y) = (a.computeLuminance(), b.computeLuminance());
+      return x > y ? (x + 0.05) / (y + 0.05) : (y + 0.05) / (x + 0.05);
+    }
+
+    for (final (theme, p) in [('chiaro', AppPalette.light), ('scuro', AppPalette.dark)]) {
+      final texts = {'ink': p.ink, 'muted': p.muted, 'water': p.water, 'attention': p.attention, 'success': p.success, 'error': p.error};
+      final backgrounds = {'paper': p.paper, 'surface': p.surface, 'tint': p.tint, 'highlight': p.highlight};
+      for (final MapEntry(key: text, value: color) in texts.entries) {
+        for (final MapEntry(key: name, value: background) in backgrounds.entries) {
+          expect(contrast(color, background), greaterThanOrEqualTo(4.5), reason: '$text su $name, tema $theme');
+        }
+      }
+    }
+  });
+
   testWidgets('M34: l’app segue il tema del dispositivo', (tester) async {
     await pumpApp(tester, size: mobileSize, storage: FakeTokenStorage('refresh'), brightness: Brightness.dark);
     expect(appBrightness(tester), Brightness.dark);

@@ -210,7 +210,7 @@ void main() {
     await tester.tap(find.byKey(const Key('login-button')));
     await tester.pumpAndSettle();
 
-    expect(find.text("L'accesso è scaduto. Riprova."), findsOneWidget);
+    expect(find.text("L’accesso è scaduto. Riprova."), findsOneWidget);
   });
 
   testWidgets("web: il ritorno da Authelia nell'indirizzo completa l'accesso all'avvio", (tester) async {
@@ -245,7 +245,7 @@ void main() {
 
     expect(auth.exchangedCodes, isEmpty);
     expect(find.byType(LoginScreen), findsOneWidget);
-    expect(find.text("L'accesso è scaduto. Riprova."), findsOneWidget);
+    expect(find.text("L’accesso è scaduto. Riprova."), findsOneWidget);
   });
 
   testWidgets('web: codice già usato e nessuna sessione, si chiede di riprovare', (tester) async {
@@ -253,7 +253,7 @@ void main() {
     await pumpApp(tester, size: desktopSize, loginBrowser: browser);
 
     expect(find.byType(LoginScreen), findsOneWidget);
-    expect(find.text("L'accesso è scaduto. Riprova."), findsOneWidget);
+    expect(find.text("L’accesso è scaduto. Riprova."), findsOneWidget);
   });
 
   test("web: dall'indirizzo si tolgono solo i parametri del ritorno da Authelia", () {
@@ -270,7 +270,7 @@ void main() {
     await pumpApp(tester, size: desktopSize, loginBrowser: browser);
 
     expect(find.byType(LoginScreen), findsOneWidget);
-    expect(find.text("Il tuo account è stato bloccato dall'amministratore."), findsOneWidget);
+    expect(find.text("Il tuo account è stato bloccato dall’amministratore."), findsOneWidget);
   });
 
   testWidgets("l'utente non amministratore non vede la gestione utenti", (tester) async {

@@ -95,11 +95,14 @@ class AppShell extends ConsumerWidget {
 
 /// Contenitore delle pagine interne: titolo allineato a sinistra e larghezza massima leggibile.
 class PageScaffold extends StatelessWidget {
-  const PageScaffold({super.key, required this.title, required this.child, this.action});
+  const PageScaffold({super.key, required this.title, required this.child, this.action, this.maxContentWidth = 1020});
 
   final String title;
   final Widget child;
   final Widget? action;
+
+  /// Larghezza massima di titolo e contenuto: con un elenco più stretto l'azione resta sopra il suo bordo.
+  final double maxContentWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -108,7 +111,7 @@ class PageScaffold extends StatelessWidget {
     return Align(
       alignment: Alignment.topLeft,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1100),
+        constraints: BoxConstraints(maxWidth: maxContentWidth + padding * 2),
         child: Padding(
           padding: EdgeInsets.fromLTRB(padding, compact ? 20 : 40, padding, 0),
           child: Column(

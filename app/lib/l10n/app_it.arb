@@ -203,10 +203,10 @@
   "loginTagline": "Luoghi, giornate e percorsi in un unico piano.",
   "loginTitle": "Accedi",
   "loginHint": "Entri con il tuo account di Travel Planner, lo stesso delle foto: si apre la pagina di accesso e poi torni qui.",
-  "loginInviteOnly": "Se non hai ancora un account, chiedi all'amministratore di crearlo.",
-  "loginErrorUnauthorized": "Il tuo account non è abilitato a Travel Planner. Chiedi all'amministratore di aggiungerti.",
-  "loginErrorExpired": "L'accesso è scaduto. Riprova.",
-  "loginErrorDisabled": "Il tuo account è stato bloccato dall'amministratore.",
+  "loginInviteOnly": "Se non hai ancora un account, chiedi all’amministratore di crearlo.",
+  "loginErrorUnauthorized": "Il tuo account non è abilitato a Travel Planner. Chiedi all’amministratore di aggiungerti.",
+  "loginErrorExpired": "L’accesso è scaduto. Riprova.",
+  "loginErrorDisabled": "Il tuo account è stato bloccato dall’amministratore.",
   "loginErrorUnavailable": "Il servizio di accesso non risponde. Riprova tra qualche minuto.",
   "loginErrorFailed": "Accesso non riuscito. Riprova.",
   "loginErrorNetwork": "Server non raggiungibile. Controlla la connessione e riprova.",
@@ -1665,7 +1665,7 @@
     }
   },
   "coverageRouting": "lì i tempi di percorso sono stimati.",
-  "coverageMap": "lì la mappa è meno dettagliata e non si scarica per l'uso offline.",
+  "coverageMap": "lì la mappa è meno dettagliata e non si scarica per l’uso offline.",
   "coverageBoth": "lì i tempi di percorso sono stimati e la mappa è meno dettagliata.",
   "coveragePlaces": "Fuori zona: {places}",
   "@coveragePlaces": {
@@ -1795,11 +1795,11 @@
   "checklistAddTodo": "Aggiungi una cosa da fare",
   "checklistAddPacking": "Aggiungi qualcosa da portare",
   "checklistMoreDetails": "Altri dettagli",
-  "checklistEmptyTodo": "Prenotazioni, biglietti, assicurazione: scrivi qui cosa c'è da fare e dividetevi i compiti.",
-  "checklistEmptyPacking": "Ancora niente in valigia. Una voce “per ognuno”, come il documento d'identità, la spunta ciascuno per sé.",
+  "checklistEmptyTodo": "Prenotazioni, biglietti, assicurazione: scrivi qui cosa c’è da fare e dividetevi i compiti.",
+  "checklistEmptyPacking": "Ancora niente in valigia. Una voce “per ognuno”, come il documento d’identità, la spunta ciascuno per sé.",
   "checklistEmptyReadOnly": "La lista è ancora vuota.",
   "checklistPerPerson": "Per ognuno",
-  "checklistPerPersonHint": "Ognuno la spunta per sé, come il documento d'identità.",
+  "checklistPerPersonHint": "Ognuno la spunta per sé, come il documento d’identità.",
   "checklistPerPersonCount": "Per ognuno: {done} di {total}",
   "@checklistPerPersonCount": {
     "placeholders": {
@@ -2043,10 +2043,10 @@
       }
     }
   },
-  "proposalAddOption": "Aggiungi un'opzione",
+  "proposalAddOption": "Aggiungi un’opzione",
   "proposalClose": "Chiudi",
   "proposalCloseTitle": "Chiudi la proposta",
-  "proposalCloseHint": "Scegli l'opzione decisa: gli altri ricevono una notifica.",
+  "proposalCloseHint": "Scegli l’opzione decisa: gli altri ricevono una notifica.",
   "proposalTie": "Parità: scegli tu tra le più votate.",
   "proposalReopen": "Riapri",
   "proposalEdit": "Modifica",
@@ -2083,7 +2083,7 @@
     }
   },
   "proposalPickDay": "In quale giornata?",
-  "proposalRemoveOption": "Togli l'opzione",
+  "proposalRemoveOption": "Togli l’opzione",
   "proposalEditTitle": "Modifica la proposta",
   "proposalQuestion": "Domanda",
   "proposalQuestionHint": "Es. Dove ceniamo sabato?",
@@ -2172,7 +2172,7 @@
       }
     }
   },
-  "offlineDeleteOption": "Eliminazione dell'opzione “{name}”",
+  "offlineDeleteOption": "Eliminazione dell’opzione “{name}”",
   "@offlineDeleteOption": {
     "placeholders": {
       "name": {
@@ -2275,10 +2275,10 @@
   "channelRemindersDescription": "Prima della partenza delle giornate, delle tappe a orario fisso e negli spostamenti",
   "deviceSection": "Notifiche sul telefono",
   "deviceGroupTitle": "Notifiche del gruppo",
-  "deviceGroupBody": "Modifiche, spese e proposte dei compagni di viaggio, appena succedono, anche con l'app chiusa.",
+  "deviceGroupBody": "Modifiche, spese e proposte dei compagni di viaggio, appena succedono, anche con l’app chiusa.",
   "deviceSectionBrowser": "Notifiche nel browser",
   "browserGroupBody": "Modifiche, spese e proposte dei compagni di viaggio, appena succedono, anche con la scheda chiusa (finché il browser è aperto).",
-  "pushUnavailable": "Non attive su questo server: le notifiche restano nell'elenco dell'app.",
+  "pushUnavailable": "Non attive su questo server: le notifiche restano nell’elenco dell’app.",
   "pushRefused": "Il browser non permette a questo sito di mostrare notifiche: si consentono dalle impostazioni del sito.",
   "deviceRemindersTitle": "Promemoria di tappe e spostamenti",
   "deviceRemindersBody": "Prima della partenza di ogni giornata, prima di mettersi in strada verso le tappe a orario fisso e negli spostamenti (quando uscire, navetta, imbarco, check-in), nei prossimi 7 giorni.",
@@ -2291,7 +2291,7 @@
       }
     }
   },
-  "devicePermissionDenied": "Android non permette all'app di mostrare notifiche.",
+  "devicePermissionDenied": "Android non permette all’app di mostrare notifiche.",
   "devicePermissionAllow": "Consenti",
   "deviceExactDenied": "Senza il permesso per gli orari precisi i promemoria possono arrivare con qualche minuto di ritardo.",
   "deviceExactAllow": "Orari precisi",
@@ -2310,7 +2310,7 @@
   "todayFreeTitle": "Giornata libera",
   "todayFreeBody": "Oggi non ci sono tappe in programma.",
   "todayFinishedTitle": "Tappe di oggi finite",
-  "todayFinishedBody": "L'ultima era {name}.",
+  "todayFinishedBody": "L’ultima era {name}.",
   "@todayFinishedBody": {
     "placeholders": {
       "name": {
@@ -2415,7 +2415,7 @@
       }
     }
   },
-  "navigateFailed": "Non c'è un'app per le indicazioni.",
+  "navigateFailed": "Non c’è un’app per le indicazioni.",
   "offlineDelaySet": "Ritardo di {duration}",
   "@offlineDelaySet": {
     "placeholders": {
@@ -2426,7 +2426,7 @@
   },
   "offlineDelayCleared": "In orario",
   "tripMenuTransfers": "Spostamenti",
-  "transfersIntro": "Spostamenti porta a porta: dall'alloggio (o da casa) all'arrivo, con taxi, voli, treni, auto e parcheggi. Nel programma ogni spostamento sta tra le tappe della sua giornata.",
+  "transfersIntro": "Spostamenti porta a porta: dall’alloggio (o da casa) all’arrivo, con taxi, voli, treni, auto e parcheggi. Nel programma ogni spostamento sta tra le tappe della sua giornata.",
   "transfersNone": "Ancora nessuno spostamento",
   "transfersAdd": "Aggiungi spostamento",
   "transferNew": "Nuovo spostamento",
@@ -2501,7 +2501,7 @@
       }
     }
   },
-  "transferLate": "Si arriva {duration} dopo l'ora consigliata per lo spostamento",
+  "transferLate": "Si arriva {duration} dopo l’ora consigliata per lo spostamento",
   "@transferLate": {
     "placeholders": {
       "duration": {
@@ -2533,7 +2533,7 @@
       }
     }
   },
-  "dayStartsAfterArrival": "Si comincia alle {time}, dopo l'arrivo",
+  "dayStartsAfterArrival": "Si comincia alle {time}, dopo l’arrivo",
   "@dayStartsAfterArrival": {
     "placeholders": {
       "time": {
@@ -2592,7 +2592,7 @@
   },
   "placesImportGeocodingUnavailable": "La ricerca dei luoghi non risponde: quelli senza posizione non si possono importare adesso.",
   "placesImportGeocodingLimit": "Solo i primi 50 luoghi senza posizione sono stati cercati per nome.",
-  "placesImportToCheckHint": "\"Da controllare\": posizione trovata cercando il nome, verificala dopo l'importazione.",
+  "placesImportToCheckHint": "\"Da controllare\": posizione trovata cercando il nome, verificala dopo l’importazione.",
   "placesImportStatusNew": "Nuovo",
   "placesImportStatusSaved": "Già salvato",
   "placesImportStatusRepeated": "Ripetuto nel file",
@@ -2665,10 +2665,10 @@
   },
   "diaryTitle": "Diario",
   "diaryWrite": "Scrivi nel diario",
-  "diaryEmpty": "Ancora niente: com'è andata?",
+  "diaryEmpty": "Ancora niente: com’è andata?",
   "diaryNew": "Nuova voce del diario",
   "diaryEdit": "Modifica la voce",
-  "diaryText": "Com'è andata?",
+  "diaryText": "Com’è andata?",
   "diaryDelete": "Elimina la voce",
   "diaryDeleted": "Voce del diario eliminata",
   "diaryErrText": "Scrivi qualcosa.",
@@ -2740,7 +2740,7 @@
   "offlineEditDiaryEntry": "Voce del diario modificata",
   "offlineDeleteDiaryEntry": "Voce del diario eliminata",
   "widgetSignedOut": "Accedi per vedere i tuoi viaggi",
-  "widgetOpenApp": "Tocca per aprire l'app",
+  "widgetOpenApp": "Tocca per aprire l’app",
   "widgetNextTrip": "Prossimo viaggio",
   "widgetTomorrow": "domani",
   "widgetInDays": "tra {days} giorni",
@@ -2963,12 +2963,12 @@
   "calendarFeedGoogle": "Aggiungi a Google Calendar",
   "calendarFeedOpen": "Apri nel calendario",
   "calendarFeedHowTitle": "Come si aggiunge",
-  "calendarFeedHowGoogle": "Google Calendar: dal computer, Altri calendari > + > Da URL, poi incolla il link. Dall'app per Android non si può aggiungere, ma poi il calendario compare anche lì. Google lo aggiorna ogni qualche ora.",
+  "calendarFeedHowGoogle": "Google Calendar: dal computer, Altri calendari > + > Da URL, poi incolla il link. Dall’app per Android non si può aggiungere, ma poi il calendario compare anche lì. Google lo aggiorna ogni qualche ora.",
   "calendarFeedHowApple": "Apple Calendario: sul Mac File > Nuovo abbonamento a calendario; su iPhone Impostazioni > Calendario > Account > Aggiungi account > Altro > Aggiungi calendario.",
   "calendarFeedHowOther": "Outlook: Aggiungi calendario > Sottoscrivi dal Web. Thunderbird: Nuovo calendario > Sulla rete, formato iCalendar.",
-  "calendarFeedPrivacy": "Chi ha il link vede i tuoi viaggi senza entrare: tienilo per te e, se finisce in mani sbagliate, fai un nuovo link. Smette di aggiornarsi se l'account viene bloccato o se non entri nell'app per tre mesi.",
-  "calendarFeedRegenerateConfirm": "Fare un nuovo link? Quello di prima smette di funzionare: andrà sostituito in ogni calendario in cui l'hai aggiunto.",
-  "calendarFeedRevokeConfirm": "Ritirare il link? I calendari in cui l'hai aggiunto smetteranno di aggiornarsi.",
+  "calendarFeedPrivacy": "Chi ha il link vede i tuoi viaggi senza entrare: tienilo per te e, se finisce in mani sbagliate, fai un nuovo link. Smette di aggiornarsi se l’account viene bloccato o se non entri nell’app per tre mesi.",
+  "calendarFeedRegenerateConfirm": "Fare un nuovo link? Quello di prima smette di funzionare: andrà sostituito in ogni calendario in cui l’hai aggiunto.",
+  "calendarFeedRevokeConfirm": "Ritirare il link? I calendari in cui l’hai aggiunto smetteranno di aggiornarsi.",
   "calendarFeedOffline": "Per gestire il calendario in abbonamento serve la connessione.",
   "calendarFeedLoadFailed": "Non è stato possibile leggere il calendario in abbonamento.",
   "templatesTitle": "Liste modello",
@@ -3031,7 +3031,7 @@
   "templatesNew": "Nuovo modello",
   "templatesEdit": "Modifica modello",
   "templatesDelete": "Elimina la lista modello",
-  "templatesDeleteConfirm": "Eliminare la lista modello “{name}”? I viaggi in cui l'hai usata non cambiano.",
+  "templatesDeleteConfirm": "Eliminare la lista modello “{name}”? I viaggi in cui l’hai usata non cambiano.",
   "@templatesDeleteConfirm": {
     "placeholders": {
       "name": {
@@ -3154,11 +3154,11 @@
   "accountDataLabel": "I tuoi dati",
   "accountExportButton": "Esporta i miei dati",
   "accountExportTitle": "Esporta i miei dati",
-  "accountExportBody": "Un archivio ZIP con il profilo, i luoghi salvati, le liste modello, le notifiche e i viaggi a cui partecipi (giornate, tappe, spese, liste, diario), in file JSON leggibili. Ci sono anche gli scontrini, i documenti e le foto originali che hai caricato tu. Con molte foto l'archivio è grande e lo scaricamento può durare qualche minuto.",
+  "accountExportBody": "Un archivio ZIP con il profilo, i luoghi salvati, le liste modello, le notifiche e i viaggi a cui partecipi (giornate, tappe, spese, liste, diario), in file JSON leggibili. Ci sono anche gli scontrini, i documenti e le foto originali che hai caricato tu. Con molte foto l’archivio è grande e lo scaricamento può durare qualche minuto.",
   "accountExportDownload": "Scarica",
-  "accountDeleteButton": "Elimina l'account",
-  "accountDeleteTitle": "Eliminare l'account?",
-  "accountDeleteTitleOf": "Eliminare l'account di {name}?",
+  "accountDeleteButton": "Elimina l’account",
+  "accountDeleteTitle": "Eliminare l’account?",
+  "accountDeleteTitleOf": "Eliminare l’account di {name}?",
   "@accountDeleteTitleOf": {
     "placeholders": {
       "name": {
@@ -3166,8 +3166,8 @@
       }
     }
   },
-  "accountDeleteIntroSelf": "L'eliminazione non si può annullare. Se ti servono, prima esporta i tuoi dati.",
-  "accountDeleteIntroAdmin": "Account {email}. L'eliminazione non si può annullare: se servono, {name} può prima esportare i suoi dati dalla pagina Account.",
+  "accountDeleteIntroSelf": "L’eliminazione non si può annullare. Se ti servono, prima esporta i tuoi dati.",
+  "accountDeleteIntroAdmin": "Account {email}. L’eliminazione non si può annullare: se servono, {name} può prima esportare i suoi dati dalla pagina Account.",
   "@accountDeleteIntroAdmin": {
     "placeholders": {
       "name": {
@@ -3199,7 +3199,7 @@
       }
     }
   },
-  "accountDeletePhotosKept": "Se non le elimini restano nell'album del viaggio, senza il nome di chi le ha caricate.",
+  "accountDeletePhotosKept": "Se non le elimini restano nell’album del viaggio, senza il nome di chi le ha caricate.",
   "accountDeletePhotosTrash": "Vanno nel cestino di Immich, che si svuota da solo dopo qualche giorno.",
   "accountDeleteAlsoTitle": "Si eliminano anche",
   "accountDeleteAlso": "{places, plural, =0{Liste modello} =1{Il luogo salvato, le liste modello} other{I {places} luoghi salvati, le liste modello}}, le notifiche e le sessioni aperte su tutti i dispositivi.",
@@ -3210,8 +3210,8 @@
       }
     }
   },
-  "accountDeleteLldapSelf": "L'utente di Authelia non si elimina: entrando di nuovo troveresti un account vuoto. Per togliere anche l'accesso chiedi all'amministratore.",
-  "accountDeleteLldapAdmin": "L'utente in lldap resta: per togliere anche l'accesso toglilo dal gruppo {group} (Gestisci utenti), altrimenti entrando di nuovo troverà un account vuoto.",
+  "accountDeleteLldapSelf": "L’utente di Authelia non si elimina: entrando di nuovo troveresti un account vuoto. Per togliere anche l’accesso chiedi all’amministratore.",
+  "accountDeleteLldapAdmin": "L’utente in lldap resta: per togliere anche l’accesso toglilo dal gruppo {group} (Gestisci utenti), altrimenti entrando di nuovo troverà un account vuoto.",
   "@accountDeleteLldapAdmin": {
     "placeholders": {
       "group": {
@@ -3219,7 +3219,7 @@
       }
     }
   },
-  "accountDeleteLldapBlocked": "L'account è bloccato e resta bloccato: con lo stesso utente di Authelia non si potrà più entrare, nemmeno con un account nuovo. Per riammettere la persona serve un nuovo utente in lldap.",
+  "accountDeleteLldapBlocked": "L’account è bloccato e resta bloccato: con lo stesso utente di Authelia non si potrà più entrare, nemmeno con un account nuovo. Per riammettere la persona serve un nuovo utente in lldap.",
   "accountDeleteConfirm": "Per confermare scrivi “{name}”",
   "@accountDeleteConfirm": {
     "placeholders": {
@@ -3228,7 +3228,7 @@
       }
     }
   },
-  "accountDeleteOffline": "Per eliminare l'account serve la connessione.",
+  "accountDeleteOffline": "Per eliminare l’account serve la connessione.",
   "accountDeleted": "Account di {name} eliminato.",
   "@accountDeleted": {
     "placeholders": {
@@ -3288,8 +3288,8 @@
   "legKindTransit": "Mezzi pubblici",
   "legKindBike": "Bici",
   "legKindLift": "Ci accompagnano",
-  "legKindParkingDrop": "Lascia l'auto al parcheggio",
-  "legKindParkingPickup": "Riprendi l'auto",
+  "legKindParkingDrop": "Lascia l’auto al parcheggio",
+  "legKindParkingPickup": "Riprendi l’auto",
   "legKindRentalPickup": "Ritiro auto a noleggio",
   "legKindRentalReturn": "Riconsegna auto a noleggio",
   "legKindSecurity": "Controlli di sicurezza",
@@ -3381,7 +3381,7 @@
   "journeyHasWarnings": "Orari da controllare",
   "journeyTitleField": "Titolo (facoltativo)",
   "journeyDateField": "Giorno",
-  "journeyDateHint": "Serve senza biglietti né un'ora di partenza fissa: si parte quando finiscono le tappe prima.",
+  "journeyDateHint": "Serve senza biglietti né un’ora di partenza fissa: si parte quando finiscono le tappe prima.",
   "journeyLegsTitle": "Tratte",
   "journeyLegsNone": "Aggiungi la prima tratta: un volo, un treno, un taxi, l’auto fino al parcheggio…",
   "journeyAddFirstLeg": "Aggiungi la prima tratta",
@@ -3409,7 +3409,7 @@
   "defaultsLongHaulAdvance": "Prima di un volo intercontinentale",
   "defaultsTrainAdvance": "In stazione prima di un treno o un bus",
   "defaultsFerryAdvance": "Al porto prima di un traghetto",
-  "defaultsFlightExit": "Per uscire dall'aeroporto",
+  "defaultsFlightExit": "Per uscire dall’aeroporto",
   "defaultsBaggageExit": "In più con il bagaglio da stiva",
   "defaultsFerryExit": "Per sbarcare dal traghetto",
   "defaultsShuttle": "Navetta del parcheggio",
@@ -3418,7 +3418,7 @@
   "minutesShort": "min",
   "legStopPlace": "Dove",
   "legPlaceRequired": "Scegli il luogo della sosta.",
-  "legTimesRequired": "Indica l'ora di partenza e di arrivo del biglietto.",
+  "legTimesRequired": "Indica l’ora di partenza e di arrivo del biglietto.",
   "legTerminal": "Terminal",
   "legTerminalValue": "Terminal {terminal}",
   "@legTerminalValue": {
@@ -3451,7 +3451,7 @@
   "legDurationManualHint": "Vuoto = calcolata dal percorso",
   "legDurationStop": "Durata",
   "legDurationStopHint": "Vuoto = la durata tipica della sosta",
-  "legFixedDeparture": "Partenza a un'ora fissa",
+  "legFixedDeparture": "Partenza a un’ora fissa",
   "legFixedDepartureHint": "Senza, si parte il più tardi possibile prima di un biglietto o appena possibile dopo.",
   "legDriver": "Chi guida",
   "legDriverNone": "Nessuno indicato",
@@ -3672,17 +3672,17 @@
       }
     }
   },
-  "parkedCarUnknown": "Non è stato segnato dove è rimasta l'auto.",
-  "parkedCarAddPhoto": "Foto dell'auto",
-  "parkedCarPhotoQueued": "Foto aggiunta: parte appena c'è rete.",
-  "parkedCarTitle": "Dove ho lasciato l'auto",
+  "parkedCarUnknown": "Non è stato segnato dove è rimasta l’auto.",
+  "parkedCarAddPhoto": "Foto dell’auto",
+  "parkedCarPhotoQueued": "Foto aggiunta: parte appena c’è rete.",
+  "parkedCarTitle": "Dove ho lasciato l’auto",
   "parkedCarHint": "Da segnare quando la lasci: al ritorno lo ritrovi nella sosta per riprenderla.",
   "parkedLevelField": "Piano",
   "parkedSpotField": "Fila o posto",
   "parkedTicketField": "Numero del ticket",
   "parkedNoteField": "Indicazioni",
-  "parkedNoteHint": "Es. vicino all'ascensore blu",
-  "parkedCarPhotoLater": "Salvata la sosta, potrai aggiungere le foto dell'auto.",
+  "parkedNoteHint": "Es. vicino all’ascensore blu",
+  "parkedCarPhotoLater": "Salvata la sosta, potrai aggiungere le foto dell’auto.",
   "legRate": "Tariffa",
   "legRateHint": "Come testo, es. 12 € al giorno",
   "legRateValue": "Tariffa {rate}",
@@ -3703,11 +3703,11 @@
       }
     }
   },
-  "legPairedParking": "Dove l'hai lasciata",
-  "legPairedRental": "Dove l'hai ritirata",
+  "legPairedParking": "Dove l’hai lasciata",
+  "legPairedRental": "Dove l’hai ritirata",
   "legPairedNone": "Nessuna",
-  "legPairedNoneParking": "Nel viaggio non c'è ancora una sosta in cui si lascia l'auto.",
-  "legPairedNoneRental": "Nel viaggio non c'è ancora il ritiro di un'auto a noleggio.",
+  "legPairedNoneParking": "Nel viaggio non c’è ancora una sosta in cui si lascia l’auto.",
+  "legPairedNoneRental": "Nel viaggio non c’è ancora il ritiro di un’auto a noleggio.",
   "legNeedsTimes": "Orari da completare",
   "legNeedsTimesHint": "Biglietto da completare: indica giorno e ora di partenza e di arrivo.",
   "legDelayed": "In ritardo di {duration}",
@@ -3734,7 +3734,7 @@
       }
     }
   },
-  "legDelayIntro": "Il resto dello spostamento si sposta e chi fa la tratta riceve un avviso con l'ora d'arrivo.",
+  "legDelayIntro": "Il resto dello spostamento si sposta e chi fa la tratta riceve un avviso con l’ora d’arrivo.",
   "legDelayOnTime": "In orario",
   "legDelayAction": "Indica un ritardo",
   "legDelaySaved": "Ritardo indicato: chi fa la tratta riceve un avviso.",
@@ -3835,7 +3835,7 @@
       }
     }
   },
-  "docKindIdCard": "Carta d'identità",
+  "docKindIdCard": "Carta d’identità",
   "docKindPassport": "Passaporto",
   "docKindVisa": "Visto",
   "docKindTravelAuthorization": "Autorizzazione al viaggio (ESTA, eTA...)",
@@ -4010,7 +4010,7 @@
   "serverContinue": "Continua",
   "serverChange": "Cambia",
   "serverChangeTitle": "Cambia server",
-  "serverChangeHint": "Uscirai dal tuo account e l'app si riavvierà. Viaggi e mappe salvati sul telefono si cancellano; quelli sul server restano.",
+  "serverChangeHint": "Uscirai dal tuo account e l’app si riavvierà. Viaggi e mappe salvati sul telefono si cancellano; quelli sul server restano.",
   "serverCurrent": "Server: {server}",
   "@serverCurrent": {
     "placeholders": {
@@ -4022,10 +4022,10 @@
   "accountServer": "Server",
   "serverErrorInvalid": "Questo non sembra un indirizzo. Scrivilo come viaggi.example.com.",
   "serverErrorInsecure": "Serve un indirizzo https://: con http:// accesso e viaggi passerebbero in chiaro su Internet.",
-  "serverErrorUnreachable": "Il server non risponde. Controlla l'indirizzo e la connessione.",
+  "serverErrorUnreachable": "Il server non risponde. Controlla l’indirizzo e la connessione.",
   "serverErrorCertificate": "Il certificato di questo server non è valido. Avvisa chi lo gestisce.",
-  "serverErrorOther": "A questo indirizzo non c'è un server Travel Planner.",
-  "serverErrorSave": "Non è stato possibile salvare l'indirizzo. Riprova.",
+  "serverErrorOther": "A questo indirizzo non c’è un server Travel Planner.",
+  "serverErrorSave": "Non è stato possibile salvare l’indirizzo. Riprova.",
   "serverPendingTitle": "Cambiare server senza inviare le modifiche?",
   "serverPending": "{count, plural, =1{C’è una modifica fatta offline non ancora inviata: cambiando server andrà persa. Torna online per inviarla.} other{Ci sono {count} modifiche fatte offline non ancora inviate: cambiando server andranno perse. Torna online per inviarle.}}",
   "@serverPending": {
@@ -4045,7 +4045,7 @@
       }
     }
   },
-  "serverRestart": "Per completare il cambio di server chiudi l'app e riaprila.",
+  "serverRestart": "Per completare il cambio di server chiudi l’app e riaprila.",
   "loginSessionExpired": "La sessione è scaduta: accedi di nuovo per continuare.",
   "loginSessionExpiredWaiting": "La sessione è scaduta. {count, plural, =1{Una modifica non ancora inviata è conservata su questo dispositivo: partirà} other{{count} modifiche non ancora inviate sono conservate su questo dispositivo: partiranno}} quando rientri con lo stesso account.",
   "@loginSessionExpiredWaiting": {
@@ -4058,7 +4058,7 @@
   "offlineServerOutdated": "Il server non conosce ancora questa funzione: va aggiornato. La modifica resta in attesa.",
   "offlineFileMissing": "Il file non è più sul dispositivo.",
   "offlineStuckShort": "Invio in attesa",
-  "offlineStuck": "Il server non è riuscito a salvare qualche modifica: l'app riprova da sola.",
+  "offlineStuck": "Il server non è riuscito a salvare qualche modifica: l’app riprova da sola.",
   "offlineQueueTitle": "Da inviare",
   "offlineQueueEmpty": "È stato inviato tutto.",
   "offlineDiscard": "Rinuncia",

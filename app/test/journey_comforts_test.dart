@@ -234,7 +234,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('journey-reverse-create')));
       await tester.pumpAndSettle();
-      expect(find.text("Indica l'ora di partenza e di arrivo del biglietto."), findsOneWidget);
+      expect(find.text("Indica l’ora di partenza e di arrivo del biglietto."), findsOneWidget);
       await tester.tap(find.byKey(const Key('journey-reverse-arrival-time')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('OK'));
@@ -282,7 +282,7 @@ void main() {
 
       await legMenu(tester, 'jl-park', 'Aggiungi come spesa');
       expect(find.byKey(const Key('expense-leg')), findsOneWidget);
-      expect(tester.widget<TextField>(find.byKey(const Key('expense-description'))).controller!.text, 'Lascia l\'auto al parcheggio · Parcheggio Lunga Sosta');
+      expect(tester.widget<TextField>(find.byKey(const Key('expense-description'))).controller!.text, 'Lascia l’auto al parcheggio · Parcheggio Lunga Sosta');
       expect(tester.widget<TextField>(find.byKey(const Key('expense-amount'))).controller!.text, isEmpty);
       // C-545: il cursore è sull'importo, l'unico campo da scrivere.
       expect(tester.widget<EditableText>(find.descendant(of: find.byKey(const Key('expense-amount')), matching: find.byType(EditableText))).focusNode.hasFocus, isTrue);
@@ -370,7 +370,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('wizard-next')));
       await tester.pumpAndSettle();
-      expect(find.text("Indica l'ora di partenza e di arrivo del biglietto."), findsOneWidget);
+      expect(find.text("Indica l’ora di partenza e di arrivo del biglietto."), findsOneWidget);
       // Volo notturno: arrivo il giorno dopo, con il numero.
       final arrivalDate = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('wizard-arrival-date-'));
       await tester.tap(arrivalDate);
@@ -427,7 +427,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('wizard-next')));
       await tester.pumpAndSettle();
-      expect(find.text("Indica l'ora di partenza e di arrivo del biglietto.").hitTestable(), findsOneWidget);
+      expect(find.text("Indica l’ora di partenza e di arrivo del biglietto.").hitTestable(), findsOneWidget);
     });
 
     testWidgets('la procedura sul telefono e con "Treno + volo" chiede la stazione, non la Casa', (tester) async {

@@ -418,6 +418,7 @@ class _JourneyWizardState extends ConsumerState<_JourneyWizard> {
               avatar: Icon(icon(v), size: 18),
               label: Text(label(v)),
               selected: v == selected,
+              showCheckmark: false,
               onSelected: _busy ? null : (_) => setState(() => onSelected(v)),
             ),
         ],

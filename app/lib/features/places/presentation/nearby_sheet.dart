@@ -234,6 +234,7 @@ class _NearbySheetState extends ConsumerState<NearbySheet> {
                   avatar: const Icon(Icons.door_front_door_outlined, size: 18),
                   label: Text(l10n.nearbyOnlyOpen),
                   selected: _onlyOpen,
+                  showCheckmark: false,
                   onSelected: (value) => setState(() => _onlyOpen = value),
                 ),
               ),

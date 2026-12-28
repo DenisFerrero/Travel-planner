@@ -59,11 +59,11 @@ void main() {
       final idCard = TravelDocument(kind: TravelDocumentKind.idCard, country: 'IT', expiresOn: DateTime(2027, 4, 11));
       expect(documentWarnings(trip, [idCard]), [
         'Per London Heathrow (Regno Unito) serve il passaporto, valido fino alla fine del viaggio.',
-        "Carta d'identità (Italia) scade il dom 11 apr, prima della fine del viaggio.",
+        "Carta d’identità (Italia) scade il dom 11 apr, prima della fine del viaggio.",
       ]);
       // Già scaduta prima del viaggio: la frase va bene per ogni documento (la carta, il passaporto).
       final old = TravelDocument(kind: TravelDocumentKind.idCard, country: 'IT', expiresOn: DateTime(2027, 1, 31));
-      expect(documentWarnings(trip, [old]), contains("Carta d'identità (Italia) ha superato la scadenza del dom 31 gen."));
+      expect(documentWarnings(trip, [old]), contains("Carta d’identità (Italia) ha superato la scadenza del dom 31 gen."));
       // Con il passaporto valido resta solo la carta; la patente conta solo con l'auto, il visto solo per i suoi paesi.
       final passport = TravelDocument(kind: TravelDocumentKind.passport, country: 'IT', expiresOn: DateTime(2030, 1, 1));
       final licence = TravelDocument(kind: TravelDocumentKind.drivingLicence, country: 'IT', expiresOn: DateTime(2027, 1, 1));
@@ -210,7 +210,7 @@ void main() {
       await tester.pumpAndSettle();
       await openJourneys(tester);
       expect(find.byKey(const Key('document-warnings')), findsOneWidget);
-      expect(find.textContaining("Carta d'identità (Italia) scade il"), findsOneWidget);
+      expect(find.textContaining("Carta d’identità (Italia) scade il"), findsOneWidget);
       expect(find.textContaining('passaporto'), findsNothing);
       await tester.tap(find.byTooltip('Chiudi').last);
       await tester.pumpAndSettle();

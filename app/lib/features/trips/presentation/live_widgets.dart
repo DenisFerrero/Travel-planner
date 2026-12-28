@@ -41,19 +41,21 @@ class _Avatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ring = online ? 3.0 : 2.0;
-    return Opacity(
-      opacity: faded ? 0.45 : 1,
+    final initials = Text(
+      label,
+      style: TextStyle(color: faded ? AppColors.muted : Colors.white, fontSize: radius * 0.75, fontWeight: FontWeight.w800),
+    );
+    return CircleAvatar(
+      radius: radius + ring,
+      backgroundColor: online ? AppColors.trail : AppColors.paper,
       child: CircleAvatar(
-        radius: radius + ring,
-        backgroundColor: online ? AppColors.trail : AppColors.paper,
+        radius: radius + (online ? 1 : 0),
+        backgroundColor: AppColors.paper,
         child: CircleAvatar(
-          radius: radius + (online ? 1 : 0),
-          backgroundColor: AppColors.paper,
-          child: CircleAvatar(
-            radius: radius,
-            backgroundColor: color,
-            child: Text(label, style: TextStyle(color: Colors.white, fontSize: radius * 0.75, fontWeight: FontWeight.w800)),
-          ),
+          radius: radius,
+          backgroundColor: color,
+          // Non collegato: fondo tenue e solo il bordo del suo colore, con le iniziali ancora leggibili.
+          child: faded ? CircleAvatar(radius: radius - 2, backgroundColor: AppColors.tint, child: initials) : initials,
         ),
       ),
     );

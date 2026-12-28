@@ -53,7 +53,7 @@ class AccountScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 110,
+            width: accountLabelWidth + accountLabelGap,
             child: Text(label, style: textTheme.bodyLarge?.copyWith(color: AppColors.muted)),
           ),
           Expanded(child: Text(value, style: textTheme.bodyLarge)),
@@ -85,7 +85,7 @@ class AccountScreen extends ConsumerWidget {
                     child: Row(
                       children: [
                         SizedBox(
-                          width: 110,
+                          width: accountLabelWidth + accountLabelGap,
                           child: Text(l10n.accountServer, style: textTheme.bodyLarge?.copyWith(color: AppColors.muted)),
                         ),
                         Expanded(child: Text(serverLabel(server), style: textTheme.bodyLarge)),
@@ -103,11 +103,11 @@ class AccountScreen extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   child: Wrap(
                     crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 16,
+                    spacing: accountLabelGap,
                     runSpacing: 8,
                     children: [
                       SizedBox(
-                        width: 110,
+                        width: accountLabelWidth,
                         child: Text(l10n.accountLanguage, style: textTheme.bodyLarge?.copyWith(color: AppColors.muted)),
                       ),
                       SegmentedButton<AppLanguage>(
@@ -133,11 +133,11 @@ class AccountScreen extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   child: Wrap(
                     crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 16,
+                    spacing: accountLabelGap,
                     runSpacing: 8,
                     children: [
                       SizedBox(
-                        width: 110,
+                        width: accountLabelWidth,
                         child: Text(l10n.accountTheme, style: textTheme.bodyLarge?.copyWith(color: AppColors.muted)),
                       ),
                       SegmentedButton<AppThemeChoice>(
@@ -162,11 +162,11 @@ class AccountScreen extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   child: Wrap(
                     crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 16,
+                    spacing: accountLabelGap,
                     runSpacing: 8,
                     children: [
                       SizedBox(
-                        width: 110,
+                        width: accountLabelWidth,
                         child: Text(l10n.calendarFeedAccountLabel, style: textTheme.bodyLarge?.copyWith(color: AppColors.muted)),
                       ),
                       OutlinedButton.icon(
@@ -182,11 +182,11 @@ class AccountScreen extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   child: Wrap(
                     crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 16,
+                    spacing: accountLabelGap,
                     runSpacing: 8,
                     children: [
                       SizedBox(
-                        width: 110,
+                        width: accountLabelWidth,
                         child: Text(l10n.templatesAccountLabel, style: textTheme.bodyLarge?.copyWith(color: AppColors.muted)),
                       ),
                       OutlinedButton.icon(
@@ -205,11 +205,11 @@ class AccountScreen extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   child: Wrap(
                     crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 16,
+                    spacing: accountLabelGap,
                     runSpacing: 8,
                     children: [
                       SizedBox(
-                        width: 110,
+                        width: accountLabelWidth,
                         child: Text(l10n.accountDataLabel, style: textTheme.bodyLarge?.copyWith(color: AppColors.muted)),
                       ),
                       OutlinedButton.icon(

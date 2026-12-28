@@ -130,7 +130,7 @@ class DocumentWarnings extends ConsumerWidget {
 
 /// Riga dell'account: i documenti per viaggiare, da aggiungere, cambiare e togliere.
 class TravelDocumentsSection extends ConsumerWidget {
-  const TravelDocumentsSection({super.key, this.labelWidth = 110});
+  const TravelDocumentsSection({super.key, this.labelWidth = accountLabelWidth + accountLabelGap});
 
   final double labelWidth;
 

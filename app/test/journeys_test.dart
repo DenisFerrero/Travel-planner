@@ -201,7 +201,7 @@ void main() {
       expect(find.text('Milano Centrale – Hotel Monti'), findsWidgets);
       expect(find.text('Arrivo dello spostamento'), findsOneWidget);
       expect(find.byKey(const Key('day-starts-after-arrival')), findsOneWidget);
-      expect(find.text("Si comincia alle 09:40, dopo l'arrivo"), findsOneWidget);
+      expect(find.text("Si comincia alle 09:40, dopo l’arrivo"), findsOneWidget);
       // I passi si aprono dal blocco.
       await tester.tap(find.byKey(const ValueKey('journey-block-toggle-j-1')));
       await tester.pumpAndSettle();
@@ -315,7 +315,7 @@ void main() {
       // Un biglietto vuole gli orari.
       await tester.tap(find.byKey(const Key('leg-save')));
       await tester.pumpAndSettle();
-      expect(find.text("Indica l'ora di partenza e di arrivo del biglietto."), findsOneWidget);
+      expect(find.text("Indica l’ora di partenza e di arrivo del biglietto."), findsOneWidget);
       await tester.ensureVisible(find.text('Libera'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Libera'));

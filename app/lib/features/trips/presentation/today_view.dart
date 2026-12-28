@@ -488,7 +488,7 @@ class _RestRow extends StatelessWidget {
             child: Text(Fmt.clock(stop.arrivalMinute),
                 style: textTheme.titleSmall?.copyWith(color: stop.lateMinutes > 0 && !done ? AppColors.error : color, fontWeight: FontWeight.w700)),
           ),
-          Icon(done ? Icons.check_circle : Icons.circle_outlined, size: 18, color: done ? AppColors.water : AppColors.contour),
+          Icon(done ? Icons.check_circle : Icons.circle_outlined, size: 18, color: done ? AppColors.water : AppColors.muted),
           const SizedBox(width: 10),
           Expanded(
             child: Text('${index + 1}. ${stop.name}',

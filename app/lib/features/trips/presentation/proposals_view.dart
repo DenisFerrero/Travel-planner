@@ -47,7 +47,7 @@ class ProposalsView extends ConsumerWidget {
           child: Text(text, style: textTheme.titleMedium?.copyWith(color: AppColors.muted)),
         );
     return Align(
-      alignment: Alignment.topCenter,
+      alignment: Alignment.topLeft,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),
         child: ListView(
@@ -302,7 +302,7 @@ class _OptionRow extends StatelessWidget {
     ];
 
     final Widget marker = !proposal.isOpen
-        ? Icon(winner ? Icons.check_circle : Icons.radio_button_unchecked, color: winner ? AppColors.water : AppColors.contour)
+        ? Icon(winner ? Icons.check_circle : Icons.radio_button_unchecked, color: winner ? AppColors.water : AppColors.muted)
         : proposal.multipleChoice
             ? Icon(mine ? Icons.check_box : Icons.check_box_outline_blank, color: mine ? AppColors.ink : AppColors.muted)
             : Icon(mine ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: mine ? AppColors.ink : AppColors.muted);

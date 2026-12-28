@@ -10,6 +10,11 @@ import '../../core/widgets/feedback.dart';
 import '../trips/presentation/add_stop_sheet.dart';
 import 'travel_documents.dart';
 
+/// Colonna delle etichette nella pagina Account e spazio prima dei valori: uguali in tutte le righe, che restano
+/// allineate.
+const accountLabelWidth = 110.0;
+const accountLabelGap = 16.0;
+
 /// Casa della persona: da dove parte per il primo spostamento di un viaggio. La posizione la vede solo lei.
 class HomePlace {
   const HomePlace({required this.name, required this.latitude, required this.longitude, this.address, this.timeZone = 'Europe/Rome'});
@@ -72,7 +77,7 @@ final homePlaceProvider = FutureProvider<HomePlace?>((ref) async {
 
 /// Riga dell'account: Casa impostata o no, con Imposta/Cambia e Togli.
 class HomePlaceSection extends ConsumerWidget {
-  const HomePlaceSection({super.key, this.labelWidth = 110});
+  const HomePlaceSection({super.key, this.labelWidth = accountLabelWidth + accountLabelGap});
 
   final double labelWidth;
 

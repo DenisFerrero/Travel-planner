@@ -917,6 +917,7 @@ class _LegDialogState extends ConsumerState<_LegDialog> {
                         avatar: Icon(k.icon, size: 18),
                         label: Text(k.label),
                         selected: _kind == k,
+                        showCheckmark: false,
                         onSelected: _busy || _homeOwner != null ? null : (_) => setState(() => _kind = k),
                       ),
                 ],

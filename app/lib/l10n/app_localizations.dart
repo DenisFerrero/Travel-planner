@@ -361,25 +361,25 @@ abstract class AppLocalizations {
   /// No description provided for @loginInviteOnly.
   ///
   /// In it, this message translates to:
-  /// **'Se non hai ancora un account, chiedi all\'amministratore di crearlo.'**
+  /// **'Se non hai ancora un account, chiedi all’amministratore di crearlo.'**
   String get loginInviteOnly;
 
   /// No description provided for @loginErrorUnauthorized.
   ///
   /// In it, this message translates to:
-  /// **'Il tuo account non è abilitato a Travel Planner. Chiedi all\'amministratore di aggiungerti.'**
+  /// **'Il tuo account non è abilitato a Travel Planner. Chiedi all’amministratore di aggiungerti.'**
   String get loginErrorUnauthorized;
 
   /// No description provided for @loginErrorExpired.
   ///
   /// In it, this message translates to:
-  /// **'L\'accesso è scaduto. Riprova.'**
+  /// **'L’accesso è scaduto. Riprova.'**
   String get loginErrorExpired;
 
   /// No description provided for @loginErrorDisabled.
   ///
   /// In it, this message translates to:
-  /// **'Il tuo account è stato bloccato dall\'amministratore.'**
+  /// **'Il tuo account è stato bloccato dall’amministratore.'**
   String get loginErrorDisabled;
 
   /// No description provided for @loginErrorUnavailable.
@@ -3325,7 +3325,7 @@ abstract class AppLocalizations {
   /// No description provided for @coverageMap.
   ///
   /// In it, this message translates to:
-  /// **'lì la mappa è meno dettagliata e non si scarica per l\'uso offline.'**
+  /// **'lì la mappa è meno dettagliata e non si scarica per l’uso offline.'**
   String get coverageMap;
 
   /// No description provided for @coverageBoth.
@@ -3541,13 +3541,13 @@ abstract class AppLocalizations {
   /// No description provided for @checklistEmptyTodo.
   ///
   /// In it, this message translates to:
-  /// **'Prenotazioni, biglietti, assicurazione: scrivi qui cosa c\'è da fare e dividetevi i compiti.'**
+  /// **'Prenotazioni, biglietti, assicurazione: scrivi qui cosa c’è da fare e dividetevi i compiti.'**
   String get checklistEmptyTodo;
 
   /// No description provided for @checklistEmptyPacking.
   ///
   /// In it, this message translates to:
-  /// **'Ancora niente in valigia. Una voce “per ognuno”, come il documento d\'identità, la spunta ciascuno per sé.'**
+  /// **'Ancora niente in valigia. Una voce “per ognuno”, come il documento d’identità, la spunta ciascuno per sé.'**
   String get checklistEmptyPacking;
 
   /// No description provided for @checklistEmptyReadOnly.
@@ -3565,7 +3565,7 @@ abstract class AppLocalizations {
   /// No description provided for @checklistPerPersonHint.
   ///
   /// In it, this message translates to:
-  /// **'Ognuno la spunta per sé, come il documento d\'identità.'**
+  /// **'Ognuno la spunta per sé, come il documento d’identità.'**
   String get checklistPerPersonHint;
 
   /// No description provided for @checklistPerPersonCount.
@@ -3913,7 +3913,7 @@ abstract class AppLocalizations {
   /// No description provided for @proposalAddOption.
   ///
   /// In it, this message translates to:
-  /// **'Aggiungi un\'opzione'**
+  /// **'Aggiungi un’opzione'**
   String get proposalAddOption;
 
   /// No description provided for @proposalClose.
@@ -3931,7 +3931,7 @@ abstract class AppLocalizations {
   /// No description provided for @proposalCloseHint.
   ///
   /// In it, this message translates to:
-  /// **'Scegli l\'opzione decisa: gli altri ricevono una notifica.'**
+  /// **'Scegli l’opzione decisa: gli altri ricevono una notifica.'**
   String get proposalCloseHint;
 
   /// No description provided for @proposalTie.
@@ -4009,7 +4009,7 @@ abstract class AppLocalizations {
   /// No description provided for @proposalRemoveOption.
   ///
   /// In it, this message translates to:
-  /// **'Togli l\'opzione'**
+  /// **'Togli l’opzione'**
   String get proposalRemoveOption;
 
   /// No description provided for @proposalEditTitle.
@@ -4153,7 +4153,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineDeleteOption.
   ///
   /// In it, this message translates to:
-  /// **'Eliminazione dell\'opzione “{name}”'**
+  /// **'Eliminazione dell’opzione “{name}”'**
   String offlineDeleteOption(String name);
 
   /// No description provided for @offlineVote.
@@ -4285,7 +4285,7 @@ abstract class AppLocalizations {
   /// No description provided for @deviceGroupBody.
   ///
   /// In it, this message translates to:
-  /// **'Modifiche, spese e proposte dei compagni di viaggio, appena succedono, anche con l\'app chiusa.'**
+  /// **'Modifiche, spese e proposte dei compagni di viaggio, appena succedono, anche con l’app chiusa.'**
   String get deviceGroupBody;
 
   /// No description provided for @deviceSectionBrowser.
@@ -4303,7 +4303,7 @@ abstract class AppLocalizations {
   /// No description provided for @pushUnavailable.
   ///
   /// In it, this message translates to:
-  /// **'Non attive su questo server: le notifiche restano nell\'elenco dell\'app.'**
+  /// **'Non attive su questo server: le notifiche restano nell’elenco dell’app.'**
   String get pushUnavailable;
 
   /// No description provided for @pushRefused.
@@ -4339,7 +4339,7 @@ abstract class AppLocalizations {
   /// No description provided for @devicePermissionDenied.
   ///
   /// In it, this message translates to:
-  /// **'Android non permette all\'app di mostrare notifiche.'**
+  /// **'Android non permette all’app di mostrare notifiche.'**
   String get devicePermissionDenied;
 
   /// No description provided for @devicePermissionAllow.
@@ -4411,7 +4411,7 @@ abstract class AppLocalizations {
   /// No description provided for @todayFinishedBody.
   ///
   /// In it, this message translates to:
-  /// **'L\'ultima era {name}.'**
+  /// **'L’ultima era {name}.'**
   String todayFinishedBody(String name);
 
   /// No description provided for @todayYouAreAt.
@@ -4561,7 +4561,7 @@ abstract class AppLocalizations {
   /// No description provided for @navigateFailed.
   ///
   /// In it, this message translates to:
-  /// **'Non c\'è un\'app per le indicazioni.'**
+  /// **'Non c’è un’app per le indicazioni.'**
   String get navigateFailed;
 
   /// No description provided for @offlineDelaySet.
@@ -4585,7 +4585,7 @@ abstract class AppLocalizations {
   /// No description provided for @transfersIntro.
   ///
   /// In it, this message translates to:
-  /// **'Spostamenti porta a porta: dall\'alloggio (o da casa) all\'arrivo, con taxi, voli, treni, auto e parcheggi. Nel programma ogni spostamento sta tra le tappe della sua giornata.'**
+  /// **'Spostamenti porta a porta: dall’alloggio (o da casa) all’arrivo, con taxi, voli, treni, auto e parcheggi. Nel programma ogni spostamento sta tra le tappe della sua giornata.'**
   String get transfersIntro;
 
   /// No description provided for @transfersNone.
@@ -4771,7 +4771,7 @@ abstract class AppLocalizations {
   /// No description provided for @transferLate.
   ///
   /// In it, this message translates to:
-  /// **'Si arriva {duration} dopo l\'ora consigliata per lo spostamento'**
+  /// **'Si arriva {duration} dopo l’ora consigliata per lo spostamento'**
   String transferLate(String duration);
 
   /// No description provided for @transferBooking.
@@ -4795,7 +4795,7 @@ abstract class AppLocalizations {
   /// No description provided for @dayStartsAfterArrival.
   ///
   /// In it, this message translates to:
-  /// **'Si comincia alle {time}, dopo l\'arrivo'**
+  /// **'Si comincia alle {time}, dopo l’arrivo'**
   String dayStartsAfterArrival(String time);
 
   /// No description provided for @anchorTransfer.
@@ -4879,7 +4879,7 @@ abstract class AppLocalizations {
   /// No description provided for @placesImportToCheckHint.
   ///
   /// In it, this message translates to:
-  /// **'\"Da controllare\": posizione trovata cercando il nome, verificala dopo l\'importazione.'**
+  /// **'\"Da controllare\": posizione trovata cercando il nome, verificala dopo l’importazione.'**
   String get placesImportToCheckHint;
 
   /// No description provided for @placesImportStatusNew.
@@ -5071,7 +5071,7 @@ abstract class AppLocalizations {
   /// No description provided for @diaryEmpty.
   ///
   /// In it, this message translates to:
-  /// **'Ancora niente: com\'è andata?'**
+  /// **'Ancora niente: com’è andata?'**
   String get diaryEmpty;
 
   /// No description provided for @diaryNew.
@@ -5089,7 +5089,7 @@ abstract class AppLocalizations {
   /// No description provided for @diaryText.
   ///
   /// In it, this message translates to:
-  /// **'Com\'è andata?'**
+  /// **'Com’è andata?'**
   String get diaryText;
 
   /// No description provided for @diaryDelete.
@@ -5191,7 +5191,7 @@ abstract class AppLocalizations {
   /// No description provided for @widgetOpenApp.
   ///
   /// In it, this message translates to:
-  /// **'Tocca per aprire l\'app'**
+  /// **'Tocca per aprire l’app'**
   String get widgetOpenApp;
 
   /// No description provided for @widgetNextTrip.
@@ -5671,7 +5671,7 @@ abstract class AppLocalizations {
   /// No description provided for @calendarFeedHowGoogle.
   ///
   /// In it, this message translates to:
-  /// **'Google Calendar: dal computer, Altri calendari > + > Da URL, poi incolla il link. Dall\'app per Android non si può aggiungere, ma poi il calendario compare anche lì. Google lo aggiorna ogni qualche ora.'**
+  /// **'Google Calendar: dal computer, Altri calendari > + > Da URL, poi incolla il link. Dall’app per Android non si può aggiungere, ma poi il calendario compare anche lì. Google lo aggiorna ogni qualche ora.'**
   String get calendarFeedHowGoogle;
 
   /// No description provided for @calendarFeedHowApple.
@@ -5689,19 +5689,19 @@ abstract class AppLocalizations {
   /// No description provided for @calendarFeedPrivacy.
   ///
   /// In it, this message translates to:
-  /// **'Chi ha il link vede i tuoi viaggi senza entrare: tienilo per te e, se finisce in mani sbagliate, fai un nuovo link. Smette di aggiornarsi se l\'account viene bloccato o se non entri nell\'app per tre mesi.'**
+  /// **'Chi ha il link vede i tuoi viaggi senza entrare: tienilo per te e, se finisce in mani sbagliate, fai un nuovo link. Smette di aggiornarsi se l’account viene bloccato o se non entri nell’app per tre mesi.'**
   String get calendarFeedPrivacy;
 
   /// No description provided for @calendarFeedRegenerateConfirm.
   ///
   /// In it, this message translates to:
-  /// **'Fare un nuovo link? Quello di prima smette di funzionare: andrà sostituito in ogni calendario in cui l\'hai aggiunto.'**
+  /// **'Fare un nuovo link? Quello di prima smette di funzionare: andrà sostituito in ogni calendario in cui l’hai aggiunto.'**
   String get calendarFeedRegenerateConfirm;
 
   /// No description provided for @calendarFeedRevokeConfirm.
   ///
   /// In it, this message translates to:
-  /// **'Ritirare il link? I calendari in cui l\'hai aggiunto smetteranno di aggiornarsi.'**
+  /// **'Ritirare il link? I calendari in cui l’hai aggiunto smetteranno di aggiornarsi.'**
   String get calendarFeedRevokeConfirm;
 
   /// No description provided for @calendarFeedOffline.
@@ -5851,7 +5851,7 @@ abstract class AppLocalizations {
   /// No description provided for @templatesDeleteConfirm.
   ///
   /// In it, this message translates to:
-  /// **'Eliminare la lista modello “{name}”? I viaggi in cui l\'hai usata non cambiano.'**
+  /// **'Eliminare la lista modello “{name}”? I viaggi in cui l’hai usata non cambiano.'**
   String templatesDeleteConfirm(String name);
 
   /// No description provided for @templatesDeleted.
@@ -6043,7 +6043,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountExportBody.
   ///
   /// In it, this message translates to:
-  /// **'Un archivio ZIP con il profilo, i luoghi salvati, le liste modello, le notifiche e i viaggi a cui partecipi (giornate, tappe, spese, liste, diario), in file JSON leggibili. Ci sono anche gli scontrini, i documenti e le foto originali che hai caricato tu. Con molte foto l\'archivio è grande e lo scaricamento può durare qualche minuto.'**
+  /// **'Un archivio ZIP con il profilo, i luoghi salvati, le liste modello, le notifiche e i viaggi a cui partecipi (giornate, tappe, spese, liste, diario), in file JSON leggibili. Ci sono anche gli scontrini, i documenti e le foto originali che hai caricato tu. Con molte foto l’archivio è grande e lo scaricamento può durare qualche minuto.'**
   String get accountExportBody;
 
   /// No description provided for @accountExportDownload.
@@ -6055,31 +6055,31 @@ abstract class AppLocalizations {
   /// No description provided for @accountDeleteButton.
   ///
   /// In it, this message translates to:
-  /// **'Elimina l\'account'**
+  /// **'Elimina l’account'**
   String get accountDeleteButton;
 
   /// No description provided for @accountDeleteTitle.
   ///
   /// In it, this message translates to:
-  /// **'Eliminare l\'account?'**
+  /// **'Eliminare l’account?'**
   String get accountDeleteTitle;
 
   /// No description provided for @accountDeleteTitleOf.
   ///
   /// In it, this message translates to:
-  /// **'Eliminare l\'account di {name}?'**
+  /// **'Eliminare l’account di {name}?'**
   String accountDeleteTitleOf(String name);
 
   /// No description provided for @accountDeleteIntroSelf.
   ///
   /// In it, this message translates to:
-  /// **'L\'eliminazione non si può annullare. Se ti servono, prima esporta i tuoi dati.'**
+  /// **'L’eliminazione non si può annullare. Se ti servono, prima esporta i tuoi dati.'**
   String get accountDeleteIntroSelf;
 
   /// No description provided for @accountDeleteIntroAdmin.
   ///
   /// In it, this message translates to:
-  /// **'Account {email}. L\'eliminazione non si può annullare: se servono, {name} può prima esportare i suoi dati dalla pagina Account.'**
+  /// **'Account {email}. L’eliminazione non si può annullare: se servono, {name} può prima esportare i suoi dati dalla pagina Account.'**
   String accountDeleteIntroAdmin(String name, String email);
 
   /// No description provided for @accountDeleteTripsDeleted.
@@ -6127,7 +6127,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountDeletePhotosKept.
   ///
   /// In it, this message translates to:
-  /// **'Se non le elimini restano nell\'album del viaggio, senza il nome di chi le ha caricate.'**
+  /// **'Se non le elimini restano nell’album del viaggio, senza il nome di chi le ha caricate.'**
   String get accountDeletePhotosKept;
 
   /// No description provided for @accountDeletePhotosTrash.
@@ -6151,19 +6151,19 @@ abstract class AppLocalizations {
   /// No description provided for @accountDeleteLldapSelf.
   ///
   /// In it, this message translates to:
-  /// **'L\'utente di Authelia non si elimina: entrando di nuovo troveresti un account vuoto. Per togliere anche l\'accesso chiedi all\'amministratore.'**
+  /// **'L’utente di Authelia non si elimina: entrando di nuovo troveresti un account vuoto. Per togliere anche l’accesso chiedi all’amministratore.'**
   String get accountDeleteLldapSelf;
 
   /// No description provided for @accountDeleteLldapAdmin.
   ///
   /// In it, this message translates to:
-  /// **'L\'utente in lldap resta: per togliere anche l\'accesso toglilo dal gruppo {group} (Gestisci utenti), altrimenti entrando di nuovo troverà un account vuoto.'**
+  /// **'L’utente in lldap resta: per togliere anche l’accesso toglilo dal gruppo {group} (Gestisci utenti), altrimenti entrando di nuovo troverà un account vuoto.'**
   String accountDeleteLldapAdmin(String group);
 
   /// No description provided for @accountDeleteLldapBlocked.
   ///
   /// In it, this message translates to:
-  /// **'L\'account è bloccato e resta bloccato: con lo stesso utente di Authelia non si potrà più entrare, nemmeno con un account nuovo. Per riammettere la persona serve un nuovo utente in lldap.'**
+  /// **'L’account è bloccato e resta bloccato: con lo stesso utente di Authelia non si potrà più entrare, nemmeno con un account nuovo. Per riammettere la persona serve un nuovo utente in lldap.'**
   String get accountDeleteLldapBlocked;
 
   /// No description provided for @accountDeleteConfirm.
@@ -6175,7 +6175,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountDeleteOffline.
   ///
   /// In it, this message translates to:
-  /// **'Per eliminare l\'account serve la connessione.'**
+  /// **'Per eliminare l’account serve la connessione.'**
   String get accountDeleteOffline;
 
   /// No description provided for @accountDeleted.
@@ -6295,13 +6295,13 @@ abstract class AppLocalizations {
   /// No description provided for @legKindParkingDrop.
   ///
   /// In it, this message translates to:
-  /// **'Lascia l\'auto al parcheggio'**
+  /// **'Lascia l’auto al parcheggio'**
   String get legKindParkingDrop;
 
   /// No description provided for @legKindParkingPickup.
   ///
   /// In it, this message translates to:
-  /// **'Riprendi l\'auto'**
+  /// **'Riprendi l’auto'**
   String get legKindParkingPickup;
 
   /// No description provided for @legKindRentalPickup.
@@ -6499,7 +6499,7 @@ abstract class AppLocalizations {
   /// No description provided for @journeyDateHint.
   ///
   /// In it, this message translates to:
-  /// **'Serve senza biglietti né un\'ora di partenza fissa: si parte quando finiscono le tappe prima.'**
+  /// **'Serve senza biglietti né un’ora di partenza fissa: si parte quando finiscono le tappe prima.'**
   String get journeyDateHint;
 
   /// No description provided for @journeyLegsTitle.
@@ -6625,7 +6625,7 @@ abstract class AppLocalizations {
   /// No description provided for @defaultsFlightExit.
   ///
   /// In it, this message translates to:
-  /// **'Per uscire dall\'aeroporto'**
+  /// **'Per uscire dall’aeroporto'**
   String get defaultsFlightExit;
 
   /// No description provided for @defaultsBaggageExit.
@@ -6679,7 +6679,7 @@ abstract class AppLocalizations {
   /// No description provided for @legTimesRequired.
   ///
   /// In it, this message translates to:
-  /// **'Indica l\'ora di partenza e di arrivo del biglietto.'**
+  /// **'Indica l’ora di partenza e di arrivo del biglietto.'**
   String get legTimesRequired;
 
   /// No description provided for @legTerminal.
@@ -6775,7 +6775,7 @@ abstract class AppLocalizations {
   /// No description provided for @legFixedDeparture.
   ///
   /// In it, this message translates to:
-  /// **'Partenza a un\'ora fissa'**
+  /// **'Partenza a un’ora fissa'**
   String get legFixedDeparture;
 
   /// No description provided for @legFixedDepartureHint.
@@ -7033,25 +7033,25 @@ abstract class AppLocalizations {
   /// No description provided for @parkedCarUnknown.
   ///
   /// In it, this message translates to:
-  /// **'Non è stato segnato dove è rimasta l\'auto.'**
+  /// **'Non è stato segnato dove è rimasta l’auto.'**
   String get parkedCarUnknown;
 
   /// No description provided for @parkedCarAddPhoto.
   ///
   /// In it, this message translates to:
-  /// **'Foto dell\'auto'**
+  /// **'Foto dell’auto'**
   String get parkedCarAddPhoto;
 
   /// No description provided for @parkedCarPhotoQueued.
   ///
   /// In it, this message translates to:
-  /// **'Foto aggiunta: parte appena c\'è rete.'**
+  /// **'Foto aggiunta: parte appena c’è rete.'**
   String get parkedCarPhotoQueued;
 
   /// No description provided for @parkedCarTitle.
   ///
   /// In it, this message translates to:
-  /// **'Dove ho lasciato l\'auto'**
+  /// **'Dove ho lasciato l’auto'**
   String get parkedCarTitle;
 
   /// No description provided for @parkedCarHint.
@@ -7087,13 +7087,13 @@ abstract class AppLocalizations {
   /// No description provided for @parkedNoteHint.
   ///
   /// In it, this message translates to:
-  /// **'Es. vicino all\'ascensore blu'**
+  /// **'Es. vicino all’ascensore blu'**
   String get parkedNoteHint;
 
   /// No description provided for @parkedCarPhotoLater.
   ///
   /// In it, this message translates to:
-  /// **'Salvata la sosta, potrai aggiungere le foto dell\'auto.'**
+  /// **'Salvata la sosta, potrai aggiungere le foto dell’auto.'**
   String get parkedCarPhotoLater;
 
   /// No description provided for @legRate.
@@ -7135,13 +7135,13 @@ abstract class AppLocalizations {
   /// No description provided for @legPairedParking.
   ///
   /// In it, this message translates to:
-  /// **'Dove l\'hai lasciata'**
+  /// **'Dove l’hai lasciata'**
   String get legPairedParking;
 
   /// No description provided for @legPairedRental.
   ///
   /// In it, this message translates to:
-  /// **'Dove l\'hai ritirata'**
+  /// **'Dove l’hai ritirata'**
   String get legPairedRental;
 
   /// No description provided for @legPairedNone.
@@ -7153,13 +7153,13 @@ abstract class AppLocalizations {
   /// No description provided for @legPairedNoneParking.
   ///
   /// In it, this message translates to:
-  /// **'Nel viaggio non c\'è ancora una sosta in cui si lascia l\'auto.'**
+  /// **'Nel viaggio non c’è ancora una sosta in cui si lascia l’auto.'**
   String get legPairedNoneParking;
 
   /// No description provided for @legPairedNoneRental.
   ///
   /// In it, this message translates to:
-  /// **'Nel viaggio non c\'è ancora il ritiro di un\'auto a noleggio.'**
+  /// **'Nel viaggio non c’è ancora il ritiro di un’auto a noleggio.'**
   String get legPairedNoneRental;
 
   /// No description provided for @legNeedsTimes.
@@ -7195,7 +7195,7 @@ abstract class AppLocalizations {
   /// No description provided for @legDelayIntro.
   ///
   /// In it, this message translates to:
-  /// **'Il resto dello spostamento si sposta e chi fa la tratta riceve un avviso con l\'ora d\'arrivo.'**
+  /// **'Il resto dello spostamento si sposta e chi fa la tratta riceve un avviso con l’ora d’arrivo.'**
   String get legDelayIntro;
 
   /// No description provided for @legDelayOnTime.
@@ -7489,7 +7489,7 @@ abstract class AppLocalizations {
   /// No description provided for @docKindIdCard.
   ///
   /// In it, this message translates to:
-  /// **'Carta d\'identità'**
+  /// **'Carta d’identità'**
   String get docKindIdCard;
 
   /// No description provided for @docKindPassport.
@@ -7789,7 +7789,7 @@ abstract class AppLocalizations {
   /// No description provided for @serverChangeHint.
   ///
   /// In it, this message translates to:
-  /// **'Uscirai dal tuo account e l\'app si riavvierà. Viaggi e mappe salvati sul telefono si cancellano; quelli sul server restano.'**
+  /// **'Uscirai dal tuo account e l’app si riavvierà. Viaggi e mappe salvati sul telefono si cancellano; quelli sul server restano.'**
   String get serverChangeHint;
 
   /// No description provided for @serverCurrent.
@@ -7819,7 +7819,7 @@ abstract class AppLocalizations {
   /// No description provided for @serverErrorUnreachable.
   ///
   /// In it, this message translates to:
-  /// **'Il server non risponde. Controlla l\'indirizzo e la connessione.'**
+  /// **'Il server non risponde. Controlla l’indirizzo e la connessione.'**
   String get serverErrorUnreachable;
 
   /// No description provided for @serverErrorCertificate.
@@ -7831,13 +7831,13 @@ abstract class AppLocalizations {
   /// No description provided for @serverErrorOther.
   ///
   /// In it, this message translates to:
-  /// **'A questo indirizzo non c\'è un server Travel Planner.'**
+  /// **'A questo indirizzo non c’è un server Travel Planner.'**
   String get serverErrorOther;
 
   /// No description provided for @serverErrorSave.
   ///
   /// In it, this message translates to:
-  /// **'Non è stato possibile salvare l\'indirizzo. Riprova.'**
+  /// **'Non è stato possibile salvare l’indirizzo. Riprova.'**
   String get serverErrorSave;
 
   /// No description provided for @serverPendingTitle.
@@ -7873,7 +7873,7 @@ abstract class AppLocalizations {
   /// No description provided for @serverRestart.
   ///
   /// In it, this message translates to:
-  /// **'Per completare il cambio di server chiudi l\'app e riaprila.'**
+  /// **'Per completare il cambio di server chiudi l’app e riaprila.'**
   String get serverRestart;
 
   /// No description provided for @loginSessionExpired.
@@ -7909,7 +7909,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineStuck.
   ///
   /// In it, this message translates to:
-  /// **'Il server non è riuscito a salvare qualche modifica: l\'app riprova da sola.'**
+  /// **'Il server non è riuscito a salvare qualche modifica: l’app riprova da sola.'**
   String get offlineStuck;
 
   /// No description provided for @offlineQueueTitle.
