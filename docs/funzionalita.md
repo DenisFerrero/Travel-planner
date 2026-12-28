@@ -118,7 +118,8 @@ tappa. Contano solo i viaggi a cui partecipi adesso: voti e viaggi di gruppi di 
 tappa riguarda il luogo se è stata aggiunta da lì, se ha lo stesso riferimento OpenStreetMap o lo stesso nome a meno
 di 100 m (vale anche per le tappe aggiunte da un altro partecipante dal suo luogo).
 
-![Luoghi salvati](screens/places_desktop.png){ .screen }
+![Luoghi salvati](screens/places_desktop.png#only-light){ .screen }
+![Luoghi salvati](screens/dark_places_desktop.png#only-dark){ .screen }
 
 ### Importare i luoghi da altre app
 
@@ -405,7 +406,8 @@ modifica parte al ritorno della connessione. Solo chi può modificare il viaggio
 
 <div class="phones" markdown>
 <figure markdown>
-![In viaggio](screens/today_mobile.png){ .screen }
+![In viaggio](screens/today_mobile.png#only-light){ .screen }
+![In viaggio](screens/dark_today_mobile.png#only-dark){ .screen }
 <figcaption>Oggi, con 15 minuti di ritardo</figcaption>
 </figure>
 </div>
@@ -438,7 +440,8 @@ dal server, quindi da offline non funziona: il foglio lo dice chiaramente.
 
 <div class="phones" markdown>
 <figure markdown>
-![Qui vicino](screens/nearby_mobile.png){ .screen }
+![Qui vicino](screens/nearby_mobile.png#only-light){ .screen }
+![Qui vicino](screens/dark_nearby_mobile.png#only-dark){ .screen }
 <figcaption>Ristoranti intorno al Colosseo alle 9:30</figcaption>
 </figure>
 </div>
@@ -666,7 +669,8 @@ Toccando una notifica si apre il viaggio; aprendo un viaggio le sue notifiche di
 restano 90 giorni. Niente email. Il numero si aggiorna subito mentre hai un viaggio aperto, altrimenti entro un
 minuto.
 
-![Notifiche](screens/notifications_mobile.png){ .screen }
+![Notifiche](screens/notifications_mobile.png#only-light){ .screen }
+![Notifiche](screens/dark_notifications_mobile.png#only-dark){ .screen }
 
 ### Notifiche sul telefono
 
@@ -773,7 +777,8 @@ Le liste che servono a ogni viaggio ("Weekend in città", "Montagna", "Volo con 
   stata usata non cambiano.
 
 ![Usa una lista modello](screens/template_use_mobile.png){ .screen }
-![Modifica di una lista modello](screens/template_editor_mobile.png){ .screen }
+![Modifica di una lista modello](screens/template_editor_mobile.png#only-light){ .screen }
+![Modifica di una lista modello](screens/dark_template_editor_mobile.png#only-dark){ .screen }
 
 ## Proposte e voti
 
@@ -964,7 +969,8 @@ calendari); **Ritira il link** lo spegne. Smette di aggiornarsi anche se l'accou
 sempre): in quel caso riparte da solo, con lo stesso link, al primo accesso. Il server deve essere raggiungibile da
 Internet perché Google o Outlook possano scaricarlo.
 
-![Calendario in abbonamento](screens/calendar_feed_mobile.png){ .screen }
+![Calendario in abbonamento](screens/calendar_feed_mobile.png#only-light){ .screen }
+![Calendario in abbonamento](screens/dark_calendar_feed_mobile.png#only-dark){ .screen }
 
 ## Italiano, inglese e spagnolo
 

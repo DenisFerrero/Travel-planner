@@ -3,8 +3,10 @@
 Sul server di casa con Docker, dietro **homelab-edge**: l'ingresso e i servizi comuni del server, nel suo repository
 accanto a quello di Travel Planner (es. `/srv/homelab-edge` e `/srv/Travel-planner`).
 
+<div class="diagram" markdown tabindex="0">
+
 ```mermaid
-flowchart LR
+flowchart TB
   user([Browser e telefoni]) -->|HTTPS| traefik[Traefik]
   subgraph server[Server di casa]
     subgraph edge[homelab-edge]
@@ -28,6 +30,8 @@ flowchart LR
   end
   ghcr[(GitHub Container Registry)] -.-> watchtower
 ```
+
+</div>
 
 Travel Planner avvia solo i suoi servizi:
 

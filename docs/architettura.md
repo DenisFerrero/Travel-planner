@@ -1,5 +1,7 @@
 # Architettura
 
+<div class="diagram" markdown tabindex="0">
+
 ```mermaid
 flowchart TB
   subgraph Client["App Flutter (web e Android)"]
@@ -25,6 +27,8 @@ flowchart TB
   oidc --> authelia[Authelia]
   authelia --> lldap[(lldap: utenti e gruppi)]
 ```
+
+</div>
 
 ## Repository
 

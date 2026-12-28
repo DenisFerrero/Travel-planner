@@ -116,6 +116,9 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   viaggio e budget con modifiche insieme; errori dei servizi facoltativi con `ExternalCalls.IsFailure`; installazione
   (`deploy.sh` ricrea l'API se cambia un segreto, `restore.sh` salva prima gli allegati attuali). Con
   `fix/indirizzo-traefik-e-aggiornamenti` in homelab-edge (rete `edge` da rifare una volta). Collaudi §54.
+- Revisione grafica (in `main` il 2026-12-28): contrasti AA dei testi, ruoli colore di Material dalla palette,
+  allineamenti di Viaggi, Account e Proposte, apostrofi curvi nei testi dell'app; nel sito immagini scure e schemi
+  leggibili sul telefono. Da decidere: nomi delle sezioni del viaggio su mobile (ora solo icone).
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
@@ -239,6 +242,8 @@ il getter globale `l10n`. Il server traduce i messaggi italiani in inglese e spa
 
 ## Convenzioni
 
+- Testi dell'app (`.arb`) con l'apostrofo curvo (’). Nel sito, un'immagine con il golden scuro si mette due volte:
+  `#only-light` e `#only-dark`.
 - Testi per l'utente, commenti, documentazione e riepiloghi finali **in italiano**; identificatori in inglese.
 - Flutter 3.50: importare `package:material_ui/material_ui.dart` (`flutter/material.dart` è deprecato).
 - Ogni schermata ha golden desktop (1440×900) e mobile (390×844) in `app/test/goldens/`: rigenerarli e
@@ -246,7 +251,8 @@ il getter globale `l10n`. Il server traduce i messaggi italiani in inglese e spa
 - Colori sempre da `AppColors` (`lib/core/theme/app_theme.dart`, palette chiara e scura scelta dal tema attuale)
   o dal `Theme`, mai colori fissi pensati per il fondo chiaro: per i fondi pieni con testo bianco `inkFill`,
   `waterFill`, `errorFill`; testo sul sentiero `onTrail`; colori di categorie o scelti dall'utente con
-  `AppColors.adapt`. Le schermate principali hanno anche golden scuri (`goldens/dark_*`). Lo stile scuro della
+  `AppColors.adapt`. I colori dei testi devono superare 4,5:1 su ogni fondo della palette (`theme_test.dart`);
+  `contour` solo per bordi e linee, mai per testi. Le schermate principali hanno anche golden scuri (`goldens/dark_*`). Lo stile scuro della
   mappa vettoriale si rigenera con `python app/tool/dark_map_theme.py` se cambia quello chiaro.
 - Font Overpass corretto da `python app/tool/fix_fonts.py` (in GDEF il "·" e gli accenti da soli erano segni
   diacritici, larghi zero): rilanciarlo se si aggiorna il font, che sta anche nel backend per i PDF.

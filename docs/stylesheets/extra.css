@@ -23,13 +23,15 @@
 :root {
   --md-text-font: "Overpass", system-ui, sans-serif;
   --md-primary-fg-color: #12343b;
-  --md-primary-fg-color--light: #2f7f8a;
+  --md-primary-fg-color--light: #256d77;
   --md-primary-fg-color--dark: #0b2227;
-  --md-accent-fg-color: #2f7f8a;
+  --md-accent-fg-color: #256d77;
   --tp-trail: #f2b134;
 }
 
 [data-md-color-scheme="slate"] {
+  /* Voce attiva del menu: il marrone dell'evidenziatore di notte, come la selezione nell'app. */
+  --md-accent-fg-color--transparent: #4a3a18;
   --md-primary-fg-color: #12343b;
   --md-accent-fg-color: #f2b134;
   --md-default-bg-color: #0f1f22;
@@ -37,6 +39,7 @@
 }
 
 [data-md-color-scheme="default"] {
+  --md-accent-fg-color--transparent: #fbe3b0;
   --md-default-bg-color: #f7f9f7;
 }
 
@@ -64,4 +67,15 @@
 .md-typeset .phones figcaption {
   font-size: 0.7rem;
   color: var(--md-default-fg-color--light);
+}
+
+/* Schemi larghi: sul telefono scorrono di lato invece di rimpicciolirsi fino a non leggersi. */
+.md-typeset .diagram {
+  overflow-x: auto;
+}
+
+@media screen and (max-width: 44.984375em) {
+  .md-typeset .diagram .mermaid {
+    min-width: 720px;
+  }
 }

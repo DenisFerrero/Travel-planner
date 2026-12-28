@@ -4,23 +4,28 @@ App web e Android per preparare un viaggio con amici e famiglia: si salvano i lu
 costruiscono le giornate tappa per tappa e l'app calcola percorsi e orari a piedi, in bici, in auto o con i mezzi
 pubblici. Il viaggio si modifica insieme in tempo reale e resta consultabile anche senza rete.
 
-![Una giornata del viaggio: timeline delle tappe con tratte e orari, mappa con il percorso](screens/trip_day_hotel_desktop.png){ .screen }
+![Una giornata del viaggio: timeline delle tappe con tratte e orari, mappa con il percorso](screens/trip_day_hotel_desktop.png#only-light){ .screen }
+![Una giornata del viaggio: timeline delle tappe con tratte e orari, mappa con il percorso](screens/dark_trip_day_desktop.png#only-dark){ .screen }
 
 <div class="phones" markdown>
 <figure markdown>
-![Elenco dei viaggi](screens/trips_mobile.png){ .screen }
+![Elenco dei viaggi](screens/trips_mobile.png#only-light){ .screen }
+![Elenco dei viaggi](screens/dark_trips_mobile.png#only-dark){ .screen }
 <figcaption>I viaggi, con quelli disponibili offline</figcaption>
 </figure>
 <figure markdown>
-![Timeline della giornata](screens/trip_day_mobile.png){ .screen }
+![Timeline della giornata](screens/trip_day_mobile.png#only-light){ .screen }
+![Timeline della giornata](screens/dark_trip_day_mobile.png#only-dark){ .screen }
 <figcaption>La giornata: tappe, tratte, orari</figcaption>
 </figure>
 <figure markdown>
-![Tratta con i mezzi pubblici](screens/leg_transit_mobile.png){ .screen }
+![Tratta con i mezzi pubblici](screens/leg_transit_mobile.png#only-light){ .screen }
+![Tratta con i mezzi pubblici](screens/dark_leg_transit_mobile.png#only-dark){ .screen }
 <figcaption>Come arrivare con i mezzi</figcaption>
 </figure>
 <figure markdown>
-![Spese del viaggio](screens/budget_mobile.png){ .screen }
+![Spese del viaggio](screens/budget_mobile.png#only-light){ .screen }
+![Spese del viaggio](screens/dark_budget_mobile.png#only-dark){ .screen }
 <figcaption>Spese e conti tra i partecipanti</figcaption>
 </figure>
 </div>
