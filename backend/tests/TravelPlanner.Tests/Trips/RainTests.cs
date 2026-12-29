@@ -30,7 +30,10 @@ internal static class RainTrips
     public static DateOnly RainyDay(ApiFactory factory)
     {
         var day = Today(factory).AddDays(2);
-        return day.Day % 2 == 0 ? day : day.AddDays(1);
+        // Dopo il 31 viene l'1, dispari anche lui: un giorno in più non basta.
+        while (day.Day % 2 != 0)
+            day = day.AddDays(1);
+        return day;
     }
 
     /// <summary>Tappa aggiunta in fondo alla giornata; restituisce il viaggio aggiornato.</summary>
