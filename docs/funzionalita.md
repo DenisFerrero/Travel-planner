@@ -74,7 +74,8 @@ Nella pagina **Account**, sotto **I tuoi dati**:
     - i viaggi in cui sei l'unico partecipante si eliminano, con spese, documenti e foto;
     - dai viaggi condivisi esci; se eri l'unico proprietario il viaggio passa a un altro partecipante, da scegliere
       nell'elenco (proposto: chi può modificare, poi chi è entrato prima). Spese, documenti, liste e proposte
-      restano al gruppo con il nome "Account eliminato" al posto del tuo; diario e voti alle tappe si eliminano. I nomi
+      restano al gruppo con il nome "Account eliminato" al posto del tuo; diario e voti alle tappe si eliminano, anche
+      quelli delle [tappe eliminate](#cronologia-e-tappe-eliminate) ancora recuperabili. I nomi
       scritti nei testi (es. la descrizione di un rimborso) restano come sono;
     - i saldi ancora aperti sono elencati: conviene chiuderli prima (dopo gli altri li possono ancora segnare come
       pagati, ma non ricevono più promemoria per quei conti);
@@ -647,6 +648,37 @@ modifiche degli altri e dove si trovano (anello giallo, iniziali accanto alla gi
 la stessa tappa, la seconda viene avvisata e vede i dati aggiornati prima di salvare di nuovo.
 
 ![Altri partecipanti collegati](screens/trip_live_desktop.png){ .screen }
+
+### Cronologia e tappe eliminate
+
+Dal menu del viaggio, **Cronologia** mostra a tutti i partecipanti chi ha cambiato che cosa e quando, dalla modifica
+più recente: dati del viaggio, giornate, tappe, pernottamenti, spostamenti, spese, budget, documenti, liste, proposte e
+partecipanti. Dice *che cosa* è cambiato, non i valori di prima e di dopo; il nome è quello di adesso, e di una spesa
+eliminata resta solo "Spesa eliminata". Non ci sono le cose personali: diario, voti, spunte, promemoria. Le modifiche
+restano nella cronologia per un anno.
+
+Una tappa eliminata per sbaglio si riprende in due modi:
+
+- subito, con **Annulla** nel messaggio che appare dopo l'eliminazione;
+- entro **30 giorni** da **Cronologia → Tappe eliminate**, con **Recupera**, se si può modificare il viaggio.
+
+La tappa torna nella sua giornata, al posto di prima se possibile, con note, orari, voti e i collegamenti a spese,
+documenti, proposte e foto che nel frattempo non sono stati eliminati o collegati ad altro. Se la giornata non c'è più
+si sceglie in quale metterla. Si recuperano solo le tappe, e serve la connessione: senza rete si vede l'ultima cronologia
+letta, e un'eliminazione ancora in coda si toglie con **Rinuncia** (vedi [Senza rete](#senza-rete)).
+
+<div class="phones" markdown>
+<figure markdown>
+![Cronologia](screens/history_mobile.png#only-light){ .screen }
+![Cronologia](screens/dark_history_mobile.png#only-dark){ .screen }
+<figcaption>Chi ha cambiato che cosa</figcaption>
+</figure>
+<figure markdown>
+![Tappe eliminate](screens/history_deleted_mobile.png#only-light){ .screen }
+![Tappe eliminate](screens/dark_history_deleted_mobile.png#only-dark){ .screen }
+<figcaption>Tappe che si possono recuperare</figcaption>
+</figure>
+</div>
 
 ## Notifiche
 

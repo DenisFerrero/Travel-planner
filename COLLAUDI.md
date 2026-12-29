@@ -1112,6 +1112,20 @@ Quello che i test non possono provare: telefono vero, server vero, servizi ester
 - [ ] **C-579 Rilascio.** Con il prossimo tag `-rc.N`. Atteso: `android` compila senza firma, chiede l'approvazione,
   firma e controlla il certificato; `images` pubblica solo il tag esatto.
 
+## 56. Cronologia e tappe eliminate
+
+Riferimento: [docs/funzionalita.md](docs/funzionalita.md#cronologia-e-tappe-eliminate).
+
+- [ ] **C-590 Annulla.** Sul telefono si elimina una tappa con note, un voto, una spesa e un documento collegati, poi
+  **Annulla** nel messaggio. Atteso: la tappa torna al suo posto con tutto; il messaggio sparisce da solo dopo 8 secondi.
+- [ ] **C-591 Recupero.** 👥 Una persona elimina una tappa, un'altra la recupera da **Cronologia → Tappe eliminate**.
+  Atteso: torna subito anche sul telefono della prima; chi può solo vedere non ha il pulsante **Recupera**.
+- [ ] **C-592 Cronologia.** 👥 In due: tappa aggiunta, spostata, giornate scambiate, spesa modificata, poi un voto e una
+  voce di diario. Atteso: ogni modifica ha autore e ora giusti; voto e diario non ci sono.
+- [ ] **C-593 Senza rete.** Cronologia già aperta una volta, poi modalità aereo; si elimina una tappa. Atteso: niente
+  **Annulla** nel messaggio, la cronologia mostra l'ultima letta e **Recupera** è spento; tornata la rete la tappa
+  eliminata compare nell'elenco.
+
 ---
 
 ## Esiti

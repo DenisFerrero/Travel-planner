@@ -120,6 +120,10 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   allineamenti di Viaggi, Account e Proposte, apostrofi curvi nei testi dell'app; nel sito immagini scure e schemi
   leggibili sul telefono. Sezioni del viaggio su mobile (`_CompactSections`): nome solo su quella aperta, le altre con
   l'icona e il nome come suggerimento.
+- M54 "Cronologia e recupero" (sul ramo `feature/m54-cronologia`): `GET /api/trips/{id}/history` (chi, che cosa, quando,
+  mai i valori; voci `stopmove`, `dayorder`, `dayswap`... fuori da `EditedEntities`), tappe eliminate recuperabili per 30
+  giorni (`deleted_stops`, `DeletedStopService`, `POST .../stops/{id}/restore`), **Annulla** dopo l'eliminazione e foglio
+  Cronologia nel menu del viaggio. Collaudi §56.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.

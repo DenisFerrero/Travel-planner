@@ -113,6 +113,7 @@ L'eliminazione riguarda **solo Travel Planner**:
   lldap resta raggiungibile con l'utente `admin` di lldap.
 - Sessioni, sessioni in background del telefono e link del calendario smettono di valere subito; anche le richieste
   già in corso con un token ancora valido vengono rifiutate.
+- Nella cronologia dei viaggi condivisi le sue modifiche restano, con il nome "Account eliminato".
 - I dati eliminati restano nei backup finché non scadono: fino a sei mesi con le copie mensili di database e
   allegati (vedi [Backup](backup.md)).
 
