@@ -34,6 +34,8 @@ public static class DependencyInjection
         services.AddScoped<PlaceImportService>();
         services.AddScoped<NearbyService>();
         services.Configure<NearbyOptions>(configuration.GetSection(NearbyOptions.SectionName));
+        services.AddScoped<SharedPlaceService>();
+        services.Configure<SharedLinkOptions>(configuration.GetSection(SharedLinkOptions.SectionName));
         services.AddScoped<CollectionService>();
         services.Configure<RoutingOptions>(configuration.GetSection(RoutingOptions.SectionName));
         services.AddSingleton<RoutingAvailability>();

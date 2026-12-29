@@ -74,6 +74,15 @@ public static class DependencyInjection
             http.DefaultRequestHeaders.UserAgent.ParseAdd("TravelPlanner/1.0");
         });
 
+        // Link brevi di Google Maps condivisi con l'app: niente log del client, che scriverebbe l'indirizzo.
+        services.AddHttpClient<IShortLinkResolver, ShortLinkResolver>((sp, http) =>
+            {
+                http.Timeout = sp.GetRequiredService<IOptions<SharedLinkOptions>>().Value.ShortLinkTimeout;
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("TravelPlanner/1.0");
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })
+            .RemoveAllLoggers();
+
         // Overpass (facoltativa, Nearby:OverpassUrl): luoghi vicini senza nome che Photon non conosce.
         services.AddHttpClient<INearbyPlacesSource, OverpassNearbySource>((sp, http) =>
         {

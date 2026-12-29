@@ -47,6 +47,7 @@ public class AttachmentService(
         [".gif"] = "image/gif",
         [".heic"] = "image/heic",
         [".txt"] = "text/plain",
+        [".pkpass"] = "application/vnd.apple.pkpass",
     };
 
     /// <summary>Cartella dei caricamenti in corso (il punto la esclude dalla ricerca dei file).</summary>
@@ -71,7 +72,7 @@ public class AttachmentService(
 
         var name = CleanFileName(fileName);
         var errors = new ValidationErrors();
-        errors.Require(AllowedTypes.ContainsKey(Path.GetExtension(name)), "file", "Formato non ammesso: carica PDF, immagini (JPG, PNG, WEBP, GIF, HEIC) o testo.");
+        errors.Require(AllowedTypes.ContainsKey(Path.GetExtension(name)), "file", "Formato non ammesso: carica PDF, immagini (JPG, PNG, WEBP, GIF, HEIC), testo o carte d’imbarco (PKPASS).");
         errors.Require(size > 0, "file", "Il file è vuoto.");
         errors.Require(size <= options.Value.MaxBytes, "file", $"Il file supera {options.Value.MaxBytes / 1024 / 1024} MB.");
         if (errors.Any)

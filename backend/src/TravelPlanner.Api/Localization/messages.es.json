@@ -1,4 +1,7 @@
 {
+  "Condividi un link o il nome di un luogo.": "Comparte un enlace o el nombre de un lugar.",
+  "Il link non si apre in questo momento: riprova tra poco o cerca il luogo per nome.": "El enlace no se puede abrir ahora: vuelve a intentarlo en breve o busca el lugar por su nombre.",
+  "In questo link non c’è un luogo riconoscibile: cercalo per nome.": "En este enlace no hay un lugar reconocible: búscalo por su nombre.",
   "Alternativa non valida.": "Alternativa no válida.",
   "Coordinate di un punto di passaggio non valide.": "Coordenadas de un punto de paso no válidas.",
   "Coordinate non valide.": "Coordenadas no válidas.",
@@ -7,7 +10,7 @@
   "La valuta non si può cambiare in un viaggio con spese o budget: resterebbero nella valuta di prima.": "No se puede cambiar la moneda de un viaje con gastos o presupuesto: se quedarían en la moneda anterior.",
   "Il video può pesare al massimo {0} MB.": "El vídeo puede pesar como máximo {0} MB.",
   "I dati su cui hai modificato {0} sono troppo vecchi: controlla i dati aggiornati e salva di nuovo.": "Los datos sobre los que modificaste {0} son demasiado antiguos: revisa los datos actualizados y vuelve a guardar.",
-  "Formato non ammesso: carica PDF, immagini (JPG, PNG, WEBP, GIF, HEIC) o testo.": "Formato no admitido: sube PDF, imágenes (JPG, PNG, WEBP, GIF, HEIC) o texto.",
+  "Formato non ammesso: carica PDF, immagini (JPG, PNG, WEBP, GIF, HEIC), testo o carte d’imbarco (PKPASS).": "Formato no admitido: sube PDF, imágenes (JPG, PNG, WEBP, GIF, HEIC), texto o tarjetas de embarque (PKPASS).",
   "Fuso orario non riconosciuto (usa il nome IANA, ad esempio Europe/Rome).": "Zona horaria no reconocida (usa el nombre IANA, por ejemplo Europe/Madrid).",
   "Gli orari possono avere al massimo 255 caratteri.": "Los horarios pueden tener como máximo 255 caracteres.",
   "Hai già una collezione con questo nome.": "Ya tienes una colección con este nombre.",

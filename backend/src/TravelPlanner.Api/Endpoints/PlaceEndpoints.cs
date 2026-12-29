@@ -49,6 +49,11 @@ public static class PlaceEndpoints
         places.MapPost("/import", async (PlaceImportInput body, ClaimsPrincipal user, PlaceImportService service, CancellationToken ct) =>
             (await service.ImportAsync(user.GetUserId(), body, ct)).ToHttpResult());
 
+        // Un link o un testo condiviso da un'altra app (Google Maps, OpenStreetMap…): che luogo è.
+        places.MapPost("/resolve-link", async (SharedTextInput body, SharedPlaceService service, CancellationToken ct) =>
+                (await service.ResolveAsync(body.Text, ct)).ToHttpResult())
+            .RequireRateLimiting(RateLimitPolicies.Geocoding);
+
         // Voti e viaggi dei luoghi salvati (dalle tappe visitate o votate dei viaggi a cui si partecipa).
         places.MapGet("/visits", async (ClaimsPrincipal user, PlaceVisitService service, CancellationToken ct) =>
             Results.Ok(await service.ListAsync(user.GetUserId(), ct)));
