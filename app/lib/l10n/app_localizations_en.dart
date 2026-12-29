@@ -1796,7 +1796,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get docEmptyBodyEdit =>
-      'Upload tickets, bookings and maps (PDF, images or text, up to 20 MB): everyone on the trip will have them to hand.';
+      'Upload tickets, bookings and maps (PDF, images, text or boarding passes, up to 20 MB): everyone on the trip will have them to hand.';
 
   @override
   String get docEmptyBody =>
@@ -5338,5 +5338,152 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String legHomeLocked(String name) {
     return 'It goes through $name’s home: only $name can change the start, the end and the means of transport.';
+  }
+
+  @override
+  String get passTitle => 'Boarding pass';
+
+  @override
+  String get passImport => 'From a boarding pass';
+
+  @override
+  String get passUnreadable =>
+      'The file can’t be read: you need the boarding pass as a .pkpass file, the one you add to a wallet.';
+
+  @override
+  String get passNotBoarding =>
+      'This file is another kind of ticket: only boarding passes can be read here.';
+
+  @override
+  String get passDestination => 'Where to save it';
+
+  @override
+  String get passNewJourney => 'New journey';
+
+  @override
+  String passComplete(String ticket) {
+    return 'Complete $ticket';
+  }
+
+  @override
+  String passAddTo(String journey) {
+    return 'Add to $journey';
+  }
+
+  @override
+  String get passDepartureUncertain =>
+      'The departure time might be the boarding time: check it on your ticket.';
+
+  @override
+  String get passArrivalMissing =>
+      'The boarding pass doesn’t say when you arrive: enter it yourself. Without it the ticket stays incomplete and the departure goes in the notes.';
+
+  @override
+  String get passArrivalKept =>
+      'The boarding pass doesn’t say when you arrive: enter it yourself, otherwise the ticket keeps the times it already has.';
+
+  @override
+  String get passTimesMissing =>
+      'The times aren’t on the boarding pass: enter them yourself, or leave them empty and complete the ticket later. Times are local.';
+
+  @override
+  String passOutsideTrip(String date) {
+    return '$date is outside the trip dates.';
+  }
+
+  @override
+  String get passReplace => 'Replace what is already there';
+
+  @override
+  String passReplaceHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count details differ from the ticket in the trip.',
+      one: 'One detail differs from the ticket in the trip.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get passAttach => 'Add the file to the documents';
+
+  @override
+  String get passAttachHint =>
+      'The whole group sees it, with the passenger’s name and the barcode.';
+
+  @override
+  String passDepartureNote(String date, String time) {
+    return 'Departure read from the boarding pass: $date, $time';
+  }
+
+  @override
+  String get passDepartureRequired =>
+      'Enter the departure time too, or remove the arrival time.';
+
+  @override
+  String get passSaved => 'Ticket saved.';
+
+  @override
+  String get passSavedAttached =>
+      'Ticket saved. The file reaches the documents as soon as there is a connection.';
+
+  @override
+  String get incomingTripTitle => 'Which trip?';
+
+  @override
+  String get incomingNoTrips =>
+      'There are no trips you can edit: create one and share again.';
+
+  @override
+  String get incomingUnsupported =>
+      'From another app you can add PDFs, images, text files, boarding passes and place links.';
+
+  @override
+  String get incomingUnreadable =>
+      'The shared file can’t be read: try again from the other app.';
+
+  @override
+  String get incomingContinue => 'Continue';
+
+  @override
+  String get incomingPlaceTitle => 'Save a place';
+
+  @override
+  String get incomingPlaceLooking => 'Looking up the place in the link…';
+
+  @override
+  String get incomingPlacePoint => 'The point in the link';
+
+  @override
+  String get incomingPlaceName => 'Place name';
+
+  @override
+  String get incomingPlaceNameRequired => 'Give the place a name.';
+
+  @override
+  String get incomingPlacePick => 'Choose the place to save.';
+
+  @override
+  String get incomingPlaceResults =>
+      'Or one of these, with address and opening hours';
+
+  @override
+  String get incomingPlaceTrip => 'Also add to a trip';
+
+  @override
+  String get incomingPlaceNoTrip => 'Only to my places';
+
+  @override
+  String get incomingPlaceDay => 'Day';
+
+  @override
+  String incomingPlaceSaved(String name) {
+    return '“$name” is in your places.';
+  }
+
+  @override
+  String incomingPlaceAdded(String name) {
+    return '“$name” is in the trip and in your places.';
   }
 }

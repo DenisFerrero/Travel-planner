@@ -83,13 +83,16 @@ class TicketTimesController extends ChangeNotifier {
 /// Campi di [controller]: giorno (se [departureDay]) e ora di partenza, giorno e ora di arrivo, numero. Le chiavi
 /// cominciano con [keyPrefix] (es. `wizard-departure-time`).
 class TicketTimesFields extends StatelessWidget {
-  const TicketTimesFields({super.key, required this.trip, required this.controller, required this.keyPrefix, this.departureDay = true, this.enabled = true});
+  const TicketTimesFields({super.key, required this.trip, required this.controller, required this.keyPrefix, this.departureDay = true, this.enabled = true, this.hint});
 
   final Trip trip;
   final TicketTimesController controller;
   final String keyPrefix;
   final bool departureDay;
   final bool enabled;
+
+  /// Al posto della spiegazione della procedura; null = quella.
+  final String? hint;
 
   /// Giorno del biglietto ([ticketDays]), come nell'editor della tratta.
   Widget _dateField(String key, String label, DateTime value, ValueChanged<DateTime> onChanged, {DateTime? departure}) {
@@ -151,7 +154,7 @@ class TicketTimesFields extends StatelessWidget {
               decoration: InputDecoration(labelText: l10n.transferNumber),
             ),
             const SizedBox(height: 8),
-            Text(l10n.wizardTimesLater, style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+            Text(hint ?? l10n.wizardTimesLater, style: textTheme.bodySmall?.copyWith(color: AppColors.muted)),
           ],
         );
       },

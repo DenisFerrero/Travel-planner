@@ -2749,7 +2749,7 @@ abstract class AppLocalizations {
   /// No description provided for @docEmptyBodyEdit.
   ///
   /// In it, this message translates to:
-  /// **'Carica biglietti, prenotazioni e mappe (PDF, immagini o testo, fino a 20 MB): tutti i partecipanti li avranno a portata di mano.'**
+  /// **'Carica biglietti, prenotazioni e mappe (PDF, immagini, testo o carte d’imbarco, fino a 20 MB): tutti i partecipanti li avranno a portata di mano.'**
   String get docEmptyBodyEdit;
 
   /// No description provided for @docEmptyBody.
@@ -7953,6 +7953,234 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Passa dalla Casa di {name}: partenza, arrivo e mezzo li cambia solo {name}.'**
   String legHomeLocked(String name);
+
+  /// No description provided for @passTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Carta d’imbarco'**
+  String get passTitle;
+
+  /// No description provided for @passImport.
+  ///
+  /// In it, this message translates to:
+  /// **'Da una carta d’imbarco'**
+  String get passImport;
+
+  /// No description provided for @passUnreadable.
+  ///
+  /// In it, this message translates to:
+  /// **'Il file non si legge: serve la carta d’imbarco in formato .pkpass, quella che si aggiunge al Wallet.'**
+  String get passUnreadable;
+
+  /// No description provided for @passNotBoarding.
+  ///
+  /// In it, this message translates to:
+  /// **'Questo file è un altro tipo di biglietto: qui si leggono solo le carte d’imbarco.'**
+  String get passNotBoarding;
+
+  /// No description provided for @passDestination.
+  ///
+  /// In it, this message translates to:
+  /// **'Dove salvarla'**
+  String get passDestination;
+
+  /// No description provided for @passNewJourney.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuovo spostamento'**
+  String get passNewJourney;
+
+  /// No description provided for @passComplete.
+  ///
+  /// In it, this message translates to:
+  /// **'Completa {ticket}'**
+  String passComplete(String ticket);
+
+  /// No description provided for @passAddTo.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi a {journey}'**
+  String passAddTo(String journey);
+
+  /// No description provided for @passDepartureUncertain.
+  ///
+  /// In it, this message translates to:
+  /// **'L’ora di partenza potrebbe essere quella dell’imbarco: controllala sul biglietto.'**
+  String get passDepartureUncertain;
+
+  /// No description provided for @passArrivalMissing.
+  ///
+  /// In it, this message translates to:
+  /// **'La carta d’imbarco non dice quando si arriva: scrivilo tu. Senza, il biglietto resta da completare e la partenza va nelle note.'**
+  String get passArrivalMissing;
+
+  /// No description provided for @passArrivalKept.
+  ///
+  /// In it, this message translates to:
+  /// **'La carta d’imbarco non dice quando si arriva: scrivilo tu, altrimenti nel biglietto restano gli orari che ci sono già.'**
+  String get passArrivalKept;
+
+  /// No description provided for @passTimesMissing.
+  ///
+  /// In it, this message translates to:
+  /// **'Gli orari non sono sulla carta d’imbarco: scrivili tu, o lasciali vuoti e completa il biglietto dopo. Sono orari locali.'**
+  String get passTimesMissing;
+
+  /// No description provided for @passOutsideTrip.
+  ///
+  /// In it, this message translates to:
+  /// **'Il {date} è fuori dalle date del viaggio.'**
+  String passOutsideTrip(String date);
+
+  /// No description provided for @passReplace.
+  ///
+  /// In it, this message translates to:
+  /// **'Sostituisci i dati già scritti'**
+  String get passReplace;
+
+  /// No description provided for @passReplaceHint.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, one{Un dato è diverso da quello del biglietto nel viaggio.} other{{count} dati sono diversi da quelli del biglietto nel viaggio.}}'**
+  String passReplaceHint(int count);
+
+  /// No description provided for @passAttach.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi il file ai documenti'**
+  String get passAttach;
+
+  /// No description provided for @passAttachHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Lo vede tutto il gruppo, con il nome del passeggero e il codice a barre.'**
+  String get passAttachHint;
+
+  /// No description provided for @passDepartureNote.
+  ///
+  /// In it, this message translates to:
+  /// **'Partenza letta dalla carta d’imbarco: {date}, {time}'**
+  String passDepartureNote(String date, String time);
+
+  /// No description provided for @passDepartureRequired.
+  ///
+  /// In it, this message translates to:
+  /// **'Scrivi anche l’ora di partenza, o togli quella di arrivo.'**
+  String get passDepartureRequired;
+
+  /// No description provided for @passSaved.
+  ///
+  /// In it, this message translates to:
+  /// **'Biglietto salvato.'**
+  String get passSaved;
+
+  /// No description provided for @passSavedAttached.
+  ///
+  /// In it, this message translates to:
+  /// **'Biglietto salvato. Il file arriva tra i documenti appena c’è rete.'**
+  String get passSavedAttached;
+
+  /// No description provided for @incomingTripTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'In quale viaggio?'**
+  String get incomingTripTitle;
+
+  /// No description provided for @incomingNoTrips.
+  ///
+  /// In it, this message translates to:
+  /// **'Non ci sono viaggi che puoi modificare: creane uno e condividi di nuovo.'**
+  String get incomingNoTrips;
+
+  /// No description provided for @incomingUnsupported.
+  ///
+  /// In it, this message translates to:
+  /// **'Da un’altra app si aggiungono PDF, immagini, testi, carte d’imbarco e link di luoghi.'**
+  String get incomingUnsupported;
+
+  /// No description provided for @incomingUnreadable.
+  ///
+  /// In it, this message translates to:
+  /// **'Il file condiviso non si legge: riprova dall’app di partenza.'**
+  String get incomingUnreadable;
+
+  /// No description provided for @incomingContinue.
+  ///
+  /// In it, this message translates to:
+  /// **'Continua'**
+  String get incomingContinue;
+
+  /// No description provided for @incomingPlaceTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Salva un luogo'**
+  String get incomingPlaceTitle;
+
+  /// No description provided for @incomingPlaceLooking.
+  ///
+  /// In it, this message translates to:
+  /// **'Cerco il luogo del link…'**
+  String get incomingPlaceLooking;
+
+  /// No description provided for @incomingPlacePoint.
+  ///
+  /// In it, this message translates to:
+  /// **'Il punto del link'**
+  String get incomingPlacePoint;
+
+  /// No description provided for @incomingPlaceName.
+  ///
+  /// In it, this message translates to:
+  /// **'Nome del luogo'**
+  String get incomingPlaceName;
+
+  /// No description provided for @incomingPlaceNameRequired.
+  ///
+  /// In it, this message translates to:
+  /// **'Dai un nome al luogo.'**
+  String get incomingPlaceNameRequired;
+
+  /// No description provided for @incomingPlacePick.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli il luogo da salvare.'**
+  String get incomingPlacePick;
+
+  /// No description provided for @incomingPlaceResults.
+  ///
+  /// In it, this message translates to:
+  /// **'Oppure uno di questi, con indirizzo e orari'**
+  String get incomingPlaceResults;
+
+  /// No description provided for @incomingPlaceTrip.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi anche a un viaggio'**
+  String get incomingPlaceTrip;
+
+  /// No description provided for @incomingPlaceNoTrip.
+  ///
+  /// In it, this message translates to:
+  /// **'Solo ai miei luoghi'**
+  String get incomingPlaceNoTrip;
+
+  /// No description provided for @incomingPlaceDay.
+  ///
+  /// In it, this message translates to:
+  /// **'Giornata'**
+  String get incomingPlaceDay;
+
+  /// No description provided for @incomingPlaceSaved.
+  ///
+  /// In it, this message translates to:
+  /// **'“{name}” è nei tuoi luoghi.'**
+  String incomingPlaceSaved(String name);
+
+  /// No description provided for @incomingPlaceAdded.
+  ///
+  /// In it, this message translates to:
+  /// **'“{name}” è nel viaggio e nei tuoi luoghi.'**
+  String incomingPlaceAdded(String name);
 }
 
 class _AppLocalizationsDelegate

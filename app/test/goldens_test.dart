@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:travel_planner/core/server/server_controller.dart';
 import 'package:travel_planner/features/home/home_place.dart';
+import 'package:travel_planner/features/incoming/incoming_platform.dart';
 import 'package:travel_planner/features/notifications/application/device_notifications.dart';
 import 'package:travel_planner/features/notifications/application/push_notifications.dart';
 import 'package:travel_planner/features/notifications/device/device_state.dart';
@@ -30,6 +31,7 @@ import 'offline_map_test.dart' show basemap, offlineMapOverrides, openOfflineMap
 import 'fakes_trips.dart';
 import 'nearby_test.dart' show openNearbyFromToday;
 import 'helpers.dart';
+import 'incoming_test.dart' show FakeIncomingPlatform, fileShare, incomingOverrides, openPassFromEditor, samplePass;
 import 'journey_comforts_test.dart' show tripWithParking;
 import 'journey_day_test.dart' show tripDayOfTravel;
 import 'package:travel_planner/features/home/travel_documents.dart';
@@ -375,6 +377,29 @@ void main() {
       await tester.tap(find.byKey(const Key('wizard-next')));
       await tester.pumpAndSettle();
     }
+
+    goldenTest('carta d’imbarco, spostamento nuovo - $name', (tester) async {
+      await openPassFromEditor(tester, FakeTripsRepository(withHotel: true), samplePass(), size: size);
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/boarding_pass_$name.png'));
+    });
+
+    goldenTest('carta d’imbarco, biglietto già nel viaggio - $name', (tester) async {
+      await openPassFromEditor(tester, FakeTripsRepository(withHotel: true, withJourneys: true), samplePass(), size: size);
+      await tester.drag(find.byKey(const Key('pass-0-number')), const Offset(0, -500));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/boarding_pass_existing_$name.png'));
+    });
+
+    goldenTest('condivisione: scelta del viaggio - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), overrides: incomingOverrides(FakeIncomingPlatform(fileShare('hotel.pdf'))));
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/incoming_trip_$name.png'));
+    });
+
+    goldenTest('condivisione: luogo da un link - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'),
+          overrides: incomingOverrides(FakeIncomingPlatform(const IncomingShare(text: 'https://maps.app.goo.gl/abc'))));
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/shared_place_$name.png'));
+    });
 
     goldenTest('procedura del nuovo spostamento - $name', (tester) async {
       await openWizard(tester);
@@ -1261,6 +1286,17 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('journey-tile-j-2')));
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_journey_editor_$name.png'));
+    });
+
+    goldenTest('carta d’imbarco, scuro - $name', (tester) async {
+      await openPassFromEditor(tester, FakeTripsRepository(withHotel: true), samplePass(), size: size, brightness: dark);
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_boarding_pass_$name.png'));
+    });
+
+    goldenTest('condivisione: luogo da un link, scuro - $name', (tester) async {
+      await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), brightness: dark,
+          overrides: incomingOverrides(FakeIncomingPlatform(const IncomingShare(text: 'https://maps.app.goo.gl/abc'))));
+      await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_shared_place_$name.png'));
     });
 
     goldenTest('procedura del nuovo spostamento, scuro - $name', (tester) async {

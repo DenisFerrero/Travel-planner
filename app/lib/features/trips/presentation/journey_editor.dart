@@ -14,7 +14,9 @@ import '../data/trip_models.dart';
 import '../data/trips_repository.dart';
 import 'add_stop_sheet.dart';
 import 'diary_widgets.dart';
+import 'boarding_pass_sheet.dart';
 import 'budget_view.dart';
+import 'documents_view.dart';
 import 'journey_comforts.dart';
 import 'journey_widgets.dart';
 import 'journey_wizard.dart';
@@ -137,6 +139,21 @@ class _JourneyEditorState extends ConsumerState<JourneyEditor> {
     );
   }
 
+  /// Tratta letta da una carta d'imbarco: salvata, l'editor passa allo spostamento in cui è finita.
+  Future<void> _importPass(Trip trip) async {
+    final file = await ref.read(documentsPlatformProvider).pickPass();
+    if (file == null || !mounted) return;
+    final error = await showBoardingPassSheet(context, trip, file, onSaved: (journeyId) {
+      if (mounted) {
+        setState(() {
+          _id = journeyId;
+          _loaded = false;
+        });
+      }
+    });
+    if (error != null && mounted) showMessage(context, error);
+  }
+
   /// "Crea il ritorno": bozza rovesciata nel giorno scelto, che si apre qui da completare.
   Future<void> _reverse(Trip trip, Journey journey) async {
     final choice = await showReturnDayDialog(context, trip, journey);
@@ -253,6 +270,7 @@ class _JourneyEditorState extends ConsumerState<JourneyEditor> {
             enabled: !_busy,
             onTemplate: (template) => _wizard(trip, template: template),
             onWizard: () => _wizard(trip),
+            onPass: () => _importPass(trip),
           ),
           const SizedBox(height: 12),
           Text(l10n.journeyLegsOneByOne, style: textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
@@ -396,11 +414,12 @@ enum _LegAction { edit, before, after, expense, delay, delete }
 
 /// Per uno spostamento nuovo: i modelli rapidi e la procedura in tre domande.
 class _QuickStart extends StatelessWidget {
-  const _QuickStart({required this.enabled, required this.onTemplate, required this.onWizard});
+  const _QuickStart({required this.enabled, required this.onTemplate, required this.onWizard, required this.onPass});
 
   final bool enabled;
   final ValueChanged<JourneyTemplate> onTemplate;
   final VoidCallback onWizard;
+  final VoidCallback onPass;
 
   @override
   Widget build(BuildContext context) {
@@ -428,11 +447,23 @@ class _QuickStart extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          FilledButton.tonalIcon(
-            key: const Key('journey-wizard-open'),
-            onPressed: enabled ? onWizard : null,
-            icon: const Icon(Icons.quiz_outlined),
-            label: Text(l10n.journeyWizardOpen),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.tonalIcon(
+                key: const Key('journey-wizard-open'),
+                onPressed: enabled ? onWizard : null,
+                icon: const Icon(Icons.quiz_outlined),
+                label: Text(l10n.journeyWizardOpen),
+              ),
+              OutlinedButton.icon(
+                key: const Key('journey-pass-open'),
+                onPressed: enabled ? onPass : null,
+                icon: const Icon(Icons.airplane_ticket_outlined),
+                label: Text(l10n.passImport),
+              ),
+            ],
           ),
         ],
       ),

@@ -1798,7 +1798,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get docEmptyBodyEdit =>
-      'Sube entradas, reservas y mapas (PDF, imágenes o texto, hasta 20 MB): todos los participantes los tendrán a mano.';
+      'Sube entradas, reservas y mapas (PDF, imágenes, texto o tarjetas de embarque, hasta 20 MB): todos los participantes los tendrán a mano.';
 
   @override
   String get docEmptyBody =>
@@ -5353,5 +5353,151 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String legHomeLocked(String name) {
     return 'Pasa por la casa de $name: la salida, la llegada y el medio solo los cambia $name.';
+  }
+
+  @override
+  String get passTitle => 'Tarjeta de embarque';
+
+  @override
+  String get passImport => 'Desde una tarjeta de embarque';
+
+  @override
+  String get passUnreadable =>
+      'El archivo no se puede leer: hace falta la tarjeta de embarque en formato .pkpass, la que se añade al Wallet.';
+
+  @override
+  String get passNotBoarding =>
+      'Este archivo es otro tipo de entrada: aquí solo se leen tarjetas de embarque.';
+
+  @override
+  String get passDestination => 'Dónde guardarla';
+
+  @override
+  String get passNewJourney => 'Nuevo desplazamiento';
+
+  @override
+  String passComplete(String ticket) {
+    return 'Completar $ticket';
+  }
+
+  @override
+  String passAddTo(String journey) {
+    return 'Añadir a $journey';
+  }
+
+  @override
+  String get passDepartureUncertain =>
+      'La hora de salida podría ser la de embarque: compruébala en el billete.';
+
+  @override
+  String get passArrivalMissing =>
+      'La tarjeta de embarque no dice cuándo se llega: escríbelo tú. Sin eso, el billete queda por completar y la salida va en las notas.';
+
+  @override
+  String get passArrivalKept =>
+      'La tarjeta de embarque no dice cuándo se llega: escríbelo tú; si no, el billete conserva los horarios que ya tiene.';
+
+  @override
+  String get passTimesMissing =>
+      'Los horarios no están en la tarjeta de embarque: escríbelos tú, o déjalos vacíos y completa el billete después. Son horas locales.';
+
+  @override
+  String passOutsideTrip(String date) {
+    return 'El $date está fuera de las fechas del viaje.';
+  }
+
+  @override
+  String get passReplace => 'Sustituir los datos ya escritos';
+
+  @override
+  String passReplaceHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count datos son distintos de los del billete del viaje.',
+      one: 'Un dato es distinto del billete del viaje.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get passAttach => 'Añadir el archivo a los documentos';
+
+  @override
+  String get passAttachHint =>
+      'Lo ve todo el grupo, con el nombre del pasajero y el código de barras.';
+
+  @override
+  String passDepartureNote(String date, String time) {
+    return 'Salida leída de la tarjeta de embarque: $date, $time';
+  }
+
+  @override
+  String get passDepartureRequired =>
+      'Escribe también la hora de salida, o quita la de llegada.';
+
+  @override
+  String get passSaved => 'Billete guardado.';
+
+  @override
+  String get passSavedAttached =>
+      'Billete guardado. El archivo llega a los documentos en cuanto haya conexión.';
+
+  @override
+  String get incomingTripTitle => '¿En qué viaje?';
+
+  @override
+  String get incomingNoTrips =>
+      'No hay viajes que puedas modificar: crea uno y vuelve a compartir.';
+
+  @override
+  String get incomingUnsupported =>
+      'Desde otra app se añaden PDF, imágenes, textos, tarjetas de embarque y enlaces de lugares.';
+
+  @override
+  String get incomingUnreadable =>
+      'El archivo compartido no se puede leer: vuelve a intentarlo desde la otra app.';
+
+  @override
+  String get incomingContinue => 'Continuar';
+
+  @override
+  String get incomingPlaceTitle => 'Guardar un lugar';
+
+  @override
+  String get incomingPlaceLooking => 'Buscando el lugar del enlace…';
+
+  @override
+  String get incomingPlacePoint => 'El punto del enlace';
+
+  @override
+  String get incomingPlaceName => 'Nombre del lugar';
+
+  @override
+  String get incomingPlaceNameRequired => 'Ponle un nombre al lugar.';
+
+  @override
+  String get incomingPlacePick => 'Elige el lugar que guardar.';
+
+  @override
+  String get incomingPlaceResults => 'O uno de estos, con dirección y horario';
+
+  @override
+  String get incomingPlaceTrip => 'Añadir también a un viaje';
+
+  @override
+  String get incomingPlaceNoTrip => 'Solo a mis lugares';
+
+  @override
+  String get incomingPlaceDay => 'Día';
+
+  @override
+  String incomingPlaceSaved(String name) {
+    return '“$name” está en tus lugares.';
+  }
+
+  @override
+  String incomingPlaceAdded(String name) {
+    return '“$name” está en el viaje y en tus lugares.';
   }
 }

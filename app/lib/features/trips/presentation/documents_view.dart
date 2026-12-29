@@ -14,6 +14,7 @@ import '../../../core/widgets/feedback.dart';
 import '../application/trip_controller.dart';
 import '../data/trip_models.dart';
 import '../data/trips_repository.dart';
+import 'boarding_pass_sheet.dart';
 import 'journey_widgets.dart';
 
 /// File scelto dall'utente da caricare.
@@ -23,10 +24,20 @@ typedef PickedFile = ({String name, List<int> bytes});
 class DocumentsPlatform {
   const DocumentsPlatform();
 
-  static const extensions = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'txt'];
+  static const extensions = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'txt', 'pkpass'];
 
   Future<PickedFile?> pick() async {
     final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: extensions);
+    final file = files.firstOrNull;
+    return file == null ? null : (name: file.name, bytes: await file.readAsBytes());
+  }
+
+  /// Una carta d'imbarco: su Android qualunque file, perché chi la scarica spesso non le dà il tipo giusto e un filtro
+  /// la nasconderebbe; il contenuto si controlla leggendola.
+  Future<PickedFile?> pickPass() async {
+    final files = isAndroidDevice
+        ? await FilePicker.pickFiles()
+        : await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: const ['pkpass']);
     final file = files.firstOrNull;
     return file == null ? null : (name: file.name, bytes: await file.readAsBytes());
   }
@@ -60,7 +71,9 @@ class DocumentsView extends ConsumerWidget {
       showMessage(context, l10n.docTooLarge(file.name));
       return;
     }
-    await showAttachmentDialog(context, trip, file: file);
+    // Da qui si è già scelto di caricare il file: la spunta che lo aggiunge ai documenti è accesa.
+    if (file.name.toLowerCase().endsWith('.pkpass') && await showBoardingPassSheet(context, trip, file, attach: true) == null) return;
+    if (context.mounted) await showAttachmentDialog(context, trip, file: file);
   }
 
   @override
@@ -254,9 +267,9 @@ class _AttachmentTileState extends ConsumerState<_AttachmentTile> {
   }
 }
 
-/// Caricamento di un nuovo file ([file]) o modifica dei collegamenti di uno esistente ([attachment]).
-Future<void> showAttachmentDialog(BuildContext context, Trip trip, {PickedFile? file, Attachment? attachment}) =>
-    showDialog<void>(context: context, builder: (_) => _AttachmentDialog(trip: trip, file: file, attachment: attachment));
+/// Caricamento di un nuovo file ([file]) o modifica dei collegamenti di uno esistente ([attachment]); vero se salvato.
+Future<bool?> showAttachmentDialog(BuildContext context, Trip trip, {PickedFile? file, Attachment? attachment}) =>
+    showDialog<bool>(context: context, builder: (_) => _AttachmentDialog(trip: trip, file: file, attachment: attachment));
 
 class _AttachmentDialog extends ConsumerStatefulWidget {
   const _AttachmentDialog({required this.trip, this.file, this.attachment});
@@ -312,7 +325,7 @@ class _AttachmentDialogState extends ConsumerState<_AttachmentDialog> {
         : r.updateAttachmentLinks(tripId, widget.attachment!.id, _links));
     if (!mounted) return;
     if (error == null) {
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(true);
       if (widget.file != null) showMessage(context, l10n.docUploaded(widget.file!.name));
     } else {
       setState(() {

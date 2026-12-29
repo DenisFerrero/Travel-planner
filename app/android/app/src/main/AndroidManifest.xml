@@ -44,6 +44,32 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Condivisione da altre app (M53): copia il contenuto e apre MainActivity. Molte app mandano le carte
+             d'imbarco .pkpass come file senza tipo: si accetta e il contenuto si controlla dopo. -->
+        <activity
+            android:name=".IncomingActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+                <data android:mimeType="application/pdf"/>
+                <data android:mimeType="image/*"/>
+                <data android:mimeType="application/vnd.apple.pkpass"/>
+                <data android:mimeType="application/vnd-com.apple.pkpass"/>
+                <data android:mimeType="application/octet-stream"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content"/>
+                <data android:mimeType="application/vnd.apple.pkpass"/>
+                <data android:mimeType="application/vnd-com.apple.pkpass"/>
+            </intent-filter>
+        </activity>
         <!-- Ritorno dall'accesso con Authelia (travelplanner://auth?login_code=...), aperto in un Auth Tab
              o Custom Tab da flutter_web_auth_2. -->
         <activity
