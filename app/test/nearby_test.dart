@@ -41,7 +41,7 @@ Future<void> openNearbyFromToday(WidgetTester tester, Size size, {Brightness bri
   ]);
   await tester.tap(find.text('Roma in primavera'));
   await tester.pumpAndSettle();
-  await tester.scrollUntilVisible(find.byKey(const Key('today-nearby')), 200, scrollable: find.byType(Scrollable).first);
+  await tester.scrollUntilVisible(find.byKey(const Key('today-nearby')), 200, scrollable: verticalScrollable);
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('today-nearby')));
   await tester.pumpAndSettle();
@@ -62,7 +62,7 @@ void main() {
     await tester.tap(find.text('Roma in primavera'));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.byKey(const Key('today-nearby')), 200, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(find.byKey(const Key('today-nearby')), 200, scrollable: verticalScrollable);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('today-nearby')));
     await tester.pumpAndSettle();
@@ -209,7 +209,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Roma in primavera'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.byKey(const Key('today-nearby')), 200, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(find.byKey(const Key('today-nearby')), 200, scrollable: verticalScrollable);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('today-nearby')));
     await tester.pumpAndSettle();

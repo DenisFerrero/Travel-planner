@@ -151,6 +151,10 @@ c'è già) e i tag da aggiungere. Nulla si salva finché non si tocca **Importa*
 
 ## Viaggi e giornate
 
+Le sezioni del viaggio (Programma, Spese, Liste, Proposte, Documenti e, quando servono, Oggi e Foto) stanno in una
+barra sotto il titolo. Sul telefono si legge il nome di quella aperta, le altre sono icone: tenendo premuta un'icona
+appare il nome.
+
 Un viaggio ha una giornata per ogni data. Cambiando la data d'inizio le giornate si spostano insieme, con tutto
 quello che hanno. Accorciando il viaggio si tolgono le ultime: una giornata con tappe non si toglie (prima vanno
 spostate o eliminate); se ha diario, titolo o note, o se con lei se ne vanno pernottamenti e spostamenti, l'app dice
@@ -789,7 +793,8 @@ oppure un **luogo**, scelto tra i propri o cercato, con una nota facoltativa (es
 
 Ognuno vota toccando un'opzione e cambia idea quando vuole; sotto ogni opzione si vedono i voti e chi li ha dati.
 Finché la proposta è aperta chiunque può aggiungere un'opzione. Nel programma, la giornata con proposte aperte
-mostra un avviso che porta a votare; nella sezione il numero accanto al nome dice quante sono aperte.
+mostra un avviso che porta a votare; nella sezione il numero accanto al nome (sul telefono, sull'icona) dice
+quante sono aperte.
 
 <div class="phones" markdown>
 <figure markdown>

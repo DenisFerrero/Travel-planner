@@ -297,51 +297,156 @@ class _SectionTabs extends ConsumerWidget {
     final photos = album.value?.available ?? album.hasError;
     // Proposte ancora aperte: il numero accanto al nome.
     final open = trip.proposals.where((p) => p.isOpen).length;
-    Widget icon(IconData data) => Icon(data, size: 18);
-    final segmented = SegmentedButton<TripSection>(
-      key: const Key('trip-sections'),
-      showSelectedIcon: false,
-      segments: compact
-          // Su mobile quattro o cinque etichette non stanno: icone, con il nome come suggerimento.
-          ? [
-              if (today) ButtonSegment(value: TripSection.today, icon: const Icon(Icons.near_me_outlined), tooltip: l10n.tripSectionToday),
-              ButtonSegment(value: TripSection.plan, icon: const Icon(Icons.route_outlined), tooltip: l10n.tripSectionPlan),
-              ButtonSegment(value: TripSection.budget, icon: const Icon(Icons.account_balance_wallet_outlined), tooltip: l10n.tripSectionBudget),
-              ButtonSegment(value: TripSection.lists, icon: const Icon(Icons.checklist), tooltip: l10n.tripSectionLists),
-              ButtonSegment(
-                value: TripSection.proposals,
-                icon: open == 0 ? const Icon(Icons.how_to_vote_outlined) : Badge(label: Text('$open'), child: const Icon(Icons.how_to_vote_outlined)),
-                tooltip: l10n.tripSectionProposals,
-              ),
-              ButtonSegment(value: TripSection.documents, icon: const Icon(Icons.folder_outlined), tooltip: l10n.tripSectionDocuments),
-              if (photos) ButtonSegment(value: TripSection.photos, icon: const Icon(Icons.photo_library_outlined), tooltip: l10n.tripSectionPhotos),
-            ]
-          : [
-              if (today) ButtonSegment(value: TripSection.today, icon: icon(Icons.near_me_outlined), label: Text(l10n.tripSectionToday)),
-              ButtonSegment(value: TripSection.plan, icon: icon(Icons.route_outlined), label: Text(l10n.tripSectionPlan)),
-              ButtonSegment(value: TripSection.budget, icon: icon(Icons.account_balance_wallet_outlined), label: Text(l10n.tripSectionBudget)),
-              ButtonSegment(value: TripSection.lists, icon: icon(Icons.checklist), label: Text(l10n.tripSectionLists)),
-              ButtonSegment(
-                value: TripSection.proposals,
-                icon: icon(Icons.how_to_vote_outlined),
-                label: Text(open == 0 ? l10n.tripSectionProposals : '${l10n.tripSectionProposals} ($open)'),
-              ),
-              ButtonSegment(
-                value: TripSection.documents,
-                icon: icon(Icons.folder_outlined),
-                label: Text(documents == 0 ? l10n.tripSectionDocuments : l10n.tripSectionDocumentsCount(documents)),
-              ),
-              if (photos) ButtonSegment(value: TripSection.photos, icon: icon(Icons.photo_library_outlined), label: Text(l10n.tripSectionPhotos)),
-            ],
-      selected: {selected},
-      onSelectionChanged: (s) => onSelect(s.single),
-    );
+    final sections = [
+      if (today) (value: TripSection.today, icon: Icons.near_me_outlined, name: l10n.tripSectionToday, label: l10n.tripSectionToday),
+      (value: TripSection.plan, icon: Icons.route_outlined, name: l10n.tripSectionPlan, label: l10n.tripSectionPlan),
+      (value: TripSection.budget, icon: Icons.account_balance_wallet_outlined, name: l10n.tripSectionBudget, label: l10n.tripSectionBudget),
+      (value: TripSection.lists, icon: Icons.checklist, name: l10n.tripSectionLists, label: l10n.tripSectionLists),
+      (
+        value: TripSection.proposals,
+        icon: Icons.how_to_vote_outlined,
+        name: l10n.tripSectionProposals,
+        label: open == 0 ? l10n.tripSectionProposals : '${l10n.tripSectionProposals} ($open)',
+      ),
+      (
+        value: TripSection.documents,
+        icon: Icons.folder_outlined,
+        name: l10n.tripSectionDocuments,
+        label: documents == 0 ? l10n.tripSectionDocuments : l10n.tripSectionDocumentsCount(documents),
+      ),
+      if (photos) (value: TripSection.photos, icon: Icons.photo_library_outlined, name: l10n.tripSectionPhotos, label: l10n.tripSectionPhotos),
+    ];
+    if (compact) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: _CompactSections(
+          key: const Key('trip-sections'),
+          sections: [for (final s in sections) (value: s.value, icon: s.icon, name: s.name, count: s.value == TripSection.proposals ? open : 0)],
+          selected: selected,
+          onSelect: onSelect,
+        ),
+      );
+    }
     return Padding(
-      padding: EdgeInsets.fromLTRB(compact ? 16 : 24, 0, compact ? 16 : 24, compact ? 8 : 12),
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
       // Su tablet, o con caratteri ingranditi, le sezioni scorrono invece di uscire dalla riga.
-      child: compact ? segmented : Align(alignment: Alignment.centerLeft, child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: segmented)),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SegmentedButton<TripSection>(
+            key: const Key('trip-sections'),
+            showSelectedIcon: false,
+            segments: [for (final s in sections) ButtonSegment(value: s.value, icon: Icon(s.icon, size: 18), label: Text(s.label))],
+            selected: {selected},
+            onSelectionChanged: (s) => onSelect(s.single),
+          ),
+        ),
+      ),
     );
   }
+}
+
+/// Sezioni del viaggio sul telefono: tutti i nomi non ci stanno, quindi solo quella aperta ha il nome accanto
+/// all'icona; le altre hanno l'icona, con il nome come suggerimento e per i lettori di schermo. SegmentedButton non
+/// va bene: fa tutti i segmenti larghi uguali. Se lo spazio non basta la barra scorre fino alla sezione aperta.
+class _CompactSections extends StatefulWidget {
+  const _CompactSections({super.key, required this.sections, required this.selected, required this.onSelect});
+
+  /// `count`: numero sull'icona (0 = nessuno).
+  final List<({TripSection value, IconData icon, String name, int count})> sections;
+  final TripSection selected;
+  final ValueChanged<TripSection> onSelect;
+
+  @override
+  State<_CompactSections> createState() => _CompactSectionsState();
+}
+
+class _CompactSectionsState extends State<_CompactSections> {
+  final _selectedKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _reveal();
+  }
+
+  @override
+  void didUpdateWidget(_CompactSections old) {
+    super.didUpdateWidget(old);
+    if (old.selected != widget.selected || old.sections.length != widget.sections.length) _reveal();
+  }
+
+  void _reveal() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final target = _selectedKey.currentContext;
+        if (mounted && target != null) Scrollable.ensureVisible(target, alignment: 0.5);
+      });
+
+  Widget _segment(({TripSection value, IconData icon, String name, int count}) s) {
+    final selected = s.value == widget.selected;
+    final icon = Icon(s.icon, size: 20, color: AppColors.ink);
+    return Semantics(
+      key: selected ? _selectedKey : null,
+      button: true,
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      child: Tooltip(
+        message: s.name,
+        // Con il nome già scritto il lettore di schermo lo direbbe due volte.
+        excludeFromSemantics: selected,
+        child: InkWell(
+          key: ValueKey('trip-section-${s.value.name}'),
+          onTap: () => widget.onSelect(s.value),
+          child: Ink(
+            color: selected ? AppColors.highlight : null,
+            padding: EdgeInsets.symmetric(horizontal: selected ? 10 : 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                s.count == 0 ? icon : Badge(label: Text('${s.count}'), child: icon),
+                if (selected) ...[
+                  SizedBox(width: s.count == 0 ? 6 : 10),
+                  Text(s.name, maxLines: 1, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: AppColors.ink)),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.transparent,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(side: BorderSide(color: AppColors.contour), borderRadius: BorderRadius.circular(6)),
+        child: SizedBox(
+          height: 48,
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                child: IntrinsicWidth(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final (i, s) in widget.sections.indexed) ...[
+                        if (i > 0) VerticalDivider(width: 1, color: AppColors.contour),
+                        if (s.value == widget.selected)
+                          _segment(s)
+                        else
+                          Expanded(child: ConstrainedBox(constraints: const BoxConstraints(minWidth: 40), child: _segment(s))),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 class _TripHeader extends ConsumerWidget {

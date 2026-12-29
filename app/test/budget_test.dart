@@ -436,11 +436,11 @@ void main() {
       var expense = trips.expenses.single;
       expect(expense.splitMode, SplitMode.shares);
       expect(expense.splitWeights, [2.0, 1.0, 1.0]);
-      await tester.scrollUntilVisible(find.text('Pagata da Giulia, divisa tra tutti, per quote'), 300, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(find.text('Pagata da Giulia, divisa tra tutti, per quote'), 300, scrollable: verticalScrollable);
       expect(find.text('Marco dà a Giulia'), findsOneWidget);
 
       // Importi: si parte da parti uguali; finché non fanno il totale non si salva.
-      await tester.scrollUntilVisible(find.text('Hotel'), 300, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(find.text('Hotel'), 300, scrollable: verticalScrollable);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Hotel'));
       await tester.pumpAndSettle();

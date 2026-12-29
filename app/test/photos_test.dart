@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:travel_planner/core/api/api_exception.dart';
+import 'package:travel_planner/core/l10n.dart';
+import 'package:travel_planner/features/trips/application/trip_today.dart';
 import 'package:travel_planner/features/trips/data/photo_models.dart';
 import 'package:travel_planner/features/trips/data/trip_models.dart';
 import 'package:travel_planner/features/trips/presentation/documents_view.dart';
@@ -72,8 +74,13 @@ Future<FakeTripsRepository> openPhotos(WidgetTester tester,
   ]);
   await tester.tap(find.text('Roma in primavera'));
   await tester.pumpAndSettle();
-  // Con il font dei test (più largo) le quattro schede non stanno nell'intestazione: si sceglie dal pulsante.
-  tester.widget<SegmentedButton<TripSection>>(find.byKey(const Key('trip-sections'))).onSelectionChanged!({TripSection.photos});
+  // Con il font dei test (più largo) le schede non stanno nell'intestazione: si sceglie dal pulsante.
+  if (size == mobileSize) {
+    await tester.ensureVisible(find.byKey(const ValueKey('trip-section-photos')));
+    await tester.tap(find.byKey(const ValueKey('trip-section-photos')));
+  } else {
+    tester.widget<SegmentedButton<TripSection>>(find.byKey(const Key('trip-sections'))).onSelectionChanged!({TripSection.photos});
+  }
   await tester.pumpAndSettle();
   return trips;
 }
@@ -95,6 +102,43 @@ void main() {
     expect(photo.thumbnailUrl, 'https://viaggi.example.com/api/photos/t/f-1/thumbnail?x');
     expect(photo.takenAt, DateTime(2027, 4, 10, 9, 40));
     expect((album.maxBytes, album.maxVideoBytes), (1000, 5000));
+  });
+
+  testWidgets('su un telefono stretto le sette sezioni si aprono tutte e solo quella aperta ha il nome', (tester) async {
+    await pumpApp(tester, size: const Size(360, 740), storage: FakeTokenStorage('refresh'), trips: FakeTripsRepository(album: sampleAlbum), locale: const Locale('es'), overrides: [
+      tripClockProvider.overrideWithValue(() => DateTime.utc(2027, 4, 10, 8, 5)),
+      photosPlatformProvider.overrideWithValue(FakePhotosPlatform()),
+    ]);
+    await tester.tap(find.text('Roma in primavera'));
+    await tester.pumpAndSettle();
+
+    final bar = find.byKey(const Key('trip-sections'));
+    final names = {
+      TripSection.today: l10n.tripSectionToday,
+      TripSection.plan: l10n.tripSectionPlan,
+      TripSection.budget: l10n.tripSectionBudget,
+      TripSection.lists: l10n.tripSectionLists,
+      TripSection.proposals: l10n.tripSectionProposals,
+      TripSection.documents: l10n.tripSectionDocuments,
+      TripSection.photos: l10n.tripSectionPhotos,
+    };
+    expect(names.keys, unorderedEquals(TripSection.values));
+    for (final section in names.keys) {
+      final button = find.byKey(ValueKey('trip-section-${section.name}'));
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      for (final other in names.entries) {
+        expect(find.descendant(of: bar, matching: find.text(other.value)), other.key == section ? findsOneWidget : findsNothing);
+      }
+      // Il nome della sezione aperta si legge per intero, dentro la barra.
+      final name = tester.getRect(find.descendant(of: bar, matching: find.text(names[section]!)));
+      final visible = tester.getRect(bar);
+      expect(name.left >= visible.left && name.right <= visible.right, isTrue, reason: '$section: $name in $visible');
+      expect(tester.takeException(), isNull);
+    }
+    await unmountApp(tester);
   });
 
   testWidgets('senza Immich la scheda Foto non c’è', (tester) async {

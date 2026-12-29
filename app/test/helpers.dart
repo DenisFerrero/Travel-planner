@@ -426,6 +426,10 @@ FinderBase<Element> findSection(String label) {
   return find.textContaining(RegExp('^${RegExp.escape(label)}' r' \(\d+\)$'));
 }
 
+/// Primo elenco che scorre in verticale: sul telefono la barra delle sezioni del viaggio scorre in orizzontale.
+FinderBase<Element> get verticalScrollable =>
+    find.byWidgetPredicate((w) => w is Scrollable && axisDirectionToAxis(w.axisDirection) == Axis.vertical).first;
+
 /// Casa della persona sul server finto (nessuna, salvo indicazione).
 class FakeHomeRepository implements HomeRepository {
   FakeHomeRepository([this.home]);

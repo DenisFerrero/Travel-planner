@@ -118,7 +118,8 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   `fix/indirizzo-traefik-e-aggiornamenti` in homelab-edge (rete `edge` da rifare una volta). Collaudi §54.
 - Revisione grafica (in `main` il 2026-12-28): contrasti AA dei testi, ruoli colore di Material dalla palette,
   allineamenti di Viaggi, Account e Proposte, apostrofi curvi nei testi dell'app; nel sito immagini scure e schemi
-  leggibili sul telefono. Da decidere: nomi delle sezioni del viaggio su mobile (ora solo icone).
+  leggibili sul telefono. Sezioni del viaggio su mobile (`_CompactSections`): nome solo su quella aperta, le altre con
+  l'icona e il nome come suggerimento.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.
