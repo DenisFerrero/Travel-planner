@@ -51,6 +51,8 @@ flutter:
   assets:
     # Tema della mappa vettoriale (Protomaps "light", CC0).
     - assets/map/
+    # Aeroporti per le carte d'imbarco (OurAirports, pubblico dominio; app/tool/airports.py).
+    - assets/airports.json
   fonts:
     - family: Overpass
       fonts:

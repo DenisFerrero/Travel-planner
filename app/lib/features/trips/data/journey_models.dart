@@ -632,6 +632,55 @@ class JourneyLegDraft {
   final String? checkInUrl;
   final String? baggageAllowance;
 
+  /// La stessa tratta con altri dati del biglietto.
+  JourneyLegDraft withTicket({
+    required DateTime? departureDate,
+    required String? departureTime,
+    required DateTime? arrivalDate,
+    required String? arrivalTime,
+    required String? carrier,
+    required String? number,
+    required String? bookingCode,
+    required String? seats,
+    required String? terminal,
+    required String? notes,
+  }) =>
+      JourneyLegDraft(
+        kind: kind,
+        from: from,
+        to: to,
+        passengerIds: passengerIds,
+        driverId: driverId,
+        departureDate: departureDate,
+        departureTime: departureTime,
+        arrivalDate: arrivalDate,
+        arrivalTime: arrivalTime,
+        carrier: carrier,
+        number: number,
+        bookingCode: bookingCode,
+        seats: seats,
+        terminal: terminal,
+        notes: notes,
+        advanceMinutes: advanceMinutes,
+        exitMinutes: exitMinutes,
+        minConnectionMinutes: minConnectionMinutes,
+        checkedBaggage: checkedBaggage,
+        delayMinutes: delayMinutes,
+        durationMinutes: durationMinutes,
+        shuttle: shuttle,
+        shuttleMinutes: shuttleMinutes,
+        rate: rate,
+        openingHours: openingHours,
+        parkingLevel: parkingLevel,
+        parkingSpot: parkingSpot,
+        parkingTicket: parkingTicket,
+        parkingNote: parkingNote,
+        pairedLegId: pairedLegId,
+        checkInHours: checkInHours,
+        checkInUrl: checkInUrl,
+        baggageAllowance: baggageAllowance,
+      );
+
   /// Biglietto ancora senza orari: si salva così, da completare.
   bool get needsTimes => kind.isTicketed && departureTime == null;
 
