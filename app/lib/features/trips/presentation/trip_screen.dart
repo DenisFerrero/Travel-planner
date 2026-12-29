@@ -26,6 +26,7 @@ import 'coverage_notice.dart';
 import 'live_widgets.dart';
 import 'lodgings_sheet.dart';
 import 'diary_widgets.dart';
+import 'history_sheet.dart';
 import 'journeys_sheet.dart';
 import 'members_dialog.dart';
 import '../../notifications/application/unread_notifications.dart';
@@ -495,6 +496,7 @@ class _TripHeader extends ConsumerWidget {
         'delete' => onDelete(),
         'offline-map' => showOfflineMapDialog(context, trip),
         'export' => showExportDialog(context, trip),
+        'history' => showHistorySheet(context, trip.id),
         'copy' => showCopyTripDialog(context, trip),
         _ => null,
       },
@@ -504,6 +506,7 @@ class _TripHeader extends ConsumerWidget {
         if (compact) PopupMenuItem(value: 'lodgings', child: Text(l10n.tripMenuLodgings)),
         PopupMenuItem(value: 'transfers', child: Text(l10n.tripMenuTransfers)),
         if (offlineMaps) PopupMenuItem(value: 'offline-map', child: Text(l10n.tripMenuOfflineMap)),
+        PopupMenuItem(value: 'history', child: Text(l10n.historyTitle)),
         PopupMenuItem(value: 'export', child: Text(l10n.tripMenuExport)),
         PopupMenuItem(value: 'copy', child: Text(l10n.tripMenuCopy)),
         if (trip.role.isOwner) PopupMenuItem(value: 'delete', child: Text(l10n.tripDelete)),
@@ -555,7 +558,7 @@ class _TripHeader extends ConsumerWidget {
             const SizedBox(width: 12),
             OutlinedButton.icon(onPressed: onMembers, icon: const Icon(Icons.group_outlined, size: 20), label: Text(l10n.membersTitle)),
           ],
-          if (trip.role.canEdit || compact || offlineMaps) menu,
+          menu,
         ],
       ),
     );

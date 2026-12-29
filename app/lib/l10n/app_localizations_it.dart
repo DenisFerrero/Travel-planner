@@ -3023,6 +3023,202 @@ class AppLocalizationsIt extends AppLocalizations {
   String get offlineDelayCleared => 'In orario';
 
   @override
+  String get historyTitle => 'Cronologia';
+
+  @override
+  String get historyAll => 'Modifiche';
+
+  @override
+  String get historyDeletedStops => 'Tappe eliminate';
+
+  @override
+  String get historyYou => 'Tu';
+
+  @override
+  String historyBy(String who, String time) {
+    return '$who, $time';
+  }
+
+  @override
+  String historyWithSubject(String label, String subject) {
+    return '$label: $subject';
+  }
+
+  @override
+  String get historyEmpty =>
+      'Ancora nessuna modifica: qui si vede chi cambia il viaggio, che cosa e quando.';
+
+  @override
+  String get historyDeletedIntro =>
+      'Una tappa eliminata si recupera per 30 giorni, con voti, spese, documenti e foto.';
+
+  @override
+  String get historyDeletedEmpty =>
+      'Nessuna tappa eliminata negli ultimi 30 giorni.';
+
+  @override
+  String get historyRestore => 'Recupera';
+
+  @override
+  String get historyRestoreWhere => 'In quale giornata?';
+
+  @override
+  String get historyRestoreOffline =>
+      'Per recuperare una tappa serve la connessione.';
+
+  @override
+  String get historyDayGone => 'La sua giornata non c’è più';
+
+  @override
+  String historyDeletedBy(String who, String when) {
+    return 'Eliminata da $who, $when';
+  }
+
+  @override
+  String historyDeletedByYou(String when) {
+    return 'Eliminata da te, $when';
+  }
+
+  @override
+  String historyDaysLeft(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Si recupera ancora per $days giorni',
+      one: 'Si recupera ancora per un giorno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String stopRestored(String name) {
+    return '“$name” è di nuovo nel programma.';
+  }
+
+  @override
+  String get commonUndo => 'Annulla';
+
+  @override
+  String get historyTrip => 'Dati del viaggio modificati';
+
+  @override
+  String get historyJourneyDefaults => 'Anticipi degli spostamenti modificati';
+
+  @override
+  String get historyOther => 'Viaggio modificato';
+
+  @override
+  String historyMember(String action) {
+    String _temp0 = intl.Intl.selectLogic(action, {
+      'added': 'Partecipante aggiunto',
+      'deleted': 'Partecipante tolto',
+      'left': 'Uscita dal viaggio',
+      'other': 'Ruolo cambiato',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String historyProposal(String action) {
+    String _temp0 = intl.Intl.selectLogic(action, {
+      'added': 'Proposta aggiunta',
+      'deleted': 'Proposta eliminata',
+      'other': 'Proposta modificata',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String historyDay(String action) {
+    String _temp0 = intl.Intl.selectLogic(action, {
+      'reordered': 'Ordine delle tappe cambiato',
+      'swapped': 'Giornate scambiate',
+      'other': 'Giornata modificata',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String historyStop(String action) {
+    String _temp0 = intl.Intl.selectLogic(action, {
+      'added': 'Tappa aggiunta',
+      'deleted': 'Tappa eliminata',
+      'restored': 'Tappa recuperata',
+      'moved': 'Tappa spostata in un’altra giornata',
+      'other': 'Tappa modificata',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String historyLodging(String action) {
+    String _temp0 = intl.Intl.selectLogic(action, {
+      'added': 'Pernottamento aggiunto',
+      'deleted': 'Pernottamento eliminato',
+      'other': 'Pernottamento modificato',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String historyJourney(String action) {
+    String _temp0 = intl.Intl.selectLogic(action, {
+      'added': 'Spostamento aggiunto',
+      'deleted': 'Spostamento eliminato',
+      'other': 'Spostamento modificato',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String historyExpense(String action) {
+    String _temp0 = intl.Intl.selectLogic(action, {
+      'added': 'Spesa aggiunta',
+      'deleted': 'Spesa eliminata',
+      'other': 'Spesa modificata',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String historyAttachment(String action) {
+    String _temp0 = intl.Intl.selectLogic(action, {
+      'added': 'Documento aggiunto',
+      'deleted': 'Documento eliminato',
+      'other': 'Documento modificato',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String historyChecklist(String action) {
+    String _temp0 = intl.Intl.selectLogic(action, {
+      'added': 'Voce aggiunta alle liste',
+      'deleted': 'Voce tolta dalle liste',
+      'other': 'Voce delle liste modificata',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String historyChecklistMany(int count, String action) {
+    String _temp0 = intl.Intl.selectLogic(action, {
+      'added': '$count voci aggiunte alle liste',
+      'other': '$count voci delle liste modificate',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String historyBudget(String action) {
+    String _temp0 = intl.Intl.selectLogic(action, {
+      'deleted': 'Budget previsto tolto',
+      'other': 'Budget previsto modificato',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get tripMenuTransfers => 'Spostamenti';
 
   @override

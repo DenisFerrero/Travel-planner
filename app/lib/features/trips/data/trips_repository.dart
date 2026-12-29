@@ -11,6 +11,7 @@ import '../../../core/map/regions.dart';
 import '../../../core/offline/offline_interceptor.dart';
 import 'exchange_rate_models.dart';
 import 'photo_models.dart';
+import 'history_models.dart';
 import 'trip_models.dart';
 import 'weather_models.dart';
 
@@ -423,6 +424,21 @@ class TripsRepository {
 
   Future<Trip> deleteStop(String tripId, String stopId) async =>
       _trip(await callApi(() => _dio.delete('/api/trips/$tripId/stops/$stopId')));
+
+  /// Rimette una tappa eliminata; [dayId] solo se la sua giornata non c'è più.
+  Future<Trip> restoreStop(String tripId, String stopId, {String? dayId}) async =>
+      _trip(await callApi(() => _dio.post('/api/trips/$tripId/stops/$stopId/restore', data: {'dayId': ?dayId})));
+
+  /// Chi ha cambiato che cosa, dalla modifica più recente; [before] per la pagina dopo.
+  Future<HistoryPage> history(String tripId, {int? before}) async {
+    final response = await callApi(() => _dio.get<Map<String, dynamic>>('/api/trips/$tripId/history', queryParameters: {'before': ?before}));
+    return HistoryPage.fromJson(response.data!);
+  }
+
+  Future<List<DeletedStop>> deletedStops(String tripId) async {
+    final response = await callApi(() => _dio.get<List<dynamic>>('/api/trips/$tripId/deleted-stops'));
+    return [for (final s in response.data!) DeletedStop.fromJson(s as Map<String, dynamic>)];
+  }
 
   Future<Trip> addMember(String tripId, String email, TripRole role) async =>
       _trip(await callApi(() => _dio.post('/api/trips/$tripId/members', data: {'email': email, 'role': role.apiName})));

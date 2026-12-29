@@ -131,6 +131,21 @@ void main() {
       expect((await trips.photos('t-1')).available, isFalse);
     });
 
+    test('senza rete resta la prima pagina della cronologia, non le altre', () async {
+      server.handle = (_) => (200, {
+            'entries': [
+              {'version': 9, 'at': '2027-04-02T16:12:00Z', 'userId': 'u-1', 'userName': 'Anna', 'kind': 'Stop', 'action': 'Deleted', 'subject': 'Colosseo', 'dates': <Object>[], 'count': 1},
+            ],
+            'before': 9,
+          });
+      await trips.history('t-1');
+      await trips.history('t-1', before: 9);
+      server.online = false;
+
+      expect((await trips.history('t-1')).entries.single.subject, 'Colosseo');
+      expect(() => trips.history('t-1', before: 9), throwsA(isA<ApiException>()));
+    });
+
     test('modifica offline: subito visibile, in coda e inviata al ritorno della rete con la versione di partenza', () async {
       await trips.get('t-1');
       server.online = false;
@@ -503,6 +518,10 @@ void main() {
       expect(await store.waitingOf('anna'), 1);
       store.useOwner('anna');
       await container.read(offlineSyncProvider.notifier).flush();
+      // Se era già in corso un invio (quello di Bruno), la coda di Anna parte subito dopo: si aspetta che sia vuota.
+      for (var i = 0; i < 100 && (await store.pending()).isNotEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
       expect(server.requests.where((r) => r.$1 == 'DELETE'), hasLength(1));
     });
 

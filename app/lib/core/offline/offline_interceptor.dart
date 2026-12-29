@@ -24,7 +24,7 @@ class OfflineUnavailable implements Exception {
 String tripCacheKey(String tripId) => '/api/trips/$tripId';
 
 /// Letture che si conservano per l'uso offline (elenco e dettaglio dei viaggi, luoghi, collezioni, liste modello).
-final _cacheable = RegExp(r'^/api/(trips(/[^/]+(/weather|/photos)?)?|places(/visits)?|collections|checklist-templates|map|regions)$');
+final _cacheable = RegExp(r'^/api/(trips(/[^/]+(/weather|/photos|/history|/deleted-stops)?)?|places(/visits)?|collections|checklist-templates|map|regions)$');
 
 /// Extra delle richieste che inviano la coda offline: non vanno rimesse in coda. Contiene l'id della voce inviata.
 const outboxExtra = 'outbox';
@@ -171,7 +171,8 @@ class OfflineInterceptor extends Interceptor {
 
   Future<void> _remember(RequestOptions options, Response<dynamic> response) async {
     if (options.method == 'GET') {
-      if (_cacheable.hasMatch(options.path)) await _store.write(_key(options), response.data);
+      // Della cronologia resta la prima pagina.
+      if (_cacheable.hasMatch(options.path) && options.queryParameters['before'] == null) await _store.write(_key(options), response.data);
       if (_tripPath.firstMatch(options.path)?.group(1) case final tripId?) response.data = await _withPending(tripId, response.data);
       return;
     }

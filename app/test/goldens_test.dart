@@ -30,6 +30,7 @@ import 'offline_map_test.dart' show basemap, offlineMapOverrides, openOfflineMap
 import 'fakes_trips.dart';
 import 'nearby_test.dart' show openNearbyFromToday;
 import 'helpers.dart';
+import 'history_test.dart' show openHistory;
 import 'journey_comforts_test.dart' show tripWithParking;
 import 'journey_day_test.dart' show tripDayOfTravel;
 import 'package:travel_planner/features/home/travel_documents.dart';
@@ -1415,6 +1416,16 @@ void main() {
       await tester.pumpAndSettle();
       await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/dark_account_delete_$name.png'));
     });
+
+    for (final (prefix, title, brightness) in [('', '', Brightness.light), ('dark_', ', scuro', dark)]) {
+      goldenTest('cronologia$title - $name', (tester) async {
+        await openHistory(tester, size: size, trips: FakeTripsRepository()..sampleHistory(), brightness: brightness);
+        await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/${prefix}history_$name.png'));
+        await tester.tap(find.text('Tappe eliminate'));
+        await tester.pumpAndSettle();
+        await expectLater(find.byType(TravelPlannerApp), matchesGoldenFile('goldens/${prefix}history_deleted_$name.png'));
+      });
+    }
 
     goldenTest('calendario in abbonamento scuro - $name', (tester) async {
       await pumpApp(tester, size: size, storage: FakeTokenStorage('refresh'), calendarFeed: FakeCalendarFeedRepository(existing: true), brightness: dark);

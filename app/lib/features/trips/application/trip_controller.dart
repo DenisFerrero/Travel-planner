@@ -74,6 +74,17 @@ class TripController extends AsyncNotifier<Trip> {
     }
   }
 
+  /// Annulla l'eliminazione di una tappa, anche se nel frattempo si è usciti dal viaggio (il messaggio resta in vista).
+  Future<String?> undoDeleteStop(TripsRepository repository, String stopId) async {
+    if (ref.mounted) return mutate((r) => r.restoreStop(tripId, stopId));
+    try {
+      await repository.restoreStop(tripId, stopId);
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    }
+  }
+
   /// Riordino con trascinamento: la nuova posizione si vede subito e si annulla se il server rifiuta.
   Future<String?> reorderStop(TripDay day, int oldIndex, int newIndex) async {
     final current = state.value;
