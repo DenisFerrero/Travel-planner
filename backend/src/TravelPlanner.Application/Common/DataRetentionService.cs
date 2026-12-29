@@ -2,12 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Notifications;
+using TravelPlanner.Domain.Trips;
 
 namespace TravelPlanner.Application.Common;
 
 /// <summary>
 /// Cancella i dati che non servono più e che altrimenti crescerebbero senza limite: sessioni scadute, notifiche vecchie,
-/// avvisi di pioggia passati, registro delle modifiche e percorsi non più usati. Ogni giorno (DataRetentionWorker).
+/// avvisi di pioggia passati, tappe eliminate, registro delle modifiche e percorsi non più usati. Ogni giorno (DataRetentionWorker).
 /// </summary>
 public class DataRetentionService(IAppDbContext db, TimeProvider clock, BackgroundJobMonitor monitor, ILogger<DataRetentionService> logger)
 {
@@ -40,6 +41,7 @@ public class DataRetentionService(IAppDbContext db, TimeProvider clock, Backgrou
             ("notifiche", () => db.Notifications.Where(n => n.CreatedAt < now.AddDays(-NotificationService.RetentionDays)).ExecuteDeleteAsync(ct)),
             ("avvisi di pioggia", () => db.RainAlerts.Where(a => a.Date < today.AddDays(-RainAlertDays)).ExecuteDeleteAsync(ct)),
             ("registro delle modifiche", () => DeleteTripChangesAsync(now - TripChanges, ct)),
+            ("tappe eliminate", () => db.DeletedStops.Where(d => d.DeletedAt <= now - DeletedStop.KeepFor).ExecuteDeleteAsync(ct)),
             ("percorsi", () => db.RouteCache.Where(e => e.UsedAt < now - UnusedRoutes).ExecuteDeleteAsync(ct)),
         };
 

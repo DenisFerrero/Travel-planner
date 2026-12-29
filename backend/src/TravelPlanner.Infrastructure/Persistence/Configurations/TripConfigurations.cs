@@ -304,6 +304,25 @@ public class AttachmentConfiguration : IEntityTypeConfiguration<Attachment>
     }
 }
 
+public class DeletedStopConfiguration : IEntityTypeConfiguration<DeletedStop>
+{
+    private static readonly JsonSerializerOptions CopyJson = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+
+    public void Configure(EntityTypeBuilder<DeletedStop> builder)
+    {
+        builder.HasKey(d => d.StopId);
+        builder.Property(d => d.StopId).ValueGeneratedNever();
+        builder.HasIndex(d => new { d.TripId, d.DeletedAt });
+        builder.HasIndex(d => d.DeletedAt);
+        builder.Property(d => d.Content)
+            .HasColumnType("jsonb")
+            .HasConversion(v => JsonSerializer.Serialize(v, CopyJson), v => JsonSerializer.Deserialize<StopCopy>(v, CopyJson)!);
+        // La giornata non è una chiave esterna: eliminata quella, la tappa si recupera in un'altra.
+        builder.HasOne<Trip>().WithMany().HasForeignKey(d => d.TripId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<User>().WithMany().HasForeignKey(d => d.DeletedByUserId).OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
 public class TripChangeConfiguration : IEntityTypeConfiguration<TripChange>
 {
     public void Configure(EntityTypeBuilder<TripChange> builder)

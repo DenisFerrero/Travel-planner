@@ -28,7 +28,7 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
                 return ServiceResult<bool>.Conflict(conflict);
             var spentBefore = await BudgetAlerts.SpentAsync(db, tripId, ct);
             db.Expenses.Add(expense);
-            Record(m, expense);
+            m.Create("expense", expense.Id);
             NotifyInvolved(m, expense, expense.Category == ExpenseCategory.Settlement ? NotificationKind.SettlementAdded : NotificationKind.ExpenseAdded);
             await BudgetAlerts.CheckAsync(db, m, spentBefore + BudgetAlerts.Spent(expense), budgetChanged: false, ct);
             return ServiceResult<bool>.Ok(true);

@@ -41,6 +41,16 @@ public static class TripEndpoints
         trips.MapGet("/{id:guid}/changes", async (Guid id, long? since, ClaimsPrincipal user, TripService service, CancellationToken ct) =>
             (await service.GetChangesAsync(user.GetUserId(), id, since ?? 0, ct)).ToHttpResult());
 
+        // Chi ha cambiato che cosa e quando, dalla più recente; before = versione da cui continuare.
+        trips.MapGet("/{id:guid}/history", async (Guid id, long? before, ClaimsPrincipal user, TripHistoryService service, CancellationToken ct) =>
+            (await service.GetAsync(user.GetUserId(), id, before, ct)).ToHttpResult());
+
+        trips.MapGet("/{id:guid}/deleted-stops", async (Guid id, ClaimsPrincipal user, DeletedStopService service, CancellationToken ct) =>
+            (await service.ListAsync(user.GetUserId(), id, ct)).ToHttpResult());
+
+        trips.MapPost("/{id:guid}/stops/{stopId:guid}/restore", async (Guid id, Guid stopId, StopRestoreInput body, ClaimsPrincipal user, DeletedStopService service, CancellationToken ct) =>
+            (await service.RestoreAsync(user.GetUserId(), id, stopId, body, ct)).ToHttpResult());
+
         trips.MapPost("/{id:guid}/members", async (Guid id, MemberInput body, ClaimsPrincipal user, TripMemberService service, CancellationToken ct) =>
             (await service.AddAsync(user.GetUserId(), id, body, ct)).ToHttpResult());
 

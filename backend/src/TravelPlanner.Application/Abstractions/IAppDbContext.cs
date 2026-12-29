@@ -60,6 +60,8 @@ public interface IAppDbContext
 
     DbSet<TripChange> TripChanges { get; }
 
+    DbSet<DeletedStop> DeletedStops { get; }
+
     DbSet<RouteCacheEntry> RouteCache { get; }
 
     DbSet<Notification> Notifications { get; }

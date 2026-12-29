@@ -4,6 +4,7 @@ using TravelPlanner.Application.Abstractions;
 using TravelPlanner.Application.Common;
 using TravelPlanner.Domain.Auth;
 using TravelPlanner.Domain.Notifications;
+using TravelPlanner.Domain.Places;
 using TravelPlanner.Domain.Routing;
 using TravelPlanner.Domain.Trips;
 using TravelPlanner.Tests.Routing;
@@ -45,11 +46,15 @@ public class DataRetentionTests(RoutingApiFactory factory) : IClassFixture<Routi
             db.TripChanges.AddRange(Change(366), Change(364));
             RouteCacheEntry Route(string key, int usedDaysAgo) =>
                 new() { Key = key, Mode = TravelMode.Walk, Provider = "valhalla", Options = "[]", CreatedAt = now.AddDays(-400), UsedAt = now.AddDays(-usedDaysAgo) };
+            DeletedStop Deleted(int daysAgo) =>
+                new() { StopId = Guid.NewGuid(), TripId = trip.Id, DayId = dayId, DeletedAt = now.AddDays(-daysAgo), Content = new StopCopy($"Da {daysAgo} giorni", 45, 7, null,
+                    PlaceCategory.Other, null, null, 0, null, 60, null, null, 0, [], null, null, null, null, [], [], [], [], [], []) };
+            db.DeletedStops.AddRange(Deleted(31), Deleted(29));
             db.RouteCache.AddRange(Route("prova|non-usato", 366), Route("prova|usato", 364));
             await db.SaveChangesAsync();
         }
 
-        Assert.Equal(5, await CleanAsync());
+        Assert.Equal(6, await CleanAsync());
 
         using (var scope = factory.Services.CreateScope())
         {
@@ -66,6 +71,7 @@ public class DataRetentionTests(RoutingApiFactory factory) : IClassFixture<Routi
             Assert.Contains(changes, c => Math.Abs((c - now.AddDays(-364)).TotalSeconds) < 1);
             // Le modifiche fatte creando il viaggio restano.
             Assert.Contains(changes, c => c >= now.AddMinutes(-5));
+            Assert.Equal("Da 29 giorni", (await db.DeletedStops.SingleAsync(d => d.TripId == trip.Id)).Content.Name);
             var routes = await db.RouteCache.Select(e => e.Key).ToListAsync();
             Assert.Contains("prova|usato", routes);
             Assert.DoesNotContain("prova|non-usato", routes);
@@ -74,7 +80,7 @@ public class DataRetentionTests(RoutingApiFactory factory) : IClassFixture<Routi
         }
 
         var status = factory.Services.GetRequiredService<BackgroundJobMonitor>().Get(BackgroundJob.DataRetention);
-        Assert.Equal((5, 0), (status!.Count, status.Failures));
+        Assert.Equal((6, 0), (status!.Count, status.Failures));
 
         // Un secondo giro non trova più niente.
         Assert.Equal(0, await CleanAsync());

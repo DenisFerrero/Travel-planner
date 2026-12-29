@@ -120,7 +120,7 @@ public class AttachmentService(
                 (links.DayId, links.StopId, links.LodgingId, links.ExpenseId, links.JourneyLegId);
             attachment.CreatedAt = m.Now;
             db.Attachments.Add(attachment);
-            Record(m, attachment);
+            m.Create("attachment", attachment.Id);
             foreach (var member in await db.TripMembers.Where(x => x.TripId == tripId).Select(x => x.UserId).ToListAsync(ct))
                 m.Notify(member, NotificationKind.AttachmentAdded, attachment.FileName);
             return ServiceResult<bool>.Ok(true);
