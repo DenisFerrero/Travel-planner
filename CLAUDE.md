@@ -243,7 +243,7 @@ il getter globale `l10n`. Il server traduce i messaggi italiani in inglese e spa
 
 ## Convenzioni
 
-- Testi dell'app (`.arb`) con l'apostrofo curvo (’). Nel sito, un'immagine con il golden scuro si mette due volte:
+- Testi dell'app (`.arb`) e messaggi del server (codice e `messages.*.json`) con l'apostrofo curvo (’). Nel sito, un'immagine con il golden scuro si mette due volte:
   `#only-light` e `#only-dark`.
 - Testi per l'utente, commenti, documentazione e riepiloghi finali **in italiano**; identificatori in inglese.
 - Flutter 3.50: importare `package:material_ui/material_ui.dart` (`flutter/material.dart` è deprecato).

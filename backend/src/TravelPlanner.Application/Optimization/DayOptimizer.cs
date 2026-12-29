@@ -63,7 +63,7 @@ public class DayOptimizer(
         if (trace.Split)
             return ServiceResult<OptimizationDto>.Invalid(new()
             {
-                ["stops"] = ["Con uno spostamento tra le tappe l'ordine non si può ottimizzare: metti lo spostamento all'inizio o alla fine della giornata."],
+                ["stops"] = ["Con uno spostamento tra le tappe l’ordine non si può ottimizzare: metti lo spostamento all’inizio o alla fine della giornata."],
             });
         var origin = trace.Origin;
         var destination = trace.Destination;

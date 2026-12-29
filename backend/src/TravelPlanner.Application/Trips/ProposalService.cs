@@ -195,7 +195,7 @@ public class ProposalService(IAppDbContext db, TripService trips, TripPlanServic
                 return ServiceResult<bool>.Conflict("La proposta è chiusa.");
             var winner = proposal.Options.FirstOrDefault(o => o.Id == input.OptionId);
             if (winner is null)
-                return ServiceResult<bool>.Invalid(new() { ["optionId"] = ["Scegli l'opzione con cui chiudere la proposta."] });
+                return ServiceResult<bool>.Invalid(new() { ["optionId"] = ["Scegli l’opzione con cui chiudere la proposta."] });
             proposal.ClosedAt = m.Now;
             proposal.ClosedByUserId = userId;
             proposal.WinnerOptionId = winner.Id;
@@ -230,7 +230,7 @@ public class ProposalService(IAppDbContext db, TripService trips, TripPlanServic
                 return ServiceResult<bool>.Conflict("La tappa è già stata aggiunta.");
             var winner = proposal.Options.First(o => o.Id == proposal.WinnerOptionId);
             if (!winner.IsPlace)
-                return ServiceResult<bool>.Invalid(new() { ["optionId"] = ["L'opzione scelta non è un luogo: aggiungi la tappa a mano."] });
+                return ServiceResult<bool>.Invalid(new() { ["optionId"] = ["L’opzione scelta non è un luogo: aggiungi la tappa a mano."] });
             if ((input.DayId ?? proposal.DayId) is not { } dayId)
                 return ServiceResult<bool>.Invalid(new() { ["dayId"] = ["Scegli la giornata in cui aggiungere la tappa."] });
 
@@ -313,7 +313,7 @@ public class ProposalService(IAppDbContext db, TripService trips, TripPlanServic
             var text = input.Text?.Trim();
             if (string.IsNullOrEmpty(text) || text.Length > ProposalOption.MaxTextLength)
             {
-                errors.Add("options", "Scrivi l'opzione (massimo 200 caratteri).");
+                errors.Add("options", "Scrivi l’opzione (massimo 200 caratteri).");
                 return null;
             }
             if ((input.Latitude is null) != (input.Longitude is null))
@@ -328,7 +328,7 @@ public class ProposalService(IAppDbContext db, TripService trips, TripPlanServic
             }
             if (input.Address is { Length: > 300 })
             {
-                errors.Add("options", "L'indirizzo può avere al massimo 300 caratteri.");
+                errors.Add("options", "L’indirizzo può avere al massimo 300 caratteri.");
                 return null;
             }
             option.Text = text;
@@ -339,7 +339,7 @@ public class ProposalService(IAppDbContext db, TripService trips, TripPlanServic
         }
         if (input.Note is { Length: > ProposalOption.MaxNoteLength })
         {
-            errors.Add("options", "La nota dell'opzione può avere al massimo 500 caratteri.");
+            errors.Add("options", "La nota dell’opzione può avere al massimo 500 caratteri.");
             return null;
         }
         option.Note = Text.Clean(input.Note);

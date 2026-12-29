@@ -33,7 +33,15 @@ public class MessageTranslatorTests
         var spanish = Load("es");
         Assert.Empty(english.Keys.Except(spanish.Keys));
         Assert.Empty(spanish.Keys.Except(english.Keys));
+        // Apostrofo curvo come nei testi dell'app: con quello dritto la chiave non corrisponde più al messaggio.
+        Assert.DoesNotContain(english.Concat(spanish).SelectMany(m => new[] { m.Key, m.Value }), text => text.Contains('\''));
     }
+
+    [Theory]
+    [InlineData("en", "Choose where the accommodation is.")]
+    [InlineData("es", "Elige dónde está el alojamiento.")]
+    public void MessageWithApostrophe_IsTranslated(string language, string expected) =>
+        Assert.Equal(expected, Translator.Translate("Scegli dove si trova l’alloggio.", language));
 
     [Fact]
     public void Italian_IsLeftAsIs() =>
@@ -67,12 +75,12 @@ public class LocalizationTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Theory]
-    [InlineData(null, "Destinazione dell'accesso non valida.")]
-    [InlineData("it-IT", "Destinazione dell'accesso non valida.")]
+    [InlineData(null, "Destinazione dell’accesso non valida.")]
+    [InlineData("it-IT", "Destinazione dell’accesso non valida.")]
     [InlineData("en", "Invalid sign-in destination.")]
     [InlineData("en-GB,en;q=0.9", "Invalid sign-in destination.")]
     [InlineData("es-ES", "Destino del inicio de sesión no válido.")]
-    [InlineData("fr", "Destinazione dell'accesso non valida.")]
+    [InlineData("fr", "Destinazione dell’accesso non valida.")]
     public async Task ValidationErrors_FollowAcceptLanguage(string? language, string expected)
     {
         var response = await factory.CreateClient().SendAsync(Request(HttpMethod.Get, "/api/auth/oidc/start?target=ios", language));

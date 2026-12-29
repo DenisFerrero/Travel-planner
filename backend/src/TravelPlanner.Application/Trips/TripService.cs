@@ -380,8 +380,8 @@ public partial class TripService(IAppDbContext db, TripMutator mutator, TripDtoB
             errors.Require(categories.All(c => c.Category != ExpenseCategory.Settlement) && categories.Select(c => c.Category).Distinct().Count() == categories.Count,
                 "categories", "Indica al massimo un budget per ogni categoria di spesa (i rimborsi non ne hanno).");
             errors.Require(categories.All(c => Valid(c.Amount)), "categories", "Il budget deve essere maggiore di zero, con al massimo due decimali.");
-            errors.Require(input.Total is not > TripBudget.MaxAmount, "total", "L'importo è troppo alto (al massimo un miliardo).");
-            errors.Require(categories.All(c => c.Amount <= TripBudget.MaxAmount), "categories", "L'importo è troppo alto (al massimo un miliardo).");
+            errors.Require(input.Total is not > TripBudget.MaxAmount, "total", "L’importo è troppo alto (al massimo un miliardo).");
+            errors.Require(categories.All(c => c.Amount <= TripBudget.MaxAmount), "categories", "L’importo è troppo alto (al massimo un miliardo).");
             if (errors.Any)
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
 

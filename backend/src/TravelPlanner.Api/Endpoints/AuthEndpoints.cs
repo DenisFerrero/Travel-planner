@@ -68,13 +68,13 @@ public static class AuthEndpoints
                 app = LoginTarget.Android;
                 break;
             default:
-                return Results.ValidationProblem(new Dictionary<string, string[]> { ["target"] = ["Destinazione dell'accesso non valida."] });
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["target"] = ["Destinazione dell’accesso non valida."] });
         }
 
         if (app == LoginTarget.Web && !string.IsNullOrEmpty(returnUrl) && !IsAllowedReturnUrl(returnUrl, oidc.Value, configuration, environment))
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["returnUrl"] = ["Indirizzo di ritorno non ammesso."] });
         if (!AuthService.IsValidAppChallenge(challenge))
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["challenge"] = ["Verifica dell'app mancante o non valida."] });
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["challenge"] = ["Verifica dell’app mancante o non valida."] });
 
         return Results.Redirect(await auth.StartLoginAsync(app, string.IsNullOrEmpty(returnUrl) ? null : returnUrl, challenge!, ct));
     }
@@ -83,7 +83,7 @@ public static class AuthEndpoints
     {
         var redirect = await auth.CompleteLoginAsync(state, code, error, ct);
         return redirect is null
-            ? Results.Problem(title: "Accesso non valido o scaduto. Riprova dall'app.", statusCode: StatusCodes.Status400BadRequest)
+            ? Results.Problem(title: "Accesso non valido o scaduto. Riprova dall’app.", statusCode: StatusCodes.Status400BadRequest)
             : Results.Redirect(redirect);
     }
 
@@ -160,9 +160,9 @@ public static class AuthEndpoints
                     title: "Accesso non valido o scaduto. Riprova.", statusCode: StatusCodes.Status401Unauthorized),
                 // Non 401: l'app la tratta come un errore temporaneo e riprova, senza uscire.
                 AuthError.RefreshInProgress => Results.Problem(
-                    title: "Sessione appena rinnovata da un'altra richiesta. Riprova.", statusCode: StatusCodes.Status409Conflict),
+                    title: "Sessione appena rinnovata da un’altra richiesta. Riprova.", statusCode: StatusCodes.Status409Conflict),
                 _ => Results.Problem(
-                    title: "Sessione non valida. Effettua di nuovo l'accesso.", statusCode: StatusCodes.Status401Unauthorized),
+                    title: "Sessione non valida. Effettua di nuovo l’accesso.", statusCode: StatusCodes.Status401Unauthorized),
             };
         }
 

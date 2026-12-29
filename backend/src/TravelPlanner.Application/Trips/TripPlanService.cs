@@ -24,7 +24,7 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
             errors.Require(input.Title is not { Length: > 100 }, "title", "Il titolo può avere al massimo 100 caratteri.");
             errors.Require(input.Notes is not { Length: > 4000 }, "notes", "Le note possono avere al massimo 4000 caratteri.");
             var startTime = default(TimeOnly);
-            errors.Require(input.StartTime is null || Times.TryParse(input.StartTime, out startTime), "startTime", "Indica l'ora di partenza nel formato HH:mm.");
+            errors.Require(input.StartTime is null || Times.TryParse(input.StartTime, out startTime), "startTime", "Indica l’ora di partenza nel formato HH:mm.");
             if (errors.Any)
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
 
@@ -142,7 +142,7 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
             errors.Require(!string.IsNullOrEmpty(name) && name.Length <= 200, "name", "Scegli un luogo salvato oppure indica nome e posizione della tappa.");
             errors.Require(input.Latitude is >= -90 and <= 90, "latitude", "La latitudine deve essere compresa tra -90 e 90.");
             errors.Require(input.Longitude is >= -180 and <= 180, "longitude", "La longitudine deve essere compresa tra -180 e 180.");
-            errors.Require(input.Address is not { Length: > 300 }, "address", "L'indirizzo può avere al massimo 300 caratteri.");
+            errors.Require(input.Address is not { Length: > 300 }, "address", "L’indirizzo può avere al massimo 300 caratteri.");
             if (errors.Any)
                 return (null, ServiceResult<bool>.Invalid(errors.ToDictionary()));
 
@@ -220,7 +220,7 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
             if (day is null)
                 return ServiceResult<bool>.NotFound();
             if (input.OtherDayId is not { } otherId || otherId == dayId)
-                return ServiceResult<bool>.Invalid(new() { ["otherDayId"] = ["Scegli un'altra giornata del viaggio."] });
+                return ServiceResult<bool>.Invalid(new() { ["otherDayId"] = ["Scegli un’altra giornata del viaggio."] });
             var other = await LoadDayAsync(tripId, otherId, ct);
             if (other is null)
                 return ServiceResult<bool>.Invalid(new() { ["otherDayId"] = ["La giornata da scambiare non appartiene a questo viaggio."] });
@@ -340,7 +340,7 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
             var ids = input.StopIds ?? [];
             var byId = day.Stops.ToDictionary(s => s.Id);
             if (ids.Count != byId.Count || ids.Distinct().Count() != ids.Count || ids.Any(id => !byId.ContainsKey(id)))
-                return ServiceResult<bool>.Invalid(new() { ["stopIds"] = ["L'ordine deve contenere una volta ciascuna tappa della giornata."] });
+                return ServiceResult<bool>.Invalid(new() { ["stopIds"] = ["L’ordine deve contenere una volta ciascuna tappa della giornata."] });
 
             var before = Predecessors(day.Stops.OrderBy(s => s.SortOrder).ToList());
             Renumber(ids.Select(id => byId[id]).ToList(), before);
@@ -492,6 +492,6 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
         if (Times.TryParse(fixedTime, out var time))
             parsedFixedTime = time;
         else
-            errors.Add("fixedTime", "Indica l'orario nel formato HH:mm.");
+            errors.Add("fixedTime", "Indica l’orario nel formato HH:mm.");
     }
 }

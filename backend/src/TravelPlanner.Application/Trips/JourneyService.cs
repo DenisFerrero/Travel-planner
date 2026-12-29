@@ -268,11 +268,11 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
         var arrivalDate = input.ArrivalDate ?? date;
         if (timed)
         {
-            errors.Require(Times.TryParse(input.DepartureTime, out departureTime), "departureTime", "Indica l'ora di partenza nel formato HH:mm.");
-            errors.Require(Times.TryParse(input.ArrivalTime, out arrivalTime), "arrivalTime", "Indica l'ora di arrivo nel formato HH:mm.");
+            errors.Require(Times.TryParse(input.DepartureTime, out departureTime), "departureTime", "Indica l’ora di partenza nel formato HH:mm.");
+            errors.Require(Times.TryParse(input.ArrivalTime, out arrivalTime), "arrivalTime", "Indica l’ora di arrivo nel formato HH:mm.");
             // Il giorno prima attraversando la linea del cambio di data verso est (es. Auckland → Honolulu).
             errors.Require(arrivalDate >= date.AddDays(-1) && arrivalDate <= trip.EndDate.AddDays(1), "arrivalDate",
-                $"L'arrivo deve essere tra il giorno del ritorno e il {trip.EndDate.AddDays(1):dd/MM}.");
+                $"L’arrivo deve essere tra il giorno del ritorno e il {trip.EndDate.AddDays(1):dd/MM}.");
         }
         if (errors.Any)
             return errors;
@@ -282,7 +282,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
             return errors;
         (ticket.DepartureDate, ticket.DepartureTime, ticket.ArrivalDate, ticket.ArrivalTime) = (date, departureTime, arrivalDate, arrivalTime);
         if (ticket.FixedArrival <= ticket.FixedDeparture)
-            errors.Add("arrivalTime", "L'arrivo deve essere dopo la partenza (gli orari sono quelli locali di ciascun luogo).");
+            errors.Add("arrivalTime", "L’arrivo deve essere dopo la partenza (gli orari sono quelli locali di ciascun luogo).");
         else if (ticket.FixedArrival - ticket.FixedDeparture > TimeSpan.FromHours(JourneyLeg.MaxHours))
             errors.Add("arrivalDate", $"Uno spostamento può durare al massimo {JourneyLeg.MaxHours} ore.");
         return errors;
@@ -479,7 +479,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
         errors.Require(input.MeetingNote is not { Length: > 300 }, "meetingNote", "Le indicazioni per il ritrovo possono avere al massimo 300 caratteri.");
         TimeOnly meeting = default;
         errors.Require(string.IsNullOrWhiteSpace(input.MeetingTime) || Times.TryParse(input.MeetingTime, out meeting), "meetingTime",
-            "Indica l'ora del ritrovo nel formato HH:mm.");
+            "Indica l’ora del ritrovo nel formato HH:mm.");
         if (input.Date is { } date)
             errors.Require(date >= trip.StartDate.AddDays(-1) && date <= trip.EndDate, "date",
                 $"Il giorno dello spostamento deve essere tra il {trip.StartDate.AddDays(-1):dd/MM} e il {trip.EndDate:dd/MM}.");
@@ -505,7 +505,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
         if (first is not null)
             journey.Date = first.DepartureDate!.Value;
         else if (journey.Date == default)
-            errors.Add("date", "Senza biglietti né un'ora di partenza indica il giorno dello spostamento.");
+            errors.Add("date", "Senza biglietti né un’ora di partenza indica il giorno dello spostamento.");
     }
 
 
@@ -533,7 +533,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
         errors.Require(input.Terminal is not { Length: > 50 }, "terminal", "Il terminal può avere al massimo 50 caratteri.");
         errors.Require(input.Notes is not { Length: > 4000 }, "notes", "Le note possono avere al massimo 4000 caratteri.");
         errors.Require(input.AdvanceMinutes is null or (>= 0 and <= JourneyDefaults.MaxMinutes), "advanceMinutes",
-            $"L'anticipo deve essere tra 0 e {JourneyDefaults.MaxMinutes} minuti.");
+            $"L’anticipo deve essere tra 0 e {JourneyDefaults.MaxMinutes} minuti.");
         errors.Require(input.ExitMinutes is null or (>= 0 and <= JourneyDefaults.MaxMinutes), "exitMinutes",
             $"Il tempo per uscire deve essere tra 0 e {JourneyDefaults.MaxMinutes} minuti.");
         errors.Require(input.MinConnectionMinutes is null or (>= 0 and <= JourneyDefaults.MaxMinutes), "minConnectionMinutes",
@@ -546,7 +546,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
         errors.Require(input.ParkingLevel is not { Length: > 30 }, "parkingLevel", "Il piano può avere al massimo 30 caratteri.");
         errors.Require(input.ParkingSpot is not { Length: > 30 }, "parkingSpot", "Il posto può avere al massimo 30 caratteri.");
         errors.Require(input.ParkingTicket is not { Length: > 50 }, "parkingTicket", "Il numero del ticket può avere al massimo 50 caratteri.");
-        errors.Require(input.ParkingNote is not { Length: > 500 }, "parkingNote", "Le indicazioni per ritrovare l'auto possono avere al massimo 500 caratteri.");
+        errors.Require(input.ParkingNote is not { Length: > 500 }, "parkingNote", "Le indicazioni per ritrovare l’auto possono avere al massimo 500 caratteri.");
         errors.Require(input.CheckInHours is null or (>= 1 and <= 720), "checkInHours", "Il check-in online deve aprire tra 1 e 720 ore prima.");
         errors.Require(input.CheckInUrl is null || input.CheckInUrl.Length <= 500 && Uri.TryCreate(input.CheckInUrl.Trim(), UriKind.Absolute, out var checkIn)
             && checkIn.Scheme == Uri.UriSchemeHttps, "checkInUrl", "Il link del check-in deve essere un indirizzo web (https://...).");
@@ -554,7 +554,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
         var paired = kind.PairedKind() is not null ? input.PairedLegId : null;
         if (paired is { } pairedId)
             errors.Require(pairedId != leg.Id && trip.Journeys.SelectMany(j => j.Legs).Any(l => l.Id == pairedId && l.Kind == kind.PairedKind()), "pairedLegId",
-                kind == JourneyLegKind.ParkingPickup ? "Il parcheggio dell'andata non è in questo viaggio." : "Il ritiro dell'auto a noleggio non è in questo viaggio.");
+                kind == JourneyLegKind.ParkingPickup ? "Il parcheggio dell’andata non è in questo viaggio." : "Il ritiro dell’auto a noleggio non è in questo viaggio.");
 
         var passengers = (input.PassengerIds ?? []).Distinct().ToList();
         errors.Require(passengers.All(context.Members.Contains), "passengerIds", "Chi viaggia deve partecipare al viaggio.");
@@ -571,20 +571,20 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
         {
             errors.Require(input.DepartureDate is not null, "departureDate", "Indica il giorno di partenza.");
             errors.Require(input.ArrivalDate is not null, "arrivalDate", "Indica il giorno di arrivo.");
-            errors.Require(Times.TryParse(input.DepartureTime, out departureTime), "departureTime", "Indica l'ora di partenza nel formato HH:mm.");
-            errors.Require(Times.TryParse(input.ArrivalTime, out arrivalTime), "arrivalTime", "Indica l'ora di arrivo nel formato HH:mm.");
+            errors.Require(Times.TryParse(input.DepartureTime, out departureTime), "departureTime", "Indica l’ora di partenza nel formato HH:mm.");
+            errors.Require(Times.TryParse(input.ArrivalTime, out arrivalTime), "arrivalTime", "Indica l’ora di arrivo nel formato HH:mm.");
             (departureDate, arrivalDate) = (input.DepartureDate, input.ArrivalDate);
         }
         else if (family == JourneyLegFamily.Free && (input.DepartureDate is not null || !string.IsNullOrWhiteSpace(input.DepartureTime)))
         {
             errors.Require(input.DepartureDate is not null, "departureDate", "Indica il giorno della partenza fissa.");
-            errors.Require(Times.TryParse(input.DepartureTime, out departureTime), "departureTime", "Indica l'ora di partenza nel formato HH:mm.");
+            errors.Require(Times.TryParse(input.DepartureTime, out departureTime), "departureTime", "Indica l’ora di partenza nel formato HH:mm.");
             departureDate = input.DepartureDate;
         }
         if (departureDate is { } dd && (dd < firstDay || dd > trip.EndDate))
             errors.Add("departureDate", $"La partenza deve essere tra il {firstDay:dd/MM} e il {trip.EndDate:dd/MM}.");
         if (arrivalDate is { } ad && ad > trip.EndDate.AddDays(1))
-            errors.Add("arrivalDate", $"L'arrivo deve essere entro il {trip.EndDate.AddDays(1):dd/MM}.");
+            errors.Add("arrivalDate", $"L’arrivo deve essere entro il {trip.EndDate.AddDays(1):dd/MM}.");
         if (errors.Any)
             return errors;
 
@@ -595,7 +595,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
             var departure = JourneyLeg.Zoned(departureDate!.Value, departureTime, fromZone);
             var arrival = JourneyLeg.Zoned(arrivalDate!.Value, arrivalTime, toZone);
             if (arrival <= departure)
-                errors.Add("arrivalTime", "L'arrivo deve essere dopo la partenza (gli orari sono quelli locali di ciascun luogo).");
+                errors.Add("arrivalTime", "L’arrivo deve essere dopo la partenza (gli orari sono quelli locali di ciascun luogo).");
             else if (arrival - departure > TimeSpan.FromHours(JourneyLeg.MaxHours))
                 errors.Add("arrivalDate", $"Uno spostamento può durare al massimo {JourneyLeg.MaxHours} ore.");
             if (errors.Any)
@@ -663,7 +663,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
             if (family == JourneyLegFamily.Ticketed)
                 errors.Add(field, "Una tratta con biglietto parte e arriva in una stazione, un porto o un aeroporto, non da casa.");
             else if (home == context.UserId && context.Home is null)
-                errors.Add(field, "Imposta prima la tua Casa nell'account.");
+                errors.Add(field, "Imposta prima la tua Casa nell’account.");
             else if (home != context.UserId && home != current)
                 errors.Add(field, "Puoi scegliere solo la tua Casa.");
             return errors.Any ? null : new PointValue(JourneyLeg.HomeName, 0, 0, null, home);
@@ -671,7 +671,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
         var name = point?.Name?.Trim();
         errors.Require(!string.IsNullOrEmpty(name) && name.Length <= 200, $"{field}.name", missing);
         errors.Require(point?.Latitude is >= -90 and <= 90 && point.Longitude is >= -180 and <= 180, $"{field}.latitude", missing);
-        errors.Require(point?.Address is not { Length: > 300 }, $"{field}.address", "L'indirizzo può avere al massimo 300 caratteri.");
+        errors.Require(point?.Address is not { Length: > 300 }, $"{field}.address", "L’indirizzo può avere al massimo 300 caratteri.");
         return errors.Any ? null : new PointValue(name!, Math.Round(point!.Latitude!.Value, 6), Math.Round(point.Longitude!.Value, 6), Text.Clean(point.Address), null);
     }
 

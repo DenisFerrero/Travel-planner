@@ -93,9 +93,9 @@ public class LodgingService(IAppDbContext db, TripService trips, TripDtoBuilder 
             // Si può arrivare la sera prima del primo giorno; l'ultima notte utile è quella dell'ultimo giorno.
             var first = trip.StartDate.AddDays(-1);
             if (checkIn < first || checkIn > trip.EndDate)
-                errors.Add("checkIn", $"L'arrivo deve essere tra il {first:dd/MM} e il {trip.EndDate:dd/MM}.");
+                errors.Add("checkIn", $"L’arrivo deve essere tra il {first:dd/MM} e il {trip.EndDate:dd/MM}.");
             else if (checkIn.AddDays(nights) > trip.EndDate.AddDays(1))
-                errors.Add("nights", $"L'ultima notte del viaggio è quella del {trip.EndDate:dd/MM}.");
+                errors.Add("nights", $"L’ultima notte del viaggio è quella del {trip.EndDate:dd/MM}.");
             else if (trip.Lodgings.FirstOrDefault(l => l.Id != lodging.Id && l.CheckIn < checkIn.AddDays(nights) && checkIn < l.CheckOut) is { } other)
                 errors.Add("checkIn", $"Le notti si sovrappongono a “{other.Name}” (dal {other.CheckIn:dd/MM} al {other.CheckOut:dd/MM}).");
         }
@@ -115,15 +115,15 @@ public class LodgingService(IAppDbContext db, TripService trips, TripDtoBuilder 
         else
         {
             var name = input.Name?.Trim();
-            errors.Require(!string.IsNullOrEmpty(name) && name.Length <= 200, "name", "Indica il nome dell'alloggio (massimo 200 caratteri).");
+            errors.Require(!string.IsNullOrEmpty(name) && name.Length <= 200, "name", "Indica il nome dell’alloggio (massimo 200 caratteri).");
             // In modifica la posizione si può lasciare com'è.
             var keepLocation = input.Latitude is null && input.Longitude is null && lodging.Name.Length > 0;
             if (!keepLocation)
             {
-                errors.Require(input.Latitude is >= -90 and <= 90, "latitude", "Scegli dove si trova l'alloggio.");
-                errors.Require(input.Longitude is >= -180 and <= 180, "longitude", "Scegli dove si trova l'alloggio.");
+                errors.Require(input.Latitude is >= -90 and <= 90, "latitude", "Scegli dove si trova l’alloggio.");
+                errors.Require(input.Longitude is >= -180 and <= 180, "longitude", "Scegli dove si trova l’alloggio.");
             }
-            errors.Require(input.Address is not { Length: > 300 }, "address", "L'indirizzo può avere al massimo 300 caratteri.");
+            errors.Require(input.Address is not { Length: > 300 }, "address", "L’indirizzo può avere al massimo 300 caratteri.");
             if (errors.Any)
                 return errors;
             lodging.Name = name!;

@@ -171,7 +171,7 @@ public class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var wrong = await anna.PostAsJsonAsync("/api/me/delete", new { confirmation = "Bea" });
         Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
-        Assert.Contains("Scrivi il nome dell'account", await wrong.Content.ReadAsStringAsync());
+        Assert.Contains("Scrivi il nome dell’account", await wrong.Content.ReadAsStringAsync());
 
         var deleted = await anna.PostAsJsonAsync("/api/me/delete", new { confirmation = " anna " });
         Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);

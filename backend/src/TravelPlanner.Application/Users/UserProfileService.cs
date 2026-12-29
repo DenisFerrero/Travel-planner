@@ -46,7 +46,7 @@ public class UserProfileService(IAppDbContext db)
         var errors = new ValidationErrors();
         errors.Require(!string.IsNullOrEmpty(name) && name.Length <= 200, "name", "Indica nome e posizione della Casa.");
         errors.Require(latitude is >= -90 and <= 90 && longitude is >= -180 and <= 180, "latitude", "Indica nome e posizione della Casa.");
-        errors.Require(address is not { Length: > 300 }, "address", "L'indirizzo può avere al massimo 300 caratteri.");
+        errors.Require(address is not { Length: > 300 }, "address", "L’indirizzo può avere al massimo 300 caratteri.");
         if (errors.Any)
             return (null, errors.ToDictionary());
         var (lat, lon) = (Math.Round(latitude!.Value, 6), Math.Round(longitude!.Value, 6));

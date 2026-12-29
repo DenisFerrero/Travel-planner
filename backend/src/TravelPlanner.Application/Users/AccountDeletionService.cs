@@ -119,7 +119,7 @@ public class AccountDeletionService(
         if (user is null)
             return ServiceResult<bool>.NotFound();
         if (!string.Equals(input.Confirmation?.Trim(), user.DisplayName.Trim(), StringComparison.CurrentCultureIgnoreCase))
-            return ServiceResult<bool>.Invalid(new() { ["confirmation"] = ["Scrivi il nome dell'account per confermare."] });
+            return ServiceResult<bool>.Invalid(new() { ["confirmation"] = ["Scrivi il nome dell’account per confermare."] });
 
         var memberships = await MembershipsAsync(userId, ct);
         var newOwners = new Dictionary<Guid, Guid>();
@@ -154,7 +154,7 @@ public class AccountDeletionService(
             catch (PhotoLibraryUnavailableException e)
             {
                 logger.LogWarning(e, "Foto dell'account {UserId} non eliminate: Immich non risponde", userId);
-                return ServiceResult<bool>.Unavailable("Immich non risponde: le foto non si possono eliminare ora. Riprova più tardi, oppure tienile nell'album.");
+                return ServiceResult<bool>.Unavailable("Immich non risponde: le foto non si possono eliminare ora. Riprova più tardi, oppure tienile nell’album.");
             }
         }
 

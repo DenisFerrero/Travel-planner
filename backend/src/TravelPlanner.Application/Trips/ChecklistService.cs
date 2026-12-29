@@ -171,7 +171,7 @@ public class ChecklistService(IAppDbContext db, TripService trips, TripMutator m
             var items = await db.ChecklistItems.Where(i => i.TripId == tripId && i.Kind == kind).ToListAsync(ct);
             var ids = input.ItemIds ?? [];
             if (ids.Count != items.Count || ids.Distinct().Count() != ids.Count || !items.All(i => ids.Contains(i.Id)))
-                return ServiceResult<bool>.Invalid(new() { ["itemIds"] = ["L'ordine deve contenere una volta ciascuna voce della lista."] });
+                return ServiceResult<bool>.Invalid(new() { ["itemIds"] = ["L’ordine deve contenere una volta ciascuna voce della lista."] });
             var ordered = ids.Select(id => items.First(i => i.Id == id)).ToList();
             Renumber(ordered);
             foreach (var item in ordered)

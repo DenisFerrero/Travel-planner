@@ -97,7 +97,7 @@ public class PushService(IAppDbContext db, IPushTransport transport, IOptions<Pu
         {
             case PushKind.Fcm:
                 if (transport.Android is null)
-                    return ServiceResult<bool>.Invalid(new() { ["kind"] = ["Le notifiche push sull'app Android non sono attive su questo server."] });
+                    return ServiceResult<bool>.Invalid(new() { ["kind"] = ["Le notifiche push sull’app Android non sono attive su questo server."] });
                 errors.Require(address.Length is >= 20 and <= PushTarget.AddressMaxLength, "address", "Indirizzo del dispositivo non valido.");
                 key = Decode(input.Key, url: false, 32);
                 errors.Require(key is not null, "key", "Chiave del dispositivo non valida.");

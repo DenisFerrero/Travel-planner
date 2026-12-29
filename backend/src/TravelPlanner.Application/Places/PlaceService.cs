@@ -165,7 +165,7 @@ public class PlaceService(IAppDbContext db, TimeProvider clock, EditContext edit
         errors.Require(!string.IsNullOrEmpty(name) && name.Length <= 200, "name", "Il nome è obbligatorio (massimo 200 caratteri).");
         errors.Require(input.Latitude is >= -90 and <= 90, "latitude", "La latitudine deve essere compresa tra -90 e 90.");
         errors.Require(input.Longitude is >= -180 and <= 180, "longitude", "La longitudine deve essere compresa tra -180 e 180.");
-        errors.Require(input.Address is not { Length: > 300 }, "address", "L'indirizzo può avere al massimo 300 caratteri.");
+        errors.Require(input.Address is not { Length: > 300 }, "address", "L’indirizzo può avere al massimo 300 caratteri.");
         errors.Require(input.OsmRef is not { Length: > 50 }, "osmRef", "Riferimento OpenStreetMap non valido.");
         errors.Require(input.OpeningHours is not { Length: > 255 }, "openingHours", "Gli orari possono avere al massimo 255 caratteri.");
         errors.Require(input.Website is null || Uri.TryCreate(input.Website.Trim(), UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" && input.Website.Length <= 500,
@@ -185,8 +185,8 @@ public class PlaceService(IAppDbContext db, TimeProvider clock, EditContext edit
         var bbox = new[] { query.MinLon, query.MinLat, query.MaxLon, query.MaxLat };
         if (bbox.Any(v => v is not null))
         {
-            errors.Require(bbox.All(v => v is not null), "bbox", "Specifica tutti e quattro i limiti dell'area (minLon, minLat, maxLon, maxLat).");
-            errors.Require(query.MinLon <= query.MaxLon && query.MinLat <= query.MaxLat, "bbox", "I limiti minimi dell'area devono essere minori dei massimi.");
+            errors.Require(bbox.All(v => v is not null), "bbox", "Specifica tutti e quattro i limiti dell’area (minLon, minLat, maxLon, maxLat).");
+            errors.Require(query.MinLon <= query.MaxLon && query.MinLat <= query.MaxLat, "bbox", "I limiti minimi dell’area devono essere minori dei massimi.");
         }
         errors.Require((query.NearLat is null) == (query.NearLon is null), "near", "Specifica sia nearLat sia nearLon.");
         errors.Require(query.RadiusKm is null || query.NearLat is not null, "radiusKm", "Il raggio richiede un punto di riferimento (nearLat, nearLon).");

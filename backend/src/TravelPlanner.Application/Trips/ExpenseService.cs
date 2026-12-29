@@ -110,8 +110,8 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
         errors.Require(!string.IsNullOrEmpty(description) && description.Length <= 200, "description", "Indica a cosa si riferisce la spesa (massimo 200 caratteri).");
         errors.Require(input.Category is not null, "category", "Scegli una categoria.");
         errors.Require(input.Amount is > 0 && decimal.Round(input.Amount.Value, 2) == input.Amount, "amount",
-            "L'importo deve essere maggiore di zero, con al massimo due decimali.");
-        errors.Require(input.Amount is not > Expense.MaxAmount, "amount", "L'importo è troppo alto (al massimo un miliardo).");
+            "L’importo deve essere maggiore di zero, con al massimo due decimali.");
+        errors.Require(input.Amount is not > Expense.MaxAmount, "amount", "L’importo è troppo alto (al massimo un miliardo).");
 
         var currency = string.IsNullOrWhiteSpace(input.Currency) ? trip.Currency : input.Currency.Trim().ToUpperInvariant();
         errors.Require(CurrencyCode().IsMatch(currency), "currency", "Valuta non valida: usa il codice di tre lettere, es. EUR.");
@@ -120,7 +120,7 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
             : input.ExchangeRate is { } r ? Math.Round(r, Expense.RateDecimals, MidpointRounding.AwayFromZero) : (decimal?)null;
         errors.Require(rate is > 0 and <= 1_000_000m, "exchangeRate", $"Indica il cambio: quanti {trip.Currency} vale 1 {currency}.");
         errors.Require(!(input.Amount is > 0 and <= Expense.MaxAmount && rate is > 0 and <= 1_000_000m) || input.Amount * rate <= Expense.MaxConverted,
-            "exchangeRate", "Con questo cambio l'importo è troppo alto: controllalo.");
+            "exchangeRate", "Con questo cambio l’importo è troppo alto: controllalo.");
 
         // Chi non partecipa più resta valido solo se era già indicato nella spesa; in un rimborso anche se compare nelle
         // spese del viaggio, così i conti con lui si possono chiudere.
@@ -134,7 +134,7 @@ public partial class ExpenseService(IAppDbContext db, TripService trips, TripMut
         var split = input.SplitBetween is { Count: > 0 } chosen ? chosen.Distinct().ToList() : members;
         errors.Require(split.All(Allowed), "splitBetween", "La spesa si può dividere solo tra i partecipanti del viaggio.");
         if (input.Category == ExpenseCategory.Settlement)
-            errors.Require(split.Count == 1 && split[0] != paidBy, "splitBetween", "Un rimborso va da una persona a un'altra.");
+            errors.Require(split.Count == 1 && split[0] != paidBy, "splitBetween", "Un rimborso va da una persona a un’altra.");
 
         var mode = input.SplitMode ?? SplitMode.Equal;
         var weights = input.SplitWeights ?? [];
