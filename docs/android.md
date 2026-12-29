@@ -64,6 +64,13 @@ sceglie e legge la posizione una volta ([geolocator](https://pub.dev/packages/ge
 Negato il permesso, si cerca comunque intorno a tappe e pernottamenti. `ACCESS_MEDIA_LOCATION` serve invece a leggere il GPS delle
 foto (vedi [Foto con Immich](foto.md)).
 
+## Condivisione da altre app
+
+L'app compare nel menu **Condividi** per testi, PDF, immagini e carte d'imbarco `.pkpass`, e tra le app con cui aprire un
+`.pkpass` (vedi [Condividere da altre app](funzionalita.md#condividere-da-altre-app)). Compare anche per i file senza tipo
+(`application/octet-stream`), perché molte app mandano così le carte d'imbarco: il contenuto si controlla dopo. File
+fino a 20 MB. Non serve nessun permesso.
+
 ## Fotocamera e lint di rilascio
 
 Gli scontrini si fotografano con la fotocamera ([image_picker](https://pub.dev/packages/image_picker)), senza

@@ -1112,6 +1112,27 @@ Quello che i test non possono provare: telefono vero, server vero, servizi ester
 - [ ] **C-579 Rilascio.** Con il prossimo tag `-rc.N`. Atteso: `android` compila senza firma, chiede l'approvazione,
   firma e controlla il certificato; `images` pubblica solo il tag esatto.
 
+## 55. Carte d'imbarco e condivisione da Android
+
+Servono carte d'imbarco vere: i test usano file costruiti apposta.
+
+- [ ] **C-580 Carte vere.** Il `.pkpass` di almeno tre compagnie diverse, da **Spostamenti → Da una carta d'imbarco**.
+  Atteso: aeroporti, volo, giorno, prenotazione e posto giusti; l'ora di partenza giusta o segnalata come da
+  controllare. Annotare compagnia e campi mancanti (mai allegare il file: contiene nome e codice a barre).
+- [ ] **C-581 Completare un biglietto.** Con il volo già nel viaggio, senza orari. Atteso: "Completa Volo ..." già
+  scelto; dopo il salvataggio luoghi e note di prima ci sono ancora.
+- [ ] **C-582 Due persone, due posti.** 👥 Ognuno legge la propria carta dello stesso volo. Atteso: un solo biglietto
+  con i due posti; il file è tra i documenti solo di chi ha acceso la spunta.
+- [ ] **C-583 Condividere la carta.** Dal telefono, da email, File e app della compagnia. Atteso: Travel Planner è nel menu
+  Condividi e apre il foglio, sia ad app chiusa sia aperta.
+- [ ] **C-584 Condividere un luogo.** Da Google Maps: un ristorante, un punto tenuto premuto sulla mappa, un elenco.
+  Atteso: il ristorante con nome (posizione o risultati della ricerca), il punto con la posizione, l'elenco con un
+  messaggio che invita a cercare per nome.
+- [ ] **C-585 Condividere senza accesso.** Uscire dall'account, condividere un link, entrare. Atteso: il foglio si apre
+  dopo l'accesso. Uscire e rientrare con un altro account: non compare niente.
+- [ ] **C-586 Link brevi spenti.** `RESOLVE_SHORT_LINKS=false` e `deploy.sh`. Atteso: un link breve con il nome accanto
+  si cerca per nome, uno da solo dà il messaggio.
+
 ---
 
 ## Esiti

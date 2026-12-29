@@ -39,6 +39,8 @@ pubblici. Il viaggio si modifica insieme in tempo reale e resta consultabile anc
 - **Ottimizzazione** dell'ordine delle tappe con Google OR-Tools.
 - **Collaborazione** in tempo reale, con [ruoli](ruoli.md) e gestione dei conflitti; **proposte e voti** per
   decidere insieme.
+- **Carte d'imbarco** `.pkpass` lette nell'app: volo, prenotazione e posto già compilati.
+- **Condivisione** da altre app su Android: un link di Google Maps diventa un luogo, un PDF un documento.
 - **Offline** su Android: viaggi, modifiche in coda e mappe scaricate.
 - **Spese e documenti** del viaggio, con i conti già pareggiati, budget previsto, cambi della BCE e foto degli
   scontrini.
