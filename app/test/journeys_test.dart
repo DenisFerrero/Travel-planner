@@ -291,7 +291,7 @@ void main() {
       await tester.tap(find.byKey(const Key('journey-add')));
       await tester.pumpAndSettle();
       // Sotto i modelli rapidi.
-      await tester.ensureVisible(find.byKey(const Key('journey-add-leg')));
+      await tester.scrollUntilVisible(find.byKey(const Key('journey-add-leg')), 100, scrollable: find.ancestor(of: find.byKey(const Key('journey-pass-open')), matching: find.byType(Scrollable)).first);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('journey-add-leg')));
       await tester.pumpAndSettle();
