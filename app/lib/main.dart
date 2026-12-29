@@ -10,6 +10,7 @@ import 'core/server/server_store.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_choice.dart';
 import 'features/home_widget/home_widget_controller.dart';
+import 'features/incoming/incoming_controller.dart';
 import 'features/notifications/application/device_notifications.dart';
 import 'features/notifications/application/push_notifications.dart';
 
@@ -32,6 +33,8 @@ class TravelPlannerApp extends ConsumerWidget {
     ref.listen(pushNotificationsProvider, (_, _) {});
     // Widget della schermata principale (solo sul telefono), come sopra.
     ref.listen(homeWidgetProvider, (_, _) {});
+    // Contenuti condivisi da altre app (solo sul telefono), come sopra.
+    ref.listen(incomingProvider, (_, _) {});
     return MaterialApp.router(
       onGenerateTitle: (_) => l10n.appTitle,
       debugShowCheckedModeBanner: false,

@@ -454,7 +454,7 @@
   "docTooLarge": "“{name}” is over 20 MB: upload a smaller version.",
   "docUpload": "Upload document",
   "docEmptyTitle": "No documents",
-  "docEmptyBodyEdit": "Upload tickets, bookings and maps (PDF, images or text, up to 20 MB): everyone on the trip will have them to hand.",
+  "docEmptyBodyEdit": "Upload tickets, bookings and maps (PDF, images, text or boarding passes, up to 20 MB): everyone on the trip will have them to hand.",
   "docEmptyBody": "Tickets and bookings uploaded by people on the trip will appear here.",
   "docCount": "{count, plural, =1{1 document} other{{count} documents}}",
   "docLinkExpense": "Expense: {name}",
@@ -1344,6 +1344,96 @@
   },
   "legHomeLocked": "It goes through {name}’s home: only {name} can change the start, the end and the means of transport.",
   "@legHomeLocked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "passTitle": "Boarding pass",
+  "passImport": "From a boarding pass",
+  "passUnreadable": "The file can’t be read: you need the boarding pass as a .pkpass file, the one you add to a wallet.",
+  "passNotBoarding": "This file is another kind of ticket: only boarding passes can be read here.",
+  "passDestination": "Where to save it",
+  "passNewJourney": "New journey",
+  "passComplete": "Complete {ticket}",
+  "@passComplete": {
+    "placeholders": {
+      "ticket": {
+        "type": "String"
+      }
+    }
+  },
+  "passAddTo": "Add to {journey}",
+  "@passAddTo": {
+    "placeholders": {
+      "journey": {
+        "type": "String"
+      }
+    }
+  },
+  "passDepartureUncertain": "The departure time might be the boarding time: check it on your ticket.",
+  "passArrivalMissing": "The boarding pass doesn’t say when you arrive: enter it yourself. Without it the ticket stays incomplete and the departure goes in the notes.",
+  "passArrivalKept": "The boarding pass doesn’t say when you arrive: enter it yourself, otherwise the ticket keeps the times it already has.",
+  "passTimesMissing": "The times aren’t on the boarding pass: enter them yourself, or leave them empty and complete the ticket later. Times are local.",
+  "passOutsideTrip": "{date} is outside the trip dates.",
+  "@passOutsideTrip": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "passReplace": "Replace what is already there",
+  "passReplaceHint": "{count, plural, one{One detail differs from the ticket in the trip.} other{{count} details differ from the ticket in the trip.}}",
+  "@passReplaceHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "passAttach": "Add the file to the documents",
+  "passAttachHint": "The whole group sees it, with the passenger’s name and the barcode.",
+  "passDepartureNote": "Departure read from the boarding pass: {date}, {time}",
+  "@passDepartureNote": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "passDepartureRequired": "Enter the departure time too, or remove the arrival time.",
+  "passSaved": "Ticket saved.",
+  "passSavedAttached": "Ticket saved. The file reaches the documents as soon as there is a connection.",
+  "incomingTripTitle": "Which trip?",
+  "incomingNoTrips": "There are no trips you can edit: create one and share again.",
+  "incomingUnsupported": "From another app you can add PDFs, images, text files, boarding passes and place links.",
+  "incomingUnreadable": "The shared file can’t be read: try again from the other app.",
+  "incomingContinue": "Continue",
+  "incomingPlaceTitle": "Save a place",
+  "incomingPlaceLooking": "Looking up the place in the link…",
+  "incomingPlacePoint": "The point in the link",
+  "incomingPlaceName": "Place name",
+  "incomingPlaceNameRequired": "Give the place a name.",
+  "incomingPlacePick": "Choose the place to save.",
+  "incomingPlaceResults": "Or one of these, with address and opening hours",
+  "incomingPlaceTrip": "Also add to a trip",
+  "incomingPlaceNoTrip": "Only to my places",
+  "incomingPlaceDay": "Day",
+  "incomingPlaceSaved": "“{name}” is in your places.",
+  "@incomingPlaceSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "incomingPlaceAdded": "“{name}” is in the trip and in your places.",
+  "@incomingPlaceAdded": {
     "placeholders": {
       "name": {
         "type": "String"

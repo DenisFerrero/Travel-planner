@@ -1112,6 +1112,27 @@ Quello che i test non possono provare: telefono vero, server vero, servizi ester
 - [ ] **C-579 Rilascio.** Con il prossimo tag `-rc.N`. Atteso: `android` compila senza firma, chiede l'approvazione,
   firma e controlla il certificato; `images` pubblica solo il tag esatto.
 
+## 55. Carte d'imbarco e condivisione da Android
+
+Servono carte d'imbarco vere: i test usano file costruiti apposta.
+
+- [ ] **C-580 Carte vere.** Il `.pkpass` di almeno tre compagnie diverse, da **Spostamenti → Da una carta d'imbarco**.
+  Atteso: aeroporti, volo, giorno, prenotazione e posto giusti; l'ora di partenza giusta o segnalata come da
+  controllare. Annotare compagnia e campi mancanti (mai allegare il file: contiene nome e codice a barre).
+- [ ] **C-581 Completare un biglietto.** Con il volo già nel viaggio, senza orari. Atteso: "Completa Volo ..." già
+  scelto; dopo il salvataggio luoghi e note di prima ci sono ancora.
+- [ ] **C-582 Due persone, due posti.** 👥 Ognuno legge la propria carta dello stesso volo. Atteso: un solo biglietto
+  con i due posti; il file è tra i documenti solo di chi ha acceso la spunta.
+- [ ] **C-583 Condividere la carta.** Dal telefono, da email, File e app della compagnia. Atteso: Travel Planner è nel menu
+  Condividi e apre il foglio, sia ad app chiusa sia aperta.
+- [ ] **C-584 Condividere un luogo.** Da Google Maps: un ristorante, un punto tenuto premuto sulla mappa, un elenco.
+  Atteso: il ristorante con nome (posizione o risultati della ricerca), il punto con la posizione, l'elenco con un
+  messaggio che invita a cercare per nome.
+- [ ] **C-585 Condividere senza accesso.** Uscire dall'account, condividere un link, entrare. Atteso: il foglio si apre
+  dopo l'accesso. Uscire e rientrare con un altro account: non compare niente.
+- [ ] **C-586 Link brevi spenti.** `RESOLVE_SHORT_LINKS=false` e `deploy.sh`. Atteso: un link breve con il nome accanto
+  si cerca per nome, uno da solo dà il messaggio.
+
 ---
 
 ## Esiti
@@ -1163,3 +1184,4 @@ Quello che i test non possono provare: telefono vero, server vero, servizi ester
 | 2026-12-06 | C-539, C-544 (emulatore) | corretto | In modalità aereo cambiati titolo dello spostamento e prenotazione del volo: entrano subito, arrivano al server al ritorno della rete; cambiare il giorno del volo chiede la connessione. Procedura dal modello "Treno + volo": con il treno la Casa non si propone (propone l'alloggio della notte prima come stazione, da cambiare), con una sola ora chiede l'altra, volo TP 1940 creato completo dalle 18:00 alle 9:00 del giorno dopo, il treno di avvicinamento resta da completare. Corretti: l'errore della procedura (e di ritorno e tratta) restava sotto i campi, invisibile sul telefono (`bd7534a`); il messaggio senza rete non diceva che anche gli spostamenti si cambiano offline (`1e5b795`). Trovato anche "Carta d'identità ... è scaduto" (C-550), ora "ha superato la scadenza". |
 | 2026-12-06 | C-538, C-548, C-552 (emulatore, dal vivo) | corretto | Alle 20 durante il volo TP 841 il widget sulla schermata mostra "Andata · Volo TP 841 · 22:05 arrivo" (ora di Lisbona, con il ritardo). Trovato: la navetta (17:35) era sparita dalla tendina e l'imbarco delle 19:05 non era mai arrivato, perché ogni risincronizzazione cancellava i promemoria non più futuri (anche quelli mostrati, e senza allarmi esatti quelli non ancora consegnati); corretto (`89495b2`). Verifica: volo di prova alle 21:30, promemoria "Imbarco a breve: Volo AZ 2099 — Imbarco verso le 20:50, partenza alle 21:30" alle 20:35:03, ancora sulla tendina dopo una modifica al viaggio e il ritorno in primo piano dell'app. |
 | 2026-12-23 | C-560, C-561 (emulatore, parziali) | ok | APK di rilascio `1.0.0-rc.1` (firma di debug), API e Authelia di sviluppo: `bea` sceglie il server ed entra dalla pagina vera, crea un viaggio, lo rilegge a server spento e app riaperta, importa un GPX dal selettore di file; indirizzo con `http://` e sito che non è Travel Planner danno messaggi diversi. Cambio di server: l'app si riavvia sull'accesso e il server nuovo non riceve token del vecchio (due server finti). Restano da provare sul telefono: widget, mappe scaricate, notifiche con un altro progetto Firebase. |
+| 2026-12-29 | C-583, C-584, C-585 (emulatore, parziali) | ok | Emulatore Android 15, app di prova con dati finti (senza server): `.pkpass` costruito apposta condiviso dalla vera app File con Travel Planner aperto in background: compare nel menu Condividi, si sceglie il viaggio, il foglio riconosce il volo TP 841 già presente e lo completa; una sola istanza dell'app e copia in `cache/incoming` cancellata. Testo con un link ad app chiusa: il foglio del luogo si apre; senza accesso si vede la pagina di accesso e il foglio si apre appena entrati. Un file illeggibile dà il messaggio. Restano da provare carte vere, Google Maps vero e il server. |

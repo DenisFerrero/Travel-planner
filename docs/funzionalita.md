@@ -149,6 +149,36 @@ c'è già) e i tag da aggiungere. Nulla si salva finché non si tocca **Importa*
 
 ![Anteprima dell'importazione](screens/places_import_desktop.png){ .screen }
 
+### Condividere da altre app
+
+Con l'app Android si usa il menu **Condividi** delle altre app e si sceglie **Travel Planner**:
+
+- un **luogo** da Google Maps, OpenStreetMap o Apple Maps (o un testo con nome e indirizzo): si conferma il punto del
+  link, o uno dei risultati trovati su OpenStreetMap con lo stesso nome, e lo si salva tra i propri luoghi e, volendo,
+  in una giornata di un viaggio;
+- un **PDF**, un'**immagine** o un testo: si sceglie il viaggio e finisce tra i documenti;
+- una **carta d'imbarco** `.pkpass`: si apre il foglio descritto in [Dalla carta d'imbarco](#dalla-carta-dimbarco).
+
+Alcuni link di Google Maps contengono solo nome e indirizzo, senza la posizione: in quel caso si sceglie tra i risultati
+della ricerca. I link brevi (`maps.app.goo.gl`) li apre il server, non il telefono: Google vede l'indirizzo del server e
+nessun dato di chi condivide. Chi installa può spegnerlo con `RESOLVE_SHORT_LINKS=false`
+([In produzione](produzione.md)).
+
+Se non hai ancora fatto l'accesso, quello che hai condiviso aspetta e si apre appena entri; uscendo dall'account si
+butta. Per i luoghi serve la connessione.
+
+<div class="phones" markdown>
+<figure markdown>
+![Luogo da un link condiviso](screens/shared_place_mobile.png#only-light){ .screen }
+![Luogo da un link condiviso](screens/dark_shared_place_mobile.png#only-dark){ .screen }
+<figcaption>Luogo da un link condiviso</figcaption>
+</figure>
+<figure markdown>
+![Scelta del viaggio](screens/incoming_trip_mobile.png){ .screen }
+<figcaption>In quale viaggio mettere un documento</figcaption>
+</figure>
+</div>
+
 ## Viaggi e giornate
 
 Le sezioni del viaggio (Programma, Spese, Liste, Proposte, Documenti e, quando servono, Oggi e Foto) stanno in una
@@ -285,6 +315,26 @@ Il blocco si **trascina** tra le tappe: le tappe prima finiscono all'origine, qu
 dopo l'arrivo, anche in un altro fuso (gli orari delle tappe dopo sono quelli del luogo d'arrivo). Dal menu del
 blocco **Rimetti al posto predefinito**. Se partenza e arrivo della giornata sono scelti a mano comanda la scelta.
 Con uno spostamento tra le tappe l'ordine non si ottimizza: prima va messo all'inizio o alla fine.
+
+### Dalla carta d'imbarco
+
+Le compagnie danno la carta d'imbarco anche come file `.pkpass`, quello che si aggiunge al Wallet. Da uno spostamento
+nuovo con **Da una carta d'imbarco**, dalla scheda Documenti o condividendola da un'altra app, Travel Planner legge
+aeroporti, volo, giorno, prenotazione, posto e terminal, e lascia scegliere dove salvarli: uno **spostamento nuovo**, uno
+che c'è già, oppure un **biglietto da completare**, proposto da solo quando il numero del volo e il giorno coincidono.
+
+- **Orari.** Molte carte non dicono quando si arriva: l'ora si scrive a mano, altrimenti il biglietto resta da
+  completare con la partenza nelle note. A volte l'unica ora scritta è quella dell'**imbarco**: l'app la propone come
+  partenza e chiede di controllarla.
+- **Biglietti già scritti.** Completando un biglietto si riempiono solo i campi vuoti; quelli diversi cambiano solo con
+  **Sostituisci i dati già scritti**. I posti si aggiungono: ognuno può leggere la propria carta.
+- **Il file** resta sul dispositivo. Entra tra i documenti del viaggio solo con la sua spunta: contiene il nome del
+  passeggero e il codice a barre, e lo vedrebbe tutto il gruppo.
+- Treni, bus e traghetti si leggono solo se il file indica la posizione delle stazioni; altrimenti si scelgono a mano.
+  Le carte in PDF non si leggono, ma si possono tenere tra i documenti.
+
+![Dalla carta d'imbarco](screens/boarding_pass_desktop.png#only-light){ .screen }
+![Dalla carta d'imbarco](screens/dark_boarding_pass_desktop.png#only-dark){ .screen }
 
 ### Casa
 
@@ -889,7 +939,7 @@ ma non fanno arrivare promemoria. I promemoria arrivano nell'elenco delle notifi
 telefono.
 
 ![Promemoria dei conti](screens/budget_reminders_mobile.png){ .screen }
-Biglietti e prenotazioni (PDF, immagini, testo, fino a 20 MB) si caricano e si collegano a giornate, tappe,
+Biglietti e prenotazioni (PDF, immagini, testo, carte d'imbarco `.pkpass`, fino a 20 MB) si caricano e si collegano a giornate, tappe,
 pernottamenti o spese.
 
 ### Foto degli scontrini

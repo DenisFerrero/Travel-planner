@@ -135,6 +135,30 @@ class GeocodingResult {
       );
 }
 
+/// Luogo letto da un link: con la posizione si salva così com'è, altrimenti si cerca [query] (vicino al punto che era
+/// al centro della mappa, se si sa).
+class SharedPlace {
+  const SharedPlace({this.name, this.latitude, this.longitude, this.query, this.nearLatitude, this.nearLongitude});
+
+  final String? name;
+  final double? latitude;
+  final double? longitude;
+  final String? query;
+  final double? nearLatitude;
+  final double? nearLongitude;
+
+  bool get hasPosition => latitude != null && longitude != null;
+
+  factory SharedPlace.fromJson(Map<String, dynamic> json) => SharedPlace(
+        name: json['name'] as String?,
+        latitude: (json['latitude'] as num?)?.toDouble(),
+        longitude: (json['longitude'] as num?)?.toDouble(),
+        query: json['query'] as String?,
+        nearLatitude: (json['nearLatitude'] as num?)?.toDouble(),
+        nearLongitude: (json['nearLongitude'] as num?)?.toDouble(),
+      );
+}
+
 /// Stato di un luogo nell'anteprima dell'importazione (enum PlaceImportStatus dell'API).
 enum PlaceImportStatus {
   newPlace('New'),

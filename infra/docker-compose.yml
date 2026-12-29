@@ -147,6 +147,8 @@ services:
       Geocoding__FallbackBaseUrl: ${GEOCODING_FALLBACK_URL-https://photon.komoot.io}
       # "Qui vicino": Overpass facoltativa per bagni, bancomat e parcheggi senza nome; vuota = solo Photon.
       Nearby__OverpassUrl: ${NEARBY_OVERPASS_URL:-}
+      # Link brevi di Google Maps condivisi con l'app: false = non si aprono, si cerca il luogo per nome.
+      Places__ResolveShortLinks: ${RESOLVE_SHORT_LINKS:-true}
       # Meteo delle giornate: Open-Meteo pubblico o self-hosted; false = nessuna posizione esce dal server.
       Weather__Enabled: ${WEATHER_ENABLED:-true}
       Weather__BaseUrl: ${WEATHER_URL:-https://api.open-meteo.com}

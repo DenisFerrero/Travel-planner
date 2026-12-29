@@ -120,6 +120,11 @@ cambiare comportamenti già descritti, e aggiornarla insieme al codice.
   allineamenti di Viaggi, Account e Proposte, apostrofi curvi nei testi dell'app; nel sito immagini scure e schemi
   leggibili sul telefono. Sezioni del viaggio su mobile (`_CompactSections`): nome solo su quella aperta, le altre con
   l'icona e il nome come suggerimento.
+- M53 "Biglietti e condivisione da Android" (ramo `feature/m53-biglietti-condivisione`, 2026-12-29): carte d'imbarco
+  `.pkpass` lette nell'app (`boarding_pass.dart`, aeroporti in `assets/airports.json` da `app/tool/airports.py`), foglio
+  che crea o completa un biglietto, file nei documenti solo con la spunta; condivisione da altre app
+  (`IncomingActivity`, `features/incoming/`); luogo da un link con `POST /api/places/resolve-link` (link brevi di Google
+  Maps aperti dal server, `Places:ResolveShortLinks`). Collaudi §55.
 - Prossimo lavoro: i collaudi sul campo in `COLLAUDI.md`. Segnare lì esiti e note; le correzioni nate da un
   collaudo citano il codice della prova nel commit (es. `fix C-31: ...`).
 - Piano originale: `~/.claude/plans/ho-bisogno-di-realizzare-rustling-hare.md`.

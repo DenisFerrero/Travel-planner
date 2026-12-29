@@ -84,6 +84,12 @@ class PlacesRepository {
     };
   }
 
+  /// Che luogo è un link o un testo condiviso da un'altra app; i link brevi di Google Maps li apre il server.
+  Future<SharedPlace> resolveLink(String text) async {
+    final response = await callApi(() => _dio.post('/api/places/resolve-link', data: {'text': text}));
+    return SharedPlace.fromJson(response.data as Map<String, dynamic>);
+  }
+
   Future<List<GeocodingResult>> searchOsm(String query, {double? lat, double? lon}) async {
     final response = await callApi(() => _dio.get('/api/geocoding/search', queryParameters: {
           'q': query,

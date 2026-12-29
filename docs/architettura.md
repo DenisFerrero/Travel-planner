@@ -138,6 +138,23 @@ DTD, al massimo 10 MB e 2000 luoghi) direttamente dallo stream del file caricato
 per file) e segna i doppioni. L'anteprima (`POST /api/places/import/preview`) non salva nulla e il server non tiene
 stato: l'app rimanda i luoghi scelti a `POST /api/places/import`.
 
+**Luoghi condivisi.** `POST /api/places/resolve-link` riceve il testo condiviso da un'altra app. `SharedLinkParser` legge i
+link di Google Maps, OpenStreetMap, Apple Maps e `geo:` senza aprirli; il centro della mappa (`@lat,lon`) non è il
+luogo e serve solo a orientare la ricerca. Solo i link brevi di Google Maps si aprono (`ShortLinkResolver`): al massimo
+5 reindirizzamenti, ognuno ricontrollato (HTTPS e soli host di Google, così un link non può far chiamare al server la
+rete interna), senza cookie né lettura della pagina. I link non finiscono nei log. Limite per utente come la ricerca.
+
+**Carte d'imbarco.** Il `.pkpass` si legge nell'app (`boarding_pass.dart`), anche sul web, e non arriva al server se non lo
+si aggiunge ai documenti. Le etichette dei campi cambiano da compagnia a compagnia e non si interpretano: valgono i dati
+strutturati di Apple (`semantics`), poi il codice a barre IATA (BCBP: dà il giorno dell'anno senza l'anno, si prende quello
+più vicino al viaggio), poi `relevantDate`. Posizione e fuso degli aeroporti stanno in `assets/airports.json`, generato da
+`app/tool/airports.py` con i dati di [OurAirports](https://ourairports.com/data/) (pubblico dominio).
+
+**Condivisione da Android.** `IncomingActivity`, senza Flutter, copia subito il contenuto in `cache/incoming` e apre
+`MainActivity`: aprire questa dentro l'app che condivide ne creerebbe una seconda copia, con due archivi offline sullo
+stesso file. Il contenuto passa in memoria e non in un Intent, che un'altra app potrebbe scrivere. `IncomingController`
+lo prende solo dopo l'accesso; a uscita, cambio di persona e cambio di server si cancella.
+
 **Cambi.** `ExchangeRateService` risponde a `GET /api/exchange-rates?from=&to=&date=` con il cambio dai file XML
 ufficiali della BCE (`IEcbRatesSource`): scarica il file più piccolo che contiene la data (ultimo giorno, ultimi 90
 giorni o storico completo, di cui tiene solo la settimana intorno alla data), salva i giorni mancanti nella tabella

@@ -112,6 +112,18 @@ class FakePlacesRepository implements PlacesRepository {
   /// Voti e viaggi dei luoghi (come `GET /api/places/visits`).
   final Map<String, PlaceVisits> placeVisits;
 
+  /// Testi condivisi mandati al server e luogo che risponde (o errore).
+  final sharedTexts = <String>[];
+  SharedPlace shared = const SharedPlace(name: 'Trattoria da Enzo', latitude: 41.888, longitude: 12.477, query: 'Trattoria da Enzo');
+  ApiException? sharedError;
+
+  @override
+  Future<SharedPlace> resolveLink(String text) async {
+    sharedTexts.add(text);
+    if (sharedError case final e?) throw e;
+    return shared;
+  }
+
   @override
   Future<Map<String, PlaceVisits>> visits() async => placeVisits;
 

@@ -25,12 +25,15 @@ import java.util.concurrent.Executors
  * Widget della schermata principale (canale travel_planner/widget, vedi TripWidgetProvider): ridisegno dopo che
  * l'app ha scritto i dati, numero di widget presenti e rotta del widget toccato.
  *
+ * Contenuti condivisi da altre app (canale travel_planner/incoming, vedi IncomingActivity).
+ *
  * Riavvio dell'app (canale travel_planner/app) dopo un cambio di server: processo nuovo, perché Firebase non può
  * passare a un altro progetto in quello già partito.
  */
 class MainActivity : FlutterActivity() {
     private var pending: MethodChannel.Result? = null
     private var widgetChannel: MethodChannel? = null
+    private var incomingChannel: MethodChannel? = null
 
     /** Rotta del widget che ha avviato l'app, letta una volta sola da Dart. */
     private var launchRoute: String? = null
@@ -81,6 +84,18 @@ class MainActivity : FlutterActivity() {
             }
             result.success(runCatching { startActivity(Intent.createChooser(send, call.argument<String>("subject"))) }.isSuccess)
         }
+        incomingChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "travel_planner/incoming").apply {
+            setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "take" -> result.success(IncomingActivity.take())
+                    "discard" -> {
+                        IncomingActivity.discard(applicationContext)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "travel_planner/app").setMethodCallHandler { call, result ->
             if (call.method == "restart") restart() else result.notImplemented()
         }
@@ -91,10 +106,11 @@ class MainActivity : FlutterActivity() {
         Runtime.getRuntime().exit(0)
     }
 
-    // Tocco sul widget con l'app già aperta.
+    // Tocco sul widget o condivisione da un'altra app, con questa già aperta.
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         routeOf(intent)?.let { widgetChannel?.invokeMethod("open", it) }
+        if (intent.action == ACTION_INCOMING) incomingChannel?.invokeMethod("incoming", null)
     }
 
     private fun routeOf(intent: Intent?): String? =
@@ -175,6 +191,7 @@ class MainActivity : FlutterActivity() {
     companion object {
         const val ACTION_OPEN_ROUTE = "io.github.denisferrero.travelplanner.OPEN_ROUTE"
         const val EXTRA_ROUTE = "route"
+        const val ACTION_INCOMING = "io.github.denisferrero.travelplanner.INCOMING"
         private const val PICK_REQUEST = 4210
         private const val PERMISSION_REQUEST = 4211
     }

@@ -1313,7 +1313,7 @@
   },
   "docUpload": "Carica documento",
   "docEmptyTitle": "Nessun documento",
-  "docEmptyBodyEdit": "Carica biglietti, prenotazioni e mappe (PDF, immagini o testo, fino a 20 MB): tutti i partecipanti li avranno a portata di mano.",
+  "docEmptyBodyEdit": "Carica biglietti, prenotazioni e mappe (PDF, immagini, testo o carte d’imbarco, fino a 20 MB): tutti i partecipanti li avranno a portata di mano.",
   "docEmptyBody": "Biglietti e prenotazioni caricati dai partecipanti compariranno qui.",
   "docCount": "{count, plural, =1{1 documento} other{{count} documenti}}",
   "@docCount": {
@@ -4081,6 +4081,96 @@
   },
   "legHomeLocked": "Passa dalla Casa di {name}: partenza, arrivo e mezzo li cambia solo {name}.",
   "@legHomeLocked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "passTitle": "Carta d’imbarco",
+  "passImport": "Da una carta d’imbarco",
+  "passUnreadable": "Il file non si legge: serve la carta d’imbarco in formato .pkpass, quella che si aggiunge al Wallet.",
+  "passNotBoarding": "Questo file è un altro tipo di biglietto: qui si leggono solo le carte d’imbarco.",
+  "passDestination": "Dove salvarla",
+  "passNewJourney": "Nuovo spostamento",
+  "passComplete": "Completa {ticket}",
+  "@passComplete": {
+    "placeholders": {
+      "ticket": {
+        "type": "String"
+      }
+    }
+  },
+  "passAddTo": "Aggiungi a {journey}",
+  "@passAddTo": {
+    "placeholders": {
+      "journey": {
+        "type": "String"
+      }
+    }
+  },
+  "passDepartureUncertain": "L’ora di partenza potrebbe essere quella dell’imbarco: controllala sul biglietto.",
+  "passArrivalMissing": "La carta d’imbarco non dice quando si arriva: scrivilo tu. Senza, il biglietto resta da completare e la partenza va nelle note.",
+  "passArrivalKept": "La carta d’imbarco non dice quando si arriva: scrivilo tu, altrimenti nel biglietto restano gli orari che ci sono già.",
+  "passTimesMissing": "Gli orari non sono sulla carta d’imbarco: scrivili tu, o lasciali vuoti e completa il biglietto dopo. Sono orari locali.",
+  "passOutsideTrip": "Il {date} è fuori dalle date del viaggio.",
+  "@passOutsideTrip": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "passReplace": "Sostituisci i dati già scritti",
+  "passReplaceHint": "{count, plural, one{Un dato è diverso da quello del biglietto nel viaggio.} other{{count} dati sono diversi da quelli del biglietto nel viaggio.}}",
+  "@passReplaceHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "passAttach": "Aggiungi il file ai documenti",
+  "passAttachHint": "Lo vede tutto il gruppo, con il nome del passeggero e il codice a barre.",
+  "passDepartureNote": "Partenza letta dalla carta d’imbarco: {date}, {time}",
+  "@passDepartureNote": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "passDepartureRequired": "Scrivi anche l’ora di partenza, o togli quella di arrivo.",
+  "passSaved": "Biglietto salvato.",
+  "passSavedAttached": "Biglietto salvato. Il file arriva tra i documenti appena c’è rete.",
+  "incomingTripTitle": "In quale viaggio?",
+  "incomingNoTrips": "Non ci sono viaggi che puoi modificare: creane uno e condividi di nuovo.",
+  "incomingUnsupported": "Da un’altra app si aggiungono PDF, immagini, testi, carte d’imbarco e link di luoghi.",
+  "incomingUnreadable": "Il file condiviso non si legge: riprova dall’app di partenza.",
+  "incomingContinue": "Continua",
+  "incomingPlaceTitle": "Salva un luogo",
+  "incomingPlaceLooking": "Cerco il luogo del link…",
+  "incomingPlacePoint": "Il punto del link",
+  "incomingPlaceName": "Nome del luogo",
+  "incomingPlaceNameRequired": "Dai un nome al luogo.",
+  "incomingPlacePick": "Scegli il luogo da salvare.",
+  "incomingPlaceResults": "Oppure uno di questi, con indirizzo e orari",
+  "incomingPlaceTrip": "Aggiungi anche a un viaggio",
+  "incomingPlaceNoTrip": "Solo ai miei luoghi",
+  "incomingPlaceDay": "Giornata",
+  "incomingPlaceSaved": "“{name}” è nei tuoi luoghi.",
+  "@incomingPlaceSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "incomingPlaceAdded": "“{name}” è nel viaggio e nei tuoi luoghi.",
+  "@incomingPlaceAdded": {
     "placeholders": {
       "name": {
         "type": "String"
