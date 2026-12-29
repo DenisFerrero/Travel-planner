@@ -36,11 +36,13 @@ altro.
 | Vedere tutto il viaggio: programma, spese e saldi, documenti, liste, foto, meteo e avvisi di pioggia | ✓ | ✓ | ✓ |
 | Naviga, Cosa c'è qui vicino, salvare una tappa tra i propri luoghi | ✓ | ✓ | ✓ |
 | Esportare (PDF, calendario, GPX) e copiare l'intero viaggio in un viaggio nuovo | ✓ | ✓ | ✓ |
+| Vedere la cronologia delle modifiche e le tappe eliminate | ✓ | ✓ | ✓ |
 | Caricare foto | ✓ | ✓ | ✓ |
 | Scrivere nel diario (modificare ed eliminare solo le proprie voci) e votare le tappe | ✓ | ✓ | ✓ |
 | Proposte: proporre, aggiungere opzioni, votare; modificare o chiudere le proprie proposte | ✓ | ✓ | ✓ |
 | Spuntare le proprie voci "per ognuno" e quelle di cui ci si occupa | ✓ | ✓ | ✓ |
 | Modificare programma, giornate, tappe, alloggi, spostamenti e anticipi; ottimizzare; scambiare giornate | | ✓ | ✓ |
+| Recuperare una tappa eliminata negli ultimi 30 giorni | | ✓ | ✓ |
 | Segnare "ci siamo stati", indicare il ritardo del gruppo | | ✓ | ✓ |
 | Spese, budget, documenti e scontrini | | ✓ | ✓ |
 | Liste da fare e bagagli: aggiungere, modificare, riordinare, usare una lista modello | | ✓ | ✓ |

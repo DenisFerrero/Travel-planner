@@ -54,6 +54,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
             db.Journeys.Add(journey);
             trip.Journeys.Add(journey);
+            m.Upsert("journeyadd", journey.Id);
             return ServiceResult<bool>.Ok(true);
         }, ct), ct);
 
@@ -104,6 +105,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
             Renumber(ordered);
             db.JourneyLegs.Add(leg);
             journey.Legs.Add(leg);
+            m.Upsert("legadd", leg.Id);
             DeriveDate(journey, trip, errors);
             return ServiceResult<bool>.Ok(true);
         }, ct), ct);
@@ -179,6 +181,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
                 leg.Progress.Add(new JourneyLegProgress { LegId = leg.Id, UserId = userId, DoneAt = at });
             else if (input.Done == false && mine is not null)
                 leg.Progress.Remove(mine);
+            m.Upsert(TripMutation.LegStep, legId);
             m.QuietPlan = true;
             return Task.FromResult(ServiceResult<bool>.Ok(true));
         }, ct), ct);
@@ -250,6 +253,7 @@ public class JourneyService(IAppDbContext db, TripService trips, TripDtoBuilder 
             DeriveDate(journey, trip, errors);
             db.Journeys.Add(journey);
             trip.Journeys.Add(journey);
+            m.Upsert("journeyadd", journey.Id);
             return ServiceResult<bool>.Ok(true);
         }, ct), ct);
 

@@ -421,13 +421,17 @@ class _StopDialogState extends ConsumerState<_StopDialog> {
 }
 
 /// Chiede la giornata di destinazione; restituisce null se si annulla.
-Future<TripDay?> showMoveStopDialog(BuildContext context, Trip trip, TripDay current) => showDialog<TripDay>(
+Future<TripDay?> showMoveStopDialog(BuildContext context, Trip trip, TripDay current) =>
+    showPickDayDialog(context, trip, title: l10n.moveTo, except: current);
+
+/// Sceglie una giornata del viaggio, tranne [except].
+Future<TripDay?> showPickDayDialog(BuildContext context, Trip trip, {required String title, TripDay? except}) => showDialog<TripDay>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: Text(l10n.moveTo),
+        title: Text(title),
         children: [
           for (final (i, day) in trip.days.indexed)
-            if (day.id != current.id)
+            if (day.id != except?.id)
               SimpleDialogOption(
                 onPressed: () => Navigator.of(context).pop(day),
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),

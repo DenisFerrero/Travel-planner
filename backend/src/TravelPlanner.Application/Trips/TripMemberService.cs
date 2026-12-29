@@ -28,7 +28,7 @@ public class TripMemberService(IAppDbContext db, TripService trips, JourneyServi
 
             var member = new TripMember { TripId = tripId, UserId = user.Id, User = user, Role = input.Role ?? TripRole.Editor, AddedAt = m.Now };
             db.TripMembers.Add(member);
-            m.Upsert("member", user.Id);
+            m.Create("member", user.Id);
             m.Notify(user.Id, NotificationKind.MemberAdded, role: member.Role);
             return ServiceResult<bool>.Ok(true);
         }, ct);

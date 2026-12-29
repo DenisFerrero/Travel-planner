@@ -778,6 +778,53 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                     b.ToTable("checklist_templates", (string)null);
                 });
 
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.DeletedStop", b =>
+                {
+                    b.Property<Guid>("StopId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("stop_id");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("content");
+
+                    b.Property<Guid>("DayId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("day_id");
+
+                    b.Property<DateTimeOffset>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<Guid?>("DeletedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deleted_by_user_id");
+
+                    b.PrimitiveCollection<List<Guid>>("ReviewedBy")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("reviewed_by");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trip_id");
+
+                    b.HasKey("StopId")
+                        .HasName("pk_deleted_stops");
+
+                    b.HasIndex("DeletedAt")
+                        .HasDatabaseName("ix_deleted_stops_deleted_at");
+
+                    b.HasIndex("DeletedByUserId")
+                        .HasDatabaseName("ix_deleted_stops_deleted_by_user_id");
+
+                    b.HasIndex("TripId", "DeletedAt")
+                        .HasDatabaseName("ix_deleted_stops_trip_id_deleted_at");
+
+                    b.ToTable("deleted_stops", (string)null);
+                });
+
             modelBuilder.Entity("TravelPlanner.Domain.Trips.DiaryEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2255,6 +2302,22 @@ namespace TravelPlanner.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_checklist_templates_users_owner_id");
+                });
+
+            modelBuilder.Entity("TravelPlanner.Domain.Trips.DeletedStop", b =>
+                {
+                    b.HasOne("TravelPlanner.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("DeletedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_deleted_stops_users_deleted_by_user_id");
+
+                    b.HasOne("TravelPlanner.Domain.Trips.Trip", null)
+                        .WithMany()
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_deleted_stops_trips_trip_id");
                 });
 
             modelBuilder.Entity("TravelPlanner.Domain.Trips.DiaryEntry", b =>

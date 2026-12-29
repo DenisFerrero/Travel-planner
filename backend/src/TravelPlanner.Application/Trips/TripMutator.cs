@@ -71,6 +71,15 @@ public class TripMutation(Guid tripId, long version, Guid userId, TripRole role,
 
     public void Delete(string entity, Guid entityId) => Add(entity, entityId, "delete");
 
+    /// <summary>Elemento nuovo: per i conflitti vale come <see cref="Upsert"/>, la cronologia dice "ha aggiunto".</summary>
+    public void Create(string entity, Guid entityId) => Add(entity, entityId, "create");
+
+    /// <summary>Elemento eliminato e recuperato.</summary>
+    public void Restore(string entity, Guid entityId) => Add(entity, entityId, "restore");
+
+    /// <summary>Segni personali, che la cronologia non mostra: voto a una proposta, spunta in una lista, passo fatto in Oggi.</summary>
+    public const string Vote = "vote", Tick = "tick", LegStep = "legstep";
+
     /// <summary>Notifica per un partecipante (chi fa la modifica non la riceve). Le modifiche al programma si notificano da sole.</summary>
     /// <param name="replace">Sostituisce la notifica dello stesso tipo e oggetto non ancora letta (es. un ritardo aggiornato).</param>
     public void Notify(Guid recipient, NotificationKind kind, string? subject = null, decimal? amount = null, string? currency = null, TripRole? role = null,
@@ -118,7 +127,8 @@ public class TripMutator(IAppDbContext db, TimeProvider clock, ITripNotifier not
 {
     /// <summary>
     /// Elementi che si modificano direttamente. Gli altri del registro ("trip", "day", "journey") sono il risultato
-    /// ricalcolato e cambiano anche per modifiche ad altro: non dicono che qualcuno ha toccato proprio quello.
+    /// ricalcolato e cambiano anche per modifiche ad altro: non dicono che qualcuno ha toccato proprio quello. Le voci che
+    /// servono solo alla cronologia ("stopmove", "dayorder", "dayswap", "journeyadd", "legadd"…) restano fuori.
     /// </summary>
     private static readonly HashSet<string> EditedEntities =
         ["tripsettings", "daysettings", "stop", "lodging", "expense", "attachment", "checklist", "proposal", "visit", "review", "diary", "journeysettings", "journeyleg", "journeydefaults", "budget"];

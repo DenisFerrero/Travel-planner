@@ -24,7 +24,7 @@ public class LodgingService(IAppDbContext db, TripService trips, TripDtoBuilder 
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
             db.Lodgings.Add(lodging);
             trip.Lodgings.Add(lodging);
-            m.Upsert("lodging", lodging.Id);
+            m.Create("lodging", lodging.Id);
             return ServiceResult<bool>.Ok(true);
         }, ct), ct);
 

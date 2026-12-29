@@ -78,7 +78,7 @@ public class ProposalService(IAppDbContext db, TripService trips, TripPlanServic
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
 
             db.Proposals.Add(proposal);
-            Record(m, proposal);
+            m.Create("proposal", proposal.Id);
             await NotifyOthersAsync(m, NotificationKind.ProposalAdded, proposal.Question, null, ct);
             return ServiceResult<bool>.Ok(true);
         }, ct);
@@ -183,6 +183,7 @@ public class ProposalService(IAppDbContext db, TripService trips, TripPlanServic
                 option.Votes = voted ? [.. option.Votes, userId] : [.. option.Votes.Where(v => v != userId)];
             }
             Record(m, proposal);
+            m.Upsert(TripMutation.Vote, proposal.Id);
             return Task.FromResult(ServiceResult<bool>.Ok(true));
         }, ct);
 

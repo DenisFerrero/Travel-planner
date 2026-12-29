@@ -55,6 +55,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<TripChange> TripChanges => Set<TripChange>();
 
+    public DbSet<DeletedStop> DeletedStops => Set<DeletedStop>();
+
     public DbSet<RouteCacheEntry> RouteCache => Set<RouteCacheEntry>();
 
     public DbSet<Notification> Notifications => Set<Notification>();

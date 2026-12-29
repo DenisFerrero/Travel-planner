@@ -4576,6 +4576,198 @@ abstract class AppLocalizations {
   /// **'In orario'**
   String get offlineDelayCleared;
 
+  /// No description provided for @historyTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Cronologia'**
+  String get historyTitle;
+
+  /// No description provided for @historyAll.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifiche'**
+  String get historyAll;
+
+  /// No description provided for @historyDeletedStops.
+  ///
+  /// In it, this message translates to:
+  /// **'Tappe eliminate'**
+  String get historyDeletedStops;
+
+  /// No description provided for @historyYou.
+  ///
+  /// In it, this message translates to:
+  /// **'Tu'**
+  String get historyYou;
+
+  /// No description provided for @historyBy.
+  ///
+  /// In it, this message translates to:
+  /// **'{who}, {time}'**
+  String historyBy(String who, String time);
+
+  /// No description provided for @historyWithSubject.
+  ///
+  /// In it, this message translates to:
+  /// **'{label}: {subject}'**
+  String historyWithSubject(String label, String subject);
+
+  /// No description provided for @historyEmpty.
+  ///
+  /// In it, this message translates to:
+  /// **'Ancora nessuna modifica: qui si vede chi cambia il viaggio, che cosa e quando.'**
+  String get historyEmpty;
+
+  /// No description provided for @historyDeletedIntro.
+  ///
+  /// In it, this message translates to:
+  /// **'Una tappa eliminata si recupera per 30 giorni, con voti, spese, documenti e foto.'**
+  String get historyDeletedIntro;
+
+  /// No description provided for @historyDeletedEmpty.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna tappa eliminata negli ultimi 30 giorni.'**
+  String get historyDeletedEmpty;
+
+  /// No description provided for @historyRestore.
+  ///
+  /// In it, this message translates to:
+  /// **'Recupera'**
+  String get historyRestore;
+
+  /// No description provided for @historyRestoreWhere.
+  ///
+  /// In it, this message translates to:
+  /// **'In quale giornata?'**
+  String get historyRestoreWhere;
+
+  /// No description provided for @historyRestoreOffline.
+  ///
+  /// In it, this message translates to:
+  /// **'Per recuperare una tappa serve la connessione.'**
+  String get historyRestoreOffline;
+
+  /// No description provided for @historyDayGone.
+  ///
+  /// In it, this message translates to:
+  /// **'La sua giornata non c’è più'**
+  String get historyDayGone;
+
+  /// No description provided for @historyDeletedBy.
+  ///
+  /// In it, this message translates to:
+  /// **'Eliminata da {who}, {when}'**
+  String historyDeletedBy(String who, String when);
+
+  /// No description provided for @historyDeletedByYou.
+  ///
+  /// In it, this message translates to:
+  /// **'Eliminata da te, {when}'**
+  String historyDeletedByYou(String when);
+
+  /// No description provided for @historyDaysLeft.
+  ///
+  /// In it, this message translates to:
+  /// **'{days, plural, =1{Si recupera ancora per un giorno} other{Si recupera ancora per {days} giorni}}'**
+  String historyDaysLeft(int days);
+
+  /// No description provided for @stopRestored.
+  ///
+  /// In it, this message translates to:
+  /// **'“{name}” è di nuovo nel programma.'**
+  String stopRestored(String name);
+
+  /// No description provided for @commonUndo.
+  ///
+  /// In it, this message translates to:
+  /// **'Annulla'**
+  String get commonUndo;
+
+  /// No description provided for @historyTrip.
+  ///
+  /// In it, this message translates to:
+  /// **'Dati del viaggio modificati'**
+  String get historyTrip;
+
+  /// No description provided for @historyJourneyDefaults.
+  ///
+  /// In it, this message translates to:
+  /// **'Anticipi degli spostamenti modificati'**
+  String get historyJourneyDefaults;
+
+  /// No description provided for @historyOther.
+  ///
+  /// In it, this message translates to:
+  /// **'Viaggio modificato'**
+  String get historyOther;
+
+  /// No description provided for @historyMember.
+  ///
+  /// In it, this message translates to:
+  /// **'{action, select, added{Partecipante aggiunto} deleted{Partecipante tolto} left{Uscita dal viaggio} other{Ruolo cambiato}}'**
+  String historyMember(String action);
+
+  /// No description provided for @historyProposal.
+  ///
+  /// In it, this message translates to:
+  /// **'{action, select, added{Proposta aggiunta} deleted{Proposta eliminata} other{Proposta modificata}}'**
+  String historyProposal(String action);
+
+  /// No description provided for @historyDay.
+  ///
+  /// In it, this message translates to:
+  /// **'{action, select, reordered{Ordine delle tappe cambiato} swapped{Giornate scambiate} other{Giornata modificata}}'**
+  String historyDay(String action);
+
+  /// No description provided for @historyStop.
+  ///
+  /// In it, this message translates to:
+  /// **'{action, select, added{Tappa aggiunta} deleted{Tappa eliminata} restored{Tappa recuperata} moved{Tappa spostata in un’altra giornata} other{Tappa modificata}}'**
+  String historyStop(String action);
+
+  /// No description provided for @historyLodging.
+  ///
+  /// In it, this message translates to:
+  /// **'{action, select, added{Pernottamento aggiunto} deleted{Pernottamento eliminato} other{Pernottamento modificato}}'**
+  String historyLodging(String action);
+
+  /// No description provided for @historyJourney.
+  ///
+  /// In it, this message translates to:
+  /// **'{action, select, added{Spostamento aggiunto} deleted{Spostamento eliminato} other{Spostamento modificato}}'**
+  String historyJourney(String action);
+
+  /// No description provided for @historyExpense.
+  ///
+  /// In it, this message translates to:
+  /// **'{action, select, added{Spesa aggiunta} deleted{Spesa eliminata} other{Spesa modificata}}'**
+  String historyExpense(String action);
+
+  /// No description provided for @historyAttachment.
+  ///
+  /// In it, this message translates to:
+  /// **'{action, select, added{Documento aggiunto} deleted{Documento eliminato} other{Documento modificato}}'**
+  String historyAttachment(String action);
+
+  /// No description provided for @historyChecklist.
+  ///
+  /// In it, this message translates to:
+  /// **'{action, select, added{Voce aggiunta alle liste} deleted{Voce tolta dalle liste} other{Voce delle liste modificata}}'**
+  String historyChecklist(String action);
+
+  /// No description provided for @historyChecklistMany.
+  ///
+  /// In it, this message translates to:
+  /// **'{action, select, added{{count} voci aggiunte alle liste} other{{count} voci delle liste modificate}}'**
+  String historyChecklistMany(int count, String action);
+
+  /// No description provided for @historyBudget.
+  ///
+  /// In it, this message translates to:
+  /// **'{action, select, deleted{Budget previsto tolto} other{Budget previsto modificato}}'**
+  String historyBudget(String action);
+
   /// No description provided for @tripMenuTransfers.
   ///
   /// In it, this message translates to:

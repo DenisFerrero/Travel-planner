@@ -11,9 +11,12 @@ import 'package:travel_planner/features/places/data/place_models.dart';
 import 'package:travel_planner/features/places/data/places_repository.dart';
 import 'package:travel_planner/features/trips/data/exchange_rate_models.dart';
 import 'package:travel_planner/features/trips/data/photo_models.dart';
+import 'package:travel_planner/features/trips/data/history_models.dart';
 import 'package:travel_planner/features/trips/data/trip_models.dart';
 import 'package:travel_planner/features/trips/data/trips_repository.dart';
 import 'package:travel_planner/features/trips/data/weather_models.dart';
+
+import 'fakes_notifications.dart';
 
 /// Luoghi salvati di esempio (Roma).
 final samplePlaces = [
@@ -1737,8 +1740,74 @@ class FakeTripsRepository implements TripsRepository {
 
   @override
   Future<Trip> deleteStop(String tripId, String stopId) async {
-    _dayOf(stopId).stops.removeWhere((s) => s.id == stopId);
+    final day = _dayOf(stopId);
+    final index = day.stops.indexWhere((s) => s.id == stopId);
+    final stop = day.stops.removeAt(index);
+    _removed[stopId] = (day.id, index, stop);
+    deleted.insert(
+        0,
+        DeletedStop(
+            stopId: stopId, name: stop.name, dayId: day.id, date: day.date, deletedById: 'u-admin', deletedByName: 'Giulia Bianchi',
+            deletedAt: historyClock, restorableUntil: historyClock.add(const Duration(days: 30))));
     return _changed();
+  }
+
+  /// Cronologia del server finto, e le tappe eliminate che si possono recuperare.
+  static final historyClock = notificationsNow;
+  final _removed = <String, (String, int, _Stop)>{};
+  final deleted = <DeletedStop>[];
+  List<HistoryPage> historyPages = [const HistoryPage(entries: [])];
+  final historyRequests = <int?>[];
+  final restored = <(String, String?)>[];
+  ApiException? restoreError;
+
+  @override
+  Future<HistoryPage> history(String tripId, {int? before}) async {
+    historyRequests.add(before);
+    return historyPages[before == null ? 0 : 1];
+  }
+
+  @override
+  Future<List<DeletedStop>> deletedStops(String tripId) async => [...deleted];
+
+  @override
+  Future<Trip> restoreStop(String tripId, String stopId, {String? dayId}) async {
+    if (restoreError case final e?) throw e;
+    restored.add((stopId, dayId));
+    deleted.removeWhere((d) => d.stopId == stopId);
+    final (oldDay, index, stop) = _removed.remove(stopId) ?? ('d-1', 0, _Stop(stopId, samplePlaces.first, 60));
+    final day = _days.firstWhere((d) => d.id == (dayId ?? oldDay));
+    day.stops.insert(index.clamp(0, day.stops.length), stop);
+    return _changed();
+  }
+
+  /// Una settimana di modifiche di più persone.
+  void sampleHistory() {
+    HistoryEntry entry(int version, DateTime at, String user, HistoryKind kind, HistoryAction action, {String? subject, List<DateTime> dates = const [], int count = 1}) =>
+        HistoryEntry(
+            version: version, at: at, userId: user, userName: user == 'u-admin' ? 'Giulia Bianchi' : user == 'u-2' ? 'Marco Rossi' : 'Anna Verdi',
+            kind: kind, action: action, subject: subject, dates: dates, count: count);
+    final today = DateTime(2027, 4, 2), before = DateTime(2027, 3, 31);
+    historyPages = [
+      HistoryPage(before: 12, entries: [
+        entry(21, today.add(const Duration(hours: 18, minutes: 12)), 'u-2', HistoryKind.stop, HistoryAction.deleted, subject: 'Galleria Borghese'),
+        entry(20, today.add(const Duration(hours: 17, minutes: 55)), 'u-admin', HistoryKind.stop, HistoryAction.moved, subject: 'Terrazza del Pincio'),
+        entry(19, today.add(const Duration(hours: 9, minutes: 3)), 'u-2', HistoryKind.day, HistoryAction.swapped, dates: [DateTime(2027, 4, 10), DateTime(2027, 4, 11)], count: 2),
+        entry(18, before.add(const Duration(hours: 21, minutes: 30)), 'u-3', HistoryKind.proposal, HistoryAction.added, subject: 'Dove ceniamo sabato?'),
+        entry(17, before.add(const Duration(hours: 21, minutes: 4)), 'u-admin', HistoryKind.checklist, HistoryAction.added, count: 12),
+        entry(16, before.add(const Duration(hours: 20, minutes: 48)), 'u-2', HistoryKind.expense, HistoryAction.modified, subject: 'Biglietti dei Musei Vaticani'),
+        entry(15, before.add(const Duration(hours: 20, minutes: 31)), 'u-2', HistoryKind.expense, HistoryAction.deleted),
+      ]),
+      HistoryPage(entries: [entry(11, DateTime(2027, 3, 2, 8, 15), 'u-admin', HistoryKind.trip, HistoryAction.modified)]),
+    ];
+    deleted.addAll([
+      DeletedStop(
+          stopId: 'x-1', name: 'Galleria Borghese', dayId: 'd-2', date: DateTime(2027, 4, 11), deletedById: 'u-2', deletedByName: 'Marco Rossi',
+          deletedAt: today.add(const Duration(hours: 18, minutes: 12)), restorableUntil: today.add(const Duration(days: 30, hours: 18, minutes: 12))),
+      DeletedStop(
+          stopId: 'x-2', name: 'Terme di Caracalla', deletedById: 'u-admin', deletedByName: 'Giulia Bianchi',
+          deletedAt: DateTime(2027, 3, 4, 10), restorableUntil: DateTime(2027, 4, 3, 10)),
+    ]);
   }
 
   @override

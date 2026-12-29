@@ -311,12 +311,14 @@ public class TripTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var all = await client.GetFromJsonAsync<TripChangesDto>($"/api/trips/{trip.Id}/changes", ApiJson.Options);
         Assert.Equal(3, all!.Version);
         Assert.False(all.HasMore);
-        Assert.Equal([1, 2, 3, 3], all.Changes.Select(c => c.Version));
-        Assert.All(all.Changes, c => Assert.Equal("day", c.Entity));
+        Assert.Equal(all.Changes.Select(c => c.Version).Order(), all.Changes.Select(c => c.Version));
+        // Le giornate toccate; accanto, le voci per la cronologia (tappa aggiunta o spostata).
+        Assert.Equal([1, 2, 3, 3], all.Changes.Where(c => c.Entity == "day").Select(c => c.Version));
+        Assert.Equal([(1, "stop"), (2, "stop"), (3, "stopmove")], all.Changes.Where(c => c.Entity != "day").Select(c => ((int)c.Version, c.Entity)));
 
         // Dalla versione 2: lo spostamento aggiorna entrambe le giornate.
         var since = await client.GetFromJsonAsync<TripChangesDto>($"/api/trips/{trip.Id}/changes?since=2", ApiJson.Options);
-        Assert.Equal(new[] { trip.Days[0].Id, trip.Days[1].Id }.Order(), since!.Changes.Select(c => c.EntityId).Order());
+        Assert.Equal(new[] { trip.Days[0].Id, trip.Days[1].Id }.Order(), since!.Changes.Where(c => c.Entity == "day").Select(c => c.EntityId).Order());
 
         // Le modifiche rifiutate non consumano versioni.
         var invalid = await client.PutAsJsonAsync($"/api/trips/{trip.Id}/stops/{moved.Days[0].Stops[0].Id}", new { durationMinutes = -5 });
@@ -339,7 +341,7 @@ public class TripTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(8, final!.Version);
         Assert.Equal(Enumerable.Range(0, 8), final.Days[0].Stops.Select(s => s.SortOrder));
         var changes = await client.GetFromJsonAsync<TripChangesDto>($"/api/trips/{trip.Id}/changes", ApiJson.Options);
-        Assert.Equal(Enumerable.Range(1, 8).Select(v => (long)v), changes!.Changes.Select(c => c.Version));
+        Assert.Equal(Enumerable.Range(1, 8).Select(v => (long)v), changes!.Changes.Where(c => c.Entity == "day").Select(c => c.Version));
     }
 
     [Fact]

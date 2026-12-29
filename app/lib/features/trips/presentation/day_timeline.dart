@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n.dart';
 import '../../../core/formatting.dart';
+import '../../../core/offline/connectivity.dart';
+import '../../../core/offline/offline_store.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../places/presentation/nearby_sheet.dart';
@@ -50,7 +52,27 @@ class DayTimeline extends ConsumerWidget {
         }
       case _StopAction.remove:
         final error = await controller.mutate((r) => r.deleteStop(trip.id, stop.id));
-        if (context.mounted) showMessage(context, error ?? l10n.stopRemoved(stop.name));
+        if (!context.mounted) return;
+        // In coda senza rete il server non l'ha ancora eliminata: si annulla da lì (Rinuncia).
+        final sent = error == null &&
+            ref.read(connectivityProvider) == NetworkStatus.online &&
+            !(await ref.read(offlineStoreProvider).pending()).any((c) => c.tripId == trip.id);
+        if (!context.mounted) return;
+        final messenger = ScaffoldMessenger.of(context);
+        final repository = ref.read(tripsRepositoryProvider);
+        showMessage(
+          context,
+          error ?? l10n.stopRemoved(stop.name),
+          action: !sent
+              ? null
+              : SnackBarAction(
+                  label: l10n.commonUndo,
+                  onPressed: () async {
+                    final failed = await controller.undoDeleteStop(repository, stop.id);
+                    if (failed != null) messenger.showSnackBar(SnackBar(content: Text(failed)));
+                  },
+                ),
+        );
       case _StopAction.navigate:
         await navigateTo(context, ref, stop);
       case _StopAction.memories:

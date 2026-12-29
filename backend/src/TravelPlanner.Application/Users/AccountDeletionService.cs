@@ -255,6 +255,7 @@ public class AccountDeletionService(
         await db.LoginRequests.Where(r => r.UserId == userId).ExecuteDeleteAsync(ct);
         await db.DiaryEntries.Where(e => e.UserId == userId).ExecuteDeleteAsync(ct);
         await db.StopReviews.Where(r => r.UserId == userId).ExecuteDeleteAsync(ct);
+        await DeletedStopService.ForgetReviewsAsync(db, userId, ct);
         // Documenti per viaggiare e passi segnati in Oggi se ne vanno con l'account.
         await db.TravelDocuments.Where(d => d.UserId == userId).ExecuteDeleteAsync(ct);
         await db.JourneyLegProgress.Where(p => p.UserId == userId).ExecuteDeleteAsync(ct);

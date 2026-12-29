@@ -344,6 +344,15 @@ valere, senza segreti nel database. Il link non vale per gli account bloccati o 
 accesso con Authelia è più vecchio di `Auth:CalendarFeedMaxIdle` (90 giorni). Risponde con `ETag` (304 se nulla è
 cambiato) e `REFRESH-INTERVAL` di un'ora.
 
+**Cronologia e recupero.** `GET /api/trips/{id}/history` rilegge il registro dalla versione più recente (50 voci per
+pagina, `before` per quella dopo) e dà una voce per modifica: chi, quando, tipo e nome **attuale** dell'elemento, letto
+al momento. Il registro resta senza contenuti: per distinguere aggiunte e spostamenti ha operazioni (`create`, `restore`)
+e voci (`stopmove`, `dayorder`, `dayswap`...) in più, che non contano per i conflitti. Voti, spunte e diario non si
+mostrano. Eliminando una tappa, la copia va in `deleted_stops` nella stessa transazione; `GET .../deleted-stops` le
+elenca e `POST .../stops/{stopId}/restore` (con `dayId` se la giornata non c'è più) rimette la tappa con lo stesso
+identificativo e ricollega solo ciò che esiste ancora e non è stato collegato ad altro. Chi esce dal viaggio o elimina
+l'account perde i propri voti anche nelle copie.
+
 **Stato del sistema.** `SystemStatusService` (`GET /api/admin/status`, solo amministratori) controlla in
 parallelo, ognuno con un tempo massimo, database e migrazioni, disco, ultimi backup (`last-backup.json` degli
 allegati, del database e dell'accesso di homelab-edge, `last-check.json` per l'integrità del database),
@@ -359,6 +368,7 @@ risultato si riusa per 30 secondi. Gli indirizzi mostrati non contengono mai cre
 | `notifications` | più vecchie di 90 giorni | come l'elenco dell'app, anche per chi non lo apre |
 | `rain_alerts` | giornate passate da più di 30 giorni | servono solo a non ripetere l'avviso della stessa giornata |
 | `trip_changes` | più vecchie di un anno; prima `trips.changes_pruned_version` segna l'ultima versione cancellata | il controllo dei conflitti (`baseVersion`) le legge anche per le modifiche offline inviate giorni dopo; una modifica su una versione già ripulita vale come conflitto |
+| `deleted_stops` | tappe eliminate da più di 30 giorni | il tempo per recuperarle; scaduto, il recupero è rifiutato anche prima della pulizia |
 | `route_cache` | percorsi non letti da un anno (`used_at`, aggiornato al più una volta al giorno) | tappe spostate e viaggi mai riaperti; riaprendo un viaggio così le tratte si ricalcolano, quelle con i mezzi su orari indicativi se il feed non copre più la data |
 
 Restano invece i cambi della BCE (servono per le spese scritte in ritardo) e tutti i dati dei viaggi.
@@ -391,4 +401,5 @@ italiano e tradotti al confine HTTP secondo `Accept-Language`. Vedi [Lingue](lin
 | `ChecklistTemplate` | liste modello personali, con le voci in `jsonb` e la scadenza in giorni prima della partenza |
 | `Proposal`, `ProposalOption` | proposte da votare, opzioni (testo o luogo) con chi le ha votate, opzione scelta e tappa nata dalla scelta |
 | `TripChange` | registro delle modifiche: che cosa, versione, autore, quando è stata fatta e identificativo della richiesta; mai il contenuto |
+| `DeletedStop` | copia in `jsonb` di una tappa eliminata, con voti e identificativi degli elementi collegati, per recuperarla |
 | `RouteCacheEntry` | percorsi già calcolati |

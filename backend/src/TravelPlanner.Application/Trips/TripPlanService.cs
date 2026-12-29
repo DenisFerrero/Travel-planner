@@ -166,6 +166,7 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
         db.Stops.Add(stop);
         day.Stops.Add(stop);
 
+        m.Create("stop", stop.Id);
         m.Upsert("day", day.Id);
         return (stop, ServiceResult<bool>.Ok(true));
     }
@@ -260,6 +261,7 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
                 // La prima tratta ora parte da un altro alloggio o punto di partenza.
                 if (d.Stops.MinBy(s => s.SortOrder) is { } first)
                     ResetLeg(first);
+                m.Upsert("dayswap", d.Id);
                 m.Upsert("daysettings", d.Id);
                 m.Upsert("day", d.Id);
             }
@@ -307,6 +309,7 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
                 await FollowStopsAsync([stop.Id], target.Id, ct);
                 m.Upsert("day", source.Id);
             }
+            m.Upsert(target == source ? "dayorder" : "stopmove", target == source ? target.Id : stop.Id);
             m.Upsert("day", target.Id);
             return ServiceResult<bool>.Ok(true);
         }, ct);
@@ -320,6 +323,7 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
 
             var stop = day.Stops.First(s => s.Id == stopId);
             var before = Predecessors(day.Stops.OrderBy(s => s.SortOrder).ToList());
+            await DeletedStopService.KeepAsync(db, m, stop, before.GetValueOrDefault(stop.Id), ct);
             await KeepJourneysInPlaceAsync(tripId, stop.Id, before.GetValueOrDefault(stop.Id), ct);
             day.Stops.Remove(stop);
             db.Stops.Remove(stop);
@@ -344,6 +348,7 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
 
             var before = Predecessors(day.Stops.OrderBy(s => s.SortOrder).ToList());
             Renumber(ids.Select(id => byId[id]).ToList(), before);
+            m.Upsert("dayorder", day.Id);
             m.Upsert("day", day.Id);
             return ServiceResult<bool>.Ok(true);
         }, ct);
@@ -459,7 +464,7 @@ public class TripPlanService(IAppDbContext db, TripService trips, TripDtoBuilder
 
     public const int MaxWaypoints = 5;
 
-    private static Dictionary<Guid, Guid?> Predecessors(List<Stop> ordered) =>
+    internal static Dictionary<Guid, Guid?> Predecessors(List<Stop> ordered) =>
         ordered.Select((s, i) => (s.Id, Previous: i == 0 ? (Guid?)null : ordered[i - 1].Id)).ToDictionary(x => x.Id, x => x.Previous);
 
     /// <summary>Rinumera; dove la tappa precedente è cambiata, alternativa e punti di passaggio non valgono più.</summary>

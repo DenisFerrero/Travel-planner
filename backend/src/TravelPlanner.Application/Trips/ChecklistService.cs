@@ -46,7 +46,7 @@ public class ChecklistService(IAppDbContext db, TripService trips, TripMutator m
             if (errors.Any)
                 return ServiceResult<bool>.Invalid(errors.ToDictionary());
             db.ChecklistItems.Add(item);
-            Record(m, item);
+            m.Create("checklist", item.Id);
             if (item.AssigneeUserId is { } assignee)
                 m.Notify(assignee, NotificationKind.ChecklistAssigned, item.Text);
             return ServiceResult<bool>.Ok(true);
@@ -94,7 +94,7 @@ public class ChecklistService(IAppDbContext db, TripService trips, TripMutator m
             db.ChecklistItems.AddRange(added);
             foreach (var item in added)
             {
-                Record(m, item);
+                m.Create("checklist", item.Id);
                 if (item.AssigneeUserId is { } assignee)
                     m.Notify(assignee, NotificationKind.ChecklistAssigned, item.Text);
             }
@@ -161,6 +161,7 @@ public class ChecklistService(IAppDbContext db, TripService trips, TripMutator m
                 item.DoneAt = null;
             }
             Record(m, item);
+            m.Upsert(TripMutation.Tick, item.Id);
             return ServiceResult<bool>.Ok(true);
         }, ct);
 

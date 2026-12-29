@@ -3,10 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n.dart';
 import '../theme/app_theme.dart';
 
-void showMessage(BuildContext context, String message) {
+void showMessage(BuildContext context, String message, {SnackBarAction? action}) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+    // Con un'azione resterebbe finché non la si chiude: basta un po' più di tempo per toccarla.
+    ..showSnackBar(SnackBar(content: Text(message), action: action, persist: false, duration: Duration(seconds: action == null ? 4 : 8)));
 }
 
 /// Errore in fondo a un modulo che scorre: quando compare (o cambia) si porta in vista, perché sul telefono il

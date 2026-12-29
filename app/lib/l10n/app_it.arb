@@ -2425,6 +2425,169 @@
     }
   },
   "offlineDelayCleared": "In orario",
+  "historyTitle": "Cronologia",
+  "historyAll": "Modifiche",
+  "historyDeletedStops": "Tappe eliminate",
+  "historyYou": "Tu",
+  "historyBy": "{who}, {time}",
+  "@historyBy": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "historyWithSubject": "{label}: {subject}",
+  "@historyWithSubject": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "historyEmpty": "Ancora nessuna modifica: qui si vede chi cambia il viaggio, che cosa e quando.",
+  "historyDeletedIntro": "Una tappa eliminata si recupera per 30 giorni, con voti, spese, documenti e foto.",
+  "historyDeletedEmpty": "Nessuna tappa eliminata negli ultimi 30 giorni.",
+  "historyRestore": "Recupera",
+  "historyRestoreWhere": "In quale giornata?",
+  "historyRestoreOffline": "Per recuperare una tappa serve la connessione.",
+  "historyDayGone": "La sua giornata non c’è più",
+  "historyDeletedBy": "Eliminata da {who}, {when}",
+  "@historyDeletedBy": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "historyDeletedByYou": "Eliminata da te, {when}",
+  "@historyDeletedByYou": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "historyDaysLeft": "{days, plural, =1{Si recupera ancora per un giorno} other{Si recupera ancora per {days} giorni}}",
+  "@historyDaysLeft": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "stopRestored": "“{name}” è di nuovo nel programma.",
+  "@stopRestored": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "commonUndo": "Annulla",
+  "historyTrip": "Dati del viaggio modificati",
+  "historyJourneyDefaults": "Anticipi degli spostamenti modificati",
+  "historyOther": "Viaggio modificato",
+  "historyMember": "{action, select, added{Partecipante aggiunto} deleted{Partecipante tolto} left{Uscita dal viaggio} other{Ruolo cambiato}}",
+  "@historyMember": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "historyProposal": "{action, select, added{Proposta aggiunta} deleted{Proposta eliminata} other{Proposta modificata}}",
+  "@historyProposal": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "historyDay": "{action, select, reordered{Ordine delle tappe cambiato} swapped{Giornate scambiate} other{Giornata modificata}}",
+  "@historyDay": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "historyStop": "{action, select, added{Tappa aggiunta} deleted{Tappa eliminata} restored{Tappa recuperata} moved{Tappa spostata in un’altra giornata} other{Tappa modificata}}",
+  "@historyStop": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "historyLodging": "{action, select, added{Pernottamento aggiunto} deleted{Pernottamento eliminato} other{Pernottamento modificato}}",
+  "@historyLodging": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "historyJourney": "{action, select, added{Spostamento aggiunto} deleted{Spostamento eliminato} other{Spostamento modificato}}",
+  "@historyJourney": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "historyExpense": "{action, select, added{Spesa aggiunta} deleted{Spesa eliminata} other{Spesa modificata}}",
+  "@historyExpense": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "historyAttachment": "{action, select, added{Documento aggiunto} deleted{Documento eliminato} other{Documento modificato}}",
+  "@historyAttachment": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "historyChecklist": "{action, select, added{Voce aggiunta alle liste} deleted{Voce tolta dalle liste} other{Voce delle liste modificata}}",
+  "@historyChecklist": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "historyChecklistMany": "{action, select, added{{count} voci aggiunte alle liste} other{{count} voci delle liste modificate}}",
+  "@historyChecklistMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "historyBudget": "{action, select, deleted{Budget previsto tolto} other{Budget previsto modificato}}",
+  "@historyBudget": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
   "tripMenuTransfers": "Spostamenti",
   "transfersIntro": "Spostamenti porta a porta: dall’alloggio (o da casa) all’arrivo, con taxi, voli, treni, auto e parcheggi. Nel programma ogni spostamento sta tra le tappe della sua giornata.",
   "transfersNone": "Ancora nessuno spostamento",
